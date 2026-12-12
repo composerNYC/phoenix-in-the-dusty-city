@@ -1189,7 +1189,7 @@ function dodgeRoll(){
 // weapon wheel: tap Q to put the gun away or take it out, hold Q to open the wheel, move the mouse to pick, let go to equip
 let qTimer=null,wheelOpen=false,wheelSel=-1;const wheelV={x:0,y:0};
 function quickHolster(){if(state.weapon)holster();else if(state.weapons&&state.weapons.length)equip(state.lastWeapon&&state.weapons.includes(state.lastWeapon)?state.lastWeapon:state.weapons[0]);}
-function openWheel(){qTimer=null;if(!WP||!state.started||state.paused||P.vehicle)return;if(!state.weapons||!state.weapons.length){floatText('No guns yet. Look for pedestals at the art.');return;}
+function openWheel(){qTimer=null;if(!WP||!state.started||state.paused||P.vehicle)return;if(!state.weapons||!state.weapons.length){floatText('No guns yet. Buy blasters in the phone’s Shop tab (Tab).');return;}
   wheelOpen=true;wheelSel=-1;wheelV.x=wheelV.y=0;const el=$('#wheel');const N=WP.WEAPONS.length;
   el.innerHTML='<div id="wname">Pick a gun</div>'+WP.WEAPONS.map((w,i)=>{const a=i/N*TAU,own=state.weapons.includes(w.id);return `<div class="wi${own?'':' empty'}${state.weapon===w.id?' sel':''}" data-i="${i}" style="left:${190+Math.sin(a)*145}px;top:${190-Math.cos(a)*145}px;--wc:#${w.color.toString(16).padStart(6,'0')}">${own?esc(w.name):'?'}</div>`;}).join('');
   el.hidden=false;}
@@ -2533,7 +2533,7 @@ function updateMotes(dt){
 }
 // ================= THE DROP: every new week starts in the sky =================
 let PR=null;
-async function loadProps(){try{PR=await import('./props.js?v=7');if(PR.initProps)PR.initProps({neon,mat,glowMap});}catch(e){console.warn('props.js failed to load',e);PR=null;}}
+async function loadProps(){try{PR=await import('./props.js?v=8');if(PR.initProps)PR.initProps({neon,mat,glowMap});}catch(e){console.warn('props.js failed to load',e);PR=null;}}
 const drop={active:null,plane:null,leaving:null};
 const _dd=new THREE.Vector3(),_plV=new THREE.Vector3();
 function dropPlaneModel(){
@@ -2663,7 +2663,7 @@ function launchUp(){
 // ================= ARMED: artsy guns, unlimited ammo, nobody gets hurt =================
 let WP=null;
 async function loadWeapons(){try{WP=await import('./weapons.js?v=8');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
-const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,pickups:[],
+const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,
   // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
   // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
   kick:0,kickY:0,burst:0,lastShot:-9,clock:0,seed:0,punch:0,gunKick:0,dip:0,aimD:-1,snap:true,gq:null,shT:0,zf:1,sf:0,ml:null,mlI:0,hmT:0};
@@ -2675,7 +2675,7 @@ function initArms(){
   // one muzzle light, always in the scene at intensity 0 (adding or removing lights later would recompile every material)
   if(settings.gfx!=='low'){W.ml=new THREE.PointLight(0xffffff,0,8,2);scene.add(W.ml);}
   if(!state.weapons)state.weapons=[];
-  buildWeaponPickups();renderHotbar();
+  renderHotbar();
 }
 function gunFor(id){
   if(W.guns[id])return W.guns[id];
@@ -2697,7 +2697,7 @@ function giveWeapon(id,why){
   if(!WP)return;const def=WDEF(id);if(!def)return;
   const isNew=!state.weapons.includes(id);if(isNew)state.weapons.push(id);
   equip(id,true);if(audio.ctx)WP.weaponSound(id,audio.ctx,audio.sfx,'pickup');
-  if(isNew){stuntText(def.name,def.blurb);if(state.weapons.length===1)setTimeout(()=>toast(touch.on?'Hold Fire to shoot, tap Aim to zoom, Swap to change guns. Ammo never runs out. Splash a Ranger and they’ll be stunned for a bit.':'Left mouse to fire, right mouse to aim. 1–0 or the mouse wheel switch guns, Q puts it away. Ammo never runs out. Splash a Ranger and they’ll be stunned for a bit.'),2200);}
+  if(isNew){stuntText(def.name,def.blurb);if(state.weapons.length===1)setTimeout(()=>toast(touch.on?'Hold Fire to shoot, tap Aim to zoom, Swap to change guns. Ammo never runs out. Splash a Ranger and they’ll be stunned for a bit.':'Left mouse to fire, right mouse to aim. 1–0 or the mouse wheel switch guns, Q puts it away. Ammo never runs out. Splash a Ranger and they’ll be stunned for a bit.'),2200);setTimeout(()=>toast('More blasters are for sale in the Shop tab of your phone (Tab). Earn Dusty Dollars by splashing Rangers, keeping stars and doing side jobs.'),11000);}
   renderHotbar();saveGame();
 }
 function cycleWeapon(dir){if(!WP||!state.weapons.length)return;const ids=WP.WEAPONS.map(w=>w.id).filter(id=>state.weapons.includes(id));let i=ids.indexOf(state.weapon);i=(i+dir+ids.length)%ids.length;equip(ids[i]);}
@@ -2780,7 +2780,7 @@ function updateArms(dt){
   if(W.ml){const lit=on&&W.mlI>.01&&W.gun;if(lit)W.gun.muzzle.getWorldPosition(W.ml.position);W.ml.intensity=lit?W.mlI*(2+night*8):0;}
   const hits=W.sys.update(dt,{targets:weaponTargets(),groundHeight,solid:null,light:clamp(1-night,.12,1)});
   if(hits&&hits.length)for(const h of hits)onWeaponHit(h);
-  updateWeaponPickups(dt);updateCrosshair();
+  updateCrosshair();
 }
 function onWeaponHit(h){
   if(EC.onBlast(h))return; // pays for far splashes; mural squares, pop-up Rangers and job dust devils are handled there
@@ -2790,23 +2790,6 @@ function onWeaponHit(h){
     if(audio.ctx&&W.clock-W.hmT>.09){W.hmT=W.clock;WP.weaponSound(h.weapon.id,audio.ctx,audio.sfx,'hitmark');}}}
   else if(ref&&ref.p){ref.happy=Math.max(ref.happy||0,2.5);}
   if(h.direct&&audio.ctx&&h.point&&h.point.distanceTo(P.pos)<60)WP.weaponSound(h.weapon.id,audio.ctx,audio.sfx,'impact');
-}
-// pickups around the city
-function buildWeaponPickups(){
-  if(!WP)return;const ids=WP.WEAPONS.map(w=>w.id).filter(id=>id!==WP.START_WEAPON);
-  const spots=[];
-  for(let i=0;i<artSpots.length&&spots.length<ids.length*2;i+=2){const p=artSpots[i].clone();p.x+=6;p.z+=6;spots.push(p);}
-  spots.forEach((p,i)=>{collide(p,1.5);const id=ids[i%ids.length];const def=WDEF(id);
-    let b;if(PR&&PR.buildWeaponPickup)b=compactProp(PR.buildWeaponPickup(def.color));else{const g=new THREE.Group();g.add(M(G.cyl,mat(0x2a2a30),.6,1,.6,0,.5,0));const mount=new THREE.Object3D();mount.position.y=1.6;g.add(mount);b={g,mount,update:()=>{}};}
-    const gun=compactProp(WP.buildGun(id));gun.g.scale.setScalar(1.4);b.mount.add(gun.g);
-    b.g.position.set(p.x,0,p.z);scene.add(b.g);W.pickups.push({id,b,gun,pos:new THREE.Vector3(p.x,0,p.z),taken:false,respawn:0});});
-}
-function updateWeaponPickups(dt){
-  const t=performance.now()*.001;
-  for(const pk of W.pickups){const d=d2(pk.pos,P.pos);const near=d<200;pk.b.g.visible=d<260;
-    if(near){pk.b.update&&pk.b.update(dt,t,{night});if(pk.b.mount){pk.b.mount.rotation.y+=dt*1.2;pk.b.mount.position.y=1.6+Math.sin(t*2+pk.pos.x)*.08;}}
-    if(pk.taken){pk.respawn-=dt;if(pk.respawn<=0){pk.taken=false;pk.gun.g.visible=true;}continue;}
-    if(d<2.2&&!P.vehicle&&P.pos.y<3){pk.taken=true;pk.respawn=90;pk.gun.g.visible=false;giveWeapon(pk.id);}}
 }
 // HUD: crosshair, heat, hotbar
 function updateCrosshair(){
@@ -2824,7 +2807,7 @@ function renderHotbar(){
 // Word got around that a fiery bird-person has been seen flying over the city. The Rangers would very much
 // like to "have a chat". Wanted level 0–5 stars. Hide, blend into crowds, change costumes, or ride out a dust storm.
 const _UPV=new THREE.Vector3(0,1,0);
-const RG={list:[],drones:[],towers:[],blimp:null,outpost:null,outpostSpot:null,hides:[],racks:[],spawnT:3,seenT:0,searchT:0,lastSeen:new THREE.Vector3(),everSeen:false,disguise:0,chaseMsgT:0,iconTex:{}};
+const RG={list:[],drones:[],towers:[],blimp:null,heli:null,outpost:null,outpostSpot:null,hides:[],racks:[],spawnT:3,seenT:0,searchT:0,lastSeen:new THREE.Vector3(),everSeen:false,disguise:0,chaseMsgT:0,iconTex:{}};
 const RANGER_LINES=['Phoenix! Hold up, we just want to talk!','Bird-person spotted! Moving in.','Copy that, flaming feathers at my twelve.','Sir! Ma’am! Wings! Please stop!','Dispatch, I have eyes on the Phoenix.','Nobody flies over the Man on my shift!'];
 const LOST_LINES=['Lost visual. Anyone see where the bird went?','Dispatch, Phoenix is gone. Again.','Checking the porta-potties… every single one.','Was that a costume change? Ugh.'];
 function iconSprite(ch,col){
@@ -2871,7 +2854,7 @@ function buildManhunt(){
 function newPatrol(r){const f=P.pos;const a=R(0,TAU),d=R(15,70);r.target.set(r.pos.x+Math.sin(a)*d,0,r.pos.z+Math.cos(a)*d);if(rnd()<.35)r.target.set(f.x+R(-60,60),0,f.z+R(-60,60));if(Math.hypot(r.target.x,r.target.z)>FENCE_IN-15)r.target.multiplyScalar(.8);}
 function wantedStars(){return Math.floor(state.wanted||0);}
 function setWanted(v){const before=wantedStars();state.wanted=clamp(v,0,5.99);const after=wantedStars();
-  if(after>before){sfx.ranger();if(after>=2&&before<2)toast('More Rangers are joining the search.');if(after===3)toast('Ranger drones are up. Stay under cover.');if(after===5)toast('The Ranger blimp is out. They really want that chat.');}
+  if(after>before){sfx.ranger();if(after>=2&&before<2)toast('More Rangers are joining the search.');if(after===3)toast('Drones and a Ranger helicopter full of Rangers are on the way. Stay under cover!');if(after===5)toast('The Ranger blimp is out. They really want that chat.');}
 }
 // can this ranger see Phoenix right now? returns detection rate (0 = not seen)
 function playerVisibility(){
@@ -2905,6 +2888,7 @@ function updateManhunt(dt){
   const t=performance.now()*.001;
   for(const r of RG.list){
     const d=d2(r.pos,f);const near=d<220;r.g.visible=d<260;
+    if(r.rope){ropeRanger(r,dt,d,vis);continue;}
     // status effects from the guns
     if(r.fx){r.fxT-=dt;if(r.fxT<=0){r.fx=null;if(r.fxIcon){r.g.remove(r.fxIcon);r.fxIcon=null;}r.lift=0;}}
     if(r.fxIcon&&r.fxIcon.userData.update)r.fxIcon.userData.update(dt,t);
@@ -2941,7 +2925,8 @@ function updateManhunt(dt){
     if(r.st==='chase'&&!fx&&!P.roll&&d<(P.vehicle?P.vehicle.r+1.2:1.25)&&!P.flying&&!P.sky&&!P.ride&&f.y<2.5)caught(r);
   }
   // drones, towers, blimp
-  updateDrones(dt,f,vis,st,(seen,who)=>{if(seen){seenNow=true;seer=seer||who;}});
+  const report=(seen,who)=>{if(seen){seenNow=true;seer=seer||who;}};
+  updateDrones(dt,f,vis,st,report);updateHeli(dt,f,vis,st,report);
   // wanted level bookkeeping
   if(seenNow){RG.lastSeen.copy(f);RG.seenT=0;RG.everSeen=true;if(st===0)setWanted(1);
     if(P.flying||P.sky)setWanted(state.wanted+dt*.25);
@@ -2950,6 +2935,7 @@ function updateManhunt(dt){
   }else if(st>0){RG.seenT+=dt;const need=7+st*3;if(RG.seenT>need){RG.seenT=0;setWanted(state.wanted-1);if(wantedStars()===0){toast(pick(LOST_LINES).replace(/^/,'Ranger radio: "')+'"');floatText('You got away');addKarma(5,'clean getaway');state.stats.escapes=(state.stats.escapes||0)+1;for(const r of RG.list){if(r.st!=='patrol'){r.st='patrol';newPatrol(r);}}}}}
   RG.chaseMsgT-=dt;
   grade.uniforms.uAlert.value=lerp(grade.uniforms.uAlert.value,st>0&&RG.seenT<1.5?Math.min(1,.4+st*.15):0,Math.min(1,dt*3));
+  for(let i=RG.list.length-1;i>=0;i--){const r=RG.list[i];if(!r.heli||r.rope)continue;const d=d2(r.pos,f);if((st<3&&d>140)||(st===0&&d>80)){scene.remove(r.g);RG.list.splice(i,1);}}
   updateHides(dt);updateRacks(dt);
 }
 function rangerSay(r,line){if(r.radioT>0)return;r.radioT=R(6,12);if(d2(r.pos,P.pos)<60){const b=makeBubble(line);b.position.y=3.2;r.g.add(b);setTimeout(()=>{r.g.remove(b);b.material.map.dispose();b.material.dispose();},3200);}sfx.ranger();}
@@ -3040,6 +3026,77 @@ function updateDrones(dt,f,vis,st,report){
     if(B.b.head)B.b.head.rotation.x=Math.PI/2;if(B.b.beam){B.b.beam.scale.z=B.pos.y;}
     if(vis>0&&st>=4&&Math.hypot(f.x-B.pos.x,f.z-B.pos.z)<9)report(true,B);
     if(st<4&&B.pos.y>130){scene.remove(B.b.g);RG.blimp=null;}}
+}
+// THE RANGER HELICOPTER: from 3 stars it flies in, hovers near where they last saw Phoenix and ropes a squad down
+// (3★ 4 Rangers, 4★ 6, 5★ 8), then circles with a searchlight and comes back for another drop (sooner with more stars).
+// Below 3 stars it flies away; its squad goes home once Phoenix is far from them.
+const HELI_SQUAD=[0,0,0,4,6,8],HELI_AGAIN=[0,0,0,38,28,20],HELI_HOVER=12,HELI_CRUISE=32;
+const _hv=new THREE.Vector3(),_hd=new THREE.Vector3();
+function heliDropSpot(H){
+  const a=R(0,TAU),d=R(10,16);H.spot.set(RG.lastSeen.x+Math.sin(a)*d,0,RG.lastSeen.z+Math.cos(a)*d);collide(H.spot,2.5,true);
+}
+function heliSquadAlive(){let n=0;for(const r of RG.list)if(r.heli)n++;return n;}
+function updateHeli(dt,f,vis,st,report){
+  if(!PR||!PR.buildRangerHeli)return;
+  if(st>=3&&!RG.heli){
+    const b=PR.buildRangerHeli();b.g.rotation.order='YXZ';scene.add(b.g);
+    const a=camYaw+R(-1,1);b.g.position.set(f.x+Math.sin(a)*240,55,f.z+Math.cos(a)*240);
+    RG.heli={b,pos:b.g.position,mode:'in',t:0,spot:new THREE.Vector3(),aim:new THREE.Vector3().copy(RG.lastSeen),vel:new THREE.Vector3(),left:0,door:0,again:0,orbit:R(0,TAU),said:false};
+    heliDropSpot(RG.heli);
+  }
+  const H=RG.heli;if(!H){if(HS)heliSound(dt);return;}
+  const t=performance.now()*.001;H.t+=dt;H.b.update(dt,t,{night});
+  if(st<3&&H.mode!=='out'){H.mode='out';for(const rp of H.b.ropes)rp.visible=false;}
+  if(st>=3&&H.mode==='out'){H.mode='circle';H.again=6;}
+  // where to fly
+  let tx,tz,ty,spd=30;
+  if(H.mode==='in'){tx=H.spot.x;tz=H.spot.z;const hd=Math.hypot(tx-H.pos.x,tz-H.pos.z);ty=hd<45?HELI_HOVER:HELI_CRUISE;
+    if(hd<2.5&&H.pos.y<HELI_HOVER+1.5){H.mode='drop';H.t=0;H.left=Math.min(HELI_SQUAD[st],Math.max(0,26-RG.list.length));H.door=0;
+      if(!H.said||rnd()<.5){H.said=true;toast(H.left>4?'The Ranger helicopter is roping down a big squad!':'A Ranger helicopter is roping a squad down near you!');}sfx.ranger();}}
+  else if(H.mode==='drop'){tx=H.spot.x;tz=H.spot.z;ty=HELI_HOVER;spd=4;
+    if(H.left>0&&H.t>.45){H.t=0;H.left--;const i=H.door;H.door=1-H.door;
+      const top=H.b.body.localToWorld(_hv.copy(H.b.doors[i]));const r=makeRanger();r.heli=true;r.rope={i,y:top.y-1.7};r.g.position.set(top.x,r.rope.y,top.z);r.heading=H.b.g.rotation.y+(i?1:-1)*Math.PI/2;r.st='search';}
+    let roping=false;for(const r of RG.list)if(r.rope)roping=true;
+    for(const rp of H.b.ropes){rp.visible=true;rp.scale.y=Math.max(1,H.pos.y+.8);}
+    if(H.left<=0&&!roping&&H.t>1){H.mode='circle';H.again=HELI_AGAIN[st];for(const rp of H.b.ropes)rp.visible=false;}}
+  else if(H.mode==='circle'){H.orbit+=dt*.35;const c=RG.lastSeen;tx=c.x+Math.sin(H.orbit)*30;tz=c.z+Math.cos(H.orbit)*30;ty=HELI_CRUISE;spd=16;
+    H.again-=dt;if(H.again<=0){if(heliSquadAlive()<10){H.mode='in';heliDropSpot(H);}else H.again=8;}}
+  else{_hv.set(H.pos.x-f.x,0,H.pos.z-f.z).normalize();tx=H.pos.x+_hv.x*100;tz=H.pos.z+_hv.z*100;ty=130;spd=26;
+    if(H.pos.y>110&&d2(H.pos,f)>150){scene.remove(H.b.g);RG.heli=null;return;}}
+  // fly: ease toward the target speed, turn to face where it goes, lean into it
+  _hd.set(tx-H.pos.x,0,tz-H.pos.z);const dist=_hd.length();if(dist>.01)_hd.multiplyScalar(Math.min(spd,dist*.9)/dist);
+  H.vel.x=lerp(H.vel.x,_hd.x,Math.min(1,dt*1.2));H.vel.z=lerp(H.vel.z,_hd.z,Math.min(1,dt*1.2));
+  H.pos.x+=H.vel.x*dt;H.pos.z+=H.vel.z*dt;H.pos.y=lerp(H.pos.y,ty,Math.min(1,dt*(H.mode==='out'?.35:.9)));
+  const sp=Math.hypot(H.vel.x,H.vel.z);const g=H.b.g;
+  if(sp>1.5&&H.mode!=='drop')g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(H.vel.x,H.vel.z),Math.min(1,dt*1.5));
+  else if(H.mode==='drop'||H.mode==='circle')g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(RG.lastSeen.x-H.pos.x,RG.lastSeen.z-H.pos.z),Math.min(1,dt*.8));
+  g.rotation.x=lerp(g.rotation.x,clamp(sp*.012,0,.3),Math.min(1,dt*2));
+  // searchlight: sweeps around the last-seen spot, locks on when it finds Phoenix
+  _hv.set(RG.lastSeen.x+Math.sin(t*.9)*9,0,RG.lastSeen.z+Math.cos(t*1.3)*9);H.aim.lerp(_hv,Math.min(1,dt*1.4));
+  const head=H.b.head;if(head){head.getWorldPosition(_hv);const dx=H.aim.x-_hv.x,dz=H.aim.z-_hv.z,dy=-_hv.y,hd=Math.hypot(dx,dz);
+    head.rotation.y=Math.atan2(dx,dz)-g.rotation.y;head.rotation.x=-Math.atan2(dy,hd)-g.rotation.x;if(H.b.beam)H.b.beam.scale.z=Math.hypot(hd,dy);}
+  if(H.mode!=='out'&&vis>0&&Math.hypot(f.x-H.aim.x,f.z-H.aim.z)<6&&f.y<H.pos.y-2)report(true,H);
+  heliSound(dt);
+}
+// a Ranger sliding down the helicopter rope
+function ropeRanger(r,dt,d,vis){
+  const H=RG.heli;r.q.visible=r.ex.visible=false;
+  if(H&&H.mode==='drop'){const top=H.b.body.localToWorld(_hv.copy(H.b.doors[r.rope.i]));r.g.position.x=top.x;r.g.position.z=top.z;}
+  r.rope.y-=dt*5;r.g.position.y=Math.max(0,r.rope.y);
+  if(d<220){play(r.c,'Jump_Idle',.2);r.c.mixer.update(dt);}
+  if(r.rope.y<=0||!H){r.rope=null;r.g.position.y=0;collide(r.pos,.4,true);r.st='search';r.stT=0;r.target.copy(RG.lastSeen).add(_wa.set(R(-6,6),0,R(-6,6)));r.sus=vis>0&&d<25?.9:.4;
+    if(rnd()<.35)rangerSay(r,pick(['Boots on the ground!','Squad’s down, fan out!','Find that bird!','Rope’s clear!']));}
+}
+// whup-whup-whup: filtered noise chopped by the rotor, louder as it gets closer
+let HS=null;
+function heliSound(dt){
+  const a=audio;if(!a.ctx)return;const ctx=a.ctx;
+  if(!HS){const n=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const dd=n.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;
+    HS={src:ctx.createBufferSource(),bp:ctx.createBiquadFilter(),chop:ctx.createGain(),lfo:ctx.createOscillator(),lg:ctx.createGain(),out:ctx.createGain()};
+    HS.src.buffer=n;HS.src.loop=true;HS.bp.type='lowpass';HS.bp.frequency.value=260;HS.chop.gain.value=.5;HS.lfo.type='sawtooth';HS.lfo.frequency.value=11;HS.lg.gain.value=.5;HS.out.gain.value=0;
+    HS.lfo.connect(HS.lg);HS.lg.connect(HS.chop.gain);HS.src.connect(HS.bp);HS.bp.connect(HS.chop);HS.chop.connect(HS.out);HS.out.connect(a.sfx);HS.src.start();HS.lfo.start();}
+  const H=RG.heli;const d=H?Math.hypot(H.pos.x-camera.position.x,H.pos.y-camera.position.y,H.pos.z-camera.position.z):1e9;
+  const v=H&&!state.paused?Math.pow(clamp(1-d/260,0,1),2)*.55:0;HS.out.gain.setTargetAtTime(v,ctx.currentTime,.3);
 }
 // hiding in porta-potties
 function nearHide(){let best=null,bd=2.6;for(const h of RG.hides){const d=d2(h.front,P.pos);if(d<bd){bd=d;best=h;}}return best;}
@@ -3738,6 +3795,7 @@ function drawMinimap(){
     if(!big){mctx.fillStyle=col+'33';mctx.beginPath();mctx.moveTo(r.pos.x,r.pos.z);const vd=viewDist();mctx.arc(r.pos.x,r.pos.z,vd,Math.PI/2-r.heading-1,Math.PI/2-r.heading+1);mctx.closePath();mctx.fill();}
     dot(r.pos,big?3:2.6,col);}
   for(const dr of RG.drones)dot(dr.pos,3,'#ff6b35');
+  if(RG.heli)dot(RG.heli.pos,big?5:4,'#ff3b2e');
   if(wantedStars()>0&&RG.seenT>1.5){mctx.strokeStyle='rgba(255,210,63,.8)';mctx.setLineDash([5/k,4/k]);mctx.lineWidth=2/k;mctx.beginPath();mctx.arc(RG.lastSeen.x,RG.lastSeen.z,18,0,TAU);mctx.stroke();mctx.setLineDash([]);}
   for(const h of RG.hides)if(d2(h.pos,f)<viewR){mctx.fillStyle='#2c6fd1';const hs=(big?3:2.6)/k;mctx.fillRect(h.pos.x-hs/2,h.pos.z-hs/2,hs,hs);}
   for(const k2 of RG.racks){mctx.fillStyle='#ff8fcf';const hs=(big?4:3.2)/k;mctx.fillRect(k2.pos.x-hs/2,k2.pos.z-hs/2,hs,hs);}
@@ -3797,6 +3855,7 @@ function adapt(ms){if(ms>250){ftAcc=ftN=0;return;} // a gap (app switched away, 
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);last=now;
   if(state.started&&!state.paused){updateMelt(dt);update(dt*melt.scale,dt);updateCamera(dt,false);}
+  else if(HS&&audio.ctx)HS.out.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);
   else if(!state.started){envUpdate(dt);updateArtCars(dt);if(LZ.mesh){const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);updateSkyFlares(dt);updateLightPool();}updateCamera(dt,true);}
   else if(P.vehicle===null&&player.cur==='Lie_Idle'){player.mixer.update(dt);}
   if(state.started&&!mm.hidden)drawMinimap();

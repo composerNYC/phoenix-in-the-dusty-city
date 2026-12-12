@@ -46,11 +46,11 @@ Your money is the green number at the top right.
 - **Blast from far away.** Splashing a Ranger or a burner pays more the farther away they are: about $13 at 10 m, $41 at 45 m, double at 110 m and beyond. The same person pays again after a few seconds.
 - **Stay wanted.** Every full minute you keep stars pays: 1★ $20, 2★ $50, 3★ $100, 4★ $180, 5★ $300. The line under the stars counts down to the next payday.
 - **Work.** Every side job pays dollars. New jobs on the Esplanade: Mural Painter (7:00), Shooting Gallery (8:00), Sky Courier (6:30), Playa Photographer (4:00), Dust Devil Wrangler (2:30), Porta-Potty Patrol (9:30, finish it for a VIP potty the Rangers can't see you enter), and Stone Cup Striker (Pebble, outside the stadium). Any goal you score in the Stone Cup pays a prize.
-- **Spend it** in the phone's Shop tab: blasters, wraps for blasters and cars, five cars from Playa Motors (delivered next to you; floor it with Shift and the Rangers come), and lemonade for the Rangers when the stars get too hot (one star off, or a party that clears them all).
+- **Spend it** in the phone's Shop tab: blasters (you start with the Splatter Blaster; the shop is the only place to get the others), wraps for blasters and cars, five cars from Playa Motors (delivered next to you; floor it with Shift and the Rangers come), and lemonade for the Rangers when the stars get too hot (one star off, or a party that clears them all).
 
 ## The Rangers
 
-The stars at the top right are your wanted level, 0 to 5. Rangers see in a cone (shown on the minimap) and see less at night, in dust storms and in crowds. Splashing them stuns them for a while but raises your stars. To lose them, break line of sight and stay hidden: a porta-potty (unless they saw you go in), a dancing crowd, a new costume from a free closet, or a dust storm. More stars bring more Rangers, a truck, drones, searchlight towers and finally the blimp. If a Ranger grabs you, **mash Space to break free**: escape and they land on their backside, but you gain a star. It gets harder with more stars, more Rangers close by, and every recent escape. Fail and it's just a friendly chat at the Ranger outpost.
+The stars at the top right are your wanted level, 0 to 5. Rangers see in a cone (shown on the minimap) and see less at night, in dust storms and in crowds. Splashing them stuns them for a while but raises your stars. To lose them, break line of sight and stay hidden: a porta-potty (unless they saw you go in), a dancing crowd, a new costume from a free closet, or a dust storm. More stars bring more Rangers, a truck, drones and searchlight towers. **From 3 stars a Ranger helicopter** flies in, hovers near where they last saw you and ropes a squad down (4 Rangers at 3★, 6 at 4★, 8 at 5★), then circles with a searchlight and comes back for another drop, sooner the more stars you have. At 5 stars the blimp joins in. If a Ranger grabs you, **mash Space to break free**: escape and they land on their backside, but you gain a star. It gets harder with more stars, more Rangers close by, and every recent escape. Fail and it's just a friendly chat at the Ranger outpost.
 
 ## What's in the folder
 
@@ -61,7 +61,7 @@ The stars at the top right are your wanted level, 0 to 5. Rangers see in a cone 
 | `fx.js` | The look: height fog with sun glow, rim light, sky with the Milky Way, color grade |
 | `weapons.js` | The ten artist guns, their projectiles, splats and sounds |
 | `economy.js` | Dusty Dollars: distance payouts, star pay, the shop, wraps, Playa Motors cars, lemonade and the money jobs |
-| `props.js` | Drop plane, gliders, porta-potties, Ranger drones, towers, blimp and outpost, launch pads, closets, camp decor |
+| `props.js` | Drop plane, gliders, porta-potties, Ranger drones, towers, helicopter, blimp and outpost, launch pads, closets, camp decor |
 | `stadium.js` | The Stone Stadium: stone colosseum, the stone soccer teams, the giant ball and the match |
 | `dali.js` | Surreal Dalí creatures and set pieces |
 | `masters.js` | Monet, Van Gogh, Picasso and Dalí art installations |

@@ -941,6 +941,83 @@ export function buildRangerBlimp() {
   });
 }
 
+// ============================================================ 6b. RANGER HELICOPTER
+// Chunky toy chopper that ropes a squad of Rangers down. Origin = cabin centre, nose +Z, about 9 m long.
+// extras: rotor, tail (spinning groups), head + beam (searchlight, aim with head.rotation.x/y), doors (local rope tops),
+// ropes (meshes hanging from each door, unit length: set scale.y = length in metres and visible).
+export function buildRangerHeli() {
+  seedFrom('heli');
+  const g = new THREE.Group(), nm = [], sprites = [];
+  const olive = mat(0x5b6634, { roughness: .5, metalness: .1 }), khaki = mat(0xd2bd82, { roughness: .55 }), dark = mat(0x22261a, { roughness: .5 }), orange = mat(0xff7a1f, { roughness: .45 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x16324f, roughness: .08, metalness: .6, transparent: true, opacity: .85 });
+  const body = grp(g);
+  // cabin: a fat rounded pod, khaki belly stripe, bubble nose
+  M(G.sph, olive, 1.55, 1.35, 2.3, 0, 0, 0, body);
+  M(G.sph, khaki, 1.5, .5, 2.2, 0, -.72, 0, body);
+  M(G.sph, glass, 1.15, 1.0, 1.0, 0, .12, 1.55, body);
+  M(G.box, orange, 3.12, .14, 2.6, 0, -.25, -.1, body);
+  // open side doors: dark openings with orange trim, a bench light inside
+  const doors = [];
+  for (const s of [-1, 1]) {
+    noSh(M(G.box, dark, .06, 1.15, 1.5, s * 1.5, .05, -.15, body));
+    for (const [y, h] of [[.66, .08], [-.56, .08]]) M(G.box, orange, .1, h, 1.6, s * 1.53, y, -.15, body);
+    const inside = ownNeon(0xffd98a, .4); nm.push([inside, .4, 1.8]); noSh(M(G.box, inside, .02, .5, 1.2, s * 1.47, .2, -.15, body));
+    doors.push(V(s * 1.9, .8, -.15));
+    // rope davit over the door
+    seg(G.cylLo, dark, V(s * 1.3, .95, -.15), V(s * 1.9, .95, -.15), .05, body);
+    M(G.cyl, orange, .09, .16, .09, s * 1.9, .85, -.15, body);
+  }
+  // RANGER plates + badge
+  const plate = rangerTextTex('RANGER', 256, 64);
+  for (const s of [-1, 1]) { const p = noSh(M(new THREE.PlaneGeometry(1.5, .38), new THREE.MeshStandardMaterial({ map: plate, roughness: .6 }), 1, 1, 1, s * 1.49, .2, 1.15, body)); p.rotation.y = s * PI / 2 * .78; }
+  const badge = new THREE.CanvasTexture((() => { const [c, x] = cnv(128, 128); x.fillStyle = '#5b6634'; x.fillRect(0, 0, 128, 128); rangerBadge(x, 64, 64, 54); return c; })()); badge.colorSpace = THREE.SRGBColorSpace;
+  noSh(M(new THREE.PlaneGeometry(.9, .9).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: badge, roughness: .6 }), 1, 1, 1, 0, 1.36, -.4, body));
+  // tail boom, fin, tail rotor
+  M(G.coneZ, olive, .55, .55, 4.6, 0, .35, -3.9, body).rotation.x = PI;
+  M(G.box, olive, .12, 1.3, .9, 0, 1.0, -5.9, body).rotation.x = -.35;
+  M(G.box, orange, .14, .18, .95, 0, 1.55, -6.05, body).rotation.x = -.35;
+  M(G.box, olive, 1.5, .1, .5, 0, .45, -5.6, body);
+  const tail = grp(body, .2, .95, -5.95);
+  for (let i = 0; i < 2; i++) { const b = M(G.box, dark, .04, 1.3, .14, 0, 0, 0, tail); b.rotation.x = i * PI / 2; }
+  keep(noSh(M(new THREE.CircleGeometry(.66, 18).rotateY(PI / 2), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide }), 1, 1, 1, .03, 0, 0, tail)));
+  // mast + main rotor (4 chunky blades with orange tips) + blur disc
+  M(G.cyl, dark, .3, .55, .3, 0, 1.55, -.2, body);
+  M(G.cyl, olive, .5, .3, .5, 0, 1.95, -.2, body);
+  const rotor = grp(body, 0, 2.15, -.2);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; const arm = grp(rotor); arm.rotation.y = a;
+    M(G.box, dark, .38, .06, 4.6, 0, 0, 2.4, arm); M(G.box, orange, .4, .07, .5, 0, 0, 4.5, arm); }
+  keep(noSh(M(new THREE.CircleGeometry(4.8, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide }), 1, 1, 1, 0, .02, 0, rotor)));
+  M(G.sph, orange, .28, .2, .28, 0, .12, 0, rotor);
+  // skids
+  for (const s of [-1, 1]) {
+    M(G.cylZ, dark, .09, .09, 3.6, s * 1.15, -1.75, .1, body);
+    for (const z of [-.8, .9]) seg(G.cylLo, dark, V(s * .8, -1.1, z), V(s * 1.15, -1.75, z), .06, body);
+    M(G.sph, dark, .09, .09, .09, s * 1.15, -1.62, 1.9, body);
+  }
+  // searchlight under the nose
+  const head = grp(body, 0, -1.25, 1.6); head.rotation.order = 'YXZ'; head.rotation.x = 1.2;
+  M(G.cylZ, mat(0x4e5a2a, { roughness: .45, metalness: .3 }), .3, .3, .5, 0, 0, 0, head);
+  const lens = ownNeon(0xfff4d0, 2.5); nm.push([lens, 2.5, 6]); noSh(M(G.cylZ, lens, .26, .26, .02, 0, 0, .26, head));
+  const beam = makeBeam(4, 0xfff2c8, .14, 'z'); beam.position.set(0, 0, .28); head.add(beam);
+  const lsp = glowSprite(0xfff2c8, 1.6); lsp.position.set(0, 0, .36); head.add(lsp); sprites.push([lsp, 1]);
+  // ropes (unit length, hang down from the door davits)
+  const ropeM = mat(0xffa21a, { roughness: .8 });
+  const ropes = doors.map(d => { const r = keep(noSh(M(G.cylLo, ropeM, .04, 1, .04, d.x, .85, d.z, body))); r.geometry = r.geometry.clone().translate(0, -.5, 0); r.visible = false; return r; });
+  // nav + beacon lights
+  const nr = glowSprite(0xff2040, 1.2), ng = glowSprite(0x30ff70, 1.2), bcn = glowSprite(0xff3b2e, 2.2);
+  nr.position.set(-1.6, -.2, .6); ng.position.set(1.6, -.2, .6); bcn.position.set(0, 1.45, -1.2); body.add(nr, ng, bcn); sprites.push([nr, .9], [ng, .9]);
+  const bcnM = ownNeon(0xff3b2e, 3); noSh(M(G.sph, bcnM, .12, .1, .12, 0, 1.42, -1.2, body));
+  return finish(g, {
+    nm, sprites, extras: { rotor, tail, head, beam, doors, ropes, body },
+    update(dt, t, ctx, night) {
+      rotor.rotation.y += dt * 26; tail.rotation.x += dt * 40;
+      body.position.y = .08 * Math.sin(t * 1.9);
+      const on = (t * 1.3 % 1) < .14; bcnM.emissiveIntensity = on ? 8 : .3; bcn.material.opacity = on ? .5 + .5 * night : 0;
+      setBeam(beam, .3 + .7 * night);
+    },
+  });
+}
+
 // ============================================================ 7. LAUNCH PAD
 function padTex() {
   const S = 512, [c, x] = cnv(S, S), cx = S / 2;
