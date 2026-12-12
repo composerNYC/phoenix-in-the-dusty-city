@@ -59,10 +59,15 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--dust);overflow:
 #hotbar .slot{width:58px;height:46px;background:var(--panel);border:2px solid rgba(234,220,192,.18);border-radius:6px;display:grid;place-items:center;position:relative;padding:3px;box-sizing:border-box}
 #hotbar .slot b{position:absolute;left:4px;top:2px;font-family:var(--mono);font-size:9px;color:var(--dust-dim)}
 #hotbar .slot span{font-size:9px;line-height:1.1;text-align:center;color:var(--dust);margin-top:6px}
+#wheel{left:50%;top:50%;width:380px;height:380px;margin:-190px 0 0 -190px;border-radius:50%;background:radial-gradient(circle,rgba(20,15,11,.55) 0 30%,rgba(20,15,11,.78) 31% 70%,rgba(20,15,11,0) 71%);z-index:4}
+#wheel .wi{position:absolute;width:78px;height:54px;margin:-27px 0 0 -39px;border:2px solid var(--wc);border-radius:10px;background:var(--panel);display:grid;place-items:center;text-align:center;font-size:10px;line-height:1.1;padding:3px;box-sizing:border-box;color:var(--dust);transition:transform .08s}
+#wheel .wi.empty{opacity:.35;border-color:rgba(234,220,192,.2)}
+#wheel .wi.sel{transform:scale(1.18);background:var(--wc);color:#140d08;font-weight:700}
+#wname{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--amber)}
 #hotbar .slot.empty span{color:var(--dust-dim);opacity:.5;font-size:16px}
 #hotbar .slot.on{border-color:var(--wc);box-shadow:0 0 12px var(--wc),inset 0 0 10px color-mix(in srgb,var(--wc) 40%,transparent);transform:translateY(-4px)}
-#titlecard{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3;text-align:center}
-#titlecard h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,8vw,104px);margin:0;line-height:.95;color:#fff3dc;text-shadow:0 4px 30px rgba(255,120,40,.6),0 2px 4px rgba(0,0,0,.5);opacity:0;transform:scale(1.15);letter-spacing:.01em}
+#titlecard{position:fixed;left:0;right:0;top:9vh;display:grid;justify-items:center;pointer-events:none;z-index:3;text-align:center}
+#titlecard h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,4.6vw,60px);margin:0;line-height:.95;color:#fff3dc;text-shadow:0 4px 30px rgba(255,120,40,.6),0 2px 4px rgba(0,0,0,.5);opacity:0;transform:scale(1.15);letter-spacing:.01em}
 #titlecard h1 small{display:block;font-family:var(--mono);font-size:clamp(11px,1.6vw,16px);letter-spacing:.4em;color:var(--amber);margin:12px 0}
 #titlecard.in h1{animation:tcin 1.6s cubic-bezier(.2,.7,.2,1) forwards}
 #titlecard.out h1{animation:tcout 1.6s ease-in forwards}
@@ -98,6 +103,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 .controls{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;align-items:center;margin:0}
 .controls dt{font-family:var(--mono);font-size:11px;color:var(--cyan);white-space:nowrap}
 .controls dd{margin:0}
+.ctl summary{cursor:pointer;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);list-style:none;padding:4px 0}
+.ctl summary::-webkit-details-marker{display:none}
+.ctl summary::before{content:'▸ ';}
+.ctl[open] summary::before{content:'▾ ';}
+.ctl .controls{margin-top:8px}
+#start .btn#go{font-size:18px;padding:14px 26px}
 .btn{pointer-events:auto;justify-self:start;font-family:var(--body);font-weight:800;font-size:16px;letter-spacing:.04em;background:var(--pink);color:#1a0610;border:0;padding:14px 26px;cursor:pointer;box-shadow:0 0 24px rgba(255,79,168,.45)}
 .btn:hover{background:#ff6fb9}
 .btn:disabled{background:rgba(234,220,192,.18);color:var(--dust);box-shadow:none;cursor:progress}
@@ -227,6 +238,7 @@ body.touch #tl .quest p{font-size:12px}
 <div class="hud" id="toasts"></div>
 <div class="hud" id="crosshair" hidden><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24"/></svg><i></i><i></i><i></i><i></i><b></b></div>
 <div class="hud" id="hotbar" hidden></div>
+<div class="hud" id="wheel" hidden><div id="wname"></div></div>
 <div id="titlecard" hidden><h1>Phoenix<small>in the</small>Dusty City</h1></div>
 <div class="hud" id="stunt"><b id="stuntBig"></b><span id="stuntSmall"></span></div>
 <div class="hud" id="radio"><span id="rgenre"></span><b id="rname"></b></div>
@@ -235,13 +247,17 @@ body.touch #tl .quest p{font-size:12px}
   <div class="card">
     <h1 class="title">Phoenix <small>in the</small> Dusty <span>City</span></h1>
     <p class="lede">You are Phoenix, dropping out of the sky into a city that exists for one week a year. The Rangers have heard about a fiery bird-person and they are looking for you. Pick your landing spot, grab some very artistic paint guns, hide, dance, gift, and get to the Man before it burns.</p>
+    <div class="row"><button class="btn" id="go" disabled>Loading the playa…</button><button class="btn ghost" id="go2" hidden>Start a new week</button></div>
+    <div class="load" id="load"><i></i></div>
+    <details class="ctl"><summary>Controls</summary>
     <dl class="controls">
       <dt>W A S D</dt><dd>Walk, or drive when aboard</dd>
       <dt>Mouse</dt><dd>Look around (click the world to lock the cursor)</dd>
       <dt>Shift</dt><dd>Run, pedal hard, or floor the art car</dd>
       <dt>Space</dt><dd>Jump out of the plane, open your glider, hop</dd>
       <dt>Mouse L · R</dt><dd>Fire, aim. Ammo never runs out</dd>
-      <dt>1–0 · wheel · Q</dt><dd>Switch guns, put them away (Q is the radio on an art car)</dd>
+      <dt>1–0 · wheel · Q</dt><dd>Switch guns. Tap Q to put the gun away, hold Q for the gun wheel (Q is the radio on an art car)</dd>
+      <dt>R</dt><dd>Dodge roll. Rangers can’t grab you mid-roll</dd>
       <dt>B</dt><dd>Call the drop plane and jump again</dd>
       <dt>G</dt><dd>Dance. Burners nearby join in</dd>
       <dt>V</dt><dd>Fly. Only Phoenix can. Space rises, C dives</dd>
@@ -253,8 +269,7 @@ body.touch #tl .quest p{font-size:12px}
       <dt>X</dt><dd>Melt time, once the Dream teaches you how</dd>
       <dt>T · K</dt><dd>Skip ahead one hour, photo mode</dd>
     </dl>
-    <div class="row"><button class="btn" id="go" disabled>Loading the playa…</button><button class="btn ghost" id="go2" hidden>Start a new week</button></div>
-    <div class="load" id="load"><i></i></div>
+    </details>
     <p class="fine">Keyboard and mouse, or touch. Sound on for the art cars.<br>Characters by KayKit, vehicles by Kenney, both CC0.</p>
   </div>
 </div>
@@ -274,6 +289,7 @@ body.touch #tl .quest p{font-size:12px}
       <label for="setVol">Volume</label><input type="range" id="setVol" min="0" max="1" step="0.05">
       <label for="setMusic">Music</label><input type="range" id="setMusic" min="0" max="1" step="0.05">
       <label for="setSens">Mouse speed</label><input type="range" id="setSens" min="0.3" max="2.5" step="0.1">
+      <label for="setAim">Aim speed (right mouse)</label><input type="range" id="setAim" min="0.2" max="1.5" step="0.05">
       <label for="setInv">Invert mouse Y</label><input type="checkbox" id="setInv">
       <label for="setGfx">Graphics</label><select id="setGfx"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (faster)</option></select>
     </div>

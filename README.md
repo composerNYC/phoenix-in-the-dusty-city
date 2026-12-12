@@ -2,7 +2,7 @@
 
 An open-world browser game set at a desert arts festival. You play Phoenix, a fiery bird-person the Rangers are looking for.
 
-Every new week starts on a drop plane you fly yourself. The first mission: land in the Stone Stadium next to the Man, where two teams of living stones (the Lava Rocks and the Granite Giants) play soccer with a huge stone ball. Run into the ball to join the match. Pick up very artistic paint guns (unlimited ammo, nobody gets hurt), and stay one step ahead of the Dusty City Rangers by hiding in porta-potties, dancing in crowds and swapping costumes.
+The week runs Thursday afternoon to Sunday night, about an hour of play, with something to do each day: the Man burns Saturday night and the Temple on Sunday. Every new week starts on a drop plane you fly yourself. The first mission: land in the Stone Stadium next to the Man, where two teams of living stones (the Lava Rocks and the Granite Giants) play soccer with a huge stone ball. Run into the ball to join the match. Pick up very artistic paint guns (unlimited ammo, nobody gets hurt), and stay one step ahead of the Dusty City Rangers by hiding in porta-potties, dancing in crowds and swapping costumes.
 
 ![Before and after the overhaul](docs/before-after.jpg)
 
@@ -27,7 +27,8 @@ Progress saves automatically in the browser you play in. The online and download
 | W while skydiving | Dive or glide toward where you look |
 | Left / right mouse | Fire, aim (ammo never runs out) |
 | 1–0, mouse wheel | Switch guns |
-| Q | Put the gun away or take it out (radio when you drive an art car) |
+| Q | Tap: put the gun away or take it out. Hold: gun wheel, point with the mouse, let go to pick (radio when you drive an art car) |
+| R | Dodge roll (Rangers can't grab you mid-roll) |
 | B | Call the drop plane and jump again (or step on a glowing launch pad) |
 | E | Interact: hide in a porta-potty, change costume at a free closet, board, talk, gift, admire art |
 | Shift | Run, pedal hard, floor the art car |

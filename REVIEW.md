@@ -7,24 +7,24 @@ Started 2026-12-12. Claude reviews the game and suggests changes; Phoenix and th
 Screenshots behind the findings: `tools/review-shots/` (gitignored). To take them again: `python3 -m http.server 8791 --bind 127.0.0.1` in this folder, then `desktop/node_modules/.bin/electron tools` (scenes in `tools/scenes.json`, pictures land in `tools/shots/`). It uses its own save, so it never touches the real one.
 
 ## Done before the review
-- **Fewer lasers** (Phoenix's request): about 70% of beams hidden, world layout unchanged. `game.js`, uncommitted.
+- **Fewer lasers** (Phoenix's request): about 70% of beams hidden, world layout unchanged. Committed b59640a on branch review-round-1.
 
-## Round 1
+## Round 1 (owner: "do it all", 2026-12-12)
 
-| # | Area | Finding | Suggestion | Status |
+| # | Area | Finding | What was done | Status |
 |---|---|---|---|---|
-| 1 | Pacing | The whole week lasts about 17 real minutes. You start Sat 6:24 PM and the Man burns at 11 PM, which is about 4 real minutes later (a night hour is 55 seconds, a day hour 12). Objectives 2–5 can't fit before the burn. | Start the week earlier (Thursday morning) and slow the clock so a week is roughly 60–90 minutes, with the burns as the finale. | proposed |
-| 2 | Story | Only 6 objectives for the whole week. | A day-by-day story: something to do each day that builds up to the burns. | proposed |
-| 3 | Title screen | The "Enter the playa" button is cut off at the bottom of a normal laptop window; the long controls list pushes it down. | Big button near the top; controls behind a "Controls" toggle. | proposed |
-| 4 | Plane | The big title card sits right over the plane while you steer. | Smaller, higher, fades faster. | proposed |
-| 5 | Freefall | The camera looks at the empty horizon; the city and stadium sit at the bottom edge. | Tilt the camera down so you see where you're landing. | proposed |
-| 6 | Landing | Up close, the stadium's cyan target beacon turns into a white wall over half the screen. | Fade the beacon as you get close. | proposed |
-| 7 | Phoenix | From behind he reads as a small character in a big witch hat, smaller than the people around him. Not a fiery bird-person. | Redesign: bigger, bird head and beak, flame crest, real wings that flap when flying, ember trail. Phoenix decides the look. | proposed |
-| 8 | Camera | The camera goes through roofs and shade structures (at camp the screen filled with green tarp). | Camera collision for roofs and tall things. | proposed |
-| 9 | Lasers | Near the Man at night it's still a laser storm, because the whole canopy points at him. | Ask Phoenix: OK now, or cut more right at the Man? | proposed |
-| 10 | Burns | The burns are small: the Man glows and has a fire light, but doesn't collapse; no smoke column (PROGRESS.md lists this as not done). | Real burn: flames climb, the Man falls, smoke column, crowd cheers. | proposed |
-| 11 | Rangers | Not judged yet from screenshots. | Play-test a chase together and decide if it's too easy or too hard. | proposed |
-| 12 | Speed | Test copy ran 14–37 fps; heaviest at the Man at night and the burn. (It ran next to the open game, so real numbers are likely better.) | Performance pass on night scenes. | proposed |
-| 13 | Left over | From the overhaul: weapon wheel, dodge roll, rain, separate aim sensitivity. | Pick any you want. | proposed |
+| 1 | Pacing | The week lasted ~17 real minutes; the Man burned ~4 minutes after the start. | The week now runs Thursday 4:24 PM → Sunday night. Day hours are 45 s and night hours 55 s, so the Man burns about 46 minutes in and the whole week takes about 65 minutes. Old saves are shifted onto the new calendar. | done |
+| 2 | Story | Only 6 objectives. | 9 objectives across 4 days, labeled by day: Thursday (stadium, camp, gifts), Friday (Gallery walk: admire 4 pieces; Lend a hand: any side job; ride an art car to the Temple), Saturday (Sunrise at the bus, the Man burn), Sunday (the Temple). When a burn is 90 minutes of game time away, the story jumps to it so you never miss one. Old saves map onto the new list. | done |
+| 3 | Title screen | The start button was cut off. | The button is right under the intro text; the controls list is behind a "Controls" toggle. | done |
+| 4 | Plane | The title card covered the plane. | Smaller, placed near the top, gone after about 4.5 s. | done |
+| 5 | Freefall | The camera looked at the horizon. | While skydiving the camera looks down at the ground, easing back to normal near landing. | done |
+| 6 | Landing | The beacon turned into a white wall. | Beacons fade out as the camera gets within about 60 m. | done |
+| 7 | Phoenix | Looked like a kid in a witch hat. | A bird-person now: golden beak, flame crest sweeping back over the head (front to back, not a headdress fan), bigger 7-feather fire wings that flap when he flies or runs, tail feathers, embers drifting off him, 12% taller. Costume outfits keep their hat (still a disguise) plus the beak; Phoenix Fire and Golden Phoenix show the crest. | done |
+| 8 | Camera | Went through roofs and tarps. | Handed to the other session (home-41), which is reworking updateCamera for walk-in tents. | handed off |
+| 9 | Lasers | Still a laser storm at the Man. | Cut again. Field: 54→8 canopy, 30→5 sky lances, 18→6 crown, art-car sky beams off. Rigs: 1 in 3 beams lit. All beams a bit dimmer. About 244 beams near the Man at night → about 37. | done |
+| 10 | Burns | Small burns. | A smoke column over each burn (orange underneath, grey higher up, drifting with the wind); when the Man falls, a ring of fireworks, the crowd cheers and a boom. | done |
+| 11 | Rangers | Not judged yet. | Scripted chase tests found the Ranger truck always knew where Phoenix was and drove at up to 38 m/s, so you got caught on foot in ~6 s. Now on foot the truck heads for the last-seen spot, only catches you if a Ranger has seen you, and rolls just a bit faster than you run. Retest: standing still at 3 stars, caught in ~18 s; running away, ~50 s; porta-potty, 3★→0 in ~22 s. | done |
+| 12 | Speed | Slow at night. | Handed to the other session (home-41), which is doing a performance pass (static chunking, crowd, culling). | handed off |
+| 13 | Left over | Weapon wheel, dodge roll, rain, aim sensitivity. | **Hold Q** = gun wheel (tap still holsters). **R** = dodge roll (Rangers can't grab you mid-roll). **Rain**: rare showers (first one Friday afternoon), grey sky, mud slows you down, Rangers see less. **Aim speed** slider in Pause. | done |
 
-**Already looks great:** the Stone Stadium, Center Camp at dusk, art cars at night, the Esplanade under the stars.
+**Checked by:** syntax check, screenshots of every scene (`tools/shots-r1*`), scripted chase tests (`tools/chase.js`) and control tests (`tools/controls.js`: roll, wheel, tap-Q).
