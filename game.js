@@ -816,6 +816,7 @@ function initAudio(){
       if(audio.musicLevel<.005||st<0){next=Math.max(next,ctx.currentTime+.05);cur=-1;return;}
       if(st!==cur){cur=st;n=0;next=Math.max(next,ctx.currentTime+.05);}
       stepDur=60/STATIONS[st].bpm/4;
+      if(next<ctx.currentTime-.05)next=ctx.currentTime+.05; // timers stalled (app in background): skip ahead, never blast the backlog
       while(next<ctx.currentTime+.15){PAT[st](n%16,Math.floor(n/16)%4,next,n);next+=stepDur;n++;}
     },25);
   }catch(e){audio.ctx=null;}
@@ -824,10 +825,18 @@ function initAudio(){
 // ================= input =================
 const keys={};let jumpLatch=false;
 let camYaw=Math.PI*1.1,camPitch=.28,camDist=7.5,lastLook=0,dragging=false;
+// Keys survive app switching (Cmd+Tab etc.): macOS never sends key-ups for keys pressed while Cmd is held,
+// and keys still held when you come back only arrive as auto-repeats, so: drop all keys whenever focus/visibility/
+// pointer lock changes or Cmd goes up, never record Cmd-chords, and let auto-repeat re-arm a held key.
+const isMeta=c=>c==='MetaLeft'||c==='MetaRight';
+function clearKeys(){for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;jumpLatch=false;}
 window.addEventListener('keydown',e=>{
   if(e.target.tagName!=='BUTTON'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Tab'&&state.started)e.preventDefault();
-  if(e.repeat)return;keys[e.code]=true;if(e.code==='Space')jumpLatch=true;handleKey(e.code);
+  if(e.metaKey&&!isMeta(e.code)){clearKeys();return;}
+  if(!e.metaKey)keys.MetaLeft=keys.MetaRight=false;
+  keys[e.code]=true;if(e.repeat)return; // a repeat re-arms a key held across an app switch, but fires no one-shot action
+  if(e.code==='Space')jumpLatch=true;handleKey(e.code);
 });
 function handleKey(code){const e={code};
   if(!$('#pause').hidden){if(e.code==='Escape'||e.code==='KeyP')closePause();return;}
@@ -850,8 +859,9 @@ function handleKey(code){const e={code};
   if(e.code==='KeyC'&&!P.vehicle){P.sitting=!P.sitting;}
   if(e.code==='KeyT'){let nt=state.time+1,ev=false;for(const at of [MB-.08,TB-.08])if(state.time<at&&nt>at){nt=at;ev=true;}state.time=nt;toast(ev?'Skipping stops here. Something big is about to happen.':'An hour drifts by.');}
 }
-window.addEventListener('keyup',e=>{keys[e.code]=false;});
-window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;});
+window.addEventListener('keyup',e=>{keys[e.code]=false;if(isMeta(e.code))clearKeys();});
+window.addEventListener('blur',clearKeys);window.addEventListener('focus',clearKeys);
+document.addEventListener('visibilitychange',clearKeys);document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)clearKeys();});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('mousedown',e=>{if(document.pointerLockElement!==canvas)return;if(e.button===0){mouse.l=true;W.trigger=true;}if(e.button===2)mouse.r=true;});
 window.addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false;if(e.button===2)mouse.r=false;});
@@ -1337,7 +1347,8 @@ function makeLasers(n,colors,len){
   const beams=[];for(let i=0;i<n;i++){const m=new THREE.MeshBasicMaterial({color:new THREE.Color(colors[i%colors.length]).multiplyScalar(4),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false});const b=new THREE.Mesh(geo,m);b.frustumCulled=false;g.add(b);beams.push({b,ph:i/n*TAU,sp:R(.4,1.1)});}
   g.userData.beams=beams;g.visible=false;return g;
 }
-function updateLasers(g,t,on){g.visible=on;if(!on)return;for(const L of g.userData.beams){L.b.rotation.y=Math.sin(t*L.sp+L.ph)*1.1;L.b.rotation.x=-.15-Math.abs(Math.sin(t*L.sp*.7+L.ph*2))*.45;}}
+// Phoenix asked for fewer lasers: every other beam on camp/art-car rigs stays dark (beams still built so the seeded world is unchanged)
+function updateLasers(g,t,on){g.visible=on;if(!on)return;const bs=g.userData.beams;for(let i=0;i<bs.length;i++){const L=bs[i];if(i%2){L.b.visible=false;continue;}L.b.rotation.y=Math.sin(t*L.sp+L.ph)*1.1;L.b.rotation.x=-.15-Math.abs(Math.sin(t*L.sp*.7+L.ph*2))*.45;}}
 function makeSearchlight(){const geo=new THREE.CylinderGeometry(.6,9,420,20,1,true);geo.translate(0,210,0);const m=new THREE.MeshBasicMaterial({color:new THREE.Color(0xbfd6ff).multiplyScalar(.9),transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});const b=new THREE.Mesh(geo,m);b.frustumCulled=false;b.visible=false;return b;}
 function buildSoundCamps(){
   const defs=[
@@ -2697,14 +2708,16 @@ function initLaserField(){
   for(let i=0;i<18;i++)LZ.beams.push({kind:'crown',i,col:i%2?0x46f1ff:0xff2fd6,w:.06});
   // sky lances sweeping from camps all over the city
   for(let i=0;i<30;i++){const o=clockPos(R(2,10),R(270,445));LZ.beams.push({kind:'lance',ox:o.x,oy:4,oz:o.z,ph:R(0,TAU),sp:R(.2,.6),col:pick(LASER_COLS),w:.09,len:R(350,700)});}
+  // Phoenix asked for fewer lasers: thin the field (all beams are still generated so the seeded RNG — and the world — stay identical)
+  const seen={};for(const b of LZ.beams){const i=seen[b.kind]=(seen[b.kind]||0)+1;b.off=(b.kind==='crown'?(i-1)%3!==0:(i-1)%4!==0);}
 }
-function addCarBeams(v){for(let k=0;k<2;k++)LZ.beams.push({kind:'car',v,k,ph:R(0,TAU),sp:R(.6,1.4),col:pick(LASER_COLS),w:.05,len:R(160,320)});}
+function addCarBeams(v){for(let k=0;k<2;k++)LZ.beams.push({kind:'car',v,k,off:k===1||artCars.indexOf(v)%2===1,ph:R(0,TAU),sp:R(.6,1.4),col:pick(LASER_COLS),w:.05,len:R(160,320)});}
 function updateLaserField(t){
   if(!LZ.mesh)return;const show=night>.35&&state.dust<.55;LZ.mesh.visible=show;if(!show)return;
   const f=focusPos();let n=0;const beat=.75+.25*Math.max(0,Math.sin(t*12.8));const glow=clamp((night-.35)*2.2,0,1)*(1-state.dust);
   const manTop=man.userData.fig.rotation.x<.2;
   for(const b of LZ.beams){
-    if(n>=LZ.max)break;let len=b.len||0;
+    if(n>=LZ.max)break;if(b.off)continue;let len=b.len||0;
     if(b.kind==='canopy'){_lzO.set(b.ox,b.oy,b.oz);const a=t*b.sp+b.ph;_lzD.set(Math.cos(a)*22,state.manBurnt?60+Math.sin(a*1.3)*20:44+Math.sin(a*1.7)*8,Math.sin(a)*22).sub(_lzO);len=_lzD.length()*1.25;_lzD.normalize();}
     else if(b.kind==='crown'){if(!manTop||state.manBurnt)continue;_lzO.set(0,42,0);const a=b.i/18*TAU+t*.35;const el=-.08+Math.sin(t*.7+b.i)*.1;_lzD.set(Math.cos(a)*Math.cos(el),Math.sin(el),Math.sin(a)*Math.cos(el));len=380;}
     else if(b.kind==='lance'){_lzO.set(b.ox,b.oy,b.oz);const a=t*b.sp+b.ph;_lzD.set(Math.sin(a)*.55,1,Math.cos(a*1.3)*.55).normalize();}
@@ -2727,7 +2740,7 @@ function initFlares(){
   const add=(x,y,z,c,s)=>FL.static.push([x,y,z,new THREE.Color(c),s||1]);
   for(const l of lamps)add(l.pos.x,3.05,l.pos.z,0xffb35a,.6);
   for(const h of [12,3,9])for(let r=40;r<(h===12?170:ESP-6);r+=32){const p=clockPos(h+.06,r);add(p.x+Math.cos(-h/12*TAU)*.8,3.05,p.z-Math.sin(-h/12*TAU)*.8,0xffb35a,.6);}
-  for(const b of LZ.beams)if(b.kind==='canopy'||b.kind==='lance')add(b.ox,b.oy,b.oz,b.col,.8);
+  for(const b of LZ.beams)if(!b.off&&(b.kind==='canopy'||b.kind==='lance'))add(b.ox,b.oy,b.oz,b.col,.8);
   for(const c of soundCamps)for(let k=0;k<4;k++){const p=new THREE.Vector3(-6+k*4,7.4,1.2).applyAxisAngle(_up,c.rot).add(c.pos);add(p.x,p.y,p.z,c.colors[k%c.colors.length],1.2);}
   add(TEMPLE.x,40,TEMPLE.z,0xffc06b,2.5);
 }
@@ -3198,7 +3211,8 @@ if(hot&&hot.snapshot){try{hot.snapshot(()=>({time:state.time,quest:state.quest,g
 let last=performance.now();
 // adaptive resolution: keep frame time near 60 fps on slower machines
 var pr=Math.min(window.devicePixelRatio||1,1.5),ftAcc=0,ftN=0;
-function adapt(ms){ftAcc+=ms;ftN++;if(ftN<90)return;const avg=ftAcc/ftN;ftAcc=ftN=0;
+function adapt(ms){if(ms>250){ftAcc=ftN=0;return;} // a gap (app switched away, window hidden) is not a slow frame: don't drop resolution for it
+  ftAcc+=ms;ftN++;if(ftN<90)return;const avg=ftAcc/ftN;ftAcc=ftN=0;
   const max=Math.min(window.devicePixelRatio||1,prCap);let n=pr;if(avg>24)n=Math.max(.6,pr-.15);else if(avg<13)n=Math.min(max,pr+.1);
   if(Math.abs(n-pr)>.01){pr=n;renderer.setPixelRatio(pr);composer.setPixelRatio(pr);resize();}}
 function frame(now){
