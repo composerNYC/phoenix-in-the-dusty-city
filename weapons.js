@@ -4,7 +4,7 @@
 // export initWeapons(api)                 api: { glowMap? }
 // export WEAPONS, START_WEAPON
 // export buildGun(id) -> { g, muzzle, update(dt, t, firing, heat) }   (origin = grip, barrel +Z, meters)
-// export createWeaponSystem(scene, camera) -> { fire, beam, update, muzzleFlash, splat, clear, stats }
+// export createWeaponSystem(scene, camera) -> { fire, beam, update, muzzleFlash, vent, splat, clear, stats }
 // export weaponSound(id, audioCtx, destination, kind)
 // export hitEffectSprite(effect) -> THREE.Sprite   (sprite.userData.update(dt, t) animates it)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
@@ -1043,6 +1043,12 @@ export function createWeaponSystem(scene, camera) {
     }
   }
 
+  // overheated: little puffs of warm paint-steam rising off the barrel (call every few frames)
+  function vent(mz) {
+    mz.updateWorldMatrix(true, false); mz.getWorldPosition(_v1);
+    for (let i = 0; i < 2; i++) fxNorm.spawn(_v1.x + R(-.03, .03), _v1.y, _v1.z + R(-.03, .03), R(-.25, .25), R(.6, 1.1), R(-.25, .25), pick([0xe8e2d6, 0xd4cdc0, 0xf4efe6]), R(.05, .09), R(.5, .8), 5, -.6, 2, 2.2, 1, .45);
+  }
+
   // ---------------- impacts
   function impactFX(def, p, target, gh) {
     const x = p.x, y = p.y, z = p.z;
@@ -1335,7 +1341,7 @@ export function createWeaponSystem(scene, camera) {
     beamS.on = false; beamS.a = 0; beamMesh.visible = false;
   }
 
-  return { fire, beam, update, muzzleFlash, splat, clear, stats, root, get liveProjectiles() { return alive; } };
+  return { fire, beam, update, muzzleFlash, vent, splat, clear, stats, root, get liveProjectiles() { return alive; } };
 }
 
 // ============================================================ sound (WebAudio synth, no files)
@@ -1343,12 +1349,14 @@ const _noiseBufs = new WeakMap();
 function noiseBuf(ac) { let b = _noiseBufs.get(ac); if (b) return b; b = ac.createBuffer(1, ac.sampleRate * 1.5, ac.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; _noiseBufs.set(ac, b); return b; }
 export function weaponSound(id, ac, dest, kind = 'fire') {
   if (!ac) return 0; dest = dest || ac.destination; const t0 = ac.currentTime + .005;
+  const vr = kind === 'fire' ? .95 + Math.random() * .1 : 1; // each shot a touch higher or lower, so fast fire doesn't sound like one sample looping
   const env = (g, a, peak, d, t = t0) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
-  const osc = (type, f0, f1, a, d, peak, t = t0, detune = 0) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + a + d); o.detune.value = detune; env(g, a, peak, d, t); o.connect(g).connect(dest); o.start(t); o.stop(t + a + d + .05); return o; };
-  const noise = (ftype, f0, f1, q, a, d, peak, t = t0) => { const s = ac.createBufferSource(); s.buffer = noiseBuf(ac); const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = ftype; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + a + d); f.Q.value = q; env(g, a, peak, d, t); s.connect(f).connect(g).connect(dest); s.start(t, Math.random()); s.stop(t + a + d + .05); };
+  const osc = (type, f0, f1, a, d, peak, t = t0, detune = 0) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0 * vr, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1 * vr, 1), t + a + d); o.detune.value = detune; env(g, a, peak, d, t); o.connect(g).connect(dest); o.start(t); o.stop(t + a + d + .05); return o; };
+  const noise = (ftype, f0, f1, q, a, d, peak, t = t0) => { const s = ac.createBufferSource(); s.buffer = noiseBuf(ac); const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = ftype; f.frequency.setValueAtTime(f0 * vr, t); f.frequency.exponentialRampToValueAtTime(Math.max(f1 * vr, 1), t + a + d); f.Q.value = q; env(g, a, peak, d, t); s.connect(f).connect(g).connect(dest); s.start(t, Math.random()); s.stop(t + a + d + .05); };
   const pent = [0, 2, 4, 7, 9, 12, 14, 16];
   const note = (base, i) => base * Math.pow(2, pent[i % pent.length] / 12);
   if (kind === 'pickup') { const b = 440 * Math.pow(2, ((DEF[id] ? DEF[id].index : 0) % 5) / 12); [0, 2, 4, 5].forEach((k, i) => osc('triangle', note(b, k), note(b, k), .005, .18, .22, t0 + i * .07)); osc('sine', b * 4, b * 4, .005, .3, .05, t0 + .28); return .5; }
+  if (kind === 'hitmark') { osc('triangle', 1900, 1700, .001, .045, .1); osc('sine', 2850, 2600, .001, .03, .05, t0 + .012); return .06; }
   if (kind === 'spinup') { osc('sawtooth', 60, 340, .05, .45, .08); noise('bandpass', 400, 2400, 2, .05, .45, .08); return .5; }
   if (kind === 'overheat') { noise('highpass', 3000, 800, .7, .01, .7, .25); osc('square', 880, 880, .005, .08, .06); osc('square', 660, 660, .005, .08, .06, t0 + .12); osc('sine', 300, 90, .01, .5, .12); return .8; }
   if (kind === 'impact') {

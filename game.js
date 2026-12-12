@@ -2661,13 +2661,18 @@ function launchUp(){
 
 // ================= ARMED: artsy guns, unlimited ammo, nobody gets hurt =================
 let WP=null;
-async function loadWeapons(){try{WP=await import('./weapons.js?v=7');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
-const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,pickups:[]};
+async function loadWeapons(){try{WP=await import('./weapons.js?v=8');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
+const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,pickups:[],
+  // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
+  // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
+  kick:0,kickY:0,burst:0,lastShot:-9,clock:0,seed:0,punch:0,gunKick:0,dip:0,aimD:-1,snap:true,gq:null,shT:0,zf:1,sf:0,ml:null,mlI:0,hmT:0};
 const mouse={l:false,r:false};
 const WDEF=id=>WP&&WP.WEAPONS.find(w=>w.id===id);
 const _wa=new THREE.Vector3(),_wb=new THREE.Vector3(),_wc=new THREE.Vector3(),_wq=new THREE.Quaternion();
 function initArms(){
-  if(!WP)return;W.sys=WP.createWeaponSystem(scene,camera);
+  if(!WP)return;W.sys=WP.createWeaponSystem(scene,camera);W.gq=new THREE.Quaternion();
+  // one muzzle light, always in the scene at intensity 0 (adding or removing lights later would recompile every material)
+  if(settings.gfx!=='low'){W.ml=new THREE.PointLight(0xffffff,0,8,2);scene.add(W.ml);}
   if(!state.weapons)state.weapons=[];
   buildWeaponPickups();renderHotbar();
 }
@@ -2679,7 +2684,7 @@ function handBone(){return player.model.getObjectByName('handslotr')||player.mod
 function equip(id,quiet){
   if(!WP||!state.weapons.includes(id))return;
   if(W.gun)W.gun.g.visible=false;
-  state.weapon=id;W.def=WDEF(id);W.heat=0;W.over=false;
+  state.weapon=id;W.def=WDEF(id);W.heat=0;W.over=false;W.snap=true;W.spin=0;W.gunKick=0;W.dip=0;
   const gun=gunFor(id);if(gun.g.parent!==scene)scene.add(gun.g);gun.g.scale.setScalar(1.55);
   gun.g.visible=!P.vehicle&&!P.ride&&!P.hidden;W.gun=gun;
   if(!quiet){floatText(W.def.name);if(audio.ctx)WP.weaponSound(id,audio.ctx,audio.sfx,'pickup');}
@@ -2699,8 +2704,11 @@ function slotWeapon(n){if(!WP)return;const id=WP.WEAPONS[n]&&WP.WEAPONS[n].id;if
 function armed(){return !!(W.def&&W.gun&&!P.vehicle&&!P.ride&&!P.hidden&&!P.flying&&!(P.sky&&!P.sky.canopy));}
 // camera ray -> world aim point
 const _ap1=new THREE.Vector3(),_ap2=new THREE.Vector3();
+// where the camera points before shake: shake moves the view, never the shots
+const camAimQ=new THREE.Quaternion();
+const aimDir=out=>out.set(0,0,-1).applyQuaternion(camAimQ);
 function aimPoint(out){
-  camera.getWorldDirection(_ap1);const o=camera.position;const range=W.def?W.def.range:120;
+  aimDir(_ap1);const o=camera.position;const range=W.def?W.def.range:120;
   // skip the stretch between camera and player
   let best=range;
   const tg=weaponTargets();for(const t of tg){_ap2.copy(t.pos).sub(o);const along=_ap2.dot(_ap1);if(along<2||along>best)continue;
@@ -2718,32 +2726,57 @@ function weaponTargets(){
 }
 function updateArms(dt){
   if(!W.sys)return;
-  const on=armed();if(W.gun)W.gun.g.visible=on;
-  W.aiming=on&&mouse.r;W.zoom=W.aiming&&W.def?W.def.zoom:1;
-  if(W.def){W.heat=Math.max(0,W.heat-W.def.coolRate*dt*(W.over?1.4:1));if(W.over&&W.heat<=.05){W.over=false;}}
+  const on=armed();if(W.gun)W.gun.g.visible=on;if(!on)W.snap=true;
+  const def=W.def;W.clock+=dt;
+  W.aiming=on&&mouse.r;W.zoom=W.aiming&&def?def.zoom:1;
+  if(def){W.heat=Math.max(0,W.heat-def.coolRate*dt*(W.over?1.4:1));if(W.over&&W.heat<=.05){W.over=false;}}
+  // recoil recovers on both axes: pitch back down, and the sideways kick back to where you aimed
   if(W.kick>0){const rec=Math.min(W.kick,W.kick*Math.min(1,dt*7)+dt*.02);W.kick-=rec;camPitch=clamp(camPitch+rec,-.55,1.25);}
+  if(W.kickY){const rec=Math.abs(W.kickY)<1e-4?W.kickY:W.kickY*Math.min(1,dt*7);W.kickY-=rec;camYaw-=rec;}
   W.nextShot-=dt;W.shake=Math.max(0,W.shake-dt*3);W.hitT-=dt;
-  // the gun rides in Phoenix's hand and always points at the crosshair
-  if(on&&W.gun){const hb=handBone();if(hb){hb.getWorldPosition(_wb);W.gun.g.position.copy(_wb);aimPoint(_wc);W.gun.g.lookAt(_wc);W.gun.g.updateMatrixWorld(true);}}
-  const firing=on&&mouse.l&&!W.over&&state.started&&!state.paused;
-  if(W.gun&&W.gun.update)W.gun.update(dt,performance.now()*.001,firing,W.heat);
-  const def=W.def;
+  W.punch*=Math.exp(-dt*14);W.gunKick*=Math.exp(-dt*16);W.mlI*=Math.exp(-dt*28);
+  W.dip+=((W.over?1:0)-W.dip)*Math.min(1,dt*(W.over?8:5));
+  const want=on&&mouse.l&&!W.over&&state.started&&!state.paused;
+  // the minigun winds up before it fires, and winds down when you let go
+  if(def&&def.spinup){if(want){if(W.spin<.05&&audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'spinup');W.spin=Math.min(1,W.spin+dt/def.spinup);}else W.spin=Math.max(0,W.spin-dt/(def.spinup*1.6));}
+  const firing=want&&(!def||!def.spinup||W.spin>=.35);
+  // the gun rides in Phoenix's hand and eases toward the crosshair: a little weight, no snapping
+  if(on&&W.gun){const hb=handBone();if(hb){const g=W.gun.g;hb.getWorldPosition(_wb);g.position.copy(_wb);
+    aimPoint(_wc);const rawD=_wc.distanceTo(camera.position);
+    W.aimD=(W.snap||W.aimD<0)?rawD:W.aimD+(rawD-W.aimD)*(1-Math.exp(-dt*10));
+    aimDir(_wa);_wc.copy(camera.position).addScaledVector(_wa,W.aimD);g.lookAt(_wc);
+    if(W.snap){W.gq.copy(g.quaternion);W.snap=false;}
+    else{const sw=def.spinup||def.rate<.8?12:def.hold==='pistol'?30:20;W.gq.slerp(g.quaternion,1-Math.exp(-dt*sw));g.quaternion.copy(W.gq);}
+    if(W.gunKick>1e-3)g.translateZ(-W.gunKick*.045);
+    const tilt=W.dip*.45-W.gunKick*.22;if(tilt)g.rotateX(tilt);
+    g.updateMatrixWorld(true);}}
+  if(W.gun&&W.gun.update)W.gun.update(dt,performance.now()*.001,def&&def.spinup?W.spin>0:firing,W.heat);
+  if(W.over&&on&&W.gun&&W.sys.vent&&frameNo%3===0)W.sys.vent(W.gun.muzzle);
   if(def&&def.speed===Infinity){
     if(firing){W.gun.muzzle.getWorldPosition(_wb);aimPoint(_wc);_wa.copy(_wc).sub(_wb).normalize();W.sys.beam(def.id,_wb,_wa,true);W.heat+=def.heatPerShot*def.rate*dt;W.beamOn=true;W.shake=Math.max(W.shake,def.shake*.5);
+      W.mlI=Math.max(W.mlI,.45);if(W.ml)W.ml.color.setHex(def.color);
       if(W.nextShot<=0){W.nextShot=1/def.rate;if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'fire');}}
     else if(W.beamOn){W.sys.beam(def.id,_wb,_wa,false);W.beamOn=false;}
   }else if(def&&firing&&W.nextShot<=0&&(def.auto||W.trigger)){
-    W.trigger=false;W.nextShot=1/def.rate;
+    W.trigger=false;W.nextShot=1/(def.rate*(def.spinup?Math.max(.35,W.spin):1));
     W.gun.muzzle.getWorldPosition(_wb);aimPoint(_wc);_wa.copy(_wc).sub(_wb).normalize();
-    let homing=null;if(def.id==='firework'){let bd=1e9;for(const t of weaponTargets()){if(!(t.ref&&t.ref.isRanger))continue;_wc.copy(t.pos).sub(camera.position);const al=_wc.dot(camera.getWorldDirection(_wq.__v||(_wq.__v=new THREE.Vector3())));if(al<0)continue;const dd=_wc.length();const ang=al/dd;if(ang>.9&&dd<bd){bd=dd;homing={pos:t.pos};}}}
+    let homing=null;if(def.id==='firework'){let bd=1e9;for(const t of weaponTargets()){if(!(t.ref&&t.ref.isRanger))continue;_wc.copy(t.pos).sub(camera.position);const al=_wc.dot(aimDir(_wq.__v||(_wq.__v=new THREE.Vector3())));if(al<0)continue;const dd=_wc.length();const ang=al/dd;if(ang>.9&&dd<bd){bd=dd;homing={pos:t.pos};}}}
     W.sys.fire(def.id,_wb,_wa,homing?{homingTarget:homing}:undefined);W.sys.muzzleFlash(W.gun.muzzle,def.id);
     W.heat+=def.heatPerShot;if(W.heat>=1){W.heat=1;W.over=true;if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'overheat');floatText('Overheated!');}
-    {const k=def.recoil*(W.aiming?.5:1);camPitch=clamp(camPitch-k,-.55,1.25);W.kick=(W.kick||0)+k;}camYaw+=R(-1,1)*def.recoil*.3;W.shake=Math.max(W.shake,def.shake);
+    // recoil: a steady kick up plus a smooth sideways wave that each burst follows (it all recovers, see above)
+    {const k=def.recoil*(W.aiming?.5:1);
+      W.burst=W.clock-W.lastShot<Math.max(.35,1.5/def.rate)?W.burst+1:0;if(!W.burst)W.seed=R(0,TAU);W.lastShot=W.clock;
+      const p0=camPitch;camPitch=clamp(camPitch-k,-.55,1.25);W.kick+=p0-camPitch;
+      const ky=k*.35*Math.sin(W.burst*.55+W.seed);camYaw+=ky;W.kickY+=ky;}
+    W.shake=Math.max(W.shake,def.shake);W.punch+=def.shake*.012;W.gunKick=Math.min(1.2,W.gunKick+(def.auto?.18:.45)+def.recoil*5);
+    W.mlI=1;if(W.ml)W.ml.color.setHex(def.color);
     if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'fire');
     state.stats.shots=(state.stats.shots||0)+1;state.stats.gunUse=state.stats.gunUse||{};state.stats.gunUse[def.id]=(state.stats.gunUse[def.id]||0)+1;
     // burners nearby react
     if(frameNo%3===0)for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<200)crowdCheer(i,1.5);}
   }
+  // the muzzle flash lights the ground for a moment (strongest at night)
+  if(W.ml){const lit=on&&W.mlI>.01&&W.gun;if(lit)W.gun.muzzle.getWorldPosition(W.ml.position);W.ml.intensity=lit?W.mlI*(2+night*8):0;}
   const hits=W.sys.update(dt,{targets:weaponTargets(),groundHeight,solid:null,light:clamp(1-night,.12,1)});
   if(hits&&hits.length)for(const h of hits)onWeaponHit(h);
   updateWeaponPickups(dt);updateCrosshair();
@@ -2751,7 +2784,9 @@ function updateArms(dt){
 function onWeaponHit(h){
   if(EC.onBlast(h))return; // pays for far splashes; mural squares, pop-up Rangers and job dust devils are handled there
   const ref=h.ref;
-  if(ref&&ref.isRanger){rangerHit(ref,h);if(h.direct||h.effect!=='paint'){W.hitT=.18;}}
+  if(ref&&ref.isRanger){rangerHit(ref,h);if(h.direct||h.effect!=='paint'){W.hitT=.18;
+    // hit confirm: a short tick, at most about ten a second so the minigun doesn't turn it into a buzz
+    if(audio.ctx&&W.clock-W.hmT>.09){W.hmT=W.clock;WP.weaponSound(h.weapon.id,audio.ctx,audio.sfx,'hitmark');}}}
   else if(ref&&ref.p){ref.happy=Math.max(ref.happy||0,2.5);}
   if(h.direct&&audio.ctx&&h.point&&h.point.distanceTo(P.pos)<60)WP.weaponSound(h.weapon.id,audio.ctx,audio.sfx,'impact');
 }
@@ -3613,10 +3648,13 @@ function updateCamera(dt,cinematic){
   camera.position.lerp(_v.set(cx,cy,cz),P.ride&&P.ride.drop?1:Math.min(1,dt*(arm?18:inT?16:9)));
   // skydiving: aim the camera below Phoenix so the ground and the landing spot fill the view, not the horizon
   const lookDrop=P.sky?clamp((f.y-groundHeight(f.x,f.z)-8)/40,0,1)*5.5:0;
-  camera.lookAt(f.x+shx,ty-lookDrop-(inT?.55:0),f.z+shz);
-  if(W.shake>0){camera.rotation.x+=R(-1,1)*W.shake*.012;camera.rotation.y+=R(-1,1)*W.shake*.012;}
+  camera.lookAt(f.x+shx,ty-lookDrop-(inT?.55:0),f.z+shz);camAimQ.copy(camera.quaternion);
+  // shake: smooth wobble that fades, plus an upward punch per shot (looks only; aim uses camAimQ)
+  if(W.shake>0||W.punch>1e-4){W.shT+=dt;const a=W.shake*.012,t=W.shT;camera.rotateX(W.punch+a*(Math.sin(t*41)*.6+Math.sin(t*67+1.3)*.4));camera.rotateY(a*(Math.sin(t*37+2.1)*.6+Math.sin(t*59+.4)*.4));}
   const spd=P.sky?P.sky.vel.length()*.5:P.flying?P.fv.length()*.6:v?Math.abs(v.speed):Math.hypot(P.vel.x,P.vel.z);
-  const fov=(W.aiming?60*W.zoom:inT?70:60)+clamp(spd/26,0,1)*12;if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,dt*3);camera.updateProjectionMatrix();}
+  // aim zoom (and the wider view inside a tent) eases in fast, about 0.15 s; the running FOV kick stays slow and soft
+  W.zf+=((W.aiming?W.zoom:inT?70/60:1)-W.zf)*Math.min(1,dt*12);W.sf+=(clamp(spd/26,0,1)*12-W.sf)*Math.min(1,dt*3);
+  const fov=60*W.zf+W.sf;if(Math.abs(camera.fov-fov)>.01){camera.fov=lerp(camera.fov,fov,Math.min(1,dt*20));camera.updateProjectionMatrix();}
 }
 
 // ================= HUD =================

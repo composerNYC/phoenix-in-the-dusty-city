@@ -55,6 +55,9 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--dust);overflow:
 #crosshair circle{fill:none;stroke:var(--wc);stroke-width:3;stroke-dasharray:calc(var(--heat) * 150.8) 200;opacity:.85}
 #crosshair.over circle{stroke:#ff3b2e;animation:flash .3s steps(2) infinite}
 #crosshair.hit i{background:#ff3b2e;transform:scale(1.4)}
+#crosshair::before,#crosshair::after{content:'';position:absolute;left:-1px;top:-13px;width:2px;height:26px;background:linear-gradient(#fff 0 8px,transparent 8px 18px,#fff 18px);filter:drop-shadow(0 0 1.5px #000);opacity:0;transform:rotate(45deg) scale(.7);transition:opacity .12s,transform .12s}
+#crosshair::after{transform:rotate(-45deg) scale(.7)}
+#crosshair.hit::before{opacity:1;transform:rotate(45deg) scale(1);transition:none}#crosshair.hit::after{opacity:1;transform:rotate(-45deg) scale(1);transition:none}
 #hotbar{left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px}
 #hotbar .slot{width:58px;height:46px;background:var(--panel);border:2px solid rgba(234,220,192,.18);border-radius:6px;display:grid;place-items:center;position:relative;padding:3px;box-sizing:border-box}
 #hotbar .slot b{position:absolute;left:4px;top:2px;font-family:var(--mono);font-size:9px;color:var(--dust-dim)}
