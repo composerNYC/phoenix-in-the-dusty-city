@@ -55,3 +55,9 @@ How it works today. **Stars:** any Ranger sighting = 1★; flying while seen, sp
 | 21 | Guns + stars | Nothing ties the chase to the guns. | **Ranger supply drop:** at 4★ and up, a crate parachutes in near you during the chase and holds a rare gun. Grab it and get away to keep it. Raising your stars on purpose is how you get the best guns. | proposed |
 | 22 | Guns | All guns equal; hotbar shows every slot. | **Rarity colors** (common grey → green → blue → purple → gold legendary) on each gun, crate and shop card; hotbar shows only guns you carry (six slots, per the armory plan). Shop keeps the common and uncommon guns; rare and up only from crates and drops. | proposed |
 | 23 | Guns | Side jobs and story don't give guns. | **Reward guns:** a few guns come from finishing things (Gallery Walk, the Stone Stadium, Man burn), like outfits do now. | proposed |
+
+## Money from blasting (owner: "yes make it", 2026-12-12)
+
+| # | Area | Finding | What was done | Status |
+|---|---|---|---|---|
+| 24 | Money | Blasting felt like it only paid at 4★. It always paid at any star level, but a close hit was only $8–$11, a stunned Ranger paid 40%, and the 4★ star income ($180/min) drowned it out. | Ranger base pay $5 → **$15**, burner base $3 → **$8** (per-meter pay and the long, sniper and legendary bonuses unchanged); **no cut for hitting a Ranger who's already stunned**. A close Ranger hit now pays about $20–$25. The 2.5 s per-Ranger and 4 s per-burner cooldowns stay. | done |

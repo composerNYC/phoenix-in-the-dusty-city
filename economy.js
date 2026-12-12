@@ -101,8 +101,8 @@ export function onBlast(h) {
   if (!isR && !isP) return false;
   const now = performance.now(); if (ref._ecPay && now - ref._ecPay < (isR ? 2500 : 4000)) return false; ref._ecPay = now;
   const dist = h.point.distanceTo(X.P.pos);
-  let { pay, tag } = distPay(dist, isR ? 5 : 3, isR ? .8 : .5);
-  if (isR && ref.fx) pay *= .4;                    // already splashed: still pays, just less
+  // pays at any star level; a stunned Ranger pays full price too (the 2.5 s cooldown above stops trigger-holding)
+  const { pay, tag } = distPay(dist, isR ? 15 : 8, isR ? .8 : .5);
   const e = E(); e.blasts++; if (dist > e.longest) e.longest = dist;
   earn(pay, `${tag ? tag + ' · ' : ''}${Math.round(dist)} m${isR ? '' : ' · splashed a burner'}`);
   return false;
