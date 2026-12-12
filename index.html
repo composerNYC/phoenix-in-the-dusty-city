@@ -125,6 +125,14 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 .quest.side .label{color:var(--amber)}
 .timer{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--amber);font-weight:600}
 .vibes{font-family:var(--mono);font-size:12px;color:var(--amber);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#struggle{top:68%;left:50%;transform:translateX(-50%);width:300px;text-align:center;display:grid;gap:6px;z-index:4;background:rgba(20,15,11,.82);padding:10px 16px 14px;border-radius:10px;border-top:3px solid #ff6b35}
+#struggle b{font-family:var(--display);font-weight:400;font-size:34px;color:#fff3dc;text-shadow:0 2px 14px rgba(255,90,40,.8)}
+#struggle span{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--amber);animation:strpulse .25s alternate infinite}
+@keyframes strpulse{to{opacity:.55}}
+#struggle i,#struggle u{display:block;height:14px;background:rgba(20,15,11,.8);border:2px solid rgba(234,220,192,.35);border-radius:8px;overflow:hidden}
+#struggle u{height:5px;border-width:1px}
+#struggle em{display:block;height:100%;width:30%;background:linear-gradient(90deg,#ff3b2e,#ffd23f)}
+#struggle u em{background:var(--khaki);width:100%}
 #stunt{top:30%;left:50%;transform:translateX(-50%) scale(.9);text-align:center;opacity:0;transition:opacity .25s,transform .25s;width:calc(100vw - 32px)}
 #stunt.on{opacity:1;transform:translateX(-50%) scale(1)}
 #stunt b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(34px,6vw,64px);line-height:1;color:#ffd23f;text-shadow:0 0 24px rgba(255,107,53,.8),0 3px 0 rgba(0,0,0,.5);text-transform:uppercase}
@@ -240,6 +248,7 @@ body.touch #tl .quest p{font-size:12px}
 <div class="hud" id="hotbar" hidden></div>
 <div class="hud" id="wheel" hidden><div id="wname"></div></div>
 <div id="titlecard" hidden><h1>Phoenix<small>in the</small>Dusty City</h1></div>
+<div class="hud" id="struggle" hidden><b>Break free!</b><span id="strHint">Mash Space!</span><i><em id="strBar"></em></i><u><em id="strTime"></em></u></div>
 <div class="hud" id="stunt"><b id="stuntBig"></b><span id="stuntSmall"></span></div>
 <div class="hud" id="radio"><span id="rgenre"></span><b id="rname"></b></div>
 
@@ -258,6 +267,7 @@ body.touch #tl .quest p{font-size:12px}
       <dt>Mouse L · R</dt><dd>Fire, aim. Ammo never runs out</dd>
       <dt>1–0 · wheel · Q</dt><dd>Switch guns. Tap Q to put the gun away, hold Q for the gun wheel (Q is the radio on an art car)</dd>
       <dt>R</dt><dd>Dodge roll. Rangers can’t grab you mid-roll</dd>
+      <dt>Space (grabbed)</dt><dd>Mash to break free from a Ranger. Costs you a star</dd>
       <dt>B</dt><dd>Call the drop plane and jump again</dd>
       <dt>G</dt><dd>Dance. Burners nearby join in</dd>
       <dt>V</dt><dd>Fly. Only Phoenix can. Space rises, C dives</dd>

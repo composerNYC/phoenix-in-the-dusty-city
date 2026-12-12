@@ -27,4 +27,6 @@ Screenshots behind the findings: `tools/review-shots/` (gitignored). To take the
 | 12 | Speed | Slow at night. | Handed to the other session (home-41), which is doing a performance pass (static chunking, crowd, culling). | handed off |
 | 13 | Left over | Weapon wheel, dodge roll, rain, aim sensitivity. | **Hold Q** = gun wheel (tap still holsters). **R** = dodge roll (Rangers can't grab you mid-roll). **Rain**: rare showers (first one Friday afternoon), grey sky, mud slows you down, Rangers see less. **Aim speed** slider in Pause. | done |
 
+| 14 | Rangers | Owner's idea: when the Rangers get you, you can try to get out, and succeeding adds a star. | **Break free!** When a Ranger (or the truck) grabs Phoenix on foot, you get 3.5 s to mash Space (tap Jump on touch). Success: the Ranger is stunned 2.5 s, embers burst, +1 star, a short head start. Fail: the usual Ranger chat. Harder with more stars, more Rangers within 15 m, and each escape in the last 2 minutes. Tested: 7–8 presses/s breaks free on a first grab (2.5–3.2 s), 4/s fails, 7/s right after an escape fails. | done |
+
 **Checked by:** syntax check, screenshots of every scene (`tools/shots-r1*`), scripted chase tests (`tools/chase.js`) and control tests (`tools/controls.js`: roll, wheel, tap-Q).

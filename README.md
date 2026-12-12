@@ -41,7 +41,7 @@ Progress saves automatically in the browser you play in. The online and download
 
 ## The Rangers
 
-The stars at the top right are your wanted level, 0 to 5. Rangers see in a cone (shown on the minimap) and see less at night, in dust storms and in crowds. Splashing them stuns them for a while but raises your stars. To lose them, break line of sight and stay hidden: a porta-potty (unless they saw you go in), a dancing crowd, a new costume from a free closet, or a dust storm. More stars bring more Rangers, a truck, drones, searchlight towers and finally the blimp. If they catch you it's just a friendly chat at the Ranger outpost.
+The stars at the top right are your wanted level, 0 to 5. Rangers see in a cone (shown on the minimap) and see less at night, in dust storms and in crowds. Splashing them stuns them for a while but raises your stars. To lose them, break line of sight and stay hidden: a porta-potty (unless they saw you go in), a dancing crowd, a new costume from a free closet, or a dust storm. More stars bring more Rangers, a truck, drones, searchlight towers and finally the blimp. If a Ranger grabs you, **mash Space to break free**: escape and they land on their backside, but you gain a star. It gets harder with more stars, more Rangers close by, and every recent escape. Fail and it's just a friendly chat at the Ranger outpost.
 
 ## What's in the folder
 
