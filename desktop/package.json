@@ -1,0 +1,16 @@
+{
+  "name": "phoenix-desktop",
+  "productName": "Phoenix",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mac app wrapper for Phoenix in the Dusty City. Loads the game live from the repo folder.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "./build.sh"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.2.1"
+  }
+}

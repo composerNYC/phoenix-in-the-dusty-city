@@ -1,0 +1,38 @@
+<!DOCTYPE html><html><body style="margin:0;background:transparent">
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2b1640"/><stop offset=".38" stop-color="#8a2f5a"/>
+    <stop offset=".62" stop-color="#f07a3a"/><stop offset=".78" stop-color="#ffc56b"/>
+  </linearGradient>
+  <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#fff6d0"/><stop offset=".55" stop-color="#ffd36b"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="fire" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff8a1e"/><stop offset="1" stop-color="#d4202a"/>
+  </linearGradient>
+  <linearGradient id="fire2" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#fff3b8"/><stop offset="1" stop-color="#ffb02e"/>
+  </linearGradient>
+  <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  <filter id="glow"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".35"/></filter>
+</defs>
+<g filter="url(#shadow)"><g clip-path="url(#sq)">
+  <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".7"><circle cx="210" cy="190" r="3"/><circle cx="330" cy="150" r="2"/><circle cx="780" cy="180" r="3"/><circle cx="860" cy="260" r="2"/><circle cx="640" cy="140" r="2"/><circle cx="170" cy="300" r="2"/></g>
+  <circle cx="512" cy="700" r="260" fill="url(#sun)"/>
+  <path d="M100 740 Q300 660 520 720 T924 690 V924 H100Z" fill="#7a3b3f"/>
+  <path d="M100 800 Q360 740 600 790 T924 770 V924 H100Z" fill="#c9875a"/>
+  <path d="M100 860 Q400 820 924 850 V924 H100Z" fill="#e8b27c"/>
+  <!-- the Man, small on the horizon -->
+  <g stroke="#3a1a26" stroke-width="7" stroke-linecap="round" fill="none"><path d="M512 735 V690 M512 700 L494 668 M512 700 L530 668 M512 690 L500 718 M512 690 L524 718"/></g>
+  <!-- phoenix -->
+  <g filter="url(#glow)">
+    <path d="M512 610 C470 560 380 520 250 330 C330 380 390 400 420 395 C360 350 320 290 300 230 C380 300 450 340 490 420 C495 380 500 340 512 300 C524 340 529 380 534 420 C574 340 644 300 724 230 C704 290 664 350 604 395 C634 400 694 380 774 330 C644 520 554 560 512 610Z" fill="url(#fire)"/>
+    <path d="M512 640 C490 600 470 560 512 470 C554 560 534 600 512 640Z" fill="url(#fire2)"/>
+    <path d="M512 300 C495 270 498 235 512 210 C526 235 529 270 512 300Z" fill="url(#fire2)"/>
+    <path d="M512 610 C480 660 470 700 500 760 C500 710 512 680 512 680 C512 680 524 710 524 760 C554 700 544 660 512 610Z" fill="url(#fire)" opacity=".9"/>
+  </g>
+</g></g>
+</svg></body></html>

@@ -13,6 +13,7 @@ Every new week starts on a drop plane you fly yourself. The first mission: land 
   - The first time, macOS may ask whether you want to open it. Right-click the file, choose **Open**, then **Open** again.
   - Opening `index.html` directly does not work, because browsers block the 3D models from loading from a plain file.
 - **Downloaded, on Windows:** double-click **Play Phoenix.bat**. It needs Python installed (from python.org, or the Microsoft Store). If you don't have Python, just use the browser link above.
+- **As a Mac app (for working on the game):** run `desktop/build.sh` once (needs Node). It installs **Phoenix** in your Applications folder. The app loads the game straight from this folder, so after you change the code press **⌘R** in the app to see it. Only rebuild if `desktop/main.js` or the icon changes. **Game → Show Game Folder** opens the code, **⌥⌘I** opens developer tools.
 - Keyboard and mouse work best. Phones and tablets get touch controls.
 
 Progress saves automatically in the browser you play in. The online and downloaded copies keep separate saves.
