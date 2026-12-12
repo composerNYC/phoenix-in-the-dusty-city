@@ -8,6 +8,7 @@
 // export weaponSound(id, audioCtx, destination, kind)
 // export hitEffectSprite(effect) -> THREE.Sprite   (sprite.userData.update(dt, t) animates it)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { buildGun3D } from './gunkit.js';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 
@@ -634,11 +635,27 @@ BUILD.confetti = (g, an, st) => {
   return [.76, .075];
 };
 
+// The stylized 3D models from gunkit.js (the armory page's kit). family, index inside the family, rarity, mode.
+// Add ?oldguns to the URL to see the old hand-built models instead.
+const KIT = {
+  splatter: ['S', 0, 'C', 'Auto'], bubble: ['S', 1, 'R', 'Semi'], starry: ['R', 0, 'E', 'Semi'], dots: ['P', 0, 'R', 'Auto'],
+  glitter: ['G', 0, 'R', 'Semi'], pow: ['L', 0, 'E', 'Lob'], firework: ['L', 1, 'E', 'Homing'], neon: ['B', 0, 'E', 'Beam'],
+  confetti: ['H', 0, 'E', 'Spin-up'], clock: ['H', 1, 'L', 'Orb'],
+};
+const KIT_SCALE = { S: .08, R: .055, P: .07, G: .065, L: .08, B: .07, H: .08, T: .07 };
+const OLD_GUNS = typeof location !== 'undefined' && /[?&]oldguns\b/.test(location.search);
+function buildKitGun(def, g, an) {
+  const [c, j, r, m] = KIT[def.id];
+  const k = buildGun3D({ n: def.name, c, j, r, m, col: '#' + def.color.toString(16).padStart(6, '0') }, { game: true, scale: KIT_SCALE[c] });
+  g.add(k.g); an.push(k.update);
+  return [k.muzzle.z, k.muzzle.y];
+}
+
 export function buildGun(id) {
   A(); const def = DEF[id] || DEF[START_WEAPON];
   const g = new THREE.Group(); g.name = 'gun_' + def.id;
   const an = [], st = {};
-  const [mz, my] = BUILD[def.id](g, an, st);
+  const [mz, my] = (KIT[def.id] && !OLD_GUNS) ? buildKitGun(def, g, an) : BUILD[def.id](g, an, st);
   const muzzle = new THREE.Object3D(); muzzle.name = 'muzzle'; muzzle.position.set(0, my, mz);
   g.add(muzzle);
   g.traverse(o => { if (o.isMesh) { o.castShadow = o.material !== _outlineMat && !o.material.transparent; o.receiveShadow = true; } });

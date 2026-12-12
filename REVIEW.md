@@ -61,3 +61,11 @@ How it works today. **Stars:** any Ranger sighting = 1★; flying while seen, sp
 | # | Area | Finding | What was done | Status |
 |---|---|---|---|---|
 | 24 | Money | Blasting felt like it only paid at 4★. It always paid at any star level, but a close hit was only $8–$11, a stunned Ranger paid 40%, and the 4★ star income ($180/min) drowned it out. | Ranger base pay $5 → **$15**, burner base $3 → **$8** (per-meter pay and the long, sniper and legendary bonuses unchanged); **no cut for hitting a Ranger who's already stunned**. A close Ranger hit now pays about $20–$25. The 2.5 s per-Ranger and 4 s per-burner cooldowns stay. | done |
+
+## New 3D guns (owner: "put the new guns in the game", 2026-12-12)
+
+| # | Area | Finding | What was done | Status |
+|---|---|---|---|---|
+| 25 | Guns | The owner wants a Fortnite-like look; the ten hand-built gun models didn't have it. | The ten guns are now built by **`gunkit.js`**, the kit the armory page uses: chunky bevelled parts, glossy two-tone paint with each artist's pattern, gunmetal, rubber grips, glowing cores, and attachments (sights, fins, drum mags, laser sights, power cells). `buildGun` in `weapons.js` uses it, so `game.js` is unchanged and shots, flashes and wraps work as before. The minigun barrels still spin up, cores pulse with heat. Add `?oldguns` to the URL to see the old models. | done |
+
+**Checked by:** offscreen close-ups of all ten guns in Phoenix's hand (right way round, grip in the hand, sizes close to the old guns). Gunmetal was lightened for the game's dimmer sky reflections. Frame rate with the gun out, new vs old: minigun 28 vs 28, Starry 38 vs 42, Dot Repeater 44 vs 43 (within run-to-run noise). No console errors.
