@@ -504,6 +504,7 @@ function stopUpper(c){const U=c.up;if(!U||!U.cur)return;U.actions[U.cur].fadeOut
 const _am=new THREE.Vector3();
 function animArmed(dt,spd){
   const c=player;const rifle=W.def&&W.def.hold==='rifle';
+  if(c.lock>0)c.lock=Math.max(0,c.lock-dt); // a jump/pick-up/interact lock must run out with a gun out too, or Phoenix can't move again
   let legs='Idle';
   if(spd>.3){const fwdX=Math.sin(P.heading),fwdZ=Math.cos(P.heading);const f=(P.vel.x*fwdX+P.vel.z*fwdZ)/spd,sd=(P.vel.x*fwdZ-P.vel.z*fwdX)/spd;
     if(f>.5)legs=spd>7?'Running_A':'Walking_A';else if(f<-.5)legs='Walking_Backwards';else legs=sd>0?'Running_Strafe_Left':'Running_Strafe_Right';}
