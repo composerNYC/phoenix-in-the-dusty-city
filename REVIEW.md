@@ -30,3 +30,13 @@ Screenshots behind the findings: `tools/review-shots/` (gitignored). To take the
 | 14 | Rangers | Owner's idea: when the Rangers get you, you can try to get out, and succeeding adds a star. | **Break free!** When a Ranger (or the truck) grabs Phoenix on foot, you get 3.5 s to mash Space (tap Jump on touch). Success: the Ranger is stunned 2.5 s, embers burst, +1 star, a short head start. Fail: the usual Ranger chat. Harder with more stars, more Rangers within 15 m, and each escape in the last 2 minutes. Tested: 7–8 presses/s breaks free on a first grab (2.5–3.2 s), 4/s fails, 7/s right after an escape fails. | done |
 
 **Checked by:** syntax check, screenshots of every scene (`tools/shots-r1*`), scripted chase tests (`tools/chase.js`) and control tests (`tools/controls.js`: roll, wheel, tap-Q).
+
+## Gun feel (owner: "start with the feel fixes", 2026-12-12)
+
+First step of the armory plan (50 guns, `docs/armory.html`): make the ten guns we have feel good before adding any. Worked on branch `gun-feel`.
+
+| # | Area | Finding | What was done | Status |
+|---|---|---|---|---|
+| 15 | Guns | Janky shooting. Each shot nudged the aim sideways and nothing pulled it back. Shake was new random jitter every frame and also moved the shots. The gun snapped whenever the crosshair crossed a Ranger's edge. The minigun's wind-up was defined but never used. | **Recoil** kicks up plus a smooth sideways wave, and both recover, so the aim comes back to where you pointed. **Shake** is a smooth wobble plus an upward punch per shot, and it only moves the view, never the shots. **The gun** eases toward the crosshair (heavy guns lag more), kicks back on each shot, dips and puffs steam when overheated. **Minigun** winds up for about 0.16 s before it starts firing and reaches full speed at 0.45 s. **Hits**: a short tick plus a white X on the crosshair. **Muzzle light**: the flash lights the ground for a moment, mostly at night (off on low graphics). **Aim zoom** eases in over about 0.15 s instead of 0.5 s. **Sound**: each shot is pitched slightly higher or lower so fast fire doesn't drone. | done |
+
+**Checked by:** a scripted test on the old and new code, same steps. Aim left off target after a 3 s burst: old 0.2° to 0.74° (minigun, dots, splatter, glitter), new 0 for all four. Biggest gun turn in one frame while sweeping across a Ranger: old 1.79° (7.5 times the camera's own turn), new 0.64°, eased over several frames. Minigun first shot: old 17 ms, new 167 ms. Offscreen screenshots of the minigun and Neon Beam at night (muzzle light was too bright in the first try and was dimmed to a third). No console errors.
