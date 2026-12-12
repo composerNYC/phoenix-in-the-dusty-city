@@ -125,6 +125,30 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 .quest.side .label{color:var(--amber)}
 .timer{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--amber);font-weight:600}
 .vibes{font-family:var(--mono);font-size:12px;color:var(--amber);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+/* Dusty Dollars (economy.js) */
+.cash{font:700 22px/1 var(--mono);color:#7dffa0;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.9);text-align:right;transform-origin:right center}
+.cash small{display:block;font-size:9px;font-weight:400;letter-spacing:.08em;color:var(--dust-dim);margin-top:3px}
+.cash.bump{animation:cashBump .35s ease-out}
+@keyframes cashBump{40%{transform:scale(1.14);color:#d6ffe0}}
+.starpay{font:600 10px var(--mono);color:#7dffa0;letter-spacing:.04em;margin-top:5px;text-align:right;text-shadow:0 1px 2px #000}
+#cashpop{left:50%;top:50%;transform:translate(40px,-115%);display:grid;gap:4px;justify-items:start}
+#cashpop .cp{font:700 22px/1.05 var(--mono);color:#7dffa0;background:rgba(14,10,8,.72);border-radius:10px;padding:5px 10px 6px;text-shadow:0 1px 2px #000;white-space:nowrap;animation:cpUp 1.8s ease-out forwards}
+#cashpop .cp small{display:block;font-size:11px;font-weight:600;color:var(--dust);letter-spacing:.06em;margin-top:2px}
+@keyframes cpUp{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+#ecflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
+#ecflash.go{animation:ecFlash .45s ease-out}
+@keyframes ecFlash{0%{opacity:.85}100%{opacity:0}}
+.eco-big{font:700 26px var(--mono)!important;color:#7dffa0}
+.eco-row{display:flex;gap:6px;flex-wrap:wrap}
+.eco-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.eco-tile{background:#1e1712;border-radius:12px;padding:8px;display:grid;gap:4px;align-content:start}
+.eco-tile.on{box-shadow:inset 0 0 0 1px var(--amber)}
+.eco-tile b{font-size:12px;line-height:1.2}
+.eco-tile small{font-size:10px;color:var(--dust-dim);margin-top:-3px}
+.eco-sw{display:block;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.eco-tile button,.eco-row button{justify-self:start;font:600 11px var(--body);background:var(--pink);color:#1a0610;border:0;border-radius:999px;padding:5px 10px;cursor:pointer}
+.eco-tile button[disabled],.eco-row button[disabled]{background:#3a2f25;color:var(--dust-dim);cursor:default}
+@media (prefers-reduced-motion:reduce){#cashpop .cp,.cash.bump,#ecflash.go{animation:none}}
 #struggle{top:68%;left:50%;transform:translateX(-50%);width:300px;text-align:center;display:grid;gap:6px;z-index:4;background:rgba(20,15,11,.82);padding:10px 16px 14px;border-radius:10px;border-top:3px solid #ff6b35}
 #struggle b{font-family:var(--display);font-weight:400;font-size:34px;color:#fff3dc;text-shadow:0 2px 14px rgba(255,90,40,.8)}
 #struggle span{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--amber);animation:strpulse .25s alternate infinite}
@@ -231,11 +255,15 @@ body.touch #tl .quest p{font-size:12px}
 <div class="hud" id="tr" hidden>
   <div>
     <div id="wantedbox"><div class="label" id="wantedlabel">Rangers · not looking</div>
-    <div class="badges" id="badges"></div></div>
+    <div class="badges" id="badges"></div>
+    <div class="starpay" id="starpay" hidden></div></div>
   </div>
+  <div class="cash" id="cash">$0<small>Dusty Dollars · Tab › Shop</small></div>
   <div class="pocket" id="pocket">Gifts in pocket: 0</div>
   <div class="vibes" id="vibes">Good vibes 0</div>
 </div>
+<div class="hud" id="cashpop"></div>
+<div id="ecflash"></div>
 
 <canvas id="mm" hidden></canvas>
 <div class="hud" id="prompt" hidden></div>
@@ -274,7 +302,7 @@ body.touch #tl .quest p{font-size:12px}
       <dt>C</dt><dd>Sit down in the dust</dd>
       <dt>E</dt><dd>Climb aboard, hide in a porta-potty, change costume, give a gift</dd>
       <dt>F · H</dt><dd>Flame cannons, horn</dd>
-      <dt>Tab</dt><dd>Phone: side jobs, outfits, stats</dd>
+      <dt>Tab</dt><dd>Phone: side jobs, shop, outfits, stats</dd>
       <dt>M · P</dt><dd>City map, pause and settings</dd>
       <dt>X</dt><dd>Melt time, once the Dream teaches you how</dd>
       <dt>T · K</dt><dd>Skip ahead one hour, photo mode</dd>
@@ -313,6 +341,7 @@ body.touch #tl .quest p{font-size:12px}
   <div class="ph-tabs" role="tablist">
     <button role="tab" id="tabJobs" aria-selected="true">Jobs</button>
     <button role="tab" id="tabWear" aria-selected="false">Wardrobe</button>
+    <button role="tab" id="tabShop" aria-selected="false">Shop</button>
     <button role="tab" id="tabStats" aria-selected="false">Stats</button>
   </div>
   <div class="ph-body" id="phBody"></div>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phoenix armory</title>
+<meta name="claude:search" content="A browsable catalog of 50 non-lethal art guns for a desert-festival open-world game, sorted into eight families on a clickable weapon wheel. Each gun card shows its look, artist inspiration, rarity, fire mode, effect, range and where to find it. Also lists special ammo cartridges, hit effects and a plan to make gunplay feel smooth. Like a game wiki armory page or loot catalog.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4e6cb,#1b120c);--card:light-dark(#fffaf0,#2a1d14);--ink:light-dark(#2a1a0e,#f5e7cf);
+--soft:light-dark(#6b5440,#c4ad8f);--line:light-dark(#e2cca6,#4a3524);--hero:light-dark(#eea14f,#3d2616);
+--seg:light-dark(#fbeedb,#2a1a10);--red:light-dark(#d63a17,#ff5a2e);--teal:light-dark(#0f7f7a,#3cc7bf);--case:#25170e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(30px,4.4vw,42px)}h3{font-size:22px}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--hero)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+.lede{font-size:18px;margin-top:14px;max-width:34em}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.figs div{background:var(--seg);border-radius:14px;padding:12px 14px}
+.figs b{display:block;font:34px/1 "Lilita One",system-ui,sans-serif}
+.figs span{font-size:14px;color:var(--soft)}
+.figs .hot b{color:var(--red)}
+.wheelbox{text-align:center}
+#wheel{width:100%;max-width:520px;display:block;margin:0 auto}
+#wheel .seg{cursor:pointer}
+#wheel .seg path{fill:var(--seg);stroke:var(--ink);stroke-width:3;transition:fill .15s}
+#wheel .seg text{fill:var(--ink);font:16px "Lilita One",system-ui,sans-serif}
+#wheel .seg:hover path,#wheel .seg:focus path{fill:light-dark(#ffd7a8,#5a3820)}
+#wheel .seg.on path{fill:var(--red)}
+#wheel .seg.on text{fill:#fff}
+#wheel .seg:focus{outline:none}
+#wheel .seg:focus-visible path{stroke:var(--teal);stroke-width:6}
+#wheel .hub{cursor:pointer}
+#wheel .hub circle{fill:var(--ink)}
+#wheel .hub text{fill:var(--bg);text-anchor:middle}
+.cap{margin-top:8px;font-weight:700;min-height:1.6em}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.nav .in{display:flex;gap:6px;padding:8px max(5vw,16px);overflow-x:auto}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:800;padding:10px 14px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--line)}
+.head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.head p{color:var(--soft);max-width:40em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{font:800 15px "Nunito Sans",system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.chip small{font-weight:700;opacity:.7;margin-left:4px}
+input[type=search]{font:16px "Nunito Sans",system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:min(100%,320px)}
+.count{color:var(--soft);margin:6px 0 16px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:16px}
+.card{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border:2px solid var(--line)}
+.case{background:var(--case);position:relative;padding:16px 18px 8px;height:132px;display:flex;align-items:center;justify-content:center}
+.case svg{width:100%;max-width:210px;height:auto;overflow:visible}
+.case .fl{position:absolute;left:14%;right:14%;bottom:14px;height:12px;border-radius:50%;background:#000;opacity:.45}
+.case .st{position:absolute;top:10px;left:10px;font-size:13px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--c);color:#1a0f08}
+.case .st.new{background:#fff;color:#1a0f08}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.after{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.rar{font-size:13px;font-weight:800;padding:1px 8px;border-radius:6px;color:#fff}
+.rC{background:#8a7560}.rR{background:#0f8a84}.rE{background:#7a45c9}.rL{background:#d9480f}
+.fx{display:inline-block;font-weight:800;font-size:14px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 30%,var(--card));border:2px solid var(--c)}
+.bars{display:grid;gap:6px;margin-top:auto}
+.bar{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.6em;gap:8px;align-items:center;font-size:13px}
+.bar i{display:block;height:9px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--c);border-right:2px solid var(--ink)}
+.bar em{font-style:normal;font-weight:800;text-align:right}
+.spec{font-size:14px;color:var(--soft);display:grid;gap:2px}
+.spec b{color:var(--ink)}
+.empty{padding:40px;text-align:center;color:var(--soft);font-weight:700}
+.alt{background:light-dark(#ecd7b1,#24180f)}
+.ammo{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.am{background:var(--card);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;border:2px solid var(--line)}
+.am .shell{grid-row:span 3;width:30px;height:62px;border-radius:15px 15px 6px 6px;background:var(--c);border:3px solid #1a0f08;box-shadow:inset -7px 0 0 rgba(0,0,0,.22),inset 0 -14px 0 #b9a27c;justify-self:center}
+.am h3{font-size:20px}
+.am p{font-size:15px}
+.am small{font-size:13px;color:var(--soft)}
+.base{background:var(--ink);color:var(--bg)}.base small{color:var(--bg);opacity:.75}
+.fxrows{display:grid;gap:10px;max-width:900px}
+.fr{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;gap:12px;align-items:center}
+.fr .t{font-weight:800}
+.fr .t small{display:block;font-size:13px;color:var(--red);font-weight:800}
+.fr .w{font-size:14px;color:var(--soft)}
+.fr i{display:block;height:14px;border-radius:7px;background:var(--line);margin-top:4px}
+.fr i b{display:block;height:100%;border-radius:7px;background:var(--teal)}
+.fr em{font-style:normal;font:22px "Lilita One",system-ui,sans-serif;text-align:right}
+.fixes{display:grid;gap:14px}
+.fix{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 28px;background:var(--card);border-radius:16px;padding:16px 18px;border:2px solid var(--line)}
+@media(max-width:700px){.fix{grid-template-columns:minmax(0,1fr)}}
+.fix h3{font-size:20px;grid-column:1/-1}
+.fix .why{color:var(--soft);font-size:15px}
+.fix .do{font-size:15px}.fix .do b{color:var(--red)}
+code{font-size:14px;background:var(--line);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:22px}
+.kit div{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;font-size:15px}
+.kit b{display:block;font:19px "Lilita One",system-ui,sans-serif;margin-bottom:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;counter-reset:s}
+.step{background:var(--card);border-radius:16px;padding:16px;border:2px solid var(--line);position:relative}
+.step b{display:flex;align-items:center;gap:10px;font:20px/1.1 "Lilita One",system-ui,sans-serif;margin-bottom:6px}
+.step b::before{counter-increment:s;content:counter(s);flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:18px}
+.step p{font-size:15px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+footer{padding:28px max(5vw,16px);color:var(--soft);font-size:14px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="in">
+    <div>
+      <h1>Phoenix armory: 50 art guns in eight families</h1>
+      <p class="lede">Every gun is a non-lethal art blaster, so nobody gets hurt and Rangers always get back up. Ten are in the game today. Forty are new, with first-draft stats for tuning. There are also twelve special ammo cartridges, plus a plan to make the shooting feel smooth before any new gun goes in.</p>
+      <div class="figs">
+        <div class="hot"><b>50</b><span>guns</span></div>
+        <div><b>10</b><span>in the game now</span></div>
+        <div><b>12</b><span>ammo cartridges</span></div>
+      </div>
+    </div>
+    <div class="wheelbox">
+      <svg id="wheel" viewBox="-200 -200 400 400" role="group" aria-label="Weapon families"></svg>
+      <p class="cap" id="cap">Pick a family to filter the guns. Pick the middle for all of them.</p>
+    </div>
+  </div>
+</header>
+
+<nav class="nav"><div class="in scroll">
+  <a href="#guns">The 50 guns</a><a href="#ammo">Ammo</a><a href="#effects">Hit effects</a><a href="#feel">Fixing the jank</a><a href="#plan">Build order</a>
+</div></nav>
+
+<main>
+<section class="band" id="guns">
+  <div class="in">
+    <div class="head">
+      <h2>The 50 guns</h2>
+      <p>Stats for the ten guns in the game come from <code>weapons.js</code>. The other forty are first-draft numbers to tune in play.</p>
+    </div>
+    <div class="ctl"><input type="search" id="q" placeholder="Search a gun, artist or effect" aria-label="Search guns"></div>
+    <div class="ctl" id="cats" aria-label="Family"></div>
+    <div class="ctl" id="rars" aria-label="Rarity"></div>
+    <div class="ctl" id="sts" aria-label="Status"></div>
+    <p class="count" id="count"></p>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section class="band alt" id="ammo">
+  <div class="in">
+    <div class="head">
+      <h2>Ammo: base paint never runs out, cartridges do</h2>
+      <p>Every gun keeps unlimited base paint, as now. Special cartridges are found in limited packs. Load one with Z (a free key) to change what your next shots do. Press Z again to go back to base paint.</p>
+    </div>
+    <div class="ammo" id="ammolist"></div>
+  </div>
+</section>
+
+<section class="band" id="effects">
+  <div class="in">
+    <div class="head">
+      <h2>Ten hit effects, four of them new</h2>
+      <p>The bar shows how many of the 50 guns use each effect, so you can see which ones the lineup leans on.</p>
+    </div>
+    <div class="fxrows" id="fxrows"></div>
+  </div>
+</section>
+
+<section class="band alt" id="feel">
+  <div class="in">
+    <div class="head">
+      <h2>Fix the jank first: six causes in today’s code</h2>
+      <p>Read in <code>game.js</code> and <code>weapons.js</code> on 12 December. Each one makes every gun feel worse, so fixing them first pays off fifty times.</p>
+    </div>
+    <div class="fixes" id="fixes"></div>
+    <div class="kit" id="kit"></div>
+  </div>
+</section>
+
+<section class="band" id="plan">
+  <div class="in">
+    <div class="head"><h2>Build order</h2><p>Smooth the ten guns we have, then make adding a gun cheap, then add the forty in waves.</p></div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+</main>
+
+<footer>Phoenix in the Dusty City · armory proposal · non-lethal by design</footer>
+
+<script>
+{
+const CATS=[
+ {k:'S',n:'Sidearms',d:'One hand, quick to swap, run at full speed.'},
+ {k:'R',n:'Rifles',d:'Slow and precise with the longest reach. Aim to zoom.'},
+ {k:'P',n:'Sprayers',d:'Hold the trigger. Close to mid range, builds heat.'},
+ {k:'G',n:'Shotguns',d:'A wide cone up close.'},
+ {k:'L',n:'Launchers',d:'Lobbed shots that splash an area.'},
+ {k:'B',n:'Beams',d:'Hold to paint a continuous line. Watch the heat.'},
+ {k:'H',n:'Heavy',d:'Two hands, slower walk, huge effect.'},
+ {k:'T',n:'Traps',d:'Throw it or set it down, then let it work.'}];
+const RAR={C:'Common',R:'Rare',E:'Epic',L:'Legendary'};
+const ICON={
+ S:'<path d="M14 16h72l6 4h20v10H92l-4 4H52l-6 20H28l6-24H14z"/><path d="M46 34q2 10 12 6" fill="none"/>',
+ R:'<path d="M2 24l20-4h96v10H82l-6 4H54l-4 14H38l4-14H22L2 40z"/><rect x="44" y="9" width="32" height="8" rx="4"/><path d="M52 17v4M68 17v4"/>',
+ P:'<path d="M10 22h84v-2h20v10H94v4H60l-4 16H44l4-16H10z"/><rect x="64" y="34" width="10" height="16" rx="2"/><circle cx="32" cy="13" r="10"/>',
+ G:'<path d="M4 26l16-6h96v14H66l-6 16H48l4-14H20L4 42z"/><rect x="72" y="33" width="32" height="9" rx="3"/><path d="M52 27h62" fill="none"/>',
+ L:'<rect x="14" y="14" width="92" height="24" rx="12"/><ellipse cx="106" cy="26" rx="6" ry="14"/><path d="M44 38h10l-2 14H42zM70 38h8l-2 10h-8z"/><rect x="50" y="6" width="12" height="8" rx="2"/>',
+ B:'<path d="M10 20h60v14H48l-4 16H32l4-16H10z"/><rect x="72" y="16" width="6" height="22" rx="2"/><rect x="82" y="16" width="6" height="22" rx="2"/><rect x="92" y="16" width="6" height="22" rx="2"/><path d="M100 14l16-6v38l-16-6z"/>',
+ H:'<rect x="52" y="12" width="64" height="7" rx="3"/><rect x="52" y="22" width="66" height="7" rx="3"/><rect x="52" y="32" width="64" height="7" rx="3"/><rect x="18" y="8" width="38" height="34" rx="7"/><circle cx="30" cy="48" r="10"/><rect x="6" y="18" width="14" height="7" rx="3"/>',
+ T:'<rect x="28" y="22" width="64" height="28" rx="7"/><path d="M42 22q18-20 36 0z"/><path d="M84 22l12-16" fill="none"/><circle cx="96" cy="6" r="3.5"/><circle cx="60" cy="36" r="6" fill="#fff8e6"/><rect x="34" y="50" width="8" height="6"/><rect x="78" y="50" width="8" height="6"/>'};
+
+// name, family, after, rarity, mode, rate (/s, 0 = continuous or placed), range m, effect, seconds, splash m, find it, in game now, colour, special, blurb
+const G=[
+['Splatter Blaster','S','Jackson Pollock','C','Auto',9,40,'stun',1.4,0,'Start weapon',1,'#ffb627','','Action painting, now with extra action: drip, flick and splat Rangers into a happy daze.'],
+['Bubble Gun','S','René Magritte','R','Semi',2,35,'trap',4.5,0,'World pickup',1,'#8fd0ff','The bubble floats the Ranger up','Ceci n’est pas une prison: a bubble that floats a Ranger gently into the clouds.'],
+['Pointillist Pea-Shooter','S','Georges Seurat','C','Semi',5,50,'stun',2.5,0,'World crate',0,'#3f8fd9','Land three dots inside one second to stun','Each shot is one tiny dot. Land three in a second and the Ranger turns into a Sunday afternoon and sits down.'],
+['Scream Pistol','S','Edvard Munch','R','Semi',1.5,25,'confuse',3,0,'Camp gift',0,'#e8742c','The ring passes through up to three people','Fires a wobbling ring of pure dread. Rangers clutch their cheeks and forget what they were doing.'],
+['Kazoo Derringer','S','Festival brass bands','C','Burst of 2',3,20,'dance',2,0,'Camp gift',0,'#d9b44a','','Two barrels, two kazoos. Anyone hit can’t help doing a little dance.'],
+['Glowstick Flare Pistol','S','Rave glowsticks','C','Semi, arcs',1,60,'tag',20,0,'World crate',0,'#7dff3a','','A glowstick that sticks to a Ranger’s hat. You can see them through tents for twenty seconds.'],
+['Pop Soup Snapper','S','Andy Warhol','R','Semi',2.5,30,'slow',3,1.5,'Gallery reward',0,'#e23b3b','Leaves a sticky puddle','Thirty-two flavors of soup can, each popping into a sticky puddle. Fifteen minutes of fame, three seconds of slow.'],
+['Starry Night Rifle','R','Vincent van Gogh','E','Semi',1.3,130,'stun',6,0,'World pickup',1,'#ffd84a','','Fires swirling stars so dreamy the target has to sit down and think about the sky for a while.'],
+['Great Wave Rifle','R','Katsushika Hokusai','E','Semi',1,90,'knockback',2,0,'Art car quest',0,'#2f6fb3','Rolls through two Rangers','A curling blue wave that rolls through two Rangers and leaves them sitting in a puddle.'],
+['Water Lily Marksman','R','Claude Monet','R','Charge',.8,110,'blind',4,0,'World crate',0,'#7fbf96','A full charge doubles the time','Hold to charge a soft-focus bolt. Everything the Ranger sees goes impressionist for a while.'],
+['Golden Kiss Longrifle','R','Gustav Klimt','L','Semi',.7,150,'stun',5,0,'Temple quest',0,'#d4a72c','Double time for a hit near the head','Gold-leaf darts with the longest reach in the city. A Ranger who gets one just stands there, glowing.'],
+['Grid Rifle','R','Piet Mondrian','R','Burst of 3',2,80,'trap',4,0,'Gallery reward',0,'#e02a1f','All three shots must land','Three-round bursts of red, yellow and blue. Land all three and the Ranger is boxed into a painting.'],
+['Flower Crown Repeater','R','Frida Kahlo','R','Lever, 4 shots',2,70,'confuse',3,0,'Camp gift',0,'#d6336c','A short lever cycle after four shots','A lever-action that fires flower darts. Hit Rangers stop to admire the flowers in their hair.'],
+['Dot Repeater','P','Yayoi Kusama','R','Auto',16,45,'confuse',3,0,'World pickup',1,'#ff2d55','Overheats','Infinity polka dots per second. Rangers lose track of which way is the porta-potty.'],
+['Silly Stringer','P','Party string cans','C','Auto',14,15,'stick',2.5,0,'World crate',0,'#ff7ad9','','Hoses a Ranger’s boots in neon string. They stay stuck right where they are.'],
+['Tag Sprayer','P','Street graffiti','C','Auto',12,30,'tag',15,0,'Camp gift',0,'#33d1ff','','Sprays a bright tag on a Ranger’s back, so you can follow them on the minimap.'],
+['Dust Devil Sprayer','P','The playa itself','R','Auto',10,25,'blind',2,3,'Dust storm drop',0,'#c8a878','Leaves a dust cloud you can hide in for 3 s','Sprays a little dust storm. Rangers squint, and you vanish in the cloud.'],
+['Cut-Out Sprayer','P','Henri Matisse','R','Auto',11,35,'slow',2,0,'Gallery reward',0,'#2457d6','','Fluttering paper shapes in blue and coral that wrap around a Ranger’s legs.'],
+['Misting Fan SMG','P','Shade camp misters','C','Auto',15,12,'slow',1.5,0,'Camp gift',0,'#8fdcf5','Never overheats','A camp misting fan with a trigger. Short range, never overheats, and everyone nearby says thank you.'],
+['Glitter Shotgun','G','Studio 54 disco ball','R','Semi',1.6,22,'blind',3.5,0,'World pickup',1,'#ff6ad5','12 pellets','A fabulous cone of glitter. They will be finding it in their boots until next year.'],
+['Cubist Scattergun','G','Pablo Picasso','E','Semi',1.2,18,'confuse',3,0,'Gallery reward',0,'#b4774a','8 angular shards','Rangers see you from every side at once and run toward the wrong one.'],
+['Pillow Blunderbuss','G','Pillow fights','C','Semi',.9,14,'knockback',2,0,'World crate',0,'#efe9da','','A face full of feathers. Sends Rangers backwards onto their bottoms.'],
+['Sunflower Double-Barrel','G','Vincent van Gogh','R','2 barrels',1.4,20,'stun',2,0,'Camp gift',0,'#f2b705','Fire both at once for double time','Two barrels of sunflower seeds. Pop both together for one big hit.'],
+['Foam Party Cannon','G','Foam party camps','R','Semi',.7,12,'slow',4,4,'Sound camp quest',0,'#d9f1ff','Nearby crowds start dancing','A huge cone of foam. Rangers wade through it slowly, and the crowd starts dancing.'],
+['Wildflower Scattergun','G','Georgia O’Keeffe','R','Semi',1.1,20,'dance',2.5,0,'Camp gift',0,'#e0566f','10 petals','Big desert flowers, bright as noon. Hit Rangers twirl.'],
+['POW! Launcher','L','Roy Lichtenstein','E','Lob',.9,60,'knockback',1.6,4.5,'World pickup',1,'#ffe600','','Lobs a Ben-Day shell that goes POW! in four colors and blows everyone back a panel.'],
+['Firework Launcher','L','Cai Guo-Qiang','E','Homing',1.2,70,'stun',3,3.5,'World pickup',1,'#ff4422','Seeks the nearest Ranger','Heat-seeking celebration rockets. Every hit is a finale.'],
+['Water Balloon Mortar','L','Summer camp','C','Lob of 3',1,50,'stun',2,3,'World crate',0,'#3ab0ff','Three balloons land in a line','Three water balloons in a high arc. Splash, splash, splash.'],
+['Mirrorball Lobber','L','Disco','E','Lob',.6,40,'dance',4,5,'Sound camp quest',0,'#c9d6ea','The ball keeps spinning for 4 s','Lobs a mini mirrorball that spins on the ground. Everyone within five meters has to dance.'],
+['Composition Bouncer','L','Wassily Kandinsky','R','Bounce',1.2,45,'confuse',2.5,2,'Gallery reward',0,'#2c47c8','Bounces three times','Circles, triangles and squiggles that ricochet off the ground three times.'],
+['Piñata Popper','L','Fiesta piñatas','R','Lob',.5,35,'lure',6,6,'Camp gift',0,'#ff9f1c','Rangers walk over to the candy','A piñata that bursts into candy. Every Ranger nearby wanders over for a piece.'],
+['Neon Beam','B','Keith Haring × Wassily Kandinsky','E','Beam',0,35,'stun',.9,0,'World pickup',1,'#39ff88','Overheats','A dancing ribbon of pure neon line-art. Hold to paint, watch the heat.'],
+['EL-Wire Whip','B','Festival EL wire','R','Lash',0,10,'knockback',1,0,'Art car quest',0,'#00e5ff','Jumps to two more Rangers','A lash of glowing wire that jumps from one Ranger to the next two.'],
+['Watercolor Hose','B','Watercolor painting','C','Stream',0,18,'slow',2,0,'World crate',0,'#6fb7e6','Hold 1.5 s on one Ranger to stun','A soft stream of watercolor. Hold it on a Ranger and they go all soft and wobbly.'],
+['Laser Show Projector','B','Sound camp lasers','E','Sweep',0,60,'blind',2,0,'Sound camp quest',0,'#ff2bd6','The longest beam','A sweeping club laser. Long reach, and anyone in the beam sees spots.'],
+['Prism Splitter','B','Light-art installations','R','Beam',0,30,'confuse',2,0,'Temple quest',0,'#a8ecff','Splits into three rays at the three nearest Rangers','White light in, rainbow out: one beam fans into three and finds three Rangers at once.'],
+['Lullaby Lamp','B','Paper lanterns at sunrise','R','Glow',0,20,'stun',3,0,'Sunrise quest',0,'#ffc46b','Slows first, naps after 2 s','A warm sunrise glow. Hold it on a Ranger and they get sleepy, then nap.'],
+['Confetti Minigun','H','Party maximalism','E','Spin-up',22,30,'stun',.7,0,'World pickup',1,'#22e0ff','Winds up for 0.45 s','Six spinning barrels of birthday. Wind it up and make it rain.'],
+['Melting Clock Cannon','H','Salvador Dalí','L','Orb',.6,45,'slow',6,5,'World pickup',1,'#e6b84a','','The persistence of memory, weaponised: a golden orb that makes time go all droopy.'],
+['Art Car Horn Cannon','H','Art car horns','E','Charge',.5,12,'knockback',3,12,'Art car quest',0,'#ff6a2b','A cone blast that also scatters crowds','Charge it, then let rip a horn blast that blows a whole cone of Rangers off their feet.'],
+['Bass Drop Subwoofer','H','Sound camps','E','Pulse',1,15,'dance',5,15,'Sound camp quest',0,'#8a7dff','One pulse a second','A speaker stack on your back. Every drop, every Ranger in front of you dances.'],
+['Origami Crane Gatling','H','Origami','E','Spin-up',18,40,'stun',1,0,'Temple quest',0,'#f7efdc','Cranes steer gently toward Rangers','A thousand paper cranes, one after another, each steering itself a little toward a Ranger.'],
+['Drip Bucket Trebuchet','H','Action painting','R','Lob',.4,55,'stun',4,6,'World crate',0,'#2a9196','The biggest splat in the game','A shoulder trebuchet that lobs a whole bucket of paint. Big swing, bigger splat.'],
+['Phoenix Feather','H','Phoenix, the firebird','L','Charge',.4,100,'stun',6,6,'Finish every gallery',0,'#ff4b1f','A firebird of light flies along the shot','The last gun in the city. Charge it and a firebird of light sweeps out, napping every Ranger it passes.'],
+['Porta-Potty Decoy','T','Porta-potties','C','Throw',0,20,'lure',8,8,'World crate',0,'#3a7bd5','Plays a door slam on repeat','A tiny porta-potty that slams its door over and over. Rangers come to check who is inside.'],
+['Fifteen-Minutes Stand-In','T','Andy Warhol','R','Place',0,0,'lure',10,10,'Gallery reward',0,'#ff4fa3','Rangers chase it instead of you','A silkscreened cardboard Phoenix. Rangers chase it while the real one slips away.'],
+['Hammock Net Launcher','T','Shade camp hammocks','C','Semi',.8,25,'trap',5,0,'Camp gift',0,'#b98a4e','','Fires a hammock. The Ranger ends up lying in it, honestly quite comfortable.'],
+['Lantern Drone','T','Paper lanterns','E','Place',0,15,'stun',1,0,'Night quest',0,'#ffb347','Follows you for 20 s and dazzles every 3 s','A floating paper lantern that follows you and gently dazzles any Ranger who comes close.'],
+['Mirage Mirror','T','Desert mirages','E','Place',0,0,'blind',8,6,'Temple quest',0,'#b9d7e8','Rangers can’t see through it','A tall mirror on a stand. Rangers looking at it see only empty desert.'],
+['Hug Bear Mine','T','Festival hugs','C','Place',0,0,'stick',5,1.5,'Camp gift',0,'#c78a5a','Waits for the first Ranger','A plush bear that hugs the first Ranger who walks by and won’t let go.']
+].map(a=>({n:a[0],c:a[1],a:a[2],r:a[3],m:a[4],rate:a[5],rng:a[6],fx:a[7],d:a[8],aoe:a[9],get:a[10],now:!!a[11],col:a[12],sp:a[13],b:a[14]}));
+
+const FX=[
+ ['stun','Sits down, dazed, then gets back up',0],
+ ['confuse','Wanders the wrong way and loses track of you',0],
+ ['blind','Can’t see you, so their vision cone closes',0],
+ ['slow','Moves in slow motion',0],
+ ['trap','Held in place by a bubble, a box or a hammock',0],
+ ['knockback','Pushed back onto the ground',0],
+ ['dance','Has to dance on the spot, and the crowd joins in',1],
+ ['stick','Feet stuck where they stand',1],
+ ['tag','Shows on your minimap and through tents',1],
+ ['lure','Walks over to a spot you chose',1]];
+
+const AMMO=[
+ ['Glow paint','#b6ff3b','Hit Rangers glow and show on the minimap for 15 s.','Every gun','30 shots','Night crates'],
+ ['Honey tar','#d98b1f','Adds 1.5 s of stick to every hit.','Every gun except beams','20 shots','Camp kitchens'],
+ ['Bouncy rubber','#ff5ab0','Shots bounce twice before they pop.','Sidearms, sprayers, launchers','40 shots','World crates'],
+ ['Ice pop','#9fe8ff','Adds 2 s of slow and leaves a frosty splat.','Every gun','25 shots','The ice stand'],
+ ['Dust bomb','#c8a878','Each hit puffs a dust cloud you can hide in.','Shotguns, launchers','8 shots','Dust storms'],
+ ['Disco','#c9a2ff','Hit Rangers dance for 2 s on top of the gun’s effect.','Every gun','25 shots','Sound camps'],
+ ['Feather','#f4efe4','Knockback is half again as strong.','Shotguns, launchers, heavy','20 shots','Pillow fight camp'],
+ ['Seed paint','#7ccf5a','Splats sprout flowers. Every ten grow you one good vibe.','Every gun','50 shots','Garden camps'],
+ ['Echo','#7fb1ff','Every hit repeats once, half a second later.','Sidearms, rifles','12 shots','The Temple'],
+ ['Rainbow','#ff7a59','Effects last a quarter longer.','Every gun','30 shots','Art car gifts'],
+ ['Gold leaf','#e8b923','Doubles stun time.','Rifles','6 shots','Klimt gallery'],
+ ['Starlight','#fff3a8','Shots leave a trail of stars that tags anyone who crosses it.','Beams, rifles','15 shots','Clear nights with the Milky Way out']];
+
+const FIXES=[
+ ['Your aim drifts sideways after every shot','game.js:2470 adds a random nudge to the camera’s yaw on each shot, and nothing takes it back. Only the upward kick recovers (game.js:2453). Hold the trigger on the Confetti Minigun and the crosshair wanders off.','Give each gun its own recoil pattern, and recover sideways as well as up, the same way pitch already recovers.'],
+ ['Camera shake buzzes instead of punching','game.js:3233 adds fresh random rotation to the camera every frame while shake lasts. That reads as buzzing, not a kick.','Use smooth noise with a fast decay, and push it up and back on each shot so a big gun feels big.'],
+ ['The gun twitches in Phoenix’s hand','game.js:2456 snaps the gun to the hand bone and points it at the aim point every frame. The aim point (game.js:2432) jumps between a Ranger, the ground and the gun’s maximum range, so the gun flicks when the crosshair crosses an edge.','Ease the gun toward its aim with a little lag and sway, and smooth the aim point between frames.'],
+ ['Only ten slots','Number keys and the hotbar point straight at the gun list, one slot per gun (game.js:2428 and 2511). Fifty guns won’t fit.','Carry a loadout of six and pick from all fifty in a weapon wheel. That wheel is already item 13 in REVIEW.md.'],
+ ['One pickup stand per gun','game.js:2488 puts a stand in the world for every gun except the starter. Forty-nine stands would crowd the city.','Hand guns out from crates, camp gifts, gallery rewards and quests, as the “Find it” line on each card says.'],
+ ['Every model is built by hand','weapons.js is about 1,400 lines for ten guns, counting models, textures and effects. At that rate forty more is a very long file.','Build a part kit (grip, body, barrel, tank, stock, sight) that gets painted per artist, so a new gun is mostly a short recipe.']];
+
+const KIT=[
+ ['Hit you can feel','A hit marker, a hit sound and a little splat on every connect.'],
+ ['Weight','The gun sways as you turn and settles when you stop. Heavy guns lag more.'],
+ ['Aim that eases','Zoom glides in over about 0.15 s, not in one jump.'],
+ ['A rhythm, not a reload','A vent puff on overheat, a lever cycle, a pump: something to watch.'],
+ ['Muzzle light','The flash lights the ground for a moment, which matters most at night.'],
+ ['Sound with body','Layer each shot: a click, the body of the sound and a short tail.']];
+
+const STEPS=[
+ ['Smooth the ten we have','Fix the six causes above and add the feel kit. Then Phoenix plays with them before anything new goes in.'],
+ ['Part kit for models','One builder makes a gun from parts and an artist’s paint, so a new gun takes about 30 lines.'],
+ ['Loadout, wheel, ammo','Carry six guns, choose from the wheel (REVIEW item 13), and load cartridges with Z.'],
+ ['Loot sources','Crates, camp gifts, gallery rewards and quest prizes replace the stand-per-gun pickups.'],
+ ['Forty guns in four waves','About ten guns per wave, mixing families. Each wave goes on the REVIEW.md list for approval.']];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+let F={cat:'',rar:'',st:'',q:''};
+try{const s=JSON.parse(localStorage.getItem('phx-armory')||'{}');F=Object.assign(F,s);}catch(e){}
+const save=()=>{try{localStorage.setItem('phx-armory',JSON.stringify(F));}catch(e){}};
+
+// weapon wheel
+const W=$('#wheel'),NS='http://www.w3.org/2000/svg',RO=192,RI=72,GAP=.035;
+const pt=(r,a)=>(r*Math.cos(a)).toFixed(1)+' '+(r*Math.sin(a)).toFixed(1);
+W.innerHTML=CATS.map((c,i)=>{
+  const step=Math.PI/4,a0=-Math.PI/2+i*step-step/2+GAP,a1=a0+step-2*GAP,am=(a0+a1)/2;
+  const cx=128*Math.cos(am),cy=128*Math.sin(am)-8,cnt=G.filter(g=>g.c===c.k).length;
+  return `<g class="seg" data-k="${c.k}" tabindex="0" role="button" aria-label="${c.n}, ${cnt} guns">
+   <path d="M${pt(RO,a0)}A${RO} ${RO} 0 0 1 ${pt(RO,a1)}L${pt(RI,a1)}A${RI} ${RI} 0 0 0 ${pt(RI,a0)}Z"/>
+   <g transform="translate(${(cx-30).toFixed(1)} ${(cy-22).toFixed(1)}) scale(.5)" fill="#ff6a2b" stroke="#1a0f08" stroke-width="5" stroke-linejoin="round">${ICON[c.k]}</g>
+   <text x="${cx.toFixed(1)}" y="${(cy+28).toFixed(1)}" text-anchor="middle">${c.n}</text></g>`;}).join('')+
+  `<g class="hub" tabindex="0" role="button" aria-label="All families"><circle r="62"/><text id="hubN" y="8" style="font:44px 'Lilita One',system-ui,sans-serif">50</text><text id="hubT" y="34" style="font:700 15px 'Nunito Sans',system-ui,sans-serif">all guns</text></g>`;
+
+function setCat(k,go){
+  F.cat=F.cat===k?'':k;save();render();
+  if(go){const t=$('#guns');t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+}
+W.addEventListener('click',e=>{const s=e.target.closest('.seg');if(s)setCat(s.dataset.k,true);else if(e.target.closest('.hub')){F.cat='';save();render();}});
+W.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const s=e.target.closest('.seg');e.preventDefault();if(s)setCat(s.dataset.k,true);else if(e.target.closest('.hub')){F.cat='';save();render();}});
+W.addEventListener('mouseover',e=>{const s=e.target.closest('.seg');if(s){const c=CATS.find(x=>x.k===s.dataset.k);$('#cap').textContent=c.n+': '+c.d;}});
+W.addEventListener('mouseleave',()=>capText());
+function capText(){const c=CATS.find(x=>x.k===F.cat);$('#cap').textContent=c?c.n+': '+c.d:'Pick a family to filter the guns. Pick the middle for all of them.';}
+
+// filter chips
+function chips(id,opts,key,label){
+  $(id).innerHTML=`<span class="sr" hidden>${label}</span>`+opts.map(o=>`<button class="chip" data-v="${o[0]}" aria-pressed="${F[key]===o[0]}">${esc(o[1])}<small>${o[2]}</small></button>`).join('');
+}
+function renderChips(){
+  chips('#cats',[['','All',50]].concat(CATS.map(c=>[c.k,c.n,G.filter(g=>g.c===c.k).length])),'cat','Family');
+  chips('#rars',[['','Any rarity',50]].concat(Object.keys(RAR).map(k=>[k,RAR[k],G.filter(g=>g.r===k).length])),'rar','Rarity');
+  chips('#sts',[['','In game and new',50],['now','In the game now',10],['new','New',40]],'st','Status');
+}
+for(const [id,key] of [['#cats','cat'],['#rars','rar'],['#sts','st']])$(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;F[key]=b.dataset.v;save();render();});
+$('#q').value=F.q;$('#q').addEventListener('input',e=>{F.q=e.target.value;save();render();});
+
+const rateTxt=g=>g.rate>0?g.rate+'/s':(g.c==='B'?'Continuous':'One at a time');
+const rateW=g=>g.rate>0?Math.max(6,g.rate/22*100):(g.c==='B'?100:6);
+const rngTxt=g=>g.rng>0?g.rng+' m':'Underfoot';
+function card(g){
+  const fam=CATS.find(c=>c.k===g.c).n;
+  const eff=cap(g.fx)+' '+g.d+' s'+(g.aoe?', '+g.aoe+' m area':'');
+  return `<article class="card" style="--c:${g.col}">
+  <div class="case"><span class="st${g.now?'':' new'}">${g.now?'In the game now':'New'}</span><div class="fl"></div>
+   <svg viewBox="-4 -4 128 68" aria-hidden="true"><g fill="${g.col}" stroke="#0d0805" stroke-width="3.2" stroke-linejoin="round">${ICON[g.c]}</g></svg></div>
+  <div class="body">
+   <h3>${esc(g.n)}</h3>
+   <p class="after"><span>After ${esc(g.a)}</span><b class="rar r${g.r}">${RAR[g.r]}</b><span>${fam}</span></p>
+   <p>${esc(g.b)}</p>
+   <p><span class="fx">${esc(eff)}</span></p>
+   <div class="bars">
+    <div class="bar"><span>Fire rate</span><i><b style="width:${rateW(g)}%"></b></i><em>${rateTxt(g)}</em></div>
+    <div class="bar"><span>Range</span><i><b style="width:${Math.max(4,g.rng/150*100)}%"></b></i><em>${rngTxt(g)}</em></div>
+    <div class="bar"><span>Effect</span><i><b style="width:${Math.max(5,g.d/20*100)}%"></b></i><em>${g.d} s</em></div>
+   </div>
+   <div class="spec"><span>Mode: <b>${esc(g.m)}</b></span>${g.sp?`<span>Special: <b>${esc(g.sp)}</b></span>`:''}<span>Find it: <b>${esc(g.get)}</b></span></div>
+  </div></article>`;
+}
+function render(){
+  renderChips();capText();
+  for(const s of W.querySelectorAll('.seg'))s.classList.toggle('on',s.dataset.k===F.cat);
+  const c=CATS.find(x=>x.k===F.cat);
+  const q=F.q.trim().toLowerCase();
+  const list=G.filter(g=>(!F.cat||g.c===F.cat)&&(!F.rar||g.r===F.rar)&&(!F.st||(F.st==='now')===g.now)&&
+    (!q||[g.n,g.a,g.fx,g.b,g.get,g.m].join(' ').toLowerCase().includes(q)));
+  $('#hubN').textContent=c?G.filter(g=>g.c===c.k).length:50;
+  $('#hubT').textContent=c?c.n.toLowerCase():'all guns';
+  $('#count').textContent=`Showing ${list.length} of 50`;
+  $('#grid').innerHTML=list.length?list.map(card).join(''):'<p class="empty">No gun matches. Clear a filter or the search.</p>';
+}
+render();
+
+$('#ammolist').innerHTML=`<div class="am base" style="--c:#f3eee0"><div class="shell"></div><h3>Base paint</h3><p>Each gun’s own effect, as listed on its card.</p><small>Every gun · unlimited, as now</small></div>`+
+ AMMO.map(a=>`<div class="am" style="--c:${a[1]}"><div class="shell"></div><h3>${a[0]}</h3><p>${a[2]}</p><small>${a[3]} · ${a[4]} per pack · ${a[5]}</small></div>`).join('');
+
+const maxFx=Math.max(...FX.map(f=>G.filter(g=>g.fx===f[0]).length));
+$('#fxrows').innerHTML=FX.map(f=>{const n=G.filter(g=>g.fx===f[0]).length;
+ return `<div class="fr"><div class="t">${cap(f[0])}${f[2]?'<small>New</small>':''}</div><div><div class="w">${f[1]}</div><i><b style="width:${n/maxFx*100}%"></b></i></div><em>${n}</em></div>`;}).join('');
+
+$('#fixes').innerHTML=FIXES.map(f=>`<div class="fix"><h3>${f[0]}</h3><p class="why">${f[1].replace(/((?:game|weapons)\.js(?::\d+)?)/g,'<code>$1</code>')}</p><p class="do"><b>Fix:</b> ${f[2]}</p></div>`).join('');
+$('#kit').innerHTML=KIT.map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join('');
+$('#steps').innerHTML=STEPS.map(s=>`<div class="step"><b>${s[0]}</b><p>${s[1]}</p></div>`).join('');
+}
+</script>
+</body>
+</html>

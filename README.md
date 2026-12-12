@@ -36,8 +36,17 @@ Progress saves automatically in the browser you play in. The online and download
 | X | Melt time (after the Dream quest) |
 | F · H | Flame cannons, horn |
 | G | Dance (dancing in a crowd hides you from Rangers) |
-| Tab | Phone: jobs, call the plane, gliders, outfits, stats |
+| Tab | Phone: jobs, call the plane, shop, gliders, outfits, stats |
 | M · P · K · T | Map, pause and settings, photo mode, skip an hour |
+
+## Dusty Dollars
+
+Your money is the green number at the top right.
+
+- **Blast from far away.** Splashing a Ranger or a burner pays more the farther away they are: about $13 at 10 m, $41 at 45 m, double at 110 m and beyond. The same person pays again after a few seconds.
+- **Stay wanted.** Every full minute you keep stars pays: 1★ $20, 2★ $50, 3★ $100, 4★ $180, 5★ $300. The line under the stars counts down to the next payday.
+- **Work.** Every side job pays dollars. New jobs on the Esplanade: Mural Painter (7:00), Shooting Gallery (8:00), Sky Courier (6:30), Playa Photographer (4:00), Dust Devil Wrangler (2:30), Porta-Potty Patrol (9:30, finish it for a VIP potty the Rangers can't see you enter), and Stone Cup Striker (Pebble, outside the stadium). Any goal you score in the Stone Cup pays a prize.
+- **Spend it** in the phone's Shop tab: blasters, wraps for blasters and cars, five cars from Playa Motors (delivered next to you; floor it with Shift and the Rangers come), and lemonade for the Rangers when the stars get too hot (one star off, or a party that clears them all).
 
 ## The Rangers
 
@@ -51,6 +60,7 @@ The stars at the top right are your wanted level, 0 to 5. Rangers see in a cone 
 | `game.js` | The game: world, characters, vehicles, quests, flight, the drop, guns, the Ranger manhunt, crowds |
 | `fx.js` | The look: height fog with sun glow, rim light, sky with the Milky Way, color grade |
 | `weapons.js` | The ten artist guns, their projectiles, splats and sounds |
+| `economy.js` | Dusty Dollars: distance payouts, star pay, the shop, wraps, Playa Motors cars, lemonade and the money jobs |
 | `props.js` | Drop plane, gliders, porta-potties, Ranger drones, towers, blimp and outpost, launch pads, closets, camp decor |
 | `stadium.js` | The Stone Stadium: stone colosseum, the stone soccer teams, the giant ball and the match |
 | `dali.js` | Surreal Dalí creatures and set pieces |
