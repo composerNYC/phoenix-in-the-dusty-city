@@ -258,6 +258,8 @@ export const WEAPONS = [
   { id: 'neon', name: 'Neon Beam', artist: 'Keith Haring × Wassily Kandinsky', blurb: 'A dancing ribbon of pure neon line-art. Hold to paint, watch the heat.', color: 0x39ff88, auto: true, rate: 12, spread: 0, pellets: 1, speed: Infinity, gravity: 0, range: 35, heatPerShot: .018, coolRate: .35, recoil: .002, shake: .06, zoom: .7, effect: 'stun', effectDur: .9, aoe: 0, hold: 'rifle', proj: 'beam', beam: true },
   { id: 'firework', name: 'Firework Launcher', artist: 'Cai Guo-Qiang', blurb: 'Heat-seeking celebration rockets. Every hit is a finale.', color: 0xff4422, auto: false, rate: 1.2, spread: .02, pellets: 1, speed: 18, gravity: 0, range: 70, heatPerShot: .22, coolRate: .4, recoil: .05, shake: .35, zoom: .75, effect: 'stun', effectDur: 3, aoe: 3.5, hold: 'rifle', proj: 'rocket' },
   { id: 'confetti', name: 'Confetti Minigun', artist: 'Party Maximalism', blurb: 'Six spinning barrels of birthday. Wind it up and make it rain.', color: 0x22e0ff, auto: true, rate: 22, spread: .08, pellets: 1, speed: 38, gravity: 5, range: 30, heatPerShot: .012, coolRate: .3, recoil: .004, shake: .12, zoom: .8, effect: 'stun', effectDur: .7, aoe: 0, hold: 'rifle', proj: 'flake', spinup: .45 },
+  // story blasters (story.js) are won in missions, never sold in the shop
+  { id: 'kazoo', name: 'Kazoo Derringer', artist: 'Festival brass bands', blurb: 'Two barrels, two kazoos. Anyone you hit can’t help doing a little dance.', color: 0xd9b44a, auto: false, rate: 3.2, spread: .035, pellets: 2, speed: 50, gravity: 4, range: 38, heatPerShot: 0, coolRate: 1, recoil: .03, shake: .14, zoom: .8, effect: 'confuse', effectDur: 2.6, aoe: 0, hold: 'pistol', proj: 'dot', story: true },
 ];
 const DEF = {}; WEAPONS.forEach((w, i) => { w.index = i; w.spinup = w.spinup || 0; w.beam = !!w.beam; DEF[w.id] = w; });
 
@@ -640,7 +642,7 @@ BUILD.confetti = (g, an, st) => {
 const KIT = {
   splatter: ['S', 0, 'C', 'Auto'], bubble: ['S', 1, 'R', 'Semi'], starry: ['R', 0, 'E', 'Semi'], dots: ['P', 0, 'R', 'Auto'],
   glitter: ['G', 0, 'R', 'Semi'], pow: ['L', 0, 'E', 'Lob'], firework: ['L', 1, 'E', 'Homing'], neon: ['B', 0, 'E', 'Beam'],
-  confetti: ['H', 0, 'E', 'Spin-up'], clock: ['H', 1, 'L', 'Orb'],
+  confetti: ['H', 0, 'E', 'Spin-up'], clock: ['H', 1, 'L', 'Orb'], kazoo: ['S', 4, 'C', 'Burst'],
 };
 const KIT_SCALE = { S: .08, R: .055, P: .07, G: .065, L: .08, B: .07, H: .08, T: .07 };
 const OLD_GUNS = typeof location !== 'undefined' && /[?&]oldguns\b/.test(location.search);
@@ -655,7 +657,7 @@ export function buildGun(id) {
   A(); const def = DEF[id] || DEF[START_WEAPON];
   const g = new THREE.Group(); g.name = 'gun_' + def.id;
   const an = [], st = {};
-  const [mz, my] = (KIT[def.id] && !OLD_GUNS) ? buildKitGun(def, g, an) : BUILD[def.id](g, an, st);
+  const [mz, my] = (KIT[def.id] && (!OLD_GUNS || !BUILD[def.id])) ? buildKitGun(def, g, an) : BUILD[def.id](g, an, st);
   const muzzle = new THREE.Object3D(); muzzle.name = 'muzzle'; muzzle.position.set(0, my, mz);
   g.add(muzzle);
   g.traverse(o => { if (o.isMesh) { o.castShadow = o.material !== _outlineMat && !o.material.transparent; o.receiveShadow = true; } });
@@ -1024,6 +1026,7 @@ export function createWeaponSystem(scene, camera) {
         case 'splatter': pr.col.set(pick(PAL.pollock)); pr.size = R(.8, 1.3); break;
         case 'starry': pr.col.setRGB(1.7, 1.15, .12); break;
         case 'dots': pr.col.set(pick(PAL.kusama)); pr.size = R(.8, 1.25); break;
+        case 'kazoo': pr.col.set(pick([0xffd23f, 0xff4fa8, 0x46f1ff, 0xd9b44a])); pr.size = R(1, 1.35); break;
         case 'pow': pr.col.set(0xffffff); break;
         case 'clock': pr.col.set(0xffffff); break;
         case 'glitter': pr.col.set(pick(PAL.glitter)).multiplyScalar(1.25); pr.size = R(.7, 1.3); break;
@@ -1042,13 +1045,14 @@ export function createWeaponSystem(scene, camera) {
     const def = DEF[id] || DEF[START_WEAPON];
     mz.updateWorldMatrix(true, false); mz.getWorldPosition(_v1); _v2.set(0, 0, 1).transformDirection(mz.matrixWorld);
     const f = flashes[flashCur]; flashCur = (flashCur + 1) % flashes.length;
-    f.s.position.copy(_v1); f.life = def.id === 'pow' || def.id === 'firework' ? .12 : .07; f.age = 0; f.size = { splatter: .25, starry: .5, dots: .18, pow: .6, clock: .45, glitter: .45, bubble: .2, neon: .3, firework: .5, confetti: .2 }[def.id];
+    f.s.position.copy(_v1); f.life = def.id === 'pow' || def.id === 'firework' ? .12 : .07; f.age = 0; f.size = { splatter: .25, starry: .5, dots: .18, pow: .6, clock: .45, glitter: .45, bubble: .2, neon: .3, firework: .5, confetti: .2, kazoo: .22 }[def.id] || .25;
     f.m.color.set(def.color).multiplyScalar(def.id === 'bubble' ? .6 : 1.4); f.s.visible = true; f.m.rotation = Math.random() * TAU;
     const x = _v1.x, y = _v1.y, z = _v1.z, dx = _v2.x, dy = _v2.y, dz = _v2.z;
     const cone = (n, spd, sp, cb) => { for (let i = 0; i < n; i++) { randCone(_v2, sp, _v3); const s = spd * R(.5, 1); cb(_v3.x * s, _v3.y * s, _v3.z * s); } };
     switch (def.id) {
       case 'splatter': cone(4, 4, .5, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.pollock), R(.02, .045), R(.25, .4), 2, 9, 1)); break;
       case 'starry': cone(10, 5, .7, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, pick([0xffe066, 0xffffff, 0x8fc0ff]), R(.05, .12), R(.2, .4), 1, 0, 3, .4, 3)); break;
+      case 'kazoo':
       case 'dots': cone(2, 3, .6, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.kusama), R(.02, .035), .2, 2, 0, 3)); break;
       case 'pow': cone(8, 3, .9, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, 0xffffff, R(.12, .25), R(.4, .7), 5, -1, 3, 2.5, 1, .8)); fxAdd.spawn(x, y, z, 0, 0, 0, 0xffe600, .5, .12, 4, 0, 0, 1.5, 3); break;
       case 'clock': cone(8, 2, 1, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, 0xffc94a, R(.05, .1), R(.3, .6), 6, 0, 2, 1, 2.5)); break;
@@ -1081,6 +1085,7 @@ export function createWeaponSystem(scene, camera) {
         for (let i = 0; i < 18; i++) { const a = R(0, TAU), s = R(1.5, 4); fxNorm.spawn(x, y, z, Math.cos(a) * s - Math.sin(a) * s * .8, R(-1, 2), Math.sin(a) * s + Math.cos(a) * s * .8, pick([0x1d4fd8, 0x2a6bff, 0xffc81a, 0x0f2a8a, 0xffe14d, 0x7fb2ff]), R(.25, .5), R(.6, 1.1), 6, -.3, 2, 1.6); }
         fxAdd.spawn(x, y, z, 0, 0, 0, 0xffd84a, 1.6, .3, 0, 0, 0, 1.6, 2); fxAdd.spawn(x, y, z, 0, 0, 0, 0xffd23f, .5, .5, 3, 0, 0, 6, 2.5);
         break;
+      case 'kazoo':
       case 'dots': {
         for (let i = 0; i < 8; i++) fxNorm.spawn(x, y, z, R(-2.5, 2.5), R(.5, 3.5), R(-2.5, 2.5), pick(PAL.kusama), R(.07, .13), R(.4, .7), 2, 9, .5);
         if (Math.random() < .5) { const gx = target ? target.pos.x + R(-.5, .5) : x, gz = target ? target.pos.z + R(-.5, .5) : z; _v1.set(gx, gh(gx, gz), gz); splat(_v1, true, pick([0xff1f3d, 0xffffff, 0xffd400]), 'dots', R(.35, .7)); }
@@ -1381,6 +1386,7 @@ export function weaponSound(id, ac, dest, kind = 'fire') {
       case 'splatter': noise('lowpass', 1800, 300, 1, .005, .14, .35); osc('sine', 180, 60, .005, .1, .25); return .2;
       case 'starry': [0, 4, 7, 11].forEach((k, i) => osc('sine', 880 * Math.pow(2, k / 12), 880 * Math.pow(2, k / 12), .005, .5, .07, t0 + i * .03)); noise('highpass', 6000, 3000, .5, .01, .3, .08); return .6;
       case 'dots': osc('sine', note(1200, (Math.random() * 8) | 0), 600, .002, .06, .12); return .1;
+      case 'kazoo': osc('triangle', note(700, (Math.random() * 8) | 0), 420, .002, .07, .14); return .08;
       case 'pow': osc('sine', 120, 35, .005, .45, .7); noise('lowpass', 2500, 120, .7, .005, .6, .6); return .7;
       case 'clock': osc('sine', 520, 260, .005, 1.2, .2); osc('sine', 1040, 400, .005, .9, .07); osc('triangle', 130, 65, .01, 1.2, .2); return 1.3;
       case 'glitter': for (let i = 0; i < 4; i++) osc('sine', R(2500, 5000), R(2500, 5000), .002, .1, .04, t0 + i * .025); return .2;
@@ -1396,6 +1402,7 @@ export function weaponSound(id, ac, dest, kind = 'fire') {
     case 'splatter': noise('bandpass', 1400, 350, 2.2, .004, .09, .45); osc('sine', 220, 90, .004, .07, .25); return .12;
     case 'starry': osc('sawtooth', 1400, 180, .005, .35, .12); noise('bandpass', 4000, 800, 1, .005, .45, .25); [0, 4, 7].forEach((k, i) => osc('triangle', 660 * Math.pow(2, k / 12), 660 * Math.pow(2, k / 12), .005, .6, .08, t0 + .04 * i)); osc('sine', 90, 45, .005, .25, .35); return .7;
     case 'dots': osc('sine', note(800, (Math.random() * 8) | 0), 300, .002, .05, .18); return .07;
+    case 'kazoo': osc('sawtooth', 330, 300, .006, .13, .1, t0, 0); osc('square', 497, 452, .006, .11, .04, t0, 9); osc('sawtooth', 333, 303, .006, .13, .06, t0 + .07, -6); return .2;
     case 'pow': osc('sine', 160, 50, .005, .25, .55); noise('lowpass', 1200, 200, 1, .005, .2, .35); osc('square', 900, 300, .005, .08, .05); return .3;
     case 'clock': osc('triangle', 300, 300, .002, .05, .2); osc('triangle', 220, 220, .002, .05, .2, t0 + .13); osc('sine', 500, 120, .01, .8, .15, t0 + .02, 30); osc('sine', 500, 125, .01, .8, .15, t0 + .02, -30); return .9;
     case 'glitter': noise('highpass', 2500, 6000, .8, .003, .22, .45); osc('sine', 120, 50, .005, .15, .4); for (let i = 0; i < 5; i++) osc('sine', R(3000, 6000), R(3000, 6000), .002, .12, .05, t0 + .05 + i * .03); return .3;

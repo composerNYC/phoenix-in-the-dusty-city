@@ -10,7 +10,8 @@ import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=7';
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH } from './stadium.js?v=7';
-import * as EC from './economy.js?v=8';
+import * as EC from './economy.js?v=9';
+import * as ST from './story.js?v=1';
 import * as GPS from './gps.js?v=1';
 installFX();
 
@@ -1226,7 +1227,7 @@ const BURN_SPLIT=MB+8; // before this the burn crowd gathers at the Man, after i
 // night hours linger a little longer than day hours (real seconds per game hour)
 function hourLen(h){return h>6.8&&h<18.2?45:55;}
 const DAYS=['THU','FRI','SAT','SUN','MON','TUE','WED'];
-const state={gallery:{admired:{},done:false},unlocks:{},dream:{stage:0,got:0},meltPower:false,sunriseDay:-1,karma:0,outfit:'phoenix',stats:{walked:0,driven:0,poofs:0,fares:0,jobs:0,rangers:0},jobsDone:{},lampDay:-1,job:null,waypoint:null,time:16.4,dust:0,dustTarget:0,nextStorm:20.5,rain:0,rainTarget:0,rainEnd:0,nextRain:39,stormEnd:0,goggles:false,wanted:0,weapons:[],weapon:null,glider:'parachute',gifts:[],given:0,heat:0,quest:0,sawMan:false,sawTemple:false,manBurnt:false,templeBurnt:false,paused:true,started:false,mapOpen:false,eco:EC.ecoDefaults()};
+const state={story:ST.defaults(),gallery:{admired:{},done:false},unlocks:{},dream:{stage:0,got:0},meltPower:false,sunriseDay:-1,karma:0,outfit:'phoenix',stats:{walked:0,driven:0,poofs:0,fares:0,jobs:0,rangers:0},jobsDone:{},lampDay:-1,job:null,waypoint:null,time:16.4,dust:0,dustTarget:0,nextStorm:20.5,rain:0,rainTarget:0,rainEnd:0,nextRain:39,stormEnd:0,goggles:false,wanted:0,weapons:[],weapon:null,glider:'parachute',gifts:[],given:0,heat:0,quest:0,sawMan:false,sawTemple:false,manBurnt:false,templeBurnt:false,paused:true,started:false,mapOpen:false,eco:EC.ecoDefaults()};
 
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;const box=$('#toasts');box.appendChild(el);while(box.children.length>3)box.removeChild(box.firstChild);setTimeout(()=>el.remove(),4200);}
 let modalCb=null;
@@ -1260,6 +1261,7 @@ function interact(){
   if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9){boardPlane();return;}
   if(lightLamp())return;
   if(interactDali())return;
+  if(ST.interact())return;
   {const mp=nearPiece();if(mp){admire(mp);return;}}
   const J=state.job;
   if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();return;}
@@ -1289,10 +1291,10 @@ const QUESTS=[
     target:()=>STADIUM.pos,done:()=>state.stadiumLanded||(!P.sky&&!P.ride&&!P.flying&&P.onGround&&STADIUM.S&&(()=>{const l=stadLocal(P.pos.x,P.pos.z);return STADIUM.S.inBowl(l.x,l.z);})()),
     reward(){addKarma(25);toast('Welcome to the Stone Cup! The Lava Rocks and the Granite Giants are mid-match. Run into the ball to join in.');}},
   {id:'camp',day:'Thursday',title:'Find your camp',text:()=>'Welcome home, Phoenix. Camp Lost Unicorn is at 7:15 & Dune, look for the rainbow. Follow the cyan beacon.',target:()=>CAMP,done:()=>d2(focusPos(),CAMP)<16,
-    reward(){addKarma(15);state.goggles=true;toast('"Phoenix! You made it!" Your campmates hand you a pair of dust goggles.');}},
+    reward(){addKarma(15);state.goggles=true;ST.campWelcome();}},
   {id:'gifts',day:'Thursday',title:'Gift economy',text:()=>`Give 3 gifts to burners with a pink gift bubble (${Math.min(state.given,3)}/3). Glowing boxes on the playa are free for the taking.`,
     target:()=>{const f=focusPos();if(state.gifts.length){const n=nearest(npcs,f,x=>x.wants);return n&&n.item.pos;}const g=nearest(pickups,f,x=>x.active&&x.kind==='gift');return g&&g.item.g.position;},
-    done:()=>state.given>=3,reward(){addKarma(20);toast('Gifting complete. Someone gives Phoenix a hug and a sticker that says DUST IS LOVE.');}},
+    done:()=>state.given>=3,reward(){addKarma(20);toast(ST.GIFT_RUMOUR);}},
   {id:'gallery',day:'Friday',title:'Gallery walk',text:()=>`Out on the deep playa there is art after Monet, Van Gogh, Picasso and Dalí. Walk up to a piece and press E to admire it (${Math.min(galleryProgress().n,4)}/4).`,
     target:()=>{const f=focusPos();let best=null,bd=1e9;for(const m of masters.pieces){if(state.gallery.admired[m.def.id])continue;const d=d2(m.pos,f);if(d<bd){bd=d;best=m;}}return best&&best.pos;},
     done:()=>galleryProgress().n>=4,reward(){addKarma(20);toast('Four masterpieces admired. A docent in a feather boa salutes you.');}},
@@ -1312,6 +1314,8 @@ const QUESTS=[
     reward(){addKarma(50);toast('The Temple burns in silence. Phoenix rises from the ashes.');setTimeout(weekSummary,6000);},missed(){toast('The Temple burned without you. There is always next year.');setTimeout(weekSummary,4000);}},
   {id:'free',title:'Leave no trace',text:()=>'Free roam. Explore the deep playa, gift, dance on art cars. Pick up any MOOP you see.',target:()=>null,done:()=>false},
 ];
+// story missions (story.js, STORY.md): S2 after the stadium, S4 after camp, S6 + S7 after the gifts
+{const q=ST.quests();QUESTS.splice(1,0,q.match);QUESTS.splice(questIdx('camp')+1,0,q.range);QUESTS.splice(questIdx('gifts')+1,0,q.ceremony,q.getaway);}
 function weekSummary(){
   const st=state.stats;const jobs=Object.values(state.jobsDone).reduce((a,b)=>a+b,0);
   const lines=[`Good vibes: ${state.karma}`,`Gifts given: ${state.given}`,`Side jobs finished: ${jobs}`,`Shuttle fares: ${st.fares}`,`Flame cannon blasts: ${st.poofs}`,`Distance: ${((st.walked+st.driven)/1000).toFixed(1)} km`,`Ranger chats: ${st.rangers}`,`Ranger jail: ${st.jailed||0}`,`Broke free from Rangers: ${st.breakouts||0}`,`Tents explored: ${(st.tentIds||[]).length}`,`The Man burn: ${state.sawMan?'there':'missed'} · The Temple burn: ${state.sawTemple?'there':'missed'}`];
@@ -1350,13 +1354,16 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:3,tv:2,time:state.time,quest:state.quest,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:4,tv:2,time:state.time,quest:state.quest,story:state.story,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
 }
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
 function applySave(d){state.landed=d.landed!==false;
   // tv 2: time 0 is Thursday (older saves counted from Saturday). qv 3: Friday/Saturday objectives added.
   let q=(d.quest||0)+(d.qv>=2?0:1);if(!(d.qv>=3))q=[0,1,2,5,7,8,9][q]??q;
+  // qv 4: Thursday story missions added (match, range, ceremony, getaway)
+  if(!(d.qv>=4))q=[0,2,4,7,8,9,10,11,12,13][q]??q;
+  state.story=Object.assign(ST.defaults(),d.story||{});
   Object.assign(state,{time:d.time+(d.tv===2?0:48),quest:q,gifts:d.gifts||[],given:d.given||0,goggles:!!d.goggles,wanted:d.wanted||0,weapons:d.weapons||[],weapon:d.weapon||null,glider:d.glider||'parachute',gliders:d.gliders||['parachute'],sawMan:!!d.sawMan,sawTemple:!!d.sawTemple,karma:d.karma||0,lampDay:d.lampDay??-1,strikes:d.strikes||0,jail:d.jail&&d.jail.left>0?{left:d.jail.left}:null});
   Object.assign(state.stats,d.stats||{});state.meltPower=!!d.meltPower;if(d.gallery)state.gallery=d.gallery;if(d.unlocks)state.unlocks=d.unlocks;if(d.dream){state.dream.stage=d.dream.stage||0;for(const c of dali.clocks)if((d.dream.got||[]).includes(c.i)){c.got=true;if(c.b.clock)c.b.clock.visible=false;}}Object.assign(state.jobsDone,d.jobsDone||{});
   state.manBurnt=state.time>=MB;state.templeBurnt=state.time>=TB;state.nextStorm=state.time+R(1.5,4);state.nextRain=state.time+6+Math.random()*14;
@@ -1544,6 +1551,10 @@ const JOB_INFO={
 };
 EC.registerJobs(GIVERS,JOB_INFO,{clockPos,stadWorld}); // money jobs (economy.js): mural, gallery, Stone Cup, courier, photo, dust devils, porta-potties
 // what economy.js may touch (getters for the things that get reassigned)
+// what story.js may touch
+function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){return player;},get night(){return night;},
+  makeCharacter,makeBubble,mat,neon,clockPos,focusPos,questIdx,toast,floatText,modal,stuntText,sfx,emitPuff,setWanted,wantedStars,addKarma,giveWeapon,animPerson,oneShot,earn:EC.earn,
+  ballPos(){const S=STADIUM.S;if(!S||!S.ball)return STADIUM.pos;const w=stadWorld(S.ball.p.x,S.ball.p.z);return new THREE.Vector3(w.x,0,w.z);}};}
 function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,obstacles,STADIUM,CAMP,CARS,glowMap,JOB_INFO,
   get player(){return player;},get night(){return night;},get WP(){return WP;},
   toast,floatText,sfx,saveGame,setWanted,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,carModel,endJob,rangerSay};}
@@ -2449,7 +2460,7 @@ function buildStoneStadium(){
   let S;try{S=buildStadium({neon,glowMap,
     onKick(power,lp){const w=stadWorld(lp.x,lp.z);const d=d2(w,P.pos);if(d>90||!audio.ctx)return;const v=Math.min(.32,power*.4)*(1-d/90);sfx.tone(55+R(0,25),.22,'triangle',v);sfx.tone(110+R(0,30),.08,'square',v*.25);},
     onPlayerKick(power){sfx.tone(70,.22,'triangle',.3);sfx.tone(150,.1,'square',.08);},
-    onGoal(e){EC.onGoal(e);const near=d2(P.pos,STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
+    onGoal(e){EC.onGoal(e);ST.onGoal(e);const near=d2(P.pos,STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
       if(e.byPhoenix){addKarma(15,'stone cup goal');stuntText('GOOOAL!','Phoenix scores in the Stone Cup');}},
   });}catch(e){console.warn('stadium failed',e);return;}
   S.root.position.set(STADIUM.pos.x,0,STADIUM.pos.z);S.root.rotation.y=STADIUM.rot;scene.add(S.root);
@@ -2719,7 +2730,7 @@ function launchUp(){
 
 // ================= ARMED: artsy guns, unlimited ammo, nobody gets hurt =================
 let WP=null;
-async function loadWeapons(){try{WP=await import('./weapons.js?v=8');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
+async function loadWeapons(){try{WP=await import('./weapons.js?v=9');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
 const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,
   // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
   // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
@@ -2758,7 +2769,9 @@ function giveWeapon(id,why){
   renderHotbar();saveGame();
 }
 function cycleWeapon(dir){if(!WP||!state.weapons.length)return;const ids=WP.WEAPONS.map(w=>w.id).filter(id=>state.weapons.includes(id));let i=ids.indexOf(state.weapon);i=(i+dir+ids.length)%ids.length;equip(ids[i]);}
-function slotWeapon(n){if(!WP)return;const id=WP.WEAPONS[n]&&WP.WEAPONS[n].id;if(id&&state.weapons.includes(id))equip(id);else if(id)floatText('Not found yet: '+WDEF(id).name);}
+// the hotbar lists only the guns Phoenix carries (story blasters made it more than ten), so 1–0 pick the nth one carried
+function ownedGuns(){return WP?WP.WEAPONS.filter(w=>state.weapons.includes(w.id)):[];}
+function slotWeapon(n){if(!WP)return;const w=ownedGuns()[n];if(w)equip(w.id);}
 function armed(){return !!(W.def&&W.gun&&!P.vehicle&&!P.ride&&!P.hidden&&!P.flying&&!(P.sky&&!P.sky.canopy));}
 // camera ray -> world aim point
 const _ap1=new THREE.Vector3(),_ap2=new THREE.Vector3();
@@ -2779,7 +2792,7 @@ function weaponTargets(){
   if(_targetsFrame===frameNo)return _targets;_targetsFrame=frameNo;_targets.length=0;const f=P.pos;
   for(const r of RG.list)if(r.g.visible&&d2(r.pos,f)<160)_targets.push({pos:r.pos,r:.55,h:1.9,ref:r});
   for(const n of npcs){const g=n.p.g;if(g.visible&&d2(g.position,f)<90)_targets.push({pos:g.position,r:.5,h:1.8,ref:n});}
-  EC.addTargets(_targets,f);
+  EC.addTargets(_targets,f);ST.addTargets(_targets,f);
   return _targets;
 }
 function updateArms(dt){
@@ -2856,7 +2869,7 @@ function updateCrosshair(){
 }
 function renderHotbar(){
   const hb=$('#hotbar');if(!hb||!WP)return;
-  hb.innerHTML=WP.WEAPONS.map((w,i)=>{const own=state.weapons&&state.weapons.includes(w.id);return `<div class="slot${own?'':' empty'}${state.weapon===w.id?' on':''}" style="--wc:#${w.color.toString(16).padStart(6,'0')}"><b>${(i+1)%10}</b><span>${own?esc(w.name):'?'}</span></div>`;}).join('');
+  hb.innerHTML=ownedGuns().slice(0,10).map((w,i)=>`<div class="slot${state.weapon===w.id?' on':''}" style="--wc:#${w.color.toString(16).padStart(6,'0')}"><b>${(i+1)%10}</b><span>${esc(w.name)}</span></div>`).join('');
   hb.hidden=!state.weapons||!state.weapons.length;
 }
 
@@ -3048,7 +3061,7 @@ function breakFree(){
 }
 function rangerChat(){
   if(caughtLock||jailed())return;caughtLock=true;sfx.ranger();state.stats.rangers++;
-  modal('Ranger chat',pick([
+  modal('Ranger chat',ST.chatLine()||pick([
     'A Ranger in a dusty khaki vest catches up, completely out of breath. "Phoenix. Buddy. You cannot keep flying over the burn perimeter. People think you’re a firework." They walk you to the outpost for a cup of tea and a long talk about airspace.',
     '"Gotcha!" The Ranger grins and taps your shoulder. "Tag, you’re talked-to." Twenty minutes later you know far more about playa safety than you ever wanted to.',
     'The Ranger doesn’t even look mad. "Look, the wings are amazing. But the glitter cannon? We’re finding sparkles in the porta-potties." You’re escorted to the outpost for a friendly chat.']),'Fair enough',()=>{
@@ -3525,7 +3538,7 @@ function envUpdate(dt){
   const day=clamp(elev*3+.35,0,1);night=1-day;
   const dusk=clamp(1-Math.abs(elev+.02)*4.5,0,1);
   if(state.started){
-    if(state.time>=state.nextStorm&&state.dustTarget===0){state.dustTarget=1;state.stormEnd=state.time+R(.5,.9);if(!state.job&&state.quest>=2)setTimeout(()=>{if(!state.job&&state.dust>.3)startJob('rescue');},9000);toast(state.goggles?'Dust storm rolling in. Goggles on.':'Whiteout! A dust storm is rolling in. You need goggles.');}
+    if(state.time>=state.nextStorm&&state.dustTarget===0){state.dustTarget=1;state.stormEnd=state.time+R(.5,.9);if(!state.job&&state.quest>questIdx('camp'))setTimeout(()=>{if(!state.job&&state.dust>.3)startJob('rescue');},9000);toast(state.goggles?'Dust storm rolling in. Goggles on.':'Whiteout! A dust storm is rolling in. You need goggles.');}
     if(state.dustTarget===1&&state.time>=state.stormEnd){state.dustTarget=0;state.nextStorm=state.time+R(4,9);}
     // rare rain showers: never during a dust storm or a burn
     if(state.rainTarget===0&&state.time>=state.nextRain){const nearBurn=Math.abs(state.time-MB)<1.5||Math.abs(state.time-TB)<1.5;
@@ -3639,7 +3652,7 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){setWanted(state.wanted+dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);GPS.update(dt);updateLamps();updateSoundCamps(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();updatePhoenixLook(dt);
+  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);GPS.update(dt);ST.update(dt);updateLamps();updateSoundCamps(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();updatePhoenixLook(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
   beacon.visible=!!tgt;if(tgt){beacon.position.x=tgt.x;beacon.position.z=tgt.z;}
@@ -3896,6 +3909,7 @@ function updateHUD(){
     else if(dp)msg=dp;
     else if(nearPiece()){const mp=nearPiece();msg=`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`;}
     else if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6)msg=`<kbd>E</kbd>"Follow me, ${J.name}!"`;
+    else if(ST.prompt())msg=ST.prompt();
     else if(gv)msg=`<kbd>E</kbd>Talk to ${gv.name}`;
     else if(n&&n.d<3.6)msg=state.gifts.length?`<kbd>E</kbd>Give ${n.item.name} a ${state.gifts[0]}`:`${n.item.name} would love a gift`;
     else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
@@ -4010,7 +4024,7 @@ async function boot(data){
   const bar=$('#load i');
   try{
     await Promise.all([loadAssets(p=>{bar.style.width=Math.round(p*90)+'%';}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
-    buildWorld();EC.initEconomy(ecCtx());buildObstacleGrid();GPS.initGPS(gpsCtx());fxWrapScene(scene);bar.style.width='100%';
+    buildWorld();EC.initEconomy(ecCtx());ST.initStory(stCtx());buildObstacleGrid();GPS.initGPS(gpsCtx());fxWrapScene(scene);bar.style.width='100%';
     restore(data||{});
     applySettings();pendingSave=loadSave();
     ready=true;const go=$('#go');go.disabled=false;go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;

@@ -614,6 +614,7 @@ export function renderShop() {
   if (X.WP) {
     h += '<h5>Blasters</h5><div class="eco-grid">';
     for (const w of X.WP.WEAPONS) {
+      if (w.story && !X.state.weapons.includes(w.id)) continue; // story blasters are won, not bought
       const own = X.state.weapons.includes(w.id), price = GUN_PRICE[w.id] ?? 500;
       h += `<div class="eco-tile${gun === w.id ? ' on' : ''}"><i class="eco-sw" style="background:${hex(w.color)}"></i><b>${esc(w.name)}</b><small>${esc(w.artist)}</small>
         ${own ? `<button data-act="eco" data-id="equip:${w.id}" ${gun === w.id ? 'disabled' : ''}>${gun === w.id ? 'In hand' : 'Owned · hold it'}</button>` : `<button data-act="eco" data-id="buy:gun:${w.id}" ${e.cash >= price ? '' : 'disabled'}>Buy $${fmt(price)}</button>`}</div>`;
@@ -644,7 +645,7 @@ export function renderShop() {
 export function shopAction(id) {
   const e = E(); const [a, b, c] = id.split(':');
   if (a === 'lem') { buyLemonade(b === 'all'); return 'close'; }
-  if (a === 'buy' && b === 'gun') { if (X.state.weapons.includes(c)) return; if (!spend(GUN_PRICE[c] ?? 500)) return; X.giveWeapon(c); X.toast(`${wdef(c).name} is yours. It’s in your hand.`); return; }
+  if (a === 'buy' && b === 'gun') { if (X.state.weapons.includes(c) || (wdef(c) && wdef(c).story)) return; if (!spend(GUN_PRICE[c] ?? 500)) return; X.giveWeapon(c); X.toast(`${wdef(c).name} is yours. It’s in your hand.`); return; }
   if (a === 'equip') { X.equip(b); return; }
   if (a === 'buy' && b === 'wrap') { const w = WRAP[c]; if (!w || e.wraps.includes(c)) return; if (!spend(w.price)) return; e.wraps.push(c); X.toast(`${w.name} wrap bought. Put it on a blaster or a car.`); return; }
   if (a === 'wrapgun') { const g = X.state.weapon; if (!g || !e.wraps.includes(b)) return; e.gunWrap[g] = b; wrapGun(X.W.guns[g], g); X.saveGame(); return; }
