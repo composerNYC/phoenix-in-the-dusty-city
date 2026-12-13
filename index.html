@@ -122,6 +122,9 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--dust);overflow:
 body.touch #gps{top:calc(8px + env(safe-area-inset-top,0px))}
 body.photo #gps,body.photo #mapdim,body.photo #gpsPanel{visibility:hidden}
 #prompt{left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);padding:9px 14px;font-size:14px;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+#prompt .pbase{color:var(--dust);opacity:.78;font-size:13px;margin-left:14px;padding-left:14px;border-left:1px solid rgba(234,220,192,.3)}
+#prompt .pbase.solo{margin-left:0;padding-left:0;border-left:0}
+#prompt .psep{display:inline-block;width:12px}
 kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padding:1px 6px;margin-right:6px;border-radius:3px}
 #speedo{right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;align-items:flex-end}
 .mph{font-family:var(--mono);font-size:44px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 4px rgba(0,0,0,.6)}

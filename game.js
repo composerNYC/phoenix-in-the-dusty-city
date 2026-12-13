@@ -3941,6 +3941,25 @@ $('#badges').innerHTML=[0,1,2,3,4].map(()=>`<span>${starSvg}</span>`).join('');
 const heartSvg='<svg viewBox="0 0 24 22"><path d="M12 20.5C6.2 15.9 2 12.4 2 7.6 2 4.6 4.4 2.3 7.2 2.3c1.9 0 3.6 1 4.8 2.7 1.2-1.7 2.9-2.7 4.8-2.7 2.8 0 5.2 2.3 5.2 5.3 0 4.8-4.2 8.3-10 12.9z"/></svg>';
 $('#hearts').innerHTML=[0,1,2].map(()=>`<span>${heartSvg}</span>`).join('');
 function fmtTime(t){const day=DAYS[Math.floor(t/24)%7];let h=Math.floor(t%24);const m=Math.floor((t%1)*60);const ap=h>=12?'PM':'AM';h=h%12||12;return`${day} ${h}:${String(m).padStart(2,'0')} ${ap}`;}
+// bottom bar: the always-on key list for the moment (on foot, armed, sitting, dancing, in the pen, on a ride)
+const keyList=items=>items.filter(Boolean).map(([k,l])=>k.split(' ').map(x=>`<kbd>${x}</kbd>`).join('')+l).join('<i class="psep"></i>');
+function footKeys(){
+  const arm=armed()&&!P.sitting&&!P.dancing,pen=jailed(),guns=state.weapons&&state.weapons.length;
+  return keyList([
+    arm&&['Mouse-L','Fire'],arm&&['Mouse-R','Aim'],
+    ['W A S D','Move'],['Shift','Run'],['Space','Jump'],['R','Roll'],
+    !pen&&['V','Fly'],
+    P.sitting?['C','Stand up']:!arm&&['C','Sit'],
+    P.dancing?['G','Stop dancing']:!arm&&['G','Dance'],
+    guns&&(arm?['Q','Put gun away']:['Q','Blasters']),arm&&guns>1&&['1–0','Switch'],
+    state.meltPower&&['X','Melt time'],
+    ['Tab','Phone'],['M','Map']]);
+}
+function rideKeys(kind){
+  return keyList(kind==='art'?[['W S','Drive'],['A D','Steer'],['Shift','Floor it'],['F','Flame cannons'],['H','Horn'],['Q','Radio'],['M','Map']]
+    :kind==='bike'?[['W','Pedal'],['A D','Steer'],['Shift','Pedal hard'],['Space','Hop'],['H','Bell'],['M','Map']]
+    :[['W S','Drive'],['A D','Steer'],['Shift','Boost'],['H','Horn'],['M','Map']]);
+}
 function updateHUD(){
   $('#clock').textContent=fmtTime(state.time);
   const f=focusPos();$('#where').textContent=address(f.x,f.z);
@@ -3956,7 +3975,7 @@ function updateHUD(){
   $('#vibes').textContent=`Good vibes ${state.karma}`;EC.hud();
   const dt2=dreamText();$('#dream').hidden=!dt2;if(dt2)$('#dtext').textContent=dt2;
   const sd=$('#side');sd.hidden=!state.job;if(state.job){$('#stitle').textContent=JOB_INFO[state.job.id].title;$('#stext').textContent=jobText(state.job);}
-  let msg='';
+  let msg='',base='';
   if(P.ride&&P.ride.drop&&drop.active&&drop.active.takeoff){msg='Taking off… full throttle down the runway';}
   else if(P.ride&&P.ride.drop&&state.quest===0&&drop.active){const D=drop.active;const dd=Math.hypot(STADIUM.pos.x-D.pos.x,STADIUM.pos.z-D.pos.z);const ahead=(STADIUM.pos.x-D.pos.x)*D.dir.x+(STADIUM.pos.z-D.pos.z)*D.dir.z>0;msg=dd<130?`<kbd>Space</kbd>JUMP NOW, you're over the Stone Stadium!`:`Stone Stadium ${Math.round(dd)} m ${ahead?'ahead':'behind you'} · <kbd>A</kbd><kbd>D</kbd>/<kbd>Mouse</kbd>Steer <kbd>W</kbd>Faster <kbd>Space</kbd>Jump`;}
   else if(P.ride&&P.ride.drop){msg=touch.on?`Stick: turn &amp; speed · drag to steer · Jump when ready`:`<kbd>A</kbd><kbd>D</kbd>/<kbd>Mouse</kbd>Steer <kbd>Mouse ↑</kbd>Dive <kbd>↓</kbd>Climb <kbd>W</kbd>Faster <kbd>S</kbd>Slower <kbd>Shift</kbd>Boost <kbd>Space</kbd>Jump`;}
@@ -3964,10 +3983,11 @@ function updateHUD(){
   else if(P.sky)msg=P.sky.canopy?'<kbd>W</kbd>Glide where you look · <kbd>A</kbd><kbd>D</kbd>Turn · <kbd>S</kbd>Float':P.sky.vel.y>0?'Rocketing up…':'<kbd>W</kbd>Dive where you look · <kbd>Space</kbd>Open glider · <kbd>V</kbd>Spread your wings';
   else if(P.flying)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Land';
   else if(P.hidden)msg='Hiding… <kbd>E</kbd>Step out';
+  else if(P.struggle)msg=touch.on?'Tap <kbd>Jump</kbd> as fast as you can!':'<kbd>Space</kbd>Mash to break free!';
   else if(P.dead>0)msg='Phoenix is rising from the ashes…';
   else if(!P.onGround&&P.vy<-8&&P.fallTop-P.pos.y>3&&P.pos.y-groundHeight(P.pos.x,P.pos.z)>2)msg=touch.on?'Tap <kbd>Fly</kbd> to spread your wings!':'<kbd>V</kbd>Spread your wings!';
-  else if(P.vehicle)msg=`<kbd>E</kbd>${P.vehicle.kind==='car'?'Get out of':'Hop off'} ${P.vehicle.kind==='bike'?'the bike':P.vehicle.name}`;
-  else{const n=nearest(npcs,P.pos,x=>x.wants);const v=nearest(vehicles,P.pos,x=>!x.driven);
+  else if(P.vehicle){msg=`<kbd>E</kbd>${P.vehicle.kind==='car'?'Get out of':'Hop off'} ${P.vehicle.kind==='bike'?'the bike':P.vehicle.name}`;base=rideKeys(P.vehicle.kind);}
+  else{base=footKeys();const n=nearest(npcs,P.pos,x=>x.wants);const v=nearest(vehicles,P.pos,x=>!x.driven);
     const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);const J=state.job;
     const lamp=J&&J.id==='lamp'&&lamps.find(l=>!l.lit&&d2(l.pos,P.pos)<3.2);
     const dp=daliPrompt();
@@ -3987,6 +4007,8 @@ function updateHUD(){
     else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
   if(!msg&&!P.vehicle&&crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0)msg='<kbd>E</kbd>High-five';
   if(P.vehicle&&P.vehicle.kind==='bike'&&!msg)msg='';
+  // the keys for what you can do right now always show; a nearby action (E…) leads, brighter
+  if(base&&!touch.on)msg=msg?`${msg}<span class="pbase">${base}</span>`:`<span class="pbase solo">${base}</span>`;
   const pr=$('#prompt');pr.hidden=!msg;if(msg&&pr.innerHTML!==msg)pr.innerHTML=msg;
   const airborne=P.flying||P.sky||P.ride;$('#speedo').hidden=!P.vehicle&&!airborne;
   if(airborne){const m=$('#mph');m.firstChild.nodeValue=String(Math.round(P.pos.y));m.querySelector('small').textContent='METERS UP';m.classList.remove('over');$('#limit').hidden=true;}else $('#mph small').textContent='MPH';
