@@ -1220,8 +1220,13 @@ const down=(...c)=>c.some(k=>keys[k]);
 // ================= game state =================
 const HOUR=36;
 // time 0 = Thursday midnight. The week runs Thursday afternoon to Sunday night, about an hour of real play.
-const MB=71,TB=94; // Man burns Sat 11 PM, Temple burns Sun 10 PM
-const BURN_SPLIT=MB+8; // before this the burn crowd gathers at the Man, after it at the Temple
+// The burns follow the missions, not the calendar (REVIEW item 32): each one is set the moment Phoenix
+// reaches the Man (or the Temple) after dark while that's the mission. Infinity = not lit yet.
+let MB=Infinity,TB=Infinity;
+const OLD_MB=71,OLD_TB=94; // the old fixed times (Sat 11 PM, Sun 10 PM), only for saves made before item 32
+const BURN_LEAD=.5; // in-game hours from arriving to the flames: the crowd gathers and the fireworks go up
+function burnNight(){const h=state.time%24;return h>=20||h<4;}
+function atMan(){return !isFinite(TB);} // the burn crowd gathers at the Man until the Temple's burn is set
 // night hours linger a little longer than day hours (real seconds per game hour)
 function hourLen(h){return h>6.8&&h<18.2?45:55;}
 const DAYS=['THU','FRI','SAT','SUN','MON','TUE','WED'];
@@ -1294,8 +1299,8 @@ function sleepBlock(){
   const q=QUESTS[state.quest],qi=questIdx('ceremony');
   if(q&&qi>=0&&state.quest===qi)return'Old Cinder is waiting at the Man with the Ember. Sleep after the ceremony.';
   const w=wakeTime();
-  if(!state.sawMan&&state.time<MB+.4&&w>MB-1.5)return'Not tonight! The Man burns at 11 PM Saturday. Sleep after the burn.';
-  if(!state.sawTemple&&state.time<TB+.4&&w>TB-1.5)return'Not tonight! The Temple burns at 10 PM Sunday. Sleep after the burn.';
+  if(isFinite(MB)&&state.time<MB+.4)return'The Man is about to burn! Sleep after the burn.';
+  if(isFinite(TB)&&state.time<TB+.4)return'The Temple is about to burn. Sleep after the burn.';
   return null;
 }
 function trySleep(){const why=sleepBlock();if(why){floatText(why);return;}goToSleep();}
@@ -1328,7 +1333,6 @@ function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big
 function openShop(){phoneTab='shop';if(state.mapOpen)toggleMap();openPhone();}
 
 // ================= quests =================
-function timeUntil(t){const h=t-state.time;if(h<=0)return'now';const hh=Math.floor(h),mm=Math.floor((h-hh)*60);return(hh?hh+'h ':'')+mm+'m';}
 const QUESTS=[
   {id:'stadium',day:'Thursday',title:'Land in the Stone Stadium',text:()=>P.ride&&P.ride.drop?'The Stone Cup is on, right next to the Man! Fly the plane over the stone stadium (follow the beacon), jump with Space and land on the pitch.':P.sky?'Steer into the stadium and land on the pitch!':'Missed the stadium? Walk in through a corner gate, or go to the airport, fly a plane up yourself and jump over it.',
     target:()=>STADIUM.pos,done:()=>state.stadiumLanded||(!P.sky&&!P.ride&&!P.flying&&P.onGround&&STADIUM.S&&(()=>{const l=stadLocal(P.pos.x,P.pos.z);return STADIUM.S.inBowl(l.x,l.z);})()),
@@ -1349,12 +1353,12 @@ const QUESTS=[
     done:()=>P.vehicle&&P.vehicle.kind==='art'&&d2(P.vehicle.pos,TEMPLE)<45,reward(){addKarma(20);toast('You reach the Temple. People are writing names on its walls.');}},
   {id:'sunrise',day:'Saturday',title:'Sunrise at the bus',text:()=>{const h=state.time%24;return h>5.3&&h<6.6?'The sun is coming up! Get to the Sunrise Bus before the last track ends.':'The Sunrise Bus parks in the deep playa at 12:40 and plays all night. Be there when the sun comes up, between 5:30 and 6:30 AM. Press T to skip ahead.';},
     target:()=>{const b=soundCamps.find(c=>c.bus);return b&&b.pos;},done:()=>state.sunriseDay>=0,reward(){}},
-  {id:'man',day:'Saturday',title:'The Man burns',text:()=>state.time<MB?`Be at the Man by Saturday 11:00 PM, ${timeUntil(MB)} from now. Press T to skip ahead.`:'The Man is burning. Get close.',
-    target:()=>MAN,done:()=>state.sawMan,skip:()=>state.time>MB+.4&&!state.sawMan,
-    reward(){addKarma(50);toast('Phoenix watched the Man burn with seventy thousand friends.');},missed(){toast('You missed the Man burn. The Temple burns Sunday night.');}},
-  {id:'temple',day:'Sunday',title:'Temple burn',text:()=>state.time<TB?`Sunday 10:00 PM the Temple burns, ${timeUntil(TB)} from now. It is the quiet one.`:'The Temple is burning. Be there.',
-    target:()=>TEMPLE,done:()=>state.sawTemple,skip:()=>state.time>TB+.4&&!state.sawTemple,
-    reward(){addKarma(50);toast('The Temple burns in silence. Phoenix rises from the ashes.');setTimeout(weekSummary,6000);},missed(){toast('The Temple burned without you. There is always next year.');setTimeout(weekSummary,4000);}},
+  {id:'man',day:'Saturday',title:'The Man burns',text:()=>!isFinite(MB)?(burnNight()?'Tonight the Man burns, and it waits for you. Head to the Man.':'The Man burns after dark, once you get there. Head out after 8 PM, or press T to skip ahead.'):state.time<MB?'The crowd is gathering. The Man is about to burn!':'The Man is burning. Get close.',
+    target:()=>MAN,done:()=>state.sawMan||state.time>MB+.4,
+    reward(){addKarma(50);toast('Phoenix watched the Man burn with seventy thousand friends.');}},
+  {id:'temple',day:'Sunday',title:'Temple burn',text:()=>!isFinite(TB)?(burnNight()?'The Temple burns tonight, the quiet one. Head out to the Temple.':'The Temple burns after dark, once you get there. Head out after 8 PM, or press T to skip ahead.'):state.time<TB?'People are gathering in silence. The Temple is about to burn.':'The Temple is burning. Be there.',
+    target:()=>TEMPLE,done:()=>state.sawTemple||state.time>TB+.4,
+    reward(){addKarma(50);toast('The Temple burns in silence. Phoenix rises from the ashes.');setTimeout(weekSummary,6000);}},
   {id:'free',title:'Leave no trace',text:()=>'Free roam. Explore the deep playa, gift, dance on art cars. Pick up any MOOP you see.',target:()=>null,done:()=>false},
 ];
 // story missions (story.js, STORY.md): S2 after the stadium, S4 after camp, S6 + S7 after the gifts
@@ -1369,11 +1373,11 @@ const MAIN_QUESTS=QUESTS.length-1;
 function questIdx(id){return QUESTS.findIndex(q=>q.id===id);}
 function updateQuest(){
   sleepTip();
-  // the burns never wait: when one is close, jump the story ahead so Phoenix doesn't miss it
-  for(const [id,at,msg] of [['man',MB,'The Man burns tonight at 11 PM! Everything else can wait. Head for the Man.'],['temple',TB,'The Temple burns tonight at 10 PM. Head out to the Temple.']]){
-    const i=questIdx(id);if(state.quest<i&&state.time>at-1.5&&state.time<at+.4){state.quest=i;toast(msg);sfx.chime();}
-  }
   const q=QUESTS[state.quest];if(!q)return;
+  // the burns wait for Phoenix: on that mission, arriving after dark lights it a little later (REVIEW item 32)
+  if(burnNight()&&!state.paused){const f=focusPos();
+    if(q.id==='man'&&!isFinite(MB)&&d2(f,MAN)<120){MB=state.time+BURN_LEAD;state.manBurnt=false;toast('The crowd is gathering around the Man. The burn is about to start!');sfx.chime();}
+    else if(q.id==='temple'&&!isFinite(TB)&&d2(f,TEMPLE)<110){TB=state.time+BURN_LEAD;state.templeBurnt=false;toast('People sit down around the Temple in silence. It is about to burn.');sfx.chime();}}
   if(q.done()){if(q.reward)q.reward();sfx.chime();state.quest++;}
   else if(q.skip&&q.skip()){if(q.missed)q.missed();state.quest++;}
 }
@@ -1401,7 +1405,7 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:4,tv:2,time:state.time,quest:state.quest,story:state.story,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:4,tv:2,time:state.time,quest:state.quest,story:state.story,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
 }
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
@@ -1413,6 +1417,8 @@ function applySave(d){state.landed=d.landed!==false;
   state.story=Object.assign(ST.defaults(),d.story||{});
   Object.assign(state,{time:d.time+(d.tv===2?0:48),quest:q,gifts:d.gifts||[],given:d.given||0,goggles:!!d.goggles,wanted:d.wanted||0,weapons:d.weapons||[],weapon:d.weapon||null,glider:d.glider||'parachute',gliders:d.gliders||['parachute'],sawMan:!!d.sawMan,sawTemple:!!d.sawTemple,karma:d.karma||0,lampDay:d.lampDay??-1,strikes:d.strikes||0,jail:d.jail&&d.jail.left>0?{left:d.jail.left}:null});
   Object.assign(state.stats,d.stats||{});state.meltPower=!!d.meltPower;if(d.gallery)state.gallery=d.gallery;if(d.unlocks)state.unlocks=d.unlocks;if(d.dream){state.dream.stage=d.dream.stage||0;for(const c of dali.clocks)if((d.dream.got||[]).includes(c.i)){c.got=true;if(c.b.clock)c.b.clock.visible=false;}}Object.assign(state.jobsDone,d.jobsDone||{});
+  // saves from before item 32 have no burn times: those burns happened on the old fixed clock
+  const legacy=!('manAt' in d);MB=typeof d.manAt==='number'?d.manAt:legacy&&state.time>=OLD_MB?OLD_MB:Infinity;TB=typeof d.templeAt==='number'?d.templeAt:legacy&&state.time>=OLD_TB?OLD_TB:Infinity;
   state.manBurnt=state.time>=MB;state.templeBurnt=state.time>=TB;state.nextStorm=state.time+R(1.5,4);state.nextRain=state.time+6+Math.random()*14;
   if(typeof d.x==='number'){P.pos.set(d.x,0,d.z);P.heading=d.heading||0;}
   if(d.outfit&&d.outfit!=='phoenix')wearOutfit(d.outfit,true);
@@ -2206,9 +2212,9 @@ let crowdNear=0;
 function nearMusic(x,z){for(const c of soundCamps)if(c.on&&(x-c.pos.x)**2+(z-c.pos.z)**2<900)return true;for(const v of artCars)if(v.station>=0&&(x-v.pos.x)**2+(z-v.pos.z)**2<400)return true;return false;}
 function nearestCrowd(x,z,max){let b=-1,bd=max*max;for(let i=0;i<crowdN;i++){if(!crowdActive(i))continue;const d=(cX[i]-x)**2+(cZ[i]-z)**2;if(d<bd){bd=d;b=i;}}return b;}
 function crowdBurnGather(){ // when a burn starts, pull far-away burners to the ring so the crowd is huge
-  const f=focusPos();const at=state.time<BURN_SPLIT?MAN:TEMPLE;
-  for(let i=0;i<crowdN;i++){if(!crowdActive(i)||rnd()>.7)continue;const far=(cX[i]-f.x)**2+(cZ[i]-f.z)**2>140*140;const a=R(0,TAU),r=R(state.time<BURN_SPLIT?36:30,state.time<BURN_SPLIT?90:62);const tx=at.x+Math.cos(a)*r,tz=at.z+Math.sin(a)*r;
-    if(far){cX[i]=tx+R(-3,3);cZ[i]=tz+R(-3,3);cH[i]=Math.atan2(at.x-cX[i],at.z-cZ[i]);cWait[i]=R(200,400);setCrowdMode(i,state.time<BURN_SPLIT?1:2);}else{cTX[i]=tx;cTZ[i]=tz;cWait[i]=0;}}
+  const f=focusPos();const at=atMan()?MAN:TEMPLE;
+  for(let i=0;i<crowdN;i++){if(!crowdActive(i)||rnd()>.7)continue;const far=(cX[i]-f.x)**2+(cZ[i]-f.z)**2>140*140;const a=R(0,TAU),r=R(atMan()?36:30,atMan()?90:62);const tx=at.x+Math.cos(a)*r,tz=at.z+Math.sin(a)*r;
+    if(far){cX[i]=tx+R(-3,3);cZ[i]=tz+R(-3,3);cH[i]=Math.atan2(at.x-cX[i],at.z-cZ[i]);cWait[i]=R(200,400);setCrowdMode(i,atMan()?1:2);}else{cTX[i]=tx;cTZ[i]=tz;cWait[i]=0;}}
 }
 let lastGather=-1;
 function crowdEvents(){const t=state.time;const k=t>MB-.85&&t<MB+.5?1:t>TB-.4&&t<TB+.8?2:0;if(k&&lastGather!==k){lastGather=k;crowdBurnGather();}if(!k)lastGather=0;}
@@ -3852,7 +3858,7 @@ function updateBurns(dt){
   const t=state.time,f=focusPos();
   if(t>MB-.45&&t<MB+.05){fwTimer-=dt;if(fwTimer<=0){fwTimer=R(.12,.45);burst(R(-40,40),R(70,120),R(-40,40),pick([0xff4fa8,0x46f1ff,0xffd23f,0xb4ff39,0xffffff,0xff6b35]));}}
   crowd.visible=(t>MB-.8&&t<MB+2.5)||(t>TB-.4&&t<TB+1.5);
-  if(crowd.visible){const at=t<BURN_SPLIT?MAN:TEMPLE;if(crowd.position.distanceTo(at)>1)crowd.position.copy(at);const near=d2(at,f)<200;if(near)for(let i=0;i<crowdPeople.length;i++){if((i+frameNo)%2)continue;animPerson(crowdPeople[i],t<BURN_SPLIT?'dance':'idle',dt*2,0);}}
+  if(crowd.visible){const at=atMan()?MAN:TEMPLE;if(crowd.position.distanceTo(at)>1)crowd.position.copy(at);const near=d2(at,f)<200;if(near)for(let i=0;i<crowdPeople.length;i++){if((i+frameNo)%2)continue;animPerson(crowdPeople[i],atMan()?'dance':'idle',dt*2,0);}}
   manFire.intensity=t<MB?0:t<MB+.4?(t-MB)/.4:t<MB+2?lerp(1,.35,(t-MB-.4)/1.6):Math.max(.12,lerp(.35,.12,(t-MB-2)/3));
   if(t>=MB&&!state.manBurnt){state.manBurnt=true;toast('The Man is burning.');}
   if(t>=MB&&t<MB+.4&&d2(f,MAN)<170)state.sawMan=true;
@@ -3939,7 +3945,7 @@ function updateHUD(){
   $('#clock').textContent=fmtTime(state.time);
   const f=focusPos();$('#where').textContent=address(f.x,f.z);
   const q=QUESTS[state.quest];
-  $('#qstep').textContent=state.quest<MAIN_QUESTS?`${q.day?q.day+' · ':''}Objective ${state.quest+1} of ${MAIN_QUESTS}`:'Free roam';
+  $('#qstep').textContent=state.quest<MAIN_QUESTS?`Objective ${state.quest+1} of ${MAIN_QUESTS}`:'Free roam';
   $('#qtitle').textContent=q.title;$('#qtext').textContent=q.text();
   const stars=Math.floor(state.wanted||0);
   [...$('#badges').children].forEach((el,i)=>el.classList.toggle('on',i<stars));
@@ -4095,7 +4101,7 @@ async function boot(data){
     applySettings();pendingSave=loadSave();
     ready=true;const go=$('#go');go.disabled=false;go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     $('#load').hidden=true;
-    window.__game={get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,MB,TB,masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);$('#go').textContent='Could not load the 3D models. Reload to try again.';
   }

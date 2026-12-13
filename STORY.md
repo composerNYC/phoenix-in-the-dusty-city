@@ -140,6 +140,7 @@ This changes round 2 item 19 ("guns only from the shop"): the shop still sells g
 
 - **Days end when you sleep at camp**, after that day's story missions. Until you do, the night keeps going and the clock waits just before sunrise (the city stays up all night). Night-only missions still need dark (T still skips ahead).
 - **The Man burns when Phoenix lights it** (S35), and **the Temple burns after the Great Grey** (S42). The story is the clock now, so you can't miss either one.
+- **Decided 2026-12-12 (REVIEW item 32): missions come in order, not by day.** The next mission appears only when you finish the one before; nothing jumps ahead or gets skipped. Already built for today's burns: each one happens when it's your mission and you reach it after dark.
 - Side stories and side jobs fit in anywhere.
 - About 3 to 5 hours to finish everything; the main path alone is about 2 to 3.
 
