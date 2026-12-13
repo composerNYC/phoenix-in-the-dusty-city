@@ -1168,6 +1168,7 @@ function handleKey(code){const e={code};
   if(e.code==='Tab'){openPhone();return;}
   if(e.code==='KeyQ'){if(P.vehicle&&P.vehicle.kind==='art')cycleRadio();else{clearTimeout(qTimer);qTimer=setTimeout(openWheel,220);}}
   if(/^Digit[0-9]$/.test(e.code)){const n=(+e.code.slice(5)+9)%10;slotWeapon(n);}
+  if(e.code==='KeyB'&&jailed()){toast('No drop plane from Ranger jail. Sit tight.');return;}
   if(e.code==='KeyB'){if(!P.ride&&!(state.wanted>=1))startDrop(false);else if(state.wanted>=1)toast('The drop plane won’t pick you up while the Rangers are after you.');}
   if(e.code==='KeyF'){if(P.vehicle&&P.vehicle.kind==='art')poof(P.vehicle);}
   if(e.code==='KeyH')horn();
@@ -1235,7 +1236,7 @@ $('#mbtn').addEventListener('click',()=>closeModal(1));$('#mbtn2').addEventListe
 function focusPos(){return P.vehicle?P.vehicle.pos:P.pos;}
 function nearest(list,from,filter){let best=null,bd=1e9;for(const x of list){if(filter&&!filter(x))continue;const p=x.pos||x.g.position;const d=d2(p,from);if(d<bd){bd=d;best=x;}}return best?{item:best,d:bd}:null;}
 
-function enterVehicle(v){
+function enterVehicle(v){if(jailed())return;
   P.vehicle=v;P.sitting=false;v.driven=true;v.wait=0;
   if(v.kind==='art')toast(`The driver of ${v.name} waves Phoenix up and hands over the wheel. Art cars crawl at 5 mph.`);
   else if(v.kind==='car')toast(`Phoenix slides behind the wheel of ${v.name}. Shift floors it.`);
@@ -1307,7 +1308,7 @@ const QUESTS=[
 ];
 function weekSummary(){
   const st=state.stats;const jobs=Object.values(state.jobsDone).reduce((a,b)=>a+b,0);
-  const lines=[`Good vibes: ${state.karma}`,`Gifts given: ${state.given}`,`Side jobs finished: ${jobs}`,`Shuttle fares: ${st.fares}`,`Flame cannon blasts: ${st.poofs}`,`Distance: ${((st.walked+st.driven)/1000).toFixed(1)} km`,`Ranger chats: ${st.rangers}`,`Broke free from Rangers: ${st.breakouts||0}`,`Tents explored: ${(st.tentIds||[]).length}`,`The Man burn: ${state.sawMan?'there':'missed'} · The Temple burn: ${state.sawTemple?'there':'missed'}`];
+  const lines=[`Good vibes: ${state.karma}`,`Gifts given: ${state.given}`,`Side jobs finished: ${jobs}`,`Shuttle fares: ${st.fares}`,`Flame cannon blasts: ${st.poofs}`,`Distance: ${((st.walked+st.driven)/1000).toFixed(1)} km`,`Ranger chats: ${st.rangers}`,`Ranger jail: ${st.jailed||0}`,`Broke free from Rangers: ${st.breakouts||0}`,`Tents explored: ${(st.tentIds||[]).length}`,`The Man burn: ${state.sawMan?'there':'missed'} · The Temple burn: ${state.sawTemple?'there':'missed'}`];
   const title=state.karma>=320?'Legend of the playa':state.karma>=150?'Welcome home, for real':'First-timer, no more';
   modal(`Your week: ${title}`,lines.join('\n')+'\n\nThe city packs up, but the playa stays open for you. Keep exploring, finish side jobs and unlock every outfit.','Keep exploring',()=>saveGame());
 }
@@ -1343,14 +1344,14 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:3,tv:2,time:state.time,quest:state.quest,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:3,tv:2,time:state.time,quest:state.quest,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
 }
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
 function applySave(d){state.landed=d.landed!==false;
   // tv 2: time 0 is Thursday (older saves counted from Saturday). qv 3: Friday/Saturday objectives added.
   let q=(d.quest||0)+(d.qv>=2?0:1);if(!(d.qv>=3))q=[0,1,2,5,7,8,9][q]??q;
-  Object.assign(state,{time:d.time+(d.tv===2?0:48),quest:q,gifts:d.gifts||[],given:d.given||0,goggles:!!d.goggles,wanted:d.wanted||0,weapons:d.weapons||[],weapon:d.weapon||null,glider:d.glider||'parachute',gliders:d.gliders||['parachute'],sawMan:!!d.sawMan,sawTemple:!!d.sawTemple,karma:d.karma||0,lampDay:d.lampDay??-1});
+  Object.assign(state,{time:d.time+(d.tv===2?0:48),quest:q,gifts:d.gifts||[],given:d.given||0,goggles:!!d.goggles,wanted:d.wanted||0,weapons:d.weapons||[],weapon:d.weapon||null,glider:d.glider||'parachute',gliders:d.gliders||['parachute'],sawMan:!!d.sawMan,sawTemple:!!d.sawTemple,karma:d.karma||0,lampDay:d.lampDay??-1,strikes:d.strikes||0,jail:d.jail&&d.jail.left>0?{left:d.jail.left}:null});
   Object.assign(state.stats,d.stats||{});state.meltPower=!!d.meltPower;if(d.gallery)state.gallery=d.gallery;if(d.unlocks)state.unlocks=d.unlocks;if(d.dream){state.dream.stage=d.dream.stage||0;for(const c of dali.clocks)if((d.dream.got||[]).includes(c.i)){c.got=true;if(c.b.clock)c.b.clock.visible=false;}}Object.assign(state.jobsDone,d.jobsDone||{});
   state.manBurnt=state.time>=MB;state.templeBurnt=state.time>=TB;state.nextStorm=state.time+R(1.5,4);state.nextRain=state.time+6+Math.random()*14;
   if(typeof d.x==='number'){P.pos.set(d.x,0,d.z);P.heading=d.heading||0;}
@@ -1500,7 +1501,7 @@ function renderPhone(){
   }else if(phoneTab==='shop'){h+=EC.renderShop();
   }else{
     const st=state.stats;const km=x=>(x/1000).toFixed(2)+' km';
-    const rows=[['Good vibes',state.karma],['Gifts given',state.given],['Walked',km(st.walked)],['Ridden and driven',km(st.driven)],['Flame cannon blasts',st.poofs],['Shuttle fares',st.fares],['Side jobs finished',st.jobs],['Saw the Man burn',state.sawMan?'Yes':'Not yet'],['Saw the Temple burn',state.sawTemple?'Yes':'Not yet'],['Ranger chats',st.rangers],['Bike stunts landed',st.stunts||0],['High fives',st.fives||0],['Surreal conversations',st.surreal||0],['Soft clocks',dali.clocks.filter(c=>c.got).length+' of 7'],['Skydives',st.skydives||0],['Masterpieces admired',Object.keys(state.gallery.admired).length],['Tents explored',(st.tentIds||[]).length+' of '+TENTS.list.length],['Paint shots fired',st.shots||0],['Rangers splashed',st.stunned||0],['Clean getaways',st.escapes||0],['Favorite gun',(()=>{const u=st.gunUse||{};const k=Object.keys(u).sort((a,b)=>u[b]-u[a])[0];return k&&WP?WDEF(k).name:'None yet';})()]];
+    const rows=[['Good vibes',state.karma],['Gifts given',state.given],['Walked',km(st.walked)],['Ridden and driven',km(st.driven)],['Flame cannon blasts',st.poofs],['Shuttle fares',st.fares],['Side jobs finished',st.jobs],['Saw the Man burn',state.sawMan?'Yes':'Not yet'],['Saw the Temple burn',state.sawTemple?'Yes':'Not yet'],['Ranger chats',st.rangers],['Times in Ranger jail',st.jailed||0],['Bike stunts landed',st.stunts||0],['High fives',st.fives||0],['Surreal conversations',st.surreal||0],['Soft clocks',dali.clocks.filter(c=>c.got).length+' of 7'],['Skydives',st.skydives||0],['Masterpieces admired',Object.keys(state.gallery.admired).length],['Tents explored',(st.tentIds||[]).length+' of '+TENTS.list.length],['Paint shots fired',st.shots||0],['Rangers splashed',st.stunned||0],['Clean getaways',st.escapes||0],['Favorite gun',(()=>{const u=st.gunUse||{};const k=Object.keys(u).sort((a,b)=>u[b]-u[a])[0];return k&&WP?WDEF(k).name:'None yet';})()]];
     h+='<div class="ph-card">'+rows.concat(EC.statsRows()).map(r=>`<div class="stat"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')+'</div>';
   }
   b.innerHTML=h;
@@ -2324,6 +2325,7 @@ P.fv=new THREE.Vector3();
 let flyHint=false,trailT=0,flyCheerT=0;
 function toggleFly(){
   if(P.ride)return;
+  if(jailed()&&!P.flying){toast('The Rangers asked you to keep your wings folded in the pen.');return;}
   if(P.flying){P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
   // flying out of a drop-plane skydive still counts as landing from the drop (starter blaster, Ranger grace) once Phoenix touches down
   if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
@@ -2887,6 +2889,7 @@ function buildManhunt(){
     RG.outpostSpot=b.spot?b.g.localToWorld(b.spot.clone()):op.clone();}
   else RG.outpostSpot=op.clone();
   RG.outpostSpot.y=0;
+  buildJailPen(op);
   // searchlight towers around the city
   if(PR&&PR.buildSearchTower)for(const [h,r] of [[2.5,470],[5,480],[7,480],[9.5,470],[12,250],[3,150],[9,150]]){const p=clockPos(h,r);collide(p,3);const b0=PR.buildSearchTower();const b=compactProp(b0,[b0.head,b0.beam]);b.g.position.set(p.x,0,p.z);scene.add(b.g);
     if(b.obs)for(const o of b.obs)obstacles.push({x:p.x+o[0],z:p.z+o[1],r:o[2]});RG.towers.push({b,pos:new THREE.Vector3(p.x,0,p.z),ph:R(0,TAU),sp:R(.25,.45),aim:new THREE.Vector3()});}
@@ -2899,7 +2902,7 @@ function buildManhunt(){
 }
 function newPatrol(r){const f=P.pos;const a=R(0,TAU),d=R(15,70);r.target.set(r.pos.x+Math.sin(a)*d,0,r.pos.z+Math.cos(a)*d);if(rnd()<.35)r.target.set(f.x+R(-60,60),0,f.z+R(-60,60));if(Math.hypot(r.target.x,r.target.z)>FENCE_IN-15)r.target.multiplyScalar(.8);}
 function wantedStars(){return Math.floor(state.wanted||0);}
-function setWanted(v){const before=wantedStars();state.wanted=clamp(v,0,5.99);const after=wantedStars();
+function setWanted(v){if(jailed()){state.wanted=0;return;}const before=wantedStars();state.wanted=clamp(v,0,5.99);const after=wantedStars();
   if(after>before){sfx.ranger();if(after>=2&&before<2)toast('More Rangers are joining the search.');if(after===3)toast('Drones and a Ranger helicopter full of Rangers are on the way. Stay under cover!');if(after===5)toast('The Ranger blimp is out. They really want that chat.');}
 }
 // can this ranger see Phoenix right now? returns detection rate (0 = not seen)
@@ -3002,7 +3005,7 @@ let caughtLock=false;
 // Harder with more stars, more Rangers close by, and every recent escape. Success = the Ranger lands on their backside and +1 star.
 const STRUGGLE_DUR=3.5;
 function caught(r){
-  if(caughtLock)return;
+  if(caughtLock||jailed())return;
   if(!P.vehicle&&!P.struggle){startStruggle(r);return;} // r is null when the Ranger truck grabs you
   rangerChat();
 }
@@ -3035,7 +3038,7 @@ function breakFree(){
   toast('Phoenix bursts free in a shower of sparks! Run!');
 }
 function rangerChat(){
-  if(caughtLock)return;caughtLock=true;sfx.ranger();state.stats.rangers++;
+  if(caughtLock||jailed())return;caughtLock=true;sfx.ranger();state.stats.rangers++;
   modal('Ranger chat',pick([
     'A Ranger in a dusty khaki vest catches up, completely out of breath. "Phoenix. Buddy. You cannot keep flying over the burn perimeter. People think you’re a firework." They walk you to the outpost for a cup of tea and a long talk about airspace.',
     '"Gotcha!" The Ranger grins and taps your shoulder. "Tag, you’re talked-to." Twenty minutes later you know far more about playa safety than you ever wanted to.',
@@ -3044,7 +3047,82 @@ function rangerChat(){
     const sp=RG.outpostSpot||CAMP;P.pos.set(sp.x+R(-2,2),0,sp.z+R(-2,2));P.vel.set(0,0,0);
     state.wanted=0;RG.seenT=0;addKarma(-5,'ranger chat');
     for(const q of RG.list){q.st='patrol';q.sus=0;q.pos.copy(rangerSpawnPoint(80,170));newPatrol(q);}
-    caughtLock=false;});
+    caughtLock=false;rangerStrike();});
+}
+// ================= Ranger jail: every fifth Ranger chat, Phoenix sits out five minutes in a holding pen beside the outpost =================
+const JAIL_STRIKES=5,JAIL_TIME=300;
+const JAIL={c:null,r:4.2,gateDir:new THREE.Vector3(1,0,0),shown:-1};
+function jailed(){return !!(state.jail&&state.jail.left>0);}
+function buildJailPen(op){
+  // an empty lot about 19 m along the block from the outpost (checked clear of camps, shades and art with a raycast sweep)
+  const c=clockPos(4.14,305);collide(c,JAIL.r+.6);c.y=0;JAIL.c=c;
+  JAIL.gateDir.set(op.x-c.x,0,op.z-c.z).normalize(); // the gate faces the outpost
+  const g=new THREE.Group();g.position.copy(c);scene.add(g);
+  // orange snow fence: a diamond lattice with see-through holes
+  const lc=document.createElement('canvas');lc.width=128;lc.height=64;const x=lc.getContext('2d');
+  x.strokeStyle='#ff6a1a';x.lineWidth=9;for(let i=-64;i<=192;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i+64,64);x.stroke();x.beginPath();x.moveTo(i+64,0);x.lineTo(i,64);x.stroke();}
+  x.fillStyle='#ff6a1a';x.fillRect(0,0,128,5);x.fillRect(0,59,128,5);
+  const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;lt.wrapS=THREE.RepeatWrapping;lt.repeat.set(18,1);
+  const fence=new THREE.Mesh(new THREE.CylinderGeometry(JAIL.r,JAIL.r,1.2,48,1,true),new THREE.MeshStandardMaterial({map:lt,alphaTest:.45,side:THREE.DoubleSide,roughness:.8}));
+  fence.position.y=.68;fence.castShadow=true;g.add(fence);
+  const postM=new THREE.MeshStandardMaterial({color:0x4a4f3a,roughness:.5,metalness:.6}),postG=new THREE.CylinderGeometry(.05,.05,1.5,6);
+  const ga=Math.atan2(JAIL.gateDir.x,JAIL.gateDir.z);
+  for(let i=0;i<14;i++){const a=ga+(i/14)*TAU;const m=new THREE.Mesh(postG,postM);m.position.set(Math.sin(a)*JAIL.r,.75,Math.cos(a)*JAIL.r);g.add(m);}
+  // gate arch with the sign, facing the outpost
+  const gx=JAIL.gateDir.x*JAIL.r,gz=JAIL.gateDir.z*JAIL.r,tx=JAIL.gateDir.z,tz=-JAIL.gateDir.x;
+  const tallG=new THREE.CylinderGeometry(.07,.07,2.5,8);
+  for(const s2 of [-1,1]){const m=new THREE.Mesh(tallG,postM);m.position.set(gx+tx*s2*1.1,1.25,gz+tz*s2*1.1);g.add(m);}
+  const sc=document.createElement('canvas');sc.width=512;sc.height=128;const y=sc.getContext('2d');
+  y.fillStyle='#5b6634';y.fillRect(0,0,512,128);y.strokeStyle='#ff7a1f';y.lineWidth=10;y.strokeRect(5,5,502,118);
+  y.fillStyle='#f2c14e';y.font='900 62px "Trebuchet MS", sans-serif';y.textAlign='center';y.textBaseline='middle';y.fillText('RANGER JAIL',256,58);
+  y.fillStyle='#eadcc0';y.font='700 22px "Trebuchet MS", sans-serif';y.fillText('five-minute timeout · no flying',256,104);
+  const st=new THREE.CanvasTexture(sc);st.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshStandardMaterial({map:st,side:THREE.DoubleSide,roughness:.7}));
+  sign.position.set(gx,2.25,gz);sign.rotation.y=ga;g.add(sign);
+  // a bench to sit out the time on
+  const bench=new THREE.Mesh(new THREE.BoxGeometry(1.8,.45,.55),new THREE.MeshStandardMaterial({color:0xd6c088,roughness:.85}));
+  bench.position.set(-JAIL.gateDir.x*2.6,.225,-JAIL.gateDir.z*2.6);bench.rotation.y=ga;bench.castShadow=true;g.add(bench);
+  // solid ring: goes straight into the collision grid (it was built before the manhunt props)
+  for(let i=0;i<40;i++){const a=(i/40)*TAU;const o={x:c.x+Math.sin(a)*JAIL.r,z:c.z+Math.cos(a)*JAIL.r,r:.32};obstacles.push(o);
+    if(ogReady){const k=ogKey(Math.floor(o.x/OGS),Math.floor(o.z/OGS));let l=OG.get(k);if(!l){l=[];OG.set(k,l);}l.push(o);
+      // neighbours too, so a player standing across a cell edge still bumps it
+      for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]]){const k2=ogKey(Math.floor(o.x/OGS)+dx,Math.floor(o.z/OGS)+dz);let l2=OG.get(k2);if(!l2){l2=[];OG.set(k2,l2);}l2.push(o);}}}
+}
+function rangerStrike(){
+  state.strikes=(state.strikes||0)+1;
+  if(state.strikes>=JAIL_STRIKES){state.strikes=0;goToJail(JAIL_TIME);return;}
+  const left=JAIL_STRIKES-state.strikes;
+  toast(`Ranger chat ${state.strikes} of ${JAIL_STRIKES}. ${left===1?'One more and it’s Ranger jail!':`${left} more and it’s Ranger jail.`}`);
+}
+function putInPen(){
+  if(!JAIL.c)return;if(P.hidden)leaveHide(true);if(P.struggle)endStruggle();clearAir();
+  P.pos.set(JAIL.c.x+R(-1,1),0,JAIL.c.z+R(-1,1));P.pos.y=groundHeight(P.pos.x,P.pos.z);P.vel.set(0,0,0);P.vy=0;P.onGround=true;P.sitting=P.dancing=false;
+}
+function goToJail(sec){
+  state.jail={left:sec};state.stats.jailed=(state.stats.jailed||0)+1;
+  putInPen();state.wanted=0;RG.seenT=0;
+  for(const q of RG.list){q.st='patrol';q.sus=0;q.pos.copy(rangerSpawnPoint(80,170));newPatrol(q);}
+  sfx.ranger();saveGame();
+  modal('Ranger jail',`That’s ${JAIL_STRIKES} Ranger chats. The Ranger sighs, unhooks a little orange gate and waves you into the holding pen beside the outpost. "Five minutes, Phoenix. Have a think about airspace." No flying, no rides and no drop plane until your time is up.`,'Do my time');
+}
+function freeFromJail(){
+  state.jail=null;JAIL.shown=-1;$('#jail').hidden=true;
+  if(JAIL.c){const o=JAIL.gateDir;P.pos.set(JAIL.c.x+o.x*(JAIL.r+1.6),0,JAIL.c.z+o.z*(JAIL.r+1.6));P.pos.y=groundHeight(P.pos.x,P.pos.z);P.vel.set(0,0,0);P.heading=Math.atan2(o.x,o.z);}
+  for(let i=0;i<30;i++)emitTrail(P.pos.x,P.pos.y+1.2,P.pos.z,1.2);
+  sfx.chime();saveGame();
+  toast('A Ranger swings the gate open. "Time served, Phoenix. Play nice out there." Your Ranger chats start over at zero.');
+}
+function updateJail(dt){
+  if(!state.jail)return;
+  if(!(state.jail.left>0)){freeFromJail();return;}
+  if(P.dead>0)return; // let a burn-up play out; the clamp below brings Phoenix back to the pen
+  state.jail.left-=dt;state.wanted=0;
+  if(P.vehicle||P.flying||P.sky||P.ride)clearAir();
+  if(JAIL.c){const dx=P.pos.x-JAIL.c.x,dz=P.pos.z-JAIL.c.z,d=Math.hypot(dx,dz),lim=JAIL.r-.85;
+    if(d>JAIL.r+3)putInPen();else if(d>lim){P.pos.x=JAIL.c.x+dx/d*lim;P.pos.z=JAIL.c.z+dz/d*lim;}}
+  const s=Math.max(0,Math.ceil(state.jail.left));
+  if(s!==JAIL.shown){JAIL.shown=s;$('#jail').hidden=false;$('#jailTime').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+  if(state.jail.left<=0)freeFromJail();
 }
 // drones, searchlight towers and the blimp
 const _drv=new THREE.Vector3();
@@ -3551,7 +3629,7 @@ function update(dt,rdt){rdt=rdt||dt;
     mphShown=0;
   }
   if(speeding){setWanted(state.wanted+dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
-  updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateArms(dt);
+  updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
   updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);updateLamps();updateSoundCamps(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();updatePhoenixLook(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
@@ -3612,7 +3690,7 @@ function updateRanger(dt){
   if(stars>0&&spotted&&!P.roll&&d2(ranger.pos,f)<(P.vehicle?P.vehicle.r+3:3.5)){
     sfx.ranger();
     if(!P.vehicle){caught(null);return;}
-    modal('Ranger chat',P.vehicle.kind==='car'?'A Ranger truck boxes you in. "Nice car, Phoenix. Now, about that speed. There are people walking everywhere out here." You park it and walk over for a long talk.':'A Ranger in khaki pulls alongside, calm as anything. "Hey Phoenix. Art cars roll at 5 mph out here, there are people walking everywhere in the dark. Let’s take a breather and hand the wheel back."','Fair enough',()=>{state.stats.rangers++;if(state.job&&state.job.id==='shuttle')endJob(false,'The Ranger hands the art car back to its crew. Shuttle run over.',0);if(P.vehicle)exitVehicle();state.wanted=0;RG.seenT=0;const sp=RG.outpostSpot;if(sp&&!P.vehicle){P.pos.set(sp.x,0,sp.z);}});
+    modal('Ranger chat',P.vehicle.kind==='car'?'A Ranger truck boxes you in. "Nice car, Phoenix. Now, about that speed. There are people walking everywhere out here." You park it and walk over for a long talk.':'A Ranger in khaki pulls alongside, calm as anything. "Hey Phoenix. Art cars roll at 5 mph out here, there are people walking everywhere in the dark. Let’s take a breather and hand the wheel back."','Fair enough',()=>{state.stats.rangers++;if(state.job&&state.job.id==='shuttle')endJob(false,'The Ranger hands the art car back to its crew. Shuttle run over.',0);if(P.vehicle)exitVehicle();state.wanted=0;RG.seenT=0;const sp=RG.outpostSpot;if(sp&&!P.vehicle){P.pos.set(sp.x,0,sp.z);}rangerStrike();});
   }
 }
 function updateArtCars(dt){
@@ -3926,7 +4004,7 @@ async function boot(data){
     applySettings();pendingSave=loadSave();
     ready=true;const go=$('#go');go.disabled=false;go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     $('#load').hidden=true;
-    window.__game={get HOME_TENT(){return HOME_TENT;},get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,MB,TB,masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={rangerChat,rangerStrike,jailed,JAIL,goToJail,get HOME_TENT(){return HOME_TENT;},get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,MB,TB,masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);$('#go').textContent='Could not load the 3D models. Reload to try again.';
   }
