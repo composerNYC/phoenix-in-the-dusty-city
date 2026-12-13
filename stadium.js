@@ -1,4 +1,4 @@
-// stadium.js — the Stone Stadium: a stone colosseum next to the Man where two teams of living stones
+// stadium.js — the Stone Stadium: a stone colosseum next to the Man where two human teams
 // play soccer with a huge carved stone ball. Everything here is in the stadium's LOCAL frame:
 // x runs the length of the pitch (goals at x = ±PITCH.hx), z runs across it.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
@@ -35,40 +35,158 @@ function canvasTex(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
-// ------------------------------------------------------------------ stone players
-function buildBaller(team, idx, ROCKS) {
-  const [stoneName, col] = team.stones[idx];
-  const m = stoneMat(col, stoneName === 'Marble' ? 0.45 : stoneName === 'Basalt' ? 0.75 : 0.92);
-  const dark = stoneMat(new THREE.Color(col).multiplyScalar(0.72).getHex(), 0.95);
-  const glow = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: team.glow, emissiveIntensity: 2.4 });
-  const R = (i) => ROCKS[(idx * 3 + i) % ROCKS.length];
-  const mesh = (geo, mat, sx, sy, sz, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; return o; };
+// ------------------------------------------------------------------ the players (human athletes)
+// Built in meters at ~1.8 m tall, facing +Z, origin at the feet. Each rigid piece of the rig (torso, head, upper arm,
+// forearm, thigh, shin) is ONE merged vertex-coloured mesh (+ a glow trim mesh), so a player costs ~20 draw calls.
+const KITS = [
+  { jersey: '#f0642a', dark: '#b3311b', trim: '#ffd23f', shorts: '#2b1a16', socks: 0xf0642a, boots: 0x1c1c1f, keeper: { jersey: '#8fe33a', dark: '#4f9a1c', trim: '#1d3b12', gloves: 0xffe14d } },
+  { jersey: '#2f8fd8', dark: '#1d5c99', trim: '#e9f6ff', shorts: '#f2f4f7', socks: 0x1c3355, boots: 0xf4f4f4, keeper: { jersey: '#ff4fa3', dark: '#b81f6a', trim: '#2a0d1c', gloves: 0x31e0c4 } },
+];
+const NUMBERS = [[1, 4, 5, 9, 10], [1, 3, 6, 7, 11]];
+const SKINS = [0xf5c6a0, 0xe3ae87, 0xc68b62, 0xa56c45, 0x7d4c2f, 0x5b3622];
+const HAIRS = [0x1b1411, 0x2e1d14, 0x5a3820, 0x9a6a3a, 0xd8b26a, 0x8f2f14];
+let VC_MAT = null; const GLOW_MATS = {};
+const vcMat = () => VC_MAT || (VC_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 }));
+const glowMat = (c) => GLOW_MATS[c] || (GLOW_MATS[c] = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: c, emissiveIntensity: 1.7, roughness: 0.5 }));
+const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _e4 = new THREE.Euler(), _v4 = new THREE.Vector3(), _s4 = new THREE.Vector3();
+// part list -> one mesh: every part gets the same attribute set (position, normal, uv, color) so they merge
+function partsMesh(parts, mat) {
+  const list = parts.map(([geo, col, t]) => {
+    const g = geo.clone(); // all base shapes here are indexed, so they merge
+    const [x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0] = t;
+    g.applyMatrix4(_m4.compose(_v4.set(x, y, z), _q4.setFromEuler(_e4.set(rx, ry, rz)), _s4.set(sx, sy, sz)));
+    const c = new THREE.Color(col ?? 0xffffff), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+  });
+  const m = new THREE.Mesh(mergeGeometries(list, false), mat); m.castShadow = true; return m;
+}
+// the jersey: a lathed torso, sampled evenly in height so the canvas maps straight onto it (v = height)
+const JERSEY_Y0 = 0.86, JERSEY_Y1 = 1.49;
+const JERSEY_R = [[0.86, 0.168], [0.92, 0.158], [1.0, 0.152], [1.08, 0.155], [1.16, 0.164], [1.24, 0.176], [1.31, 0.184], [1.37, 0.182], [1.41, 0.172], [1.44, 0.152], [1.465, 0.118], [1.48, 0.085], [1.49, 0.062]];
+let JERSEY_GEO = null;
+function jerseyGeo() {
+  if (JERSEY_GEO) return JERSEY_GEO;
+  const pts = [];
+  for (let i = 0; i <= 24; i++) {
+    const y = JERSEY_Y0 + (JERSEY_Y1 - JERSEY_Y0) * i / 24; let k = 0;
+    while (k < JERSEY_R.length - 2 && JERSEY_R[k + 1][0] < y) k++;
+    const [y0, r0] = JERSEY_R[k], [y1, r1] = JERSEY_R[k + 1], f = Math.min(1, Math.max(0, (y - y0) / (y1 - y0)));
+    pts.push(new THREE.Vector2(r0 + (r1 - r0) * (f * f * (3 - 2 * f)), y));
+  }
+  const g = new THREE.LatheGeometry(pts, 28); g.scale(1.24, 1, 0.8); g.computeVertexNormals(); return JERSEY_GEO = g;
+}
+function jerseyTexture(kit, number, nick, teamName) {
+  return canvasTex(512, 256, (x, w, h) => {
+    const V = (y) => (1 - (y - JERSEY_Y0) / (JERSEY_Y1 - JERSEY_Y0)) * h; // torso height -> canvas row
+    const grd = x.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, kit.jersey); grd.addColorStop(0.75, kit.jersey); grd.addColorStop(1, kit.dark);
+    x.fillStyle = grd; x.fillRect(0, 0, w, h);
+    // side panels (u = 0.25 and 0.75 are the player's flanks)
+    x.fillStyle = kit.dark; for (const u of [0.25, 0.75]) x.fillRect(u * w - 18, V(1.4), 36, h);
+    x.fillStyle = kit.trim; for (const u of [0.25, 0.75]) x.fillRect(u * w - 3, V(1.4), 6, h);
+    // collar band + hem
+    x.fillRect(0, 0, w, V(1.475)); x.fillRect(0, V(0.885), w, h);
+    // back (u = 0.5): nickname over a big number
+    x.fillStyle = '#ffffff'; x.strokeStyle = 'rgba(0,0,0,0.55)'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.font = '800 30px system-ui,sans-serif'; const nw = x.measureText(nick).width, ns = Math.min(1, 104 / nw);
+    x.save(); x.translate(w / 2, V(1.375)); x.scale(ns, 1); x.lineWidth = 5; x.strokeText(nick, 0, 0); x.fillText(nick, 0, 0); x.restore();
+    x.font = '900 104px system-ui,sans-serif'; x.lineWidth = 8; x.strokeText(String(number), w / 2, V(1.15)); x.fillText(String(number), w / 2, V(1.15));
+    // front: crest on the left chest (u ~ 0.07) and a small number on the right chest (u ~ 0.93)
+    const cy = V(1.3); x.fillStyle = kit.trim; x.beginPath(); x.moveTo(0.07 * w - 15, cy - 16); x.lineTo(0.07 * w + 15, cy - 16); x.lineTo(0.07 * w + 15, cy + 2); x.quadraticCurveTo(0.07 * w + 15, cy + 16, 0.07 * w, cy + 22); x.quadraticCurveTo(0.07 * w - 15, cy + 16, 0.07 * w - 15, cy + 2); x.closePath(); x.fill();
+    x.fillStyle = kit.jersey; x.font = '900 18px system-ui,sans-serif'; x.fillText(teamName[0], 0.07 * w, cy);
+    x.fillStyle = '#ffffff'; x.font = '900 36px system-ui,sans-serif'; x.lineWidth = 4; x.strokeText(String(number), 0.93 * w, cy); x.fillText(String(number), 0.93 * w, cy);
+  });
+}
+const SPH = new THREE.SphereGeometry(1, 18, 12), BOX = new THREE.BoxGeometry(1, 1, 1);
+// head: a sphere whose lower half narrows into a jaw and chin (one piece, so no seam)
+const HEAD = (() => { const g = new THREE.SphereGeometry(1, 22, 16), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) { const k = -y; p.setX(i, p.getX(i) * (1 - 0.26 * k * k)); p.setZ(i, p.getZ(i) * (1 - 0.08 * k) + 0.06 * k * k); } }
+  g.computeVertexNormals(); return g; })();
+const cyl = (rt, rb, h, y0) => { const g = new THREE.CylinderGeometry(rt, rb, h, 14); g.translate(0, y0 - h / 2, 0); return g; }; // top at y0
+const ring = (r, tube) => { const g = new THREE.TorusGeometry(r, tube, 6, 18); g.rotateX(Math.PI / 2); return g; };
+// a hair cap: part of the unit sphere tilted back BEFORE scaling, so it stays an even shell over the skull
+const cap = (theta, tilt) => new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, theta).rotateX(tilt);
+
+function buildBaller(team, idx, ti) {
+  const [stoneName] = team.stones[idx];
+  const keeper = idx === 0, kitT = KITS[ti], kit = keeper ? { ...kitT, ...kitT.keeper } : kitT;
+  const h = ti * 5 + idx, skin = SKINS[(h * 7 + 3) % SKINS.length], hair = HAIRS[(h * 5 + 1) % HAIRS.length], style = (h * 3 + ti) % 5;
+  const glow = glowMat(team.glow), vc = vcMat();
+  const nick = stoneName.split(' ').pop().toUpperCase(), number = NUMBERS[ti][idx];
+  const shorts = new THREE.Color(kit.shorts).getHex(), sleeve = new THREE.Color(kit.jersey).getHex();
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  body.add(mesh(R(0), m, 1.05, 1.25, 0.82, 0, 2.4, 0));            // chest boulder
-  body.add(mesh(R(1), dark, 0.78, 0.48, 0.58, 0, 1.38, 0));        // hips
-  const band = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 6, 22), glow);
-  band.rotation.x = Math.PI / 2; band.scale.set(0.98, 0.78, 1); band.position.y = 1.95; body.add(band);
-  // glowing rune on the chest (team mark)
-  { const rune = mesh(new THREE.BoxGeometry(1, 1, 1), glow, 0.36, 0.36, 0.06, 0, 2.6, 0.8); rune.rotation.z = Math.PI / 4; body.add(rune); }
-  const head = new THREE.Group(); head.position.y = 3.85; body.add(head);
-  head.add(mesh(R(2), m, 0.58, 0.52, 0.52, 0, 0, 0));
-  for (const s of [-1, 1]) head.add(mesh(new THREE.BoxGeometry(1, 1, 1), glow, 0.16, 0.09, 0.06, s * 0.21, 0.05, 0.47));
-  if (idx === 0) head.add(mesh(R(3), dark, 0.62, 0.16, 0.58, 0, 0.42, 0)); // keeper's flat-stone cap
-  const limb = (side, y, isLeg) => {
-    const piv = new THREE.Group(); piv.position.set(side * (isLeg ? 0.5 : 1.18), y, 0); body.add(piv);
-    if (isLeg) {
-      piv.add(mesh(R(3), m, 0.42, 0.55, 0.42, 0, -0.42, 0), mesh(R(4), dark, 0.36, 0.48, 0.36, 0, -0.95, 0.02));
-      const foot = mesh(new THREE.BoxGeometry(1, 1, 1), dark, 0.55, 0.26, 0.82, 0, -1.25, 0.14); piv.add(foot);
-    } else {
-      piv.add(mesh(R(5), m, 0.38, 0.55, 0.38, 0, -0.5, 0), mesh(R(6), dark, 0.33, 0.48, 0.33, 0, -1.3, 0), mesh(R(7), m, 0.34, 0.32, 0.34, 0, -1.85, 0));
-      piv.rotation.z = side * 0.18;
-    }
-    return piv;
+  const seg = (parent, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
+  const build = (grp, parts, glows) => { grp.add(partsMesh(parts, vc)); if (glows && glows.length) grp.add(partsMesh(glows.map(([geo, t]) => [geo, 0xffffff, t]), glow)); };
+
+  // torso: jersey (own textured mesh), shorts, neck
+  const jm = new THREE.Mesh(jerseyGeo(), new THREE.MeshStandardMaterial({ map: jerseyTexture(kit, number, nick, team.short), roughness: 0.68 }));
+  jm.castShadow = true; body.add(jm);
+  build(body, [
+    [cyl(0.152, 0.16, 0.13, 0.97), shorts, [0, 0, 0, 1.12, 1, 0.72]],              // shorts waist
+    [cyl(0.052, 0.06, 0.12, 1.56), skin, []],                                         // neck
+  ], [[ring(0.064, 0.012), [0, 1.488, 0.004, 1.1, 1, 0.95]]]);                     // glowing collar
+
+  // head (pivots at the neck top so it can nod)
+  const head = seg(body, 0, 1.54, 0);
+  const H = [
+    [HEAD, skin, [0, 0.12, 0.004, 0.096, 0.122, 0.106]],                                  // skull, face, jaw
+    [SPH, skin, [0, 0.1, 0.104, 0.014, 0.022, 0.016]],                                    // nose
+    [BOX, 0x8a3b35, [0, 0.062, 0.096, 0.03, 0.006, 0.01]],                                 // mouth
+  ];
+  for (const sx of [-1, 1]) {
+    H.push([SPH, skin, [sx * 0.096, 0.112, 0, 0.018, 0.03, 0.022]]);                     // ears
+    H.push([SPH, 0xffffff, [sx * 0.037, 0.13, 0.09, 0.02, 0.014, 0.012]]);               // eye whites
+    H.push([SPH, 0x231a14, [sx * 0.037, 0.13, 0.1, 0.009, 0.009, 0.006]]);                // pupils
+    H.push([BOX, hair, [sx * 0.04, 0.156, 0.097, 0.038, 0.009, 0.012, 0, 0, sx * -0.12]]); // brows
+  }
+  // hair: 0 short crop, 1 buzz, 2 ponytail, 3 afro, 4 top knot
+  if (style === 3) H.push([SPH, hair, [0, 0.19, -0.04, 0.135, 0.12, 0.13]]);
+  else {
+    const tight = style === 1 ? 1.035 : 1.07;
+    H.push([cap(style === 1 ? 1.5 : 1.68, -0.56), hair, [0, 0.12, 0.004, 0.096 * tight, 0.122 * tight, 0.106 * tight]]);
+    if (style === 2) { H.push([SPH, hair, [0, 0.17, -0.1, 0.04, 0.04, 0.04]]); H.push([cyl(0.028, 0.012, 0.16, 0.16), hair, [0, 0, -0.14, 1, 1, 1, 0.3]]); }
+    if (style === 4) H.push([SPH, hair, [0, 0.245, -0.03, 0.045, 0.04, 0.045]]);
+  }
+  build(head, H, style === 0 || style === 2 ? [[ring(0.094, 0.01), [0, 0.17, 0, 1, 1, 1.1]]] : null); // headband for some
+
+  // arms: shoulder pivot -> upper arm, elbow pivot -> forearm + hand
+  const arm = (side) => {
+    const sh = seg(body, side * 0.215, 1.405, 0), el = seg(sh, 0, -0.285, 0);
+    const longSleeve = keeper;
+    build(sh, [
+      [SPH, sleeve, [0, -0.005, 0, 0.06, 0.062, 0.06]],
+      [cyl(0.056, 0.052, longSleeve ? 0.27 : 0.14, -0.01), sleeve, []],
+      ...(longSleeve ? [] : [[cyl(0.047, 0.042, 0.16, -0.12), skin, []]]),
+      [SPH, longSleeve ? sleeve : skin, [0, -0.28, 0, 0.044, 0.044, 0.044]],             // elbow
+    ]);
+    const hand = keeper ? KITS[ti].keeper.gloves : skin;
+    build(el, [
+      [cyl(0.043, 0.034, 0.24, 0), longSleeve ? sleeve : skin, []],
+      [SPH, hand, keeper ? [0, -0.28, 0.006, 0.05, 0.068, 0.036] : [0, -0.28, 0.004, 0.034, 0.05, 0.022]],
+    ], !keeper && idx % 2 === 1 ? [[cyl(0.041, 0.041, 0.035, -0.19), []]] : null);         // wristband
+    return { sh, el };
   };
-  const armL = limb(-1, 3.05, false), armR = limb(1, 3.05, false), legL = limb(-1, 1.3, true), legR = limb(1, 1.3, true);
-  const s = idx === 0 ? 1.12 : 0.9 + ((idx * 37) % 10) / 40;
-  g.scale.setScalar(s);
-  return { g, body, head, armL, armR, legL, legR, scale: s, name: stoneName, team, idx,
+  // legs: hip pivot -> shorts leg + thigh, knee pivot -> shin, sock, boot
+  const leg = (side) => {
+    const hp = seg(body, side * 0.098, 0.9, 0), kn = seg(hp, 0, -0.43, 0);
+    build(hp, [
+      [cyl(0.094, 0.09, 0.17, 0.01), shorts, []],
+      [cyl(0.072, 0.054, 0.3, -0.12), skin, []],
+      [SPH, skin, [0, -0.43, 0.004, 0.05, 0.046, 0.05]],                                 // knee
+    ]);
+    build(kn, [
+      [cyl(0.052, 0.04, 0.12, 0), skin, []],
+      [cyl(0.054, 0.04, 0.29, -0.1), kit.socks, []],
+      [SPH, kit.boots, [0, -0.435, 0.04, 0.052, 0.042, 0.115]],                         // boot
+      [BOX, 0x111111, [0, -0.47, 0.04, 0.08, 0.012, 0.21]],                               // sole
+    ], [[ring(0.05, 0.007), [0, -0.135, 0]], [BOX, [side * 0.05, -0.43, 0.05, 0.006, 0.02, 0.12]]]); // sock stripe + boot flash
+    return { hp, kn };
+  };
+  const A = arm(-1), B = arm(1), L = leg(-1), R = leg(1);
+  const tall = keeper ? 1.93 : 1.72 + ((h * 37) % 10) / 50;
+  g.scale.setScalar(tall / 1.8);
+  return { g, body, head, armL: A.sh, armR: B.sh, elbowL: A.el, elbowR: B.el, legL: L.hp, legR: R.hp, kneeL: L.kn, kneeR: R.kn,
+    scale: 0.46 * tall / 1.8, name: stoneName, team, idx,
     pos: new THREE.Vector3(), vel: new THREE.Vector3(), face: 0, ph: Math.random() * 6, kickT: 0, cool: 0, aimZ: 0, side: 1 };
 }
 
@@ -270,9 +388,8 @@ export function buildStadium(opts = {}) {
   }
 
   // ---------------------------------------------------------------- players + ball
-  const ROCKS = []; for (let i = 0; i < 9; i++) ROCKS.push(rockGeo(1000 + i * 17, 1, 0.2));
   const players = [];
-  TEAMS.forEach((team, ti) => { for (let i = 0; i < 5; i++) { const p = buildBaller(team, i, ROCKS); p.ti = ti; p.dir = ti === 0 ? 1 : -1; root.add(p.g); players.push(p); } });
+  TEAMS.forEach((team, ti) => { for (let i = 0; i < 5; i++) { const p = buildBaller(team, i, ti); p.ti = ti; p.dir = ti === 0 ? 1 : -1; root.add(p.g); players.push(p); } });
   const ball = { g: buildBall(), p: new THREE.Vector3(0, BALL_R, 0), v: new THREE.Vector3(), vy: 0 };
   root.add(ball.g);
 
@@ -382,18 +499,32 @@ export function buildStadium(opts = {}) {
     const sp = Math.hypot(p.vel.x, p.vel.z);
     if (sp > 0.4) { const f = Math.atan2(p.vel.x, p.vel.z); let d = f - p.face; d = Math.atan2(Math.sin(d), Math.cos(d)); p.face += d * Math.min(1, dt * 7); }
     else { const f = Math.atan2(ball.p.x - p.pos.x, ball.p.z - p.pos.z); let d = f - p.face; d = Math.atan2(Math.sin(d), Math.cos(d)); p.face += d * Math.min(1, dt * 3); }
-    p.ph += sp * dt * 1.7;
-    const sw = Math.min(1, sp / 6) * 0.8, s = Math.sin(p.ph);
-    let lift = Math.abs(s) * 0.16 * Math.min(1, sp / 4);
-    p.legL.rotation.x = s * sw; p.legR.rotation.x = -s * sw;
-    p.armL.rotation.x = -s * sw * 0.7; p.armR.rotation.x = s * sw * 0.7;
-    p.armL.rotation.z = -0.18; p.armR.rotation.z = 0.18;
-    p.body.rotation.x = Math.min(0.28, sp * 0.035); p.head.rotation.x = 0;
-    if (p.kickT > 0) { const k = 1 - p.kickT / 0.38; p.legR.rotation.x = -1.5 * Math.sin(k * Math.PI) + 0.4 * Math.sin(k * Math.PI * 2); p.armL.rotation.x = -0.8 * Math.sin(k * Math.PI); }
+    // run cycle: one phase drives both legs; knees fold while a leg swings forward, elbows bend with speed
+    p.ph += (sp * 1.45 + (sp > 0.4 ? 2.2 : 0)) * dt;
+    const run = Math.min(1, sp / 6), sw = 0.25 + run * 0.6, s = Math.sin(p.ph), c = Math.cos(p.ph);
+    const moving = sp > 0.4 ? 1 : 0;
+    let lift = moving * Math.abs(s) * (0.03 + 0.06 * run);
+    p.legL.rotation.x = s * sw * moving; p.legR.rotation.x = -s * sw * moving;
+    p.kneeL.rotation.x = moving * (0.15 + (0.5 + run * 0.9) * Math.max(0, -c)); p.kneeR.rotation.x = moving * (0.15 + (0.5 + run * 0.9) * Math.max(0, c));
+    p.armL.rotation.x = -s * sw * 0.9 * moving; p.armR.rotation.x = s * sw * 0.9 * moving;
+    p.armL.rotation.z = -0.12; p.armR.rotation.z = 0.12;
+    p.elbowL.rotation.x = p.elbowR.rotation.x = -(0.25 + run * 1.15) * (moving ? 1 : 0.6);
+    p.body.rotation.x = Math.min(0.22, sp * 0.03); p.head.rotation.x = -p.body.rotation.x * 0.6;
+    // keepers wait in a crouch with their gloves out
+    if (p.idx === 0 && sp < 2.5 && S.phase === 'play') { p.armL.rotation.z = -0.55; p.armR.rotation.z = 0.55; p.armL.rotation.x = p.armR.rotation.x = -0.35; p.elbowL.rotation.x = p.elbowR.rotation.x = -0.9; p.kneeL.rotation.x = p.kneeR.rotation.x = 0.45; p.legL.rotation.x = p.legR.rotation.x = -0.25; p.body.rotation.x = 0.2; lift = -0.06; }
+    if (p.kickT > 0) {
+      // wind up (thigh back, knee folded), swing through (knee snaps straight), follow through; arms out for balance
+      const k = 1 - p.kickT / 0.38, ss = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      p.legR.rotation.x = 0.7 * ss(0, 0.3, k) - 2.0 * ss(0.3, 0.6, k) + 1.3 * ss(0.6, 1, k);
+      p.kneeR.rotation.x = 1.4 * ss(0, 0.3, k) - 1.35 * ss(0.3, 0.55, k) - 0.05 * ss(0.6, 1, k);
+      p.legL.rotation.x = 0.1; p.kneeL.rotation.x = 0.3;
+      p.armL.rotation.z = -0.9; p.armR.rotation.z = 0.5; p.armL.rotation.x = -0.5; p.armR.rotation.x = 0.3;
+      p.body.rotation.x = -0.12 * Math.sin(k * Math.PI);
+    }
     if (S.phase === 'goal') {
       const scorer = S.goalTeam;
-      if (p.ti === scorer) { lift = Math.abs(Math.sin(t * 6 + p.idx)) * 1.1; p.armL.rotation.z = -2.6; p.armR.rotation.z = 2.6; }
-      else { p.head.rotation.x = 0.45; p.body.rotation.x = 0.2; }
+      if (p.ti === scorer) { lift = Math.abs(Math.sin(t * 6 + p.idx)) * 0.45; p.armL.rotation.z = -2.6; p.armR.rotation.z = 2.6; p.elbowL.rotation.x = p.elbowR.rotation.x = -0.2; }
+      else { p.head.rotation.x = 0.45; p.body.rotation.x = 0.2; p.armL.rotation.x = p.armR.rotation.x = 0; }
     }
     p.body.position.y = lift;
     p.g.position.set(p.pos.x, 0.06, p.pos.z); p.g.rotation.y = p.face;
