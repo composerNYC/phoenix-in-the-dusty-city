@@ -2844,8 +2844,19 @@ function weaponTargets(){
   if(_targetsFrame===frameNo)return _targets;_targetsFrame=frameNo;_targets.length=0;const f=P.pos;
   for(const r of RG.list)if(r.g.visible&&d2(r.pos,f)<160)_targets.push({pos:r.pos,r:.55,h:1.9,ref:r});
   for(const n of npcs){const g=n.p.g;if(g.visible&&d2(g.position,f)<90)_targets.push({pos:g.position,r:.5,h:1.8,ref:n});}
+  addCrowdTargets(_targets,f);
   EC.addTargets(_targets,f);ST.addTargets(_targets,f);
   return _targets;
+}
+// the background crowd can be blasted too (most burners on the playa are crowd, not npcs).
+// One lasting ref per person, so pay cooldowns and bubble traps stay on that person; the nearest few only, to keep shots cheap in big crowds.
+const CROWD_SHOT_R=60,CROWD_SHOT_MAX=160,crowdRefs=[],_cc=[];
+const _ccD=i=>(cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2;
+function addCrowdTargets(out,f){
+  if(!crowdMesh)return;_cc.length=0;const r2=CROWD_SHOT_R*CROWD_SHOT_R;
+  for(let i=0;i<crowdN;i++){if(crowdActive(i)&&(cX[i]-f.x)**2+(cZ[i]-f.z)**2<r2)_cc.push(i);}
+  if(_cc.length>CROWD_SHOT_MAX){_cc.sort((a,b)=>_ccD(a)-_ccD(b));_cc.length=CROWD_SHOT_MAX;}
+  for(const i of _cc){const ref=crowdRefs[i]||(crowdRefs[i]={crowd:i,pos:new THREE.Vector3()});ref.pos.set(cX[i],0,cZ[i]);out.push({pos:ref.pos,r:.45,h:1.8*(cScale[i]||1),ref});}
 }
 function updateArms(dt){
   if(!W.sys)return;
@@ -2911,6 +2922,7 @@ function onWeaponHit(h){
     // hit confirm: a short tick, at most about ten a second so the minigun doesn't turn it into a buzz
     if(audio.ctx&&W.clock-W.hmT>.09){W.hmT=W.clock;WP.weaponSound(h.weapon.id,audio.ctx,audio.sfx,'hitmark');}}}
   else if(ref&&ref.p){ref.happy=Math.max(ref.happy||0,2.5);}
+  else if(ref&&ref.crowd!=null){crowdCheer(ref.crowd,2.5);}
   if(h.direct&&audio.ctx&&h.point&&h.point.distanceTo(P.pos)<60)WP.weaponSound(h.weapon.id,audio.ctx,audio.sfx,'impact');
 }
 // HUD: crosshair, heat, hotbar

@@ -96,8 +96,8 @@ function distPay(dist, base, per) {
 export function onBlast(h) {
   if (!X) return false; const ref = h.ref; if (!ref) return false;
   if (ref.ecTarget) { ref.ecTarget.hit(h); return true; }
-  if (!h.direct) return false;
-  const isR = !!ref.isRanger, isP = !isR && !!ref.p;
+  // direct hits and blast splashes (POW!, Melting Clock, firework) both pay; the per-person cooldown below stops double pay
+  const isR = !!ref.isRanger, isP = !isR && (!!ref.p || ref.crowd != null); // ref.crowd = a background-crowd burner
   if (!isR && !isP) return false;
   const now = performance.now(); if (ref._ecPay && now - ref._ecPay < (isR ? 2500 : 4000)) return false; ref._ecPay = now;
   const dist = h.point.distanceTo(X.P.pos);
