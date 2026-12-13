@@ -4041,8 +4041,8 @@ function drawMinimap(){
     let tx=tgt.x,tz=tgt.z;if(!big){const dx=tx-cx,dz=tz-cz,dl=Math.hypot(dx,dz),lim=viewR*.9;if(dl>lim){tx=cx+dx/dl*lim;tz=cz+dz/dl*lim;}}
     mctx.beginPath();mctx.arc(tx,tz,pulse/k,0,TAU);mctx.stroke();}
   GPS.drawMap(mctx,S,k,cx,cz,big);
-  mctx.save();mctx.translate(f.x,f.z);mctx.rotate(-(P.vehicle?P.vehicle.heading:P.heading));const a=7/k;
-  mctx.fillStyle='#ffb35a';mctx.strokeStyle='#140f0b';mctx.lineWidth=1.5/k;mctx.beginPath();mctx.moveTo(0,a*1.3);mctx.lineTo(a*.8,-a);mctx.lineTo(0,-a*.45);mctx.lineTo(-a*.8,-a);mctx.closePath();mctx.fill();mctx.stroke();mctx.restore();
+  mctx.save();mctx.translate(f.x,f.z);mctx.rotate(-(P.vehicle?P.vehicle.heading:P.heading));const a=10/k;
+  mctx.fillStyle='#ffb35a';mctx.strokeStyle='#140f0b';mctx.lineWidth=2/k;mctx.beginPath();mctx.moveTo(0,a*1.3);mctx.lineTo(a*.8,-a);mctx.lineTo(0,-a*.45);mctx.lineTo(-a*.8,-a);mctx.closePath();mctx.fill();mctx.stroke();mctx.restore();
   mctx.restore();GPS.drawTop(mctx,S,big);
   if(!big){mctx.fillStyle='rgba(234,220,192,.9)';mctx.font=`600 ${Math.round(S*.07)}px 'Martian Mono', monospace`;mctx.textAlign='center';mctx.fillText('12',S/2,S*.1);}
 }
