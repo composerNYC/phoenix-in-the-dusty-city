@@ -13,6 +13,7 @@ import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH } from './stadium.
 import * as EC from './economy.js?v=10';
 import * as ST from './story.js?v=1';
 import * as GPS from './gps.js?v=2';
+import * as DJ from './dj.js?v=1';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -1135,12 +1136,14 @@ function initAudio(){
         if(s===3||s===6||s===11||s===14)for(const m of ch.slice(1,4))voice(t,hz(m+12),'sawtooth',.09,.028,3200,{fall:.3,send:s===14});},
     ];
     setInterval(()=>{
-      const st=audio.station;
+      let st=audio.station;
       if(audio.musicLevel<.005||st<0){next=Math.max(next,ctx.currentTime+.05);cur=-1;return;}
       if(st!==cur){cur=st;n=0;next=Math.max(next,ctx.currentTime+.05);}
       stepDur=60/STATIONS[st].bpm/4;
       if(next<ctx.currentTime-.05)next=ctx.currentTime+.05; // timers stalled (app in background): skip ahead, never blast the backlog
-      while(next<ctx.currentTime+.15){PAT[st](n%16,Math.floor(n/16)%4,next,n);next+=stepDur;n++;}
+      while(next<ctx.currentTime+.15){
+        if(audio.cue!=null&&n%16===0){st=cur=audio.station=audio.cue;audio.cue=null;n=0;stepDur=60/STATIONS[st].bpm/4;if(audio.onCue)audio.onCue(st);} // a DJ cue mixes in on the bar
+        PAT[st](n%16,Math.floor(n/16)%4,next,n);next+=stepDur;n++;}
     },25);
   }catch(e){audio.ctx=null;}
 }
@@ -1169,6 +1172,7 @@ function handleKey(code){const e={code};
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
   if(e.code==='Tab'){openPhone();return;}
+  if(DJ.active()&&DJ.key(e.code))return;
   if(e.code==='KeyQ'){if(P.vehicle&&P.vehicle.kind==='art')cycleRadio();else{clearTimeout(qTimer);qTimer=setTimeout(openWheel,220);}}
   if(/^Digit[0-9]$/.test(e.code)){const n=(+e.code.slice(5)+9)%10;slotWeapon(n);}
   if(e.code==='KeyF'){if(P.vehicle&&P.vehicle.kind==='art')poof(P.vehicle);}
@@ -1258,6 +1262,7 @@ function exitVehicle(){
 function interact(){
   if(P.flying||P.sky||P.ride)return;
   if(P.vehicle){exitVehicle();return;}
+  if(DJ.interact())return;
   {const h=nearHide();if(h&&!h.occ){enterHide(h);return;}}
   {const k=nearRack();if(k){useRack(k);return;}}
   if(EC.nearShop(P.pos)){openShop();return;}
@@ -1405,7 +1410,7 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:4,tv:2,time:state.time,quest:state.quest,story:state.story,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:4,tv:2,time:state.time,quest:state.quest,story:state.story,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,...(DJ.active()?DJ.exitXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
 }
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
@@ -1839,11 +1844,11 @@ function campOn(c){const h=state.time%24;return c.hours[0]>c.hours[1]?(h>=c.hour
 function updateSoundCamps(dt){
   const f=focusPos();const t=performance.now()*.001;
   for(const c of soundCamps){
-    c.on=campOn(c);const d=d2(c.pos,f);
+    c.on=campOn(c)||DJ.camp()===c;const d=d2(c.pos,f);
     updateLasers(c.lasers,t,c.on&&night>.4&&state.dust<.5&&d<600);
     c.search.visible=c.on&&night>.5&&state.dust<.4;if(c.search.visible){c.search.rotation.z=Math.sin(t*.23+c.rot)*.45;c.search.rotation.x=Math.cos(t*.17+c.rot)*.35;}
     const near=d<150;
-    c.dj.g.visible=d<VIEW;if(near)animPerson(c.dj,c.on?'dance':'idle',dt,0);
+    c.dj.g.visible=d<VIEW&&DJ.camp()!==c;if(near)animPerson(c.dj,c.on?'dance':'idle',dt,0);
     for(let i=0;i<c.dancers.length;i++){const p=c.dancers[i];const vis=(c.on||i<3)&&d<VIEW;p.g.visible=vis;if(vis&&near&&(i+frameNo)%2===0)animPerson(p,c.on?'dance':'sit',dt*2,0);}
     if(c.bus&&c.on&&d<45){const h=state.time%24,day=Math.floor((state.time-4)/24);if(h>5.3&&h<6.6&&state.sunriseDay!==day){state.sunriseDay=day;addKarma(20,'sunrise at the bus');toast('The sun breaks over the mountains while the Sunrise Bus plays its last track. Everyone hugs.');}}
   }
@@ -2051,6 +2056,7 @@ function crashBike(v){
 
 // ================= instanced crowd =================
 const CROWD_MAX=1500;let crowdN=0,crowdMesh=null,crowdUni=null;
+const cFan=new Uint8Array(CROWD_MAX); // 1 = pulled to Phoenix's DJ set
 const cX=new Float32Array(CROWD_MAX),cZ=new Float32Array(CROWD_MAX),cH=new Float32Array(CROWD_MAX),cTX=new Float32Array(CROWD_MAX),cTZ=new Float32Array(CROWD_MAX),cSp=new Float32Array(CROWD_MAX),cWait=new Float32Array(CROWD_MAX),cMode=new Uint8Array(CROWD_MAX),cKind=new Uint8Array(CROWD_MAX),cCheer=new Float32Array(CROWD_MAX),cFived=new Uint8Array(CROWD_MAX),cScale=new Float32Array(CROWD_MAX);
 let cAnim=null;
 function crowdGeometry(headT,hatT){
@@ -2161,6 +2167,7 @@ function crowdSpot(i,init){
   const h=state.time%24,nightNow=h>19.5||h<6;const k=cKind[i];
   if(state.time>MB-.9&&state.time<MB+.6&&rnd()<.75){const a=R(0,TAU),r=R(36,85);return _cp.set(Math.cos(a)*r,0,Math.sin(a)*r);}
   if(state.time>TB-.4&&state.time<TB+.8&&rnd()<.6){const a=R(0,TAU),r=R(30,60);return _cp.set(TEMPLE.x+Math.cos(a)*r,0,TEMPLE.z+Math.sin(a)*r);}
+  if(cFan[i]&&DJ.active())return djSpot(DJ.camp());
   if(nightNow&&(k===2||rnd()<.25)&&soundCamps.length){const c=pick(soundCamps);const p=new THREE.Vector3(R(-12,12),0,R(4,24)).applyAxisAngle(_up,c.rot).add(c.pos);return _cp.copy(p);}
   if(k===1&&artSpots.length){const a=pick(artSpots);return _cp.set(a.x+R(-12,12),0,a.z+R(-12,12));}
   if(!init&&TENTS.list.length){const r0=Math.hypot(cX[i],cZ[i]),h0=clockOf(cX[i],cZ[i]);const W=WALKIN;if(r0>W.lanes[0]-9&&r0<W.lanes[1]+9&&h0>W.h0&&h0<W.h1&&rnd()<.9){const ln=Math.abs(r0-W.lanes[0])<Math.abs(r0-W.lanes[1])?W.lanes[0]:W.lanes[1];let hh=clamp(h0+R(-.1,.1),W.h0+.05,W.h1-.05);for(const g of W.gaps)if(hh>g[0]-.03&&hh<g[1]+.03)hh=h0<(g[0]+g[1])/2?g[0]-.04:g[1]+.04;return clockPos(hh,ln+R(-2,2)).clone();}}
@@ -2177,12 +2184,12 @@ function updateCrowd(dt){
   for(let i=0;i<n;i++){
     if(!crowdActive(i))continue;
     let x=cX[i],z=cZ[i];
-    if(cCheer[i]>0){cCheer[i]-=dt;if(cCheer[i]<=0&&cMode[i]===1&&!(nightNow&&nearMusic(x,z)))setCrowdMode(i,2);}
+    if(cCheer[i]>0){cCheer[i]-=dt;if(cCheer[i]<=0&&cMode[i]===1&&!(nightNow&&nearMusic(x,z))&&!(cFan[i]&&DJ.active()))setCrowdMode(i,2);}
     if(cWait[i]>0){cWait[i]-=dt;}
     else{
       const dx=cTX[i]-x,dz=cTZ[i]-z,d=Math.hypot(dx,dz);
-      if(d<.8){const music=nightNow&&nearMusic(x,z);cWait[i]=music?R(20,70):R(3,16);setCrowdMode(i,music?1:rnd()<.18?3:2);const p=crowdSpot(i,false);cTX[i]=p.x;cTZ[i]=p.z;}
-      else{if(cMode[i]!==0)setCrowdMode(i,0);const sp=cSp[i];x+=dx/d*sp*dt;z+=dz/d*sp*dt;cH[i]=lerpAngle(cH[i],Math.atan2(dx,dz),Math.min(1,dt*5));
+      if(d<.8){const fan=cFan[i]&&DJ.active(),music=fan||nightNow&&nearMusic(x,z);cWait[i]=music?R(20,70):R(3,16);setCrowdMode(i,music?1:rnd()<.18?3:2);if(fan){const b=DJ.camp().pos;cH[i]=Math.atan2(b.x-x,b.z-z);}const p=crowdSpot(i,false);cTX[i]=p.x;cTZ[i]=p.z;}
+      else{if(cMode[i]!==0)setCrowdMode(i,0);const sp=cSp[i]*(cFan[i]&&DJ.active()?1.8:1);x+=dx/d*sp*dt;z+=dz/d*sp*dt;cH[i]=lerpAngle(cH[i],Math.atan2(dx,dz),Math.min(1,dt*5));
         if((i+frameNo)%3===0){_cp.set(x,0,z);if(collide(_cp,.35)){const sg=(i&1)?4.5:-4.5;_cp.x+=dz/d*sg*sp*dt;_cp.z-=dx/d*sg*sp*dt;} x=_cp.x;z=_cp.z;}}
     }
     const ddx=x-f.x,ddz=z-f.z,dd=ddx*ddx+ddz*ddz;if(dd<900)cnt++;
@@ -2228,6 +2235,23 @@ function highFive(){
   const holder=new THREE.Object3D();holder.position.set(cX[i],0,cZ[i]);scene.add(holder);const sp=makeBubble(pick(['Up high!','Yesss!','Woo!','Happy burn!','Dust buddies!','Nice wings!','Hug?','Phoenix!!']));holder.add(sp);bubbles.push({sp,n:null,life:2.4,holder});
   return true;
 }
+// ---- Phoenix's DJ set (dj.js): pull the crowd nearby onto the dance floor in front of the stage ----
+const _djv=new THREE.Vector3();
+function djFloor(c){return _djv.set(0,0,c.bus?11:14).applyAxisAngle(_up,c.rot).add(c.pos);}
+function djSpot(c){return _cp.set(R(-12,12),0,R(4,24)).applyAxisAngle(_up,c.rot).add(c.pos);}
+// every half second: people within r metres of the floor may answer the music (chance each), up to max fans in all
+function djPull(c,r,chance,max){
+  const fc=djFloor(c),fx=fc.x,fz=fc.z,r2=r*r;let have=0;for(let i=0;i<crowdN;i++)if(cFan[i])have++;
+  for(let i=0;i<crowdN&&have<max;i++){if(cFan[i]||!crowdActive(i))continue;const dd=(cX[i]-fx)**2+(cZ[i]-fz)**2;if(dd>r2||rnd()>chance)continue;
+    cFan[i]=1;have++;const p=djSpot(c);cTX[i]=p.x;cTZ[i]=p.z;cWait[i]=0;cCheer[i]=0;}
+  return have;
+}
+function djFans(c){const fc=djFloor(c),fx=fc.x,fz=fc.z;let n=c.on?c.dancers.length:0;/* the camp's own dancers count too */for(let i=0;i<crowdN;i++){if(cMode[i]!==1||!crowdActive(i))continue;if((cX[i]-fx)**2+(cZ[i]-fz)**2<17*17)n++;}return n;}
+function djCheer(c,t){const fc=djFloor(c),fx=fc.x,fz=fc.z;for(let i=0;i<crowdN;i++){if(!crowdActive(i))continue;if((cX[i]-fx)**2+(cZ[i]-fz)**2<20*20&&cWait[i]>0)crowdCheer(i,t+R(0,1));}for(const n of npcs)if(d2(n.pos,fc)<22)n.happy=Math.max(n.happy||0,t);}
+function djRelease(){cFan.fill(0);}
+function djCtx(){return{state,P,audio,STATIONS,soundCamps,keys,get player(){return player;},get night(){return night;},
+  toast,stuntText,sfx,addKarma,earn:EC.earn,animPerson,oneShot,holster,armed,wantedStars,jailed,burst,groundHeight,djPull,djFans,djCheer,djRelease,
+  camDJ(){camPitch=.2;camDist=Math.max(camDist,12);lastLook=0;}};} // over Phoenix's shoulder, out across the dance floor
 function danceParty(){
   if(P.vehicle)return;P.dancing=!P.dancing;P.sitting=false;
   if(P.dancing){toast('Phoenix busts out a move. Burners nearby join in.');for(let i=0;i<crowdN;i++){if(crowdActive(i)&&(cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<196)crowdCheer(i,R(5,9));}for(const n of npcs)if(d2(n.pos,P.pos)<14)n.happy=6;}
@@ -3668,6 +3692,7 @@ function update(dt,rdt){rdt=rdt||dt;
   let speeding=false;const jumpNow=!!(keys.Space||touch.jump);const jumpEdge=(jumpNow&&!prevJump)||jumpLatch;prevJump=jumpNow;jumpLatch=false;
   if(P.dropPending&&P.onGround&&!P.ride&&!P.sky&&!P.flying){const f=P.dropPending.first;P.dropPending=null;onDropLanded(f);}
   if(P.ride||P.sky||P.flying){touch.jump=false;airUpdate(dt,{fwd,back,left,right,boost,jumpEdge});mphShown=0;}
+  else if(DJ.active()){touch.jump=false;DJ.hold(dt);mphShown=0;if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,P.heading+Math.PI,dt*2.2);}
   else if(P.vehicle){touch.jump=false;
     const v=P.vehicle;const thr=clamp((fwd?1:0)-(back?1:0)-touch.jy,-1,1),steer=clamp((left?1:0)-(right?1:0)-touch.jx,-1,1);
     if(v.kind==='bike'){bikePhysics(v,dt,thr,steer,boost,jumpEdge);}
@@ -3724,7 +3749,7 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){setWanted(state.wanted+dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);GPS.update(dt);ST.update(dt);updateLamps();updateSoundCamps(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();updatePhoenixLook(dt);
+  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);GPS.update(dt);ST.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();updatePhoenixLook(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
   beacon.visible=!!tgt;if(tgt){beacon.position.x=tgt.x;beacon.position.z=tgt.z;}
@@ -3734,10 +3759,10 @@ function update(dt,rdt){rdt=rdt||dt;
   if(P.vehicle)state.stats.driven+=Math.abs(P.vehicle.speed)*dt;else state.stats.walked+=Math.hypot(P.vel.x,P.vel.z)*dt;
   saveTimer-=dt;if(saveTimer<=0){saveTimer=15;saveGame();}
   if(audio.ctx){
-    let lvl=0,st=-1;if(P.vehicle&&P.vehicle.kind==='art'){lvl=1;st=P.vehicle.station;}else{const f=focusPos();for(const v of artCars){if(v.station<0)continue;const l=Math.pow(clamp(1-d2(v.pos,f)/110,0,1),1.6);if(l>lvl){lvl=l;st=v.station;}}for(const c of soundCamps){if(!c.on)continue;const l=Math.pow(clamp(1-d2(c.pos,f)/190,0,1),1.3);if(l>lvl){lvl=l;st=c.station;}}}
+    let lvl=0,st=-1;if(DJ.active()){lvl=1;st=audio.station;}else if(P.vehicle&&P.vehicle.kind==='art'){lvl=1;st=P.vehicle.station;}else{const f=focusPos();for(const v of artCars){if(v.station<0)continue;const l=Math.pow(clamp(1-d2(v.pos,f)/110,0,1),1.6);if(l>lvl){lvl=l;st=v.station;}}for(const c of soundCamps){if(!c.on)continue;const l=Math.pow(clamp(1-d2(c.pos,f)/190,0,1),1.3);if(l>lvl){lvl=l;st=c.station;}}}
     if(st<0)lvl=0;else audio.station=st;
     audio.musicLevel=lvl;const t=audio.ctx.currentTime;
-    audio.music.gain.setTargetAtTime(lvl*.55,t,.15);audio.lp.frequency.setTargetAtTime(350+lvl*lvl*14000,t,.2);
+    audio.music.gain.setTargetAtTime(lvl*.55,t,.15);audio.lp.frequency.setTargetAtTime(DJ.active()?DJ.cutoff():350+lvl*lvl*14000,t,DJ.active()?.06:.2);
     {const fs=P.sky?P.sky.vel.length():P.flying?P.fv.length():P.ride&&P.ride.drop?40:0;audio.wind.gain.setTargetAtTime(.035+state.dust*.32+clamp(fs/70,0,1)*.4,t,.3);}audio.crowdG.gain.setTargetAtTime(Math.min(.07,crowdNear*.0018),t,.5);
     if(P.ride||ambientSky.active){const dd=P.ride?0:ambientSky.plane.g.position.distanceTo(camera.position);const lv=P.ride?.09:clamp(1-dd/1500,0,1)*.05;audio.engine.g.gain.setTargetAtTime(lv,t,.3);audio.engine.o1.frequency.setTargetAtTime(95,t,.3);audio.engine.o2.frequency.setTargetAtTime(143,t,.3);}else{
     const ev=P.vehicle&&P.vehicle.kind==='art'?Math.abs(P.vehicle.speed):-1;const rv=ranger.active?clamp(1-d2(ranger.pos,focusPos())/90,0,1):0;
@@ -3821,7 +3846,7 @@ function updateNPCs(dt){
     if(n.happy>0){n.happy-=adt;animPerson(n.p,'dance',adt,0);continue;}
     if(n.sitter){animPerson(n.p,night>.5&&artCars.some(v=>d2(v.pos,g.position)<25)?'dance':'sit',adt,0);continue;}
     if(d>140){animPerson(n.p,'idle',adt,0);continue;}
-    if(night>.4&&(artCars.some(v=>d2(v.pos,g.position)<20)||soundCamps.some(c=>c.on&&d2(c.pos,g.position)<30))){animPerson(n.p,'dance',adt,0);continue;}
+    if(night>.4&&(artCars.some(v=>d2(v.pos,g.position)<20)||soundCamps.some(c=>c.on&&d2(c.pos,g.position)<30))||DJ.active()&&d2(DJ.camp().pos,g.position)<30){animPerson(n.p,'dance',adt,0);continue;}
     if(n.wait>0){n.wait-=adt;animPerson(n.p,'idle',adt,0);
       if(n.wants&&d<12)g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(f.x-g.position.x,f.z-g.position.z),adt*3);
       continue;}
@@ -3911,13 +3936,13 @@ function roofClamp(x,z,y,eye){
 function updateCamera(dt,cinematic){
   if(cinematic){const a=performance.now()*.00004+2.25;camera.position.set(Math.sin(a)*150,28,Math.cos(a)*150+20);camera.lookAt(0,20,-30);camera.fov=55;camera.updateProjectionMatrix();return;}
   const f=focusPos();const v=P.vehicle;
-  const dist=P.ride?(P.ride.drop?24:26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,16):Math.max(camDist,6.5)):camDist;
+  const dist=P.ride?(P.ride.drop?24:26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,16):Math.max(camDist,6.5)):DJ.active()?Math.max(camDist,11):camDist;
   if(P.ride&&!P.ride.drop&&performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,P.ride.heading+Math.PI,dt*1.5);
   const arm=armed();const sh=arm?(W.aiming?.7:.85):0;const shx=Math.cos(camYaw)*sh,shz=-Math.sin(camYaw)*sh;
   const ty=(v?(v.kind==='art'?v.deck+2.5:2):1.6)+(v&&v.kind==='art'?0:f.y)+(arm?.35:0);
   // pull the camera in when a tent, dome or car is between it and the player
   let dd=arm?(W.aiming?2.8:clamp(dist,5,6.5)):dist;const ux=Math.sin(camYaw)*Math.cos(camPitch),uz=Math.cos(camYaw)*Math.cos(camPitch),uy=Math.sin(camPitch);
-  if((!v||v.kind==='bike')&&f.y<4&&!P.ride){for(let t=1.2;t<dist;t+=.5){const x=f.x+ux*t,z=f.z+uz*t,y=ty+uy*t;if(y>3.3)break;let hit=false;for(const o of obstaclesNear(x,z)){if(o.ramp)continue;if(Math.abs(x-o.x)>o.r+.3||Math.abs(z-o.z)>o.r+.3)continue;if((x-o.x)**2+(z-o.z)**2<(o.r+.3)**2){hit=true;break;}}if(hit){dd=Math.max(2.8,t-.6);break;}}}
+  if((!v||v.kind==='bike')&&f.y<4&&!P.ride&&!DJ.active()){for(let t=1.2;t<dist;t+=.5){const x=f.x+ux*t,z=f.z+uz*t,y=ty+uy*t;if(y>3.3)break;let hit=false;for(const o of obstaclesNear(x,z)){if(o.ramp)continue;if(Math.abs(x-o.x)>o.r+.3||Math.abs(z-o.z)>o.r+.3)continue;if((x-o.x)**2+(z-o.z)**2<(o.r+.3)**2){hit=true;break;}}if(hit){dd=Math.max(2.8,t-.6);break;}}}
   // inside a tent: keep the camera within the walls and under the roof (no lift, so it never pokes through the canvas)
   const inT=!v&&f.y<3&&TENTS.cur;
   if(inT){const T=inT;let best=.5;for(let t=.5;t<=dd+1e-6;t+=.2){const x=f.x+ux*t+shx,z=f.z+uz*t+shz,y=ty+uy*t;const q=tentLocal(T,x,z);if(!T.inside(q.x,q.z,.35)||y>T.roofAt(q.x,q.z)-.25||y<.35)break;best=t;}dd=best;}
@@ -3985,6 +4010,7 @@ function updateHUD(){
   else if(P.sky)msg=P.sky.canopy?'<kbd>W</kbd>Glide where you look · <kbd>A</kbd><kbd>D</kbd>Turn · <kbd>S</kbd>Float':P.sky.vel.y>0?'Rocketing up…':'<kbd>W</kbd>Dive where you look · <kbd>Space</kbd>Open glider · <kbd>V</kbd>Spread your wings';
   else if(P.flying)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Land';
   else if(P.hidden)msg='Hiding… <kbd>E</kbd>Step out';
+  else if(DJ.active())msg='';
   else if(P.struggle)msg=touch.on?'Tap <kbd>Jump</kbd> as fast as you can!':'<kbd>Space</kbd>Mash to break free!';
   else if(P.dead>0)msg='Phoenix is rising from the ashes…';
   else if(!P.onGround&&P.vy<-8&&P.fallTop-P.pos.y>3&&P.pos.y-groundHeight(P.pos.x,P.pos.z)>2)msg=touch.on?'Tap <kbd>Fly</kbd> to spread your wings!':'<kbd>V</kbd>Spread your wings!';
@@ -4003,12 +4029,13 @@ function updateHUD(){
     else if(dp)msg=dp;
     else if(nearPiece()){const mp=nearPiece();msg=`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`;}
     else if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6)msg=`<kbd>E</kbd>"Follow me, ${J.name}!"`;
+    else if(DJ.prompt())msg=DJ.prompt();
     else if(ST.prompt())msg=ST.prompt();
     else if(inHomeTent())msg=sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent · sleep here after 7 PM';
     else if(gv)msg=`<kbd>E</kbd>Talk to ${gv.name}`;
     else if(n&&n.d<3.6)msg=state.gifts.length?`<kbd>E</kbd>Give ${n.item.name} a ${state.gifts[0]}`:`${n.item.name} would love a gift`;
     else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
-  if(!msg&&!P.vehicle&&crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0)msg='<kbd>E</kbd>High-five';
+  if(!msg&&!P.vehicle&&!DJ.active()&&crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0)msg='<kbd>E</kbd>High-five';
   if(P.vehicle&&P.vehicle.kind==='bike'&&!msg)msg='';
   // the keys for what you can do right now always show; a nearby action (E…) leads, brighter
   if(base&&!touch.on)msg=msg?`${msg}<span class="pbase">${base}</span>`:`<span class="pbase solo">${base}</span>`;
@@ -4121,7 +4148,7 @@ async function boot(data){
   const bar=$('#load i');
   try{
     await Promise.all([loadAssets(p=>{bar.style.width=Math.round(p*90)+'%';}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
-    buildWorld();EC.initEconomy(ecCtx());ST.initStory(stCtx());buildObstacleGrid();GPS.initGPS(gpsCtx());fxWrapScene(scene);bar.style.width='100%';
+    buildWorld();EC.initEconomy(ecCtx());ST.initStory(stCtx());DJ.initDJ(djCtx());buildObstacleGrid();GPS.initGPS(gpsCtx());fxWrapScene(scene);bar.style.width='100%';
     restore(data||{});
     applySettings();pendingSave=loadSave();
     ready=true;const go=$('#go');go.disabled=false;go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
