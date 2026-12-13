@@ -662,6 +662,7 @@ function finishTents(){
 function noteTentVisit(T){
   const st=state.stats;const ids=st.tentIds||(st.tentIds=[]);
   if(ids.includes(T.id))return;
+  if(T.home){ids.push(T.id);toast('Home sweet home: your own tent at Camp Lost Unicorn. If you ever burn up, this is where you rise again.');return;}
   ids.push(T.id);const n=ids.length;
   toast(n===1?`You duck into ${T.name}. Nobody minds: on the playa a tent flap is an invitation.`:`You duck into ${T.name}. (${n} of ${TENTS.list.length} tents explored)`);
   addKarma([10,25,50,100,200,400].includes(n)?10:1,n===1?'first tent':'cozy tent');
@@ -755,7 +756,7 @@ const portals=[];const vehicles=[],artCars=[],npcs=[],cyclists=[],pickups=[],cro
 let beacon2;
 let manFire,templeFire,fireworks,player,ranger,rangerDriver;
 const DUSTN=2600;
-const P={pos:null,vel:new THREE.Vector3(),vy:0,heading:Math.PI,onGround:true,vehicle:null,sitting:false};
+const P={pos:null,vel:new THREE.Vector3(),vy:0,heading:Math.PI,onGround:true,vehicle:null,sitting:false,hearts:3,hurtT:0,dead:0,fallTop:0,footFrame:-9};
 const spawnPt=clockPos(6.4,452);
 const GIFT_ITEMS=['friendship bracelet','frozen popsicle','grilled cheese','sticker','tiny disco ball','hand-drawn postcard','pickle on a stick','glow necklace','fresh-pressed lemonade','foot massage coupon'];
 const ART_NAMES={fish:'Disco Fish',galleon:'the Dust Galleon',snail:'Neon Snail',octo:'Octopus Rex'};
@@ -874,7 +875,10 @@ function buildCamp(){
   const sp=clockPos(7.25,352);sign.position.set(sp.x,4.2,sp.z);sign.rotation.y=face+Math.PI;scene.add(sign);
   for(const o of[-2.6,2.6]){const c=Math.cos(face),s2=Math.sin(face);staticRoot.add(M(G.box,mat(0x5b4632),.2,4,.2,sp.x+o*c,2,sp.z-o*s2));}
   for(let i=0;i<3;i++)camSitters.push(CAMP.clone().add(new THREE.Vector3(R(-3,3),0,R(-3,3))));
+  // Phoenix's own tent, along the street from the rainbow, between the two light strings; door faces the camp. Phoenix respawns here.
+  if(TENTMOD)withRng(7340,()=>{const p=clockPos(7.34,366);const T=placeTent('yurt',p.x,p.z,Math.atan2(CAMP.x-p.x,CAMP.z-p.z),{R:3.8},'home');T.name='Phoenix’s tent';T.home=true;HOME_TENT=T;});
 }
+let HOME_TENT=null;
 
 function buildMan(){
   manWood=new THREE.MeshStandardMaterial({color:WOOD,roughness:.8});manNeon=neon(0x46f1ff);
@@ -1160,6 +1164,7 @@ function handleKey(code){const e={code};
   if(!$('#phone').hidden){if(e.code==='Escape'||e.code==='Tab')closePhone();return;}
   if(!state.started||state.paused)return;
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
+  if(P.dead>0)return;
   if(e.code==='Tab'){openPhone();return;}
   if(e.code==='KeyQ'){if(P.vehicle&&P.vehicle.kind==='art')cycleRadio();else{clearTimeout(qTimer);qTimer=setTimeout(openWheel,220);}}
   if(/^Digit[0-9]$/.test(e.code)){const n=(+e.code.slice(5)+9)%10;slotWeapon(n);}
@@ -2457,6 +2462,46 @@ function updateStadium(dt){
   for(const p of S.players){const w=stadWorld(p.pos.x,p.pos.z);p.obs.b.g.position.set(w.x,0,w.z);p.obs.x=w.x;p.obs.z=w.z;}
   {const w=stadWorld(S.ball.p.x,S.ball.p.z);S.ball.obs.b.g.position.set(w.x,0,w.z);S.ball.obs.x=w.x;S.ball.obs.z=w.z;}
 }
+// ================= hearts: falls on foot hurt; three hearts, then Phoenix burns up and rises again at camp =================
+const HEART_MAX=3,FALL_SAFE=7,HEAL_WAIT=12,HEAL_EVERY=10;
+function fallHearts(h){return h<FALL_SAFE?0:h<14?1:h<22?2:3;} // 7 m+ = 1 heart, 14 m+ = 2, 22 m+ = all three
+function fallLanded(h){
+  const n=fallHearts(h);if(!n||P.dead>0)return;
+  P.hearts=Math.max(0,P.hearts-n);P.hurtT=0;
+  sfx.thud();W.shake=Math.max(W.shake,.6+n*.4);oneShot(player,'Jump_Land',.7);
+  for(let i=0;i<8+n*6;i++)emitPuff(P.pos.x+R(-1.2,1.2),P.pos.z+R(-1.2,1.2),1+n*.3,.35);
+  const fl=$('#hurt');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
+  const hb=$('#hearts');hb.classList.remove('hit');void hb.offsetWidth;hb.classList.add('hit');
+  state.stats.falls=(state.stats.falls||0)+1;
+  if(P.hearts<=0){burnUp();return;}
+  floatText(`Ouch! ${Math.round(h)} m fall · −${n} ${n>1?'hearts':'heart'}`);
+  if(!state.fallHint){state.fallHint=true;setTimeout(()=>toast(`Big falls cost hearts. Hearts come back if you take it easy for a bit. Falling? ${touch.on?'Tap Fly':'Press V'} to spread your wings before you land.`),1600);}
+}
+function burnUp(){
+  P.dead=2.4;caughtLock=true;if(armed())holster();P.sitting=P.dancing=false;
+  if(P.roll){P.roll=null;player.model.rotation.x=0;player.model.position.set(0,0,0);}
+  player.g.visible=false;if(sfx.boom)sfx.boom();
+  for(let k=0;k<4;k++)setTimeout(()=>{for(let i=0;i<45;i++)emitTrail(P.pos.x+R(-1.5,1.5),P.pos.y+R(0,2.6),P.pos.z+R(-1.5,1.5),2.2);},k*110);
+  for(let i=0;i<24;i++)emitPuff(P.pos.x+R(-2,2),P.pos.z+R(-2,2),1.6,.5);
+  stuntText('Phoenix burns up!','From the ashes, Phoenix rises again in his tent.');
+  state.stats.burnUps=(state.stats.burnUps||0)+1;
+}
+function riseAgain(){
+  P.dead=0;P.hearts=HEART_MAX;P.hurtT=0;
+  // rise again just inside the door of Phoenix's own tent at Camp Lost Unicorn (camp itself if the tent isn't there)
+  const T=HOME_TENT;if(T){const k=T.R*.45;P.pos.set(T.x+T.s*k,0,T.z+T.c*k);P.heading=Math.atan2(T.s,T.c);}else P.pos.set(CAMP.x+R(-2,2),0,CAMP.z+R(-2,2));collide(P.pos,.45);P.pos.y=groundHeight(P.pos.x,P.pos.z);P.vel.set(0,0,0);P.vy=0;P.onGround=true;P.fallTop=P.pos.y;
+  player.g.visible=true;player.g.rotation.y=P.heading;oneShot(player,'Jump_Land',.6);
+  // the Rangers lose track of you
+  state.wanted=0;RG.seenT=0;for(const q of RG.list){q.st='patrol';q.sus=0;q.pos.copy(rangerSpawnPoint(80,170));newPatrol(q);}
+  caughtLock=false;sfx.whoosh(0);
+  for(let k=0;k<3;k++)setTimeout(()=>{for(let i=0;i<40;i++)emitTrail(P.pos.x+R(-1.5,1.5),P.pos.y+R(0,3),P.pos.z+R(-1.5,1.5),2);},k*120);
+  toast(`Phoenix rises from the ashes in ${T?'his tent':'camp'} at Camp Lost Unicorn, three hearts strong. Your stars are gone: the Rangers lost your trail.`);
+}
+function updateHearts(dt){
+  if(P.dead>0){P.dead-=dt;if(P.dead<=0)riseAgain();return;}
+  if(P.hearts>=HEART_MAX){P.hurtT=0;return;}
+  P.hurtT+=dt;if(P.hurtT>=HEAL_WAIT+HEAL_EVERY){P.hurtT=HEAL_WAIT;P.hearts++;floatText(P.hearts>=HEART_MAX?'Hearts full again':'+1 heart');}
+}
 function landSkydive(){
   const S=P.sky;P.sky=null;if(S.canopy)setTimeout(()=>scene.remove(S.canopy),2500),S.canopy.position.y=P.pos.y+.2,S.canopy.rotation.x=1.3;
   P.pos.y=groundHeight(P.pos.x,P.pos.z);P.vy=0;P.onGround=true;P.vel.set(0,0,0);player.g.rotation.x=0;player.g.rotation.z=0;oneShot(player,'Jump_Land',.6);
@@ -3446,7 +3491,7 @@ const _v=new THREE.Vector3();
 let hudTimer=0,mphShown=0,lastFenceMsg=0,frameNo=0,saveTimer=15,stepT=0,prevJump=false;
 function update(dt,rdt){rdt=rdt||dt;
   state.time+=dt/hourLen(state.time%24);frameNo++;
-  envUpdate(dt);
+  envUpdate(dt);updateHearts(dt);
   const fwd=down('KeyW','ArrowUp'),back=down('KeyS','ArrowDown'),left=down('KeyA','ArrowLeft'),right=down('KeyD','ArrowRight'),boost=down('ShiftLeft','ShiftRight')||touch.run;
   let speeding=false;const jumpNow=!!(keys.Space||touch.jump);const jumpEdge=(jumpNow&&!prevJump)||jumpLatch;prevJump=jumpNow;jumpLatch=false;
   if(P.dropPending&&P.onGround&&!P.ride&&!P.sky&&!P.flying){const f=P.dropPending.first;P.dropPending=null;onDropLanded(f);}
@@ -3490,9 +3535,11 @@ function update(dt,rdt){rdt=rdt||dt;
     if(groundHeight(P.pos.x,P.pos.z)-P.pos.y>.7){P.pos.x=pox;P.pos.z=poz;}
     if(collide(P.pos,.45,true)==='fence')fenceMsg();
     if(len>.05)P.dancing=false;
-    if(P.struggle){P.vel.x=P.vel.z=0;P.pos.x=pox;P.pos.z=poz;touch.jump=false;}
+    if(P.struggle||P.dead>0){P.vel.x=P.vel.z=0;P.pos.x=pox;P.pos.z=poz;touch.jump=false;}
     else if((keys.Space||touch.jump)&&P.onGround){touch.jump=false;P.vy=6.5;P.onGround=false;P.sitting=false;oneShot(player,'Jump_Full_Short',.75);}
-    P.vy-=20*dt;P.pos.y+=P.vy*dt;const ghp=groundHeight(P.pos.x,P.pos.z);if(P.pos.y<=ghp){P.pos.y=ghp;P.vy=0;P.onGround=true;}else if(P.pos.y>ghp+.25)P.onGround=false;
+    if(P.footFrame!==frameNo-1||P.onGround)P.fallTop=P.pos.y; // fall height counts from the highest point since leaving the ground on foot
+    P.footFrame=frameNo;const wasAir=!P.onGround;
+    P.vy-=20*dt;P.pos.y+=P.vy*dt;P.fallTop=Math.max(P.fallTop,P.pos.y);const ghp=groundHeight(P.pos.x,P.pos.z);if(P.pos.y<=ghp){P.pos.y=ghp;P.vy=0;P.onGround=true;if(wasAir)fallLanded(P.fallTop-ghp);P.fallTop=ghp;}else if(P.pos.y>ghp+.25)P.onGround=false;
     const spd=Math.hypot(P.vel.x,P.vel.z);
     const arm=armed()&&!P.sitting&&!P.dancing;
     if(P.roll)P.heading=Math.atan2(P.roll.dx,P.roll.dz);
@@ -3721,6 +3768,8 @@ function updateCamera(dt,cinematic){
 const badgeSvg='<svg viewBox="0 0 20 22"><path d="M10 1.5 L18 4.5 V11 C18 16 14 19.5 10 20.5 C6 19.5 2 16 2 11 V4.5 Z"/></svg>';
 const starSvg='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.2 6.1 20.5l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';
 $('#badges').innerHTML=[0,1,2,3,4].map(()=>`<span>${starSvg}</span>`).join('');
+const heartSvg='<svg viewBox="0 0 24 22"><path d="M12 20.5C6.2 15.9 2 12.4 2 7.6 2 4.6 4.4 2.3 7.2 2.3c1.9 0 3.6 1 4.8 2.7 1.2-1.7 2.9-2.7 4.8-2.7 2.8 0 5.2 2.3 5.2 5.3 0 4.8-4.2 8.3-10 12.9z"/></svg>';
+$('#hearts').innerHTML=[0,1,2].map(()=>`<span>${heartSvg}</span>`).join('');
 function fmtTime(t){const day=DAYS[Math.floor(t/24)%7];let h=Math.floor(t%24);const m=Math.floor((t%1)*60);const ap=h>=12?'PM':'AM';h=h%12||12;return`${day} ${h}:${String(m).padStart(2,'0')} ${ap}`;}
 function updateHUD(){
   $('#clock').textContent=fmtTime(state.time);
@@ -3730,6 +3779,7 @@ function updateHUD(){
   $('#qtitle').textContent=q.title;$('#qtext').textContent=q.text();
   const stars=Math.floor(state.wanted||0);
   [...$('#badges').children].forEach((el,i)=>el.classList.toggle('on',i<stars));
+  [...$('#hearts').children].forEach((el,i)=>el.classList.toggle('on',i<P.hearts));$('#hearts').classList.toggle('low',P.hearts===1);
   $('#badges').classList.toggle('flash',stars>0&&RG.seenT>1.5);$('#wantedbox').classList.toggle('hot',stars>0);
   $('#wantedlabel').textContent=stars===0?(RG.disguise>0?'Rangers · disguised':'Rangers · not looking'):RG.seenT<1.5?'Rangers · they see you!':P.hidden?'Rangers · searching (you’re hidden)':'Rangers · searching';
   $('#pocket').textContent=`Gifts in pocket: ${state.gifts.length} · Given: ${state.given}`;
@@ -3743,6 +3793,8 @@ function updateHUD(){
   else if(P.sky)msg=P.sky.canopy?'<kbd>W</kbd>Glide where you look · <kbd>A</kbd><kbd>D</kbd>Turn · <kbd>S</kbd>Float':P.sky.vel.y>0?'Rocketing up…':'<kbd>W</kbd>Dive where you look · <kbd>Space</kbd>Open glider · <kbd>V</kbd>Spread your wings';
   else if(P.flying)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Land';
   else if(P.hidden)msg='Hiding… <kbd>E</kbd>Step out';
+  else if(P.dead>0)msg='Phoenix is rising from the ashes…';
+  else if(!P.onGround&&P.vy<-8&&P.fallTop-P.pos.y>3&&P.pos.y-groundHeight(P.pos.x,P.pos.z)>2)msg=touch.on?'Tap <kbd>Fly</kbd> to spread your wings!':'<kbd>V</kbd>Spread your wings!';
   else if(P.vehicle)msg=`<kbd>E</kbd>${P.vehicle.kind==='car'?'Get out of':'Hop off'} ${P.vehicle.kind==='bike'?'the bike':P.vehicle.name}`;
   else{const n=nearest(npcs,P.pos,x=>x.wants);const v=nearest(vehicles,P.pos,x=>!x.driven);
     const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);const J=state.job;
@@ -3874,7 +3926,7 @@ async function boot(data){
     applySettings();pendingSave=loadSave();
     ready=true;const go=$('#go');go.disabled=false;go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     $('#load').hidden=true;
-    window.__game={STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,MB,TB,masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={get HOME_TENT(){return HOME_TENT;},get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,MB,TB,masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);$('#go').textContent='Could not load the 3D models. Reload to try again.';
   }

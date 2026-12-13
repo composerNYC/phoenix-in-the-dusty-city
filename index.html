@@ -138,6 +138,16 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 #cashpop .cp{font:700 22px/1.05 var(--mono);color:#7dffa0;background:rgba(14,10,8,.72);border-radius:10px;padding:5px 10px 6px;text-shadow:0 1px 2px #000;white-space:nowrap;animation:cpUp 1.8s ease-out forwards}
 #cashpop .cp small{display:block;font-size:11px;font-weight:600;color:var(--dust);letter-spacing:.06em;margin-top:2px}
 @keyframes cpUp{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+.hearts{display:flex;gap:5px;justify-content:flex-end;margin-bottom:8px}
+.hearts svg{width:26px;height:24px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.hearts path{fill:rgba(20,15,11,.35);stroke:var(--dust-dim);stroke-width:1.4;opacity:.6;stroke-linejoin:round}
+.hearts .on path{fill:#ff3b4e;stroke:#ffd0d5;opacity:1}
+.hearts.low .on path{animation:flash .6s steps(2) infinite}
+.hearts.hit{animation:heartHit .4s ease-out}
+@keyframes heartHit{0%{transform:scale(1.3)}100%{transform:scale(1)}}
+#hurt{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;background:radial-gradient(ellipse at center,rgba(255,40,40,0) 45%,rgba(255,30,30,.55) 100%)}
+#hurt.go{animation:hurtFlash .7s ease-out}
+@keyframes hurtFlash{0%{opacity:1}100%{opacity:0}}
 #ecflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
 #ecflash.go{animation:ecFlash .45s ease-out}
 @keyframes ecFlash{0%{opacity:.85}100%{opacity:0}}
@@ -151,7 +161,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 .eco-sw{display:block;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .eco-tile button,.eco-row button{justify-self:start;font:600 11px var(--body);background:var(--pink);color:#1a0610;border:0;border-radius:999px;padding:5px 10px;cursor:pointer}
 .eco-tile button[disabled],.eco-row button[disabled]{background:#3a2f25;color:var(--dust-dim);cursor:default}
-@media (prefers-reduced-motion:reduce){#cashpop .cp,.cash.bump,#ecflash.go{animation:none}}
+@media (prefers-reduced-motion:reduce){#cashpop .cp,.cash.bump,#ecflash.go,.hearts.hit,.hearts.low .on path{animation:none}#hurt.go{animation-duration:.01s}}
 #struggle{top:68%;left:50%;transform:translateX(-50%);width:300px;text-align:center;display:grid;gap:6px;z-index:4;background:rgba(20,15,11,.82);padding:10px 16px 14px;border-radius:10px;border-top:3px solid #ff6b35}
 #struggle b{font-family:var(--display);font-weight:400;font-size:34px;color:#fff3dc;text-shadow:0 2px 14px rgba(255,90,40,.8)}
 #struggle span{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--amber);animation:strpulse .25s alternate infinite}
@@ -257,6 +267,7 @@ body.touch #tl .quest p{font-size:12px}
 
 <div class="hud" id="tr" hidden>
   <div>
+    <div class="hearts" id="hearts" title="Hearts"></div>
     <div id="wantedbox"><div class="label" id="wantedlabel">Rangers · not looking</div>
     <div class="badges" id="badges"></div>
     <div class="starpay" id="starpay" hidden></div></div>
@@ -267,6 +278,7 @@ body.touch #tl .quest p{font-size:12px}
 </div>
 <div class="hud" id="cashpop"></div>
 <div id="ecflash"></div>
+<div id="hurt"></div>
 
 <canvas id="mm" hidden></canvas>
 <div class="hud" id="prompt" hidden></div>
@@ -368,4 +380,4 @@ body.touch #tl .quest p{font-size:12px}
   <div class="ttop"><button data-k="KeyB">Drop</button><button data-k="Tab">Phone</button><button data-k="KeyM">Map</button><button data-k="KeyP">Pause</button></div>
 </div>
 
-<script type="module" src="game.js?v=8"></script>
+<script type="module" src="game.js?v=9"></script>
