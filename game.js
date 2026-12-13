@@ -2320,7 +2320,8 @@ let flyHint=false,trailT=0,flyCheerT=0;
 function toggleFly(){
   if(P.ride)return;
   if(P.flying){P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
-  if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);P.sky=null;}
+  // flying out of a drop-plane skydive still counts as landing from the drop (starter blaster, Ranger grace) once Phoenix touches down
+  if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
   else if(P.vehicle)exitVehicle();
   P.flying=true;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
   if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to land.');}
@@ -2543,7 +2544,7 @@ function dropPlaneModel(){
   pl.g.rotation.order='YXZ';pl.g.visible=false;scene.add(pl.g);drop.plane=pl;return pl;
 }
 function clearAir(){
-  if(P.vehicle)exitVehicle();P.flying=false;
+  if(P.vehicle)exitVehicle();P.flying=false;P.dropPending=null;
   if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.sky=null;}
   if(P.ride&&!P.ride.drop){airport.busy=false;}
   P.ride=null;player.g.visible=true;if(drop.active){drop.active=null;drop.leaving={t:0};}const tc=$('#titlecard');if(tc)tc.hidden=true;
@@ -3448,6 +3449,7 @@ function update(dt,rdt){rdt=rdt||dt;
   envUpdate(dt);
   const fwd=down('KeyW','ArrowUp'),back=down('KeyS','ArrowDown'),left=down('KeyA','ArrowLeft'),right=down('KeyD','ArrowRight'),boost=down('ShiftLeft','ShiftRight')||touch.run;
   let speeding=false;const jumpNow=!!(keys.Space||touch.jump);const jumpEdge=(jumpNow&&!prevJump)||jumpLatch;prevJump=jumpNow;jumpLatch=false;
+  if(P.dropPending&&P.onGround&&!P.ride&&!P.sky&&!P.flying){const f=P.dropPending.first;P.dropPending=null;onDropLanded(f);}
   if(P.ride||P.sky||P.flying){touch.jump=false;airUpdate(dt,{fwd,back,left,right,boost,jumpEdge});mphShown=0;}
   else if(P.vehicle){touch.jump=false;
     const v=P.vehicle;const thr=clamp((fwd?1:0)-(back?1:0)-touch.jy,-1,1),steer=clamp((left?1:0)-(right?1:0)-touch.jx,-1,1);
@@ -3829,7 +3831,7 @@ function startGame(useSave){
   state.paused=false;
   if(!state.started){state.started=true;camera.position.set(P.pos.x+20,12,P.pos.z+30);
     if(resumed&&state.landed===false){startDrop(true);}
-    else if(resumed){toast(`Welcome back, Phoenix. It’s ${fmtTime(state.time)}.`);if(WP&&!state.weapons.length)state.weapons.push(WP.START_WEAPON);if(state.weapon&&WP)equip(state.weapon,true);renderHotbar();}
+    else if(resumed){toast(`Welcome back, Phoenix. It’s ${fmtTime(state.time)}.`);if(state.weapon&&WP)equip(state.weapon,true);renderHotbar();if(WP&&!state.weapons.includes(WP.START_WEAPON))setTimeout(()=>giveWeapon(WP.START_WEAPON),1500);}
     else startDrop(true);
     saveGame();}
   canvas.focus();
