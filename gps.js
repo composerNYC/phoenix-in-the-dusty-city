@@ -167,7 +167,7 @@ function places() {
   add('main', 'camp', 'Camp Lost Unicorn', '🦄', '#ff8fcf', X.CAMP, { major: 1, r: 14, sub: 'your camp · 7:15 & Dune' });
   add('main', 'center', 'Center Camp', '☕', '#e6dcc3', X.CENTER, { major: 1, r: 20, sub: '6:00 & Esplanade' });
   if (X.SHOP) add('shop', 'shop', 'Blaster Shop', '🔫', '#ff4fa8', X.SHOP.front, { major: 1, r: 6, sub: 'blasters · wraps · lemonade' });
-  if (X.airport.park) add('main', 'airport', 'Airport', '✈️', '#46f1ff', X.airport.park, { major: 1, r: 14, sub: 'board the jump plane' });
+  if (X.airport.park) add('main', 'airport', 'Airport', '✈️', '#46f1ff', X.airport.park, { major: 1, r: 14, sub: 'fly the plane yourself' });
   add('main', 'bikepark', 'Bike Park', '🚲', '#ffd23f', X.clockPos(4.5, 170), { r: 22, sub: 'Gravity Optional ramps' });
   add('main', 'walkin', 'Walk-in Camping', '⛺', '#d8c9a8', X.clockPos(6.25, X.WALKIN.lanes[0]), { r: 20, sub: 'tents open · please knock' });
   if (RG.outpostSpot) add('main', 'outpost', 'Ranger Outpost', '⭐', '#c9b57c', RG.outpostSpot, { major: 1, r: 12, sub: '4:20 & Aether' });

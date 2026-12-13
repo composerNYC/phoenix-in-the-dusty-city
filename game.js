@@ -1171,8 +1171,6 @@ function handleKey(code){const e={code};
   if(e.code==='Tab'){openPhone();return;}
   if(e.code==='KeyQ'){if(P.vehicle&&P.vehicle.kind==='art')cycleRadio();else{clearTimeout(qTimer);qTimer=setTimeout(openWheel,220);}}
   if(/^Digit[0-9]$/.test(e.code)){const n=(+e.code.slice(5)+9)%10;slotWeapon(n);}
-  if(e.code==='KeyB'&&jailed()){toast('No drop plane from Ranger jail. Sit tight.');return;}
-  if(e.code==='KeyB'){if(!P.ride&&!(state.wanted>=1))startDrop(false);else if(state.wanted>=1)toast('The drop plane won’t pick you up while the Rangers are after you.');}
   if(e.code==='KeyF'){if(P.vehicle&&P.vehicle.kind==='art')poof(P.vehicle);}
   if(e.code==='KeyH')horn();
   if(e.code==='KeyG')danceParty();
@@ -1287,7 +1285,7 @@ function openShop(){phoneTab='shop';if(state.mapOpen)toggleMap();openPhone();}
 // ================= quests =================
 function timeUntil(t){const h=t-state.time;if(h<=0)return'now';const hh=Math.floor(h),mm=Math.floor((h-hh)*60);return(hh?hh+'h ':'')+mm+'m';}
 const QUESTS=[
-  {id:'stadium',day:'Thursday',title:'Land in the Stone Stadium',text:()=>P.ride&&P.ride.drop?'The Stone Cup is on, right next to the Man! Fly the plane over the stone stadium (follow the beacon), jump with Space and land on the pitch.':P.sky?'Steer into the stadium and land on the pitch!':'Missed the stadium? Press B to call the drop plane and try again, or just walk in through a corner gate.',
+  {id:'stadium',day:'Thursday',title:'Land in the Stone Stadium',text:()=>P.ride&&P.ride.drop?'The Stone Cup is on, right next to the Man! Fly the plane over the stone stadium (follow the beacon), jump with Space and land on the pitch.':P.sky?'Steer into the stadium and land on the pitch!':'Missed the stadium? Walk in through a corner gate, or go to the airport, fly a plane up yourself and jump over it.',
     target:()=>STADIUM.pos,done:()=>state.stadiumLanded||(!P.sky&&!P.ride&&!P.flying&&P.onGround&&STADIUM.S&&(()=>{const l=stadLocal(P.pos.x,P.pos.z);return STADIUM.S.inBowl(l.x,l.z);})()),
     reward(){addKarma(25);toast('Welcome to the Stone Cup! The Lava Rocks and the Granite Giants are mid-match. Run into the ball to join in.');}},
   {id:'camp',day:'Thursday',title:'Find your camp',text:()=>'Welcome home, Phoenix. Camp Lost Unicorn is at 7:15 & Dune, look for the rainbow. Follow the cyan beacon.',target:()=>CAMP,done:()=>d2(focusPos(),CAMP)<16,
@@ -1496,7 +1494,7 @@ function renderPhone(){
   const b=$('#phBody');let h='';
   if(phoneTab==='jobs'){
     const q=QUESTS[state.quest];
-    h+=`<div class="ph-card"><span class="meta">Drop plane</span><h4>Jump again</h4><p>Call the drop plane and skydive anywhere in the city. Also on B, or step on a glowing launch pad.</p><button data-act="drop">Call the plane</button></div>`;
+    h+=`<div class="ph-card"><span class="meta">Airport</span><h4>Jump again</h4><p>Want to skydive again? Head to the airport, climb into the plane and fly it yourself, then jump wherever you like. Or step on a glowing launch pad.</p><button data-act="airport">Directions to the airport</button></div>`;
     h+=`<div class="ph-card"><span class="meta">Main objective</span><h4>${esc(q.title)}</h4><p>${esc(q.text())}</p></div>`;
     if(state.job){const J=state.job;h+=`<div class="ph-card on"><span class="meta">In progress</span><h4>${esc(JOB_INFO[J.id].title)}</h4><p>${esc(jobText(J))}</p><button data-act="abandon">Drop this job</button></div>`;}
     if(masters.pieces.length){const gp=galleryProgress();h+=`<div class="ph-card${state.gallery.done?'':' on'}"><span class="meta">Gallery Walk${state.gallery.done?' · complete':''}</span><h4>Admire the masters</h4><p>Walk up to art by Monet, Van Gogh, Picasso and Dalí and press E to admire it. ${gp.n} of 8 pieces, ${gp.artists} of 4 artists. Finishing unlocks two outfits.</p></div>`;}
@@ -1527,7 +1525,7 @@ $('#phBody').addEventListener('click',e=>{
   else if(act==='wear'){wearOutfit(id);}
   else if(act==='glider'){state.glider=id;floatText('Glider: '+id);saveGame();}
   else if(act==='eco'){const pb=$('#phBody'),sc=pb.scrollTop;if(EC.shopAction(id)==='close'){closePhone();saveGame();return;}renderPhone();pb.scrollTop=sc;saveGame();return;}
-  else if(act==='drop'){closePhone();if(state.wanted>=1)toast('The drop plane won’t pick you up while the Rangers are after you.');else startDrop(false);return;}
+  else if(act==='airport'){GPS.go({id:'airport',name:'Airport',icon:'✈️',col:'#46f1ff',pos:airport.park,r:14,sub:'fly the plane yourself'});closePhone();return;}
   renderPhone();
 });
 
@@ -2391,34 +2389,28 @@ function makeCanopy(){
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));g.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x333333})));
   shadowAll(g);return g;
 }
+// the airport plane is the only way back into the sky: you fly it yourself, take off from the runway,
+// then it handles exactly like the drop plane (updateDropRide) until you jump
 function boardPlane(){
-  if(P.ride||airport.busy)return;if(P.vehicle)exitVehicle();P.flying=false;P.sky=null;
-  const pl=airport.plane;airport.busy=true;
-  P.ride={t:0,speed:0,vy:0,heading:airport.heading,pos:pl.g.position,bank:0};player.g.visible=false;
-  toast('Phoenix climbs aboard. The jump plane heads for the clouds. Press Space to jump when you are ready.');sfx.chime();
+  if(P.ride||airport.busy)return;
+  clearAir();if(P.hidden)leaveHide&&leaveHide(true);
+  const ap=airport.plane;airport.busy=true;airport.auto=null;
+  const h=airport.heading,dir=new THREE.Vector3(Math.sin(h),0,Math.cos(h));
+  ap.g.position.copy(airport.park);ap.g.rotation.set(0,h,0);
+  const pl={g:ap.g,door:null,doorOff:new THREE.Vector3(-1.3,2.3,-2.2),update:dt=>{ap.prop.rotation.z+=dt*40;}};
+  drop.active={t:0,dir,side:new THREE.Vector3(-dir.z,0,dir.x),start:ap.g.position.clone(),pos:ap.g.position.clone(),speed:0,vy:0,bank:0,heading:h,first:false,len:2500,divers:0,nextDiver:2,airport:true,takeoff:true,ground:airport.park.y,pl};
+  P.ride={drop:true,airport:true,pos:ap.g.position,heading:h,speed:0,vy:0,bank:0,t:0};player.g.visible=false;
+  camYaw=h+Math.PI;camPitch=.2;
+  if(state.weapon&&W.gun)W.gun.g.visible=false;
+  if(!touch.on&&canvas.requestPointerLock){try{const pr=canvas.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{});}catch(_){}}
+  toast('Phoenix climbs into the pilot seat. Full throttle down the runway! Once you are up, A/D or the mouse to steer, W faster, S slower, Space to jump.');sfx.chime();
 }
-const _door=new THREE.Vector3();
-function updatePlaneRide(dt,inp){
-  const R2=P.ride,pl=airport.plane;R2.t+=dt;
-  R2.speed=Math.min(55,R2.speed+(R2.speed<30?14:7)*dt);
-  if(R2.speed>28){R2.vy=lerp(R2.vy,R2.pos.y<1650?38:0,dt*.6);}
-  if(R2.pos.y>70){const toC=Math.atan2(-R2.pos.x,-R2.pos.z),dist=Math.hypot(R2.pos.x,R2.pos.z);const want=dist>360?toC:toC-Math.PI/2;const nh=lerpAngle(R2.heading,want,Math.min(1,dt*.25));R2.bank=lerp(R2.bank,clamp((nh-R2.heading)/dt*1.6,-.45,.45),dt*2);R2.heading=nh;}
-  R2.pos.x+=Math.sin(R2.heading)*R2.speed*dt;R2.pos.z+=Math.cos(R2.heading)*R2.speed*dt;R2.pos.y=Math.max(0,R2.pos.y+R2.vy*dt);
-  pl.g.rotation.y=R2.heading;pl.g.rotation.x=-Math.atan2(R2.vy,R2.speed)*.35;pl.g.rotation.z=-R2.bank;pl.prop.rotation.z+=dt*40;
-  _door.set(-1.3,2.3,-2.2);pl.g.localToWorld(_door);P.pos.copy(_door);
-  if(inp.jumpEdge&&R2.pos.y>220)jumpOut();
-  else if(inp.jumpEdge)floatText('Not high enough yet. Hang on.');
-}
-function jumpOut(){
-  const R2=P.ride;P.ride=null;player.g.visible=true;
-  P.sky={vel:new THREE.Vector3(Math.sin(R2.heading)*R2.speed*.4-Math.cos(R2.heading)*3,-2,Math.cos(R2.heading)*R2.speed*.4+Math.sin(R2.heading)*3),heading:R2.heading-Math.PI/2,canopy:null,t:0,top:P.pos.y};
-  airport.auto={t:0,heading:R2.heading,speed:R2.speed,vy:R2.vy};
-  stuntText('Geronimo!',`Jumping from ${Math.round(P.pos.y)} m`);sfx.whoosh(0);camDist=Math.max(camDist,9);
-}
+function parkAirportPlane(){const pl=airport.plane;airport.auto=null;airport.busy=false;pl.g.position.copy(airport.park);pl.g.rotation.set(0,airport.heading,0);}
+function jumpOut(){if(P.ride&&P.ride.drop&&drop.active)dropJump();}
 function updatePlaneAuto(dt){
   const A=airport.auto;if(!A)return;const pl=airport.plane;A.t+=dt;
   pl.g.position.x+=Math.sin(A.heading)*A.speed*dt;pl.g.position.z+=Math.cos(A.heading)*A.speed*dt;pl.prop.rotation.z+=dt*40;A.heading+=.05*dt;pl.g.rotation.y=A.heading;
-  if(A.t>45){airport.auto=null;airport.busy=false;pl.g.position.copy(airport.park);pl.g.rotation.set(0,airport.heading,0);}
+  if(A.t>45)parkAirportPlane();
 }
 function updateSkydive(dt,inp){
   const S=P.sky,v=S.vel;S.t+=dt;const gh=groundHeight(P.pos.x,P.pos.z);const agl=P.pos.y-gh;S.top=Math.max(S.top,P.pos.y);
@@ -2541,7 +2533,7 @@ function landSkydive(){
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,4);}
 }
 function airUpdate(dt,inp){
-  if(P.ride&&P.ride.drop)updateDropRide(dt,inp);else if(P.ride)updatePlaneRide(dt,inp);else if(P.sky)updateSkydive(dt,inp);else updateFlight(dt,inp);
+  if(P.ride&&P.ride.drop)updateDropRide(dt,inp);else if(P.ride)P.ride=null;else if(P.sky)updateSkydive(dt,inp);else updateFlight(dt,inp);
 }
 
 
@@ -2614,7 +2606,7 @@ function clearAir(){
   if(P.vehicle)exitVehicle();P.flying=false;P.dropPending=null;
   if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.sky=null;}
   if(P.ride&&!P.ride.drop){airport.busy=false;}
-  P.ride=null;player.g.visible=true;if(drop.active){drop.active=null;drop.leaving={t:0};}const tc=$('#titlecard');if(tc)tc.hidden=true;
+  P.ride=null;player.g.visible=true;if(drop.active){if(drop.active.airport)parkAirportPlane();else drop.leaving={t:0};drop.active=null;}const tc=$('#titlecard');if(tc)tc.hidden=true;
 }
 function startDrop(first){
   if(P.ride&&P.ride.drop)return;
@@ -2639,18 +2631,27 @@ function updateDropRide(dt,inp){
   // arcade flight with a chase camera. The plane always flies forward along its nose.
   // Steering: A/D (or joystick) and the mouse, which acts as a self-centering flight stick
   // (move right = bank right). Altitude: mouse forward/back (stick Y). W faster, S slower.
-  const D=drop.active,pl=drop.plane;D.t+=dt;P.ride.t=D.t;
+  const D=drop.active,pl=D.pl||drop.plane;D.t+=dt;P.ride.t=D.t;
+  if(D.takeoff){D.stickX=D.stickY=0;}
   const sx=D.stickX||0,sy=D.stickY||0;
   const decay=Math.exp(-dt*2.2);D.stickX=sx*decay;D.stickY=sy*decay;
-  let turn=clamp((inp.left?1:0)-(inp.right?1:0)-touch.jx-sx,-1,1);
+  let turn=D.takeoff?0:clamp((inp.left?1:0)-(inp.right?1:0)-touch.jx-sx,-1,1);
   const r0=Math.hypot(D.pos.x,D.pos.z);
   if(r0>1600){const toC=Math.atan2(-D.pos.x,-D.pos.z);turn=clamp(wrapA(toC-D.heading)*2,-1,1);if(!D.warned){D.warned=true;toast('Edge of the desert. Turning back toward the city.');}}else if(r0<1400)D.warned=false;
   D.bank=lerp(D.bank||0,turn*.7,Math.min(1,dt*3.5));
   D.heading=wrapA(D.heading+D.bank*1.6*dt);
   const thr=(inp.fwd?1:0)-(inp.back?1:0)-touch.jy;
-  const want=inp.boost?230:thr>.3?170:thr<-.3?60:110;D.speed=lerp(D.speed,want,Math.min(1,dt*1.1));
+  const want=inp.boost?230:thr>.3?170:thr<-.3?60:110;
+  if(D.takeoff){
+    // takeoff roll down the runway, rotate at 55 m/s, climb out hands-off to 120 m, then it's all yours
+    D.speed=Math.min(110,D.speed+(D.speed<55?24:14)*dt);
+    D.vy=D.speed>55?lerp(D.vy||0,32,Math.min(1,dt*1.5)):0;D.pos.y=Math.max(D.ground,D.pos.y+D.vy*dt);
+    if(D.pos.y>=120){D.takeoff=false;D.vy=0;toast('Airborne! The plane is yours. Fly anywhere and press Space to jump.');}
+  }else{
+  D.speed=lerp(D.speed,want,Math.min(1,dt*1.1));
   const vyT=clamp(sy*1.6,-1,1)*60; // stick forward (mouse up) = nose down
   D.vy=lerp(D.vy||0,vyT,Math.min(1,dt*2.5));D.pos.y=clamp(D.pos.y+D.vy*dt,120,1000);if(D.pos.y<=120&&D.vy<0||D.pos.y>=1000&&D.vy>0)D.vy=0;
+  }
   D.dir.set(Math.sin(D.heading),0,Math.cos(D.heading));
   D.pos.addScaledVector(D.dir,D.speed*dt);P.ride.heading=D.heading;P.ride.speed=D.speed;
   _plV.copy(D.dir).multiplyScalar(D.speed);_plV.y=D.vy;
@@ -2658,17 +2659,19 @@ function updateDropRide(dt,inp){
   pl.g.rotation.y=D.heading;pl.g.rotation.z=-D.bank;pl.g.rotation.x=-Math.atan2(D.vy,D.speed)*.8;
   pl.update(dt,performance.now()*.001,{night});
   pl.g.updateMatrixWorld(true);
-  if(pl.door){pl.door.getWorldPosition(_dd);}else{_dd.set(0,2,-9);pl.g.localToWorld(_dd);}
+  if(pl.door){pl.door.getWorldPosition(_dd);}else{if(pl.doorOff)_dd.copy(pl.doorOff);else _dd.set(0,2,-9);pl.g.localToWorld(_dd);}
   P.pos.copy(_dd);
   // chase camera: always behind the plane's real heading, slightly above
   camYaw=lerpAngle(camYaw,D.heading+Math.PI,Math.min(1,dt*6));
   camPitch=lerp(camPitch,.2-D.vy*.0015,Math.min(1,dt*3));
   const r=Math.hypot(D.pos.x,D.pos.z);
-  D.nextDiver-=dt;if(D.nextDiver<=0&&r<560&&D.divers<10){D.nextDiver=R(1.2,3.5);D.divers++;spawnDiver(_dd,D.heading+Math.PI);}
-  if(inp.jumpEdge&&D.t>.8)dropJump();
+  D.nextDiver-=dt;if(!D.airport&&D.nextDiver<=0&&r<560&&D.divers<10){D.nextDiver=R(1.2,3.5);D.divers++;spawnDiver(_dd,D.heading+Math.PI);}
+  if(inp.jumpEdge&&D.takeoff)floatText('Not high enough yet. Hang on.');
+  else if(inp.jumpEdge&&D.t>.8)dropJump();
 }
 function dropJump(){
-  const D=drop.active;P.ride=null;player.g.visible=true;drop.leaving={t:0,speed:D.speed};
+  const D=drop.active;P.ride=null;player.g.visible=true;
+  if(D.airport){const g=D.pl.g;g.rotation.x=g.rotation.z=0;airport.auto={t:0,heading:D.heading,speed:Math.min(D.speed,60),vy:0};}else drop.leaving={t:0,speed:D.speed};
   P.sky={vel:new THREE.Vector3(D.dir.x*Math.min(D.speed,90)*.35,-3,D.dir.z*Math.min(D.speed,90)*.35),heading:D.heading,canopy:null,t:0,top:P.pos.y,drop:true,first:D.first};
   drop.active=null;
   stuntText(D.first?'':'Geronimo!',`Jumping from ${Math.round(P.pos.y)} m`);sfx.whoosh(0);camDist=Math.max(camDist,9);camPitch=.5;
@@ -3125,7 +3128,7 @@ function goToJail(sec){
   putInPen();state.wanted=0;RG.seenT=0;
   for(const q of RG.list){q.st='patrol';q.sus=0;q.pos.copy(rangerSpawnPoint(80,170));newPatrol(q);}
   sfx.ranger();saveGame();
-  modal('Ranger jail',`That’s ${JAIL_STRIKES} Ranger chats. The Ranger sighs, unhooks a little orange gate and waves you into the holding pen beside the outpost. "Five minutes, Phoenix. Have a think about airspace." No flying, no rides and no drop plane until your time is up.`,'Do my time');
+  modal('Ranger jail',`That’s ${JAIL_STRIKES} Ranger chats. The Ranger sighs, unhooks a little orange gate and waves you into the holding pen beside the outpost. "Five minutes, Phoenix. Have a think about airspace." No flying, no rides and no plane until your time is up.`,'Do my time');
 }
 function freeFromJail(){
   state.jail=null;JAIL.shown=-1;$('#jail').hidden=true;
@@ -3277,7 +3280,7 @@ function unlockGlider(){const order=['parachute','phoenix','butterfly','balloon'
 function onDropLanded(first){state.landed=true;
   RG.grace=first?50:20;for(const r of RG.list){if(d2(r.pos,P.pos)<70&&r.st!=='chase'){r.pos.copy(rangerSpawnPoint(90,170));newPatrol(r);}}
   if(WP&&!state.weapons.includes(WP.START_WEAPON)){setTimeout(()=>giveWeapon(WP.START_WEAPON),3800);}
-  if(first)setTimeout(()=>toast('Welcome home, Phoenix. Word is the Rangers are looking for a fiery bird-person. Keep your head down and press B any time to call the drop plane back.'),3200);
+  if(first)setTimeout(()=>toast('Welcome home, Phoenix. Word is the Rangers are looking for a fiery bird-person. Keep your head down. Want to skydive again? Go to the airport and fly a plane up yourself.'),3200);
 }
 // ================= ambient skydivers =================
 const ambientSky={plane:null,t:25,active:null,divers:[]};
@@ -3887,7 +3890,8 @@ function updateHUD(){
   const dt2=dreamText();$('#dream').hidden=!dt2;if(dt2)$('#dtext').textContent=dt2;
   const sd=$('#side');sd.hidden=!state.job;if(state.job){$('#stitle').textContent=JOB_INFO[state.job.id].title;$('#stext').textContent=jobText(state.job);}
   let msg='';
-  if(P.ride&&P.ride.drop&&state.quest===0&&drop.active){const D=drop.active;const dd=Math.hypot(STADIUM.pos.x-D.pos.x,STADIUM.pos.z-D.pos.z);const ahead=(STADIUM.pos.x-D.pos.x)*D.dir.x+(STADIUM.pos.z-D.pos.z)*D.dir.z>0;msg=dd<130?`<kbd>Space</kbd>JUMP NOW, you're over the Stone Stadium!`:`Stone Stadium ${Math.round(dd)} m ${ahead?'ahead':'behind you'} · <kbd>A</kbd><kbd>D</kbd>/<kbd>Mouse</kbd>Steer <kbd>W</kbd>Faster <kbd>Space</kbd>Jump`;}
+  if(P.ride&&P.ride.drop&&drop.active&&drop.active.takeoff){msg='Taking off… full throttle down the runway';}
+  else if(P.ride&&P.ride.drop&&state.quest===0&&drop.active){const D=drop.active;const dd=Math.hypot(STADIUM.pos.x-D.pos.x,STADIUM.pos.z-D.pos.z);const ahead=(STADIUM.pos.x-D.pos.x)*D.dir.x+(STADIUM.pos.z-D.pos.z)*D.dir.z>0;msg=dd<130?`<kbd>Space</kbd>JUMP NOW, you're over the Stone Stadium!`:`Stone Stadium ${Math.round(dd)} m ${ahead?'ahead':'behind you'} · <kbd>A</kbd><kbd>D</kbd>/<kbd>Mouse</kbd>Steer <kbd>W</kbd>Faster <kbd>Space</kbd>Jump`;}
   else if(P.ride&&P.ride.drop){msg=touch.on?`Stick: turn &amp; speed · drag to steer · Jump when ready`:`<kbd>A</kbd><kbd>D</kbd>/<kbd>Mouse</kbd>Steer <kbd>Mouse ↑</kbd>Dive <kbd>↓</kbd>Climb <kbd>W</kbd>Faster <kbd>S</kbd>Slower <kbd>Shift</kbd>Boost <kbd>Space</kbd>Jump`;}
   else if(P.ride)msg=P.ride.pos.y>220?'<kbd>Space</kbd>Jump!':'Climbing to jump altitude…';
   else if(P.sky)msg=P.sky.canopy?'<kbd>W</kbd>Glide where you look · <kbd>A</kbd><kbd>D</kbd>Turn · <kbd>S</kbd>Float':P.sky.vel.y>0?'Rocketing up…':'<kbd>W</kbd>Dive where you look · <kbd>Space</kbd>Open glider · <kbd>V</kbd>Spread your wings';
@@ -3904,7 +3908,7 @@ function updateHUD(){
     if(hd)msg='<kbd>E</kbd>Hide in the porta-potty';
     else if(rk)msg='<kbd>E</kbd>Grab a new costume from the free closet';
     else if(EC.nearShop(P.pos))msg='<kbd>E</kbd>Browse the Blaster Shop';
-    else if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9)msg='<kbd>E</kbd>Board the jump plane';
+    else if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9)msg='<kbd>E</kbd>Fly the plane';
     else if(lamp)msg='<kbd>E</kbd>Light the lantern';
     else if(dp)msg=dp;
     else if(nearPiece()){const mp=nearPiece();msg=`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`;}
