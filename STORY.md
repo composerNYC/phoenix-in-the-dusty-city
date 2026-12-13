@@ -61,7 +61,7 @@ The tone stays the same as the game: playful, never dark, nobody gets hurt.
 | S5 | **Gift economy** | Give 3 gifts (as today). The last burner says, "Folks in grey jumpsuits are handing out *beige* stickers. Weird vibe." | | done |
 | S6 | **The Ember Ceremony** | Go to the Man after dark. Old Cinder asks Phoenix to touch the Ember with a wing; it flares gold. Lanterns flicker, grey dust whooshes in, **the Ember is gone**, and everyone stares at the one glowing thing: you. | | done |
 | S7 | **Get away** | You start at 2★ in a crowd. Lose the Rangers. Tips teach the tricks in order: dance in the crowd, a porta-potty, a costume closet. | | done |
-| S8 | **Sleep at camp** | Juniper: "We believe you. Now prove it." You sleep, and in a dream a lobster with a moustache whispers, "Follow the grey." | | later (sleeping and pacing come after the missions) |
+| S8 | **Sleep at camp** | Juniper: "We believe you. Now prove it." You sleep, and in a dream a lobster with a moustache whispers, "Follow the grey." | | done (sleeping built 2026-12-12, REVIEW item 30; the dream comes the first time you sleep after the getaway) |
 
 ### Friday: Follow the grey
 

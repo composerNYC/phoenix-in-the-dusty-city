@@ -199,6 +199,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 .eco-tile button[disabled],.eco-row button[disabled]{background:#3a2f25;color:var(--dust-dim);cursor:default}
 @media (prefers-reduced-motion:reduce){#cashpop .cp,.cash.bump,#ecflash.go,.hearts.hit,.hearts.low .on path{animation:none}#hurt.go{animation-duration:.01s}}
 #struggle{top:68%;left:50%;transform:translateX(-50%);width:300px;text-align:center;display:grid;gap:6px;z-index:4;background:rgba(20,15,11,.82);padding:10px 16px 14px;border-radius:10px;border-top:3px solid #ff6b35}
+#sleep{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:10px;background:radial-gradient(ellipse at center,#141a33 0,#05060d 70%);opacity:0;transition:opacity .9s ease;pointer-events:none;color:#cfd8ff;text-align:center}
+#sleep.on{opacity:1}
+#sleep .zz{font-family:var(--display);font-size:54px;letter-spacing:.2em;color:#9fb4ff;animation:zz 1.6s ease-in-out infinite}
+#sleep #sleepClock{font-family:var(--display);font-size:30px;color:#ffd9a0}
+#sleep small{font:15px/1.4 var(--body);opacity:.8}
+@keyframes zz{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-8px);opacity:1}}
 #jail{top:16px;left:50%;transform:translateX(-50%);text-align:center;display:grid;gap:2px;z-index:4;background:rgba(20,15,11,.85);padding:8px 22px 10px;border-radius:10px;border-top:3px solid #ff7a1f}
 #jail b{font-family:var(--display);font-weight:400;font-size:24px;color:#f2c14e;letter-spacing:.04em}
 #jail span{font:700 30px/1 var(--mono);color:#fff3dc}
@@ -334,6 +340,7 @@ body.touch #tl .quest p{font-size:12px}
 <div class="hud" id="hotbar" hidden></div>
 <div class="hud" id="wheel" hidden><div id="wname"></div></div>
 <div id="titlecard" hidden><h1>Phoenix<small>in the</small>Dusty City</h1></div>
+<div id="sleep" hidden><div class="zz">Z z z</div><div id="sleepClock"></div><small id="sleepLine"></small></div>
 <div class="hud" id="jail" hidden><b>Ranger jail</b><span id="jailTime">5:00</span><small>Sit tight. The gate opens when your time is up.</small></div>
 <div class="hud" id="struggle" hidden><b>Break free!</b><span id="strHint">Mash Space!</span><i><em id="strBar"></em></i><u><em id="strTime"></em></u></div>
 <div class="hud" id="stunt"><b id="stuntBig"></b><span id="stuntSmall"></span></div>

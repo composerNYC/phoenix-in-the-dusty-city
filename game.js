@@ -1261,6 +1261,7 @@ function interact(){
   if(interactDali())return;
   if(ST.interact())return;
   {const mp=nearPiece();if(mp){admire(mp);return;}}
+  if(inHomeTent()){trySleep();return;}
   const J=state.job;
   if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();return;}
   for(const k in GIVERS){const gv=GIVERS[k];if(d2(gv.pos,P.pos)<3.6){talkTo(gv);return;}}
@@ -1276,6 +1277,50 @@ function interact(){
   const v=nearest(vehicles,P.pos,x=>!x.driven);
   if(v&&v.d<v.item.r+2.2){enterVehicle(v.item);return;}
   highFive();
+}
+// ================= sleeping: bed down in Phoenix's tent at night, wake up at 7 AM =================
+const SLEEP={on:false,from:19,to:5.5,wake:7};
+function inHomeTent(){if(P.vehicle||P.flying||P.sky||P.ride||P.hidden)return false;
+  if(HOME_TENT)return tentAt(P.pos.x,P.pos.z,0)===HOME_TENT;return d2(P.pos,CAMP)<8;}
+function sleepyHour(){const h=state.time%24;return h>=SLEEP.from||h<SLEEP.to;}
+// when you'd wake up: 7 AM next morning (5 AM if the Sunrise Bus is your mission, so you can catch it)
+function wakeTime(){const t=state.time,h=t%24;const wakeH=QUESTS[state.quest]&&QUESTS[state.quest].id==='sunrise'?5:SLEEP.wake;
+  return t-h+(h<wakeH?wakeH:24+wakeH);}
+// why you can't sleep right now (null = you can)
+function sleepBlock(){
+  if(!sleepyHour())return'Phoenix isn’t sleepy yet. Come back to your tent after 7 PM.';
+  if(wantedStars()>0||jailed())return'You can’t sleep with Rangers on your tail. Lose them first.';
+  if(state.job)return'Finish your side job first.';
+  const q=QUESTS[state.quest],qi=questIdx('ceremony');
+  if(q&&qi>=0&&state.quest===qi)return'Old Cinder is waiting at the Man with the Ember. Sleep after the ceremony.';
+  const w=wakeTime();
+  if(!state.sawMan&&state.time<MB+.4&&w>MB-1.5)return'Not tonight! The Man burns at 11 PM Saturday. Sleep after the burn.';
+  if(!state.sawTemple&&state.time<TB+.4&&w>TB-1.5)return'Not tonight! The Temple burns at 10 PM Sunday. Sleep after the burn.';
+  return null;
+}
+function trySleep(){const why=sleepBlock();if(why){floatText(why);return;}goToSleep();}
+function goToSleep(){if(SLEEP.on)return;SLEEP.on=true;
+  const from=state.time,to=wakeTime(),el=$('#sleep'),clk=$('#sleepClock');
+  state.paused=true;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;P.vel.set(0,0,0);
+  if(state.mapOpen)toggleMap();oneShot(player,'Lie_Idle',3);
+  $('#sleepLine').textContent='Phoenix curls up in his tent…';clk.textContent=fmtTime(from);
+  el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'));
+  // once the screen is dark, the night ticks away on the clock
+  setTimeout(()=>{const t0=performance.now(),dur=1900;
+    const tick=()=>{const k=Math.min(1,(performance.now()-t0)/dur);clk.textContent=fmtTime(from+(to-from)*(k*k*(3-2*k)));if(k<1)requestAnimationFrame(tick);else wakeUp(from,to);};tick();},1000);
+}
+function wakeUp(from,to){
+  state.time=to;
+  // the weather starts fresh: no storm or rain waiting the moment you open your eyes
+  state.dust=state.dustTarget=0;state.rain=state.rainTarget=0;
+  if(state.nextStorm<to+1.5)state.nextStorm=to+R(1.5,4);if(state.nextRain<to+3)state.nextRain=to+R(6,20);
+  P.hearts=HEART_MAX;P.hurtT=0;
+  state.stats.sleeps=(state.stats.sleeps||0)+1;
+  envUpdate(0);saveGame();
+  $('#sleepLine').textContent=(to%24)<6?'Beep beep! Your alarm goes off for the Sunrise Bus.':'Good morning, Phoenix!';
+  setTimeout(()=>{const el=$('#sleep');el.classList.remove('on');state.paused=false;SLEEP.on=false;canvas.focus();
+    setTimeout(()=>{el.hidden=true;},900);
+    if(!ST.sleepDream||!ST.sleepDream())toast(`Good morning! It’s ${fmtTime(state.time)}. You slept ${Math.round(to-from)} hours and your hearts are full.`);},1100);
 }
 function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
   // the big map frees the mouse so you can click places on it; closing it takes the mouse back
@@ -1323,6 +1368,7 @@ function weekSummary(){
 const MAIN_QUESTS=QUESTS.length-1;
 function questIdx(id){return QUESTS.findIndex(q=>q.id===id);}
 function updateQuest(){
+  sleepTip();
   // the burns never wait: when one is close, jump the story ahead so Phoenix doesn't miss it
   for(const [id,at,msg] of [['man',MB,'The Man burns tonight at 11 PM! Everything else can wait. Head for the Man.'],['temple',TB,'The Temple burns tonight at 10 PM. Head out to the Temple.']]){
     const i=questIdx(id);if(state.quest<i&&state.time>at-1.5&&state.time<at+.4){state.quest=i;toast(msg);sfx.chime();}
@@ -1331,6 +1377,9 @@ function updateQuest(){
   if(q.done()){if(q.reward)q.reward();sfx.chime();state.quest++;}
   else if(q.skip&&q.skip()){if(q.missed)q.missed();state.quest++;}
 }
+// first night after the Ember chase: tell Phoenix bed is an option (once per save)
+function sleepTip(){if(state.stats.sleepTip||state.paused||!sleepyHour()||state.quest<=questIdx('getaway')||wantedStars()>0)return;
+  state.stats.sleepTip=1;toast('Tired? Head to your tent at Camp Lost Unicorn and press E to sleep until morning.');}
 
 // ================= settings & saving =================
 const SETTINGS_KEY='phoenix-dusty-city-settings-v1',SAVE_KEY='phoenix-dusty-city-save-v1';
@@ -3914,6 +3963,7 @@ function updateHUD(){
     else if(nearPiece()){const mp=nearPiece();msg=`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`;}
     else if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6)msg=`<kbd>E</kbd>"Follow me, ${J.name}!"`;
     else if(ST.prompt())msg=ST.prompt();
+    else if(inHomeTent())msg=sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent · sleep here after 7 PM';
     else if(gv)msg=`<kbd>E</kbd>Talk to ${gv.name}`;
     else if(n&&n.d<3.6)msg=state.gifts.length?`<kbd>E</kbd>Give ${n.item.name} a ${state.gifts[0]}`:`${n.item.name} would love a gift`;
     else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
@@ -4033,7 +4083,7 @@ async function boot(data){
     applySettings();pendingSave=loadSave();
     ready=true;const go=$('#go');go.disabled=false;go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     $('#load').hidden=true;
-    window.__game={get HOME_TENT(){return HOME_TENT;},rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,MB,TB,masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,MB,TB,masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);$('#go').textContent='Could not load the 3D models. Reload to try again.';
   }

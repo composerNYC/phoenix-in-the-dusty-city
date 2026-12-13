@@ -99,6 +99,14 @@ Items 16–18 and 20–23 were not picked; they stay proposed.
 
 **Checked by:** offscreen tests: 9 routes (camp → stadium, 2:00 → 10:00, shop → walk-in, block → block, temple → camp, walk-in → walk-in, …) all reach their end and stay on streets or open playa except the first/last few meters from inside a camp; route recalculation ≈0.2 ms. Clicking icons, pins (and clicking a pin again to clear), wheel zoom, drag, side-list rows, category filters and Esc all tested. Arrival toast, booth prompt and E → Shop tab tested. Screenshots of the big map, zoomed map, hover card, ground path, booth and minimap. No page errors.
 
+## Sleeping and day/night (owner: "make it so that I can sleep and it will make it day", 2026-12-12)
+
+| # | Area | Finding | What was done | Status |
+|---|---|---|---|---|
+| 30 | Time | The sun and moon already cycled, but a night lasted about 11 minutes of real play and the only way past it was T, one hour at a time. | **Sleep in Phoenix's tent.** Inside his own tent at Camp Lost Unicorn, from **7 PM to 5:30 AM**, the prompt says **E Sleep until morning**. The screen fades to a starry blue, "Z z z" floats, and the clock runs through the night to **7:00 AM**. Phoenix wakes in daylight with **full hearts**, any storm or rain cleared, and the game saved. In the daytime the prompt says "Your tent · sleep here after 7 PM". You **can't** sleep with Rangers after you, in jail, on a side job, before the Ember Ceremony, or on a night that would skip the **Man burn** (Sat 11 PM) or the **Temple burn** (Sun 10 PM) you haven't seen. If the Sunrise Bus is your mission, the alarm goes off at **5 AM** so you can still catch it. A one-time tip at the first nightfall after the Ember chase says where to sleep. **Story S8:** the first sleep after the getaway shows the dream (Juniper: "We believe you. Now let's prove it." and a moustached lobster: "Follow the grey."). Stats count sleeps. | done |
+
+**Checked by:** an offscreen scripted run: prompt inside the tent at night and day, sleep Thursday 10 PM → Friday 7:00 AM (night 1.00 → 0.00, hearts 1 → 3, dream once and saved), a second sleep Friday night → Saturday 7 AM with the plain wake-up message, every blocker (day, Rangers, ceremony, Man and Temple nights), the 5 AM alarm on the Sunrise Bus mission, after-midnight sleep, and outside the tent. Screenshots of the tent at night, the sleep screen and the morning. No page errors.
+
 ## Soccer players look human (owner: "fix what the players on the soccer fields look like … make them look more like humans", 2026-12-12)
 
 | # | Area | Finding | What was done | Status |

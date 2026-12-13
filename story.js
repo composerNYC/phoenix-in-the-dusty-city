@@ -2,7 +2,7 @@
 // game.js owns the world. It splices quests() into its QUESTS list, hands this module a context (initStory) and calls a few hooks:
 //   update(dt), interact() and prompt() for the E key, addTargets(out,f) from weaponTargets, onGoal(e) from the Stone Cup,
 //   chatLine() from rangerChat. Everything that must survive a reload lives in state.story (defaults()).
-// Wave 1 = Thursday: S2 Join the match, S3 the camp crew, S4 Tinker's paint range, S6 the Ember Ceremony, S7 Get away.
+// Wave 1 = Thursday: S2 Join the match, S3 the camp crew, S4 Tinker's paint range, S6 the Ember Ceremony, S7 Get away, S8 the first sleep (dream).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
 let X = null;
@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function defaults() { return { goal: false, met: false, range: 0, hits: 0, ember: 0, caught: false, away: false, tipT: 0, tips: 0 }; }
+export function defaults() { return { goal: false, met: false, range: 0, hits: 0, ember: 0, caught: false, away: false, tipT: 0, tips: 0, dreamt: false }; }
 const S = () => X.state.story;
 const hour = () => ((X.state.time % 24) + 24) % 24;
 const dark = () => { const h = hour(); return h >= 20 || h < 5; };
@@ -251,6 +251,15 @@ export function quests() {
         setTimeout(() => X.modal('A call from camp', 'Your phone buzzes. It’s Juniper.\n\n"Phoenix! The whole city is talking about the Ember. Some people are saying you took it." A pause. "We don’t believe that for a second. Tinker doesn’t, Biscuit definitely doesn’t. But we’re going to have to prove it. Tomorrow we follow the grey dust, wherever it went."', 'Tomorrow, then', null), S().caught ? 400 : 2600);
       } },
   };
+}
+
+// ================= S8: sleep at camp — the first night's sleep after the getaway brings a dream =================
+export function sleepDream() {
+  if (!X || S().dreamt) return false;
+  const gi = X.questIdx('getaway'); if (gi < 0 || X.state.quest <= gi) return false;
+  S().dreamt = true; X.addKarma(10, 'a good night’s sleep');
+  X.modal('A strange dream', 'Before you drifted off, Juniper poked her head into the tent: "We believe you, Phoenix. Now let’s prove it."\n\nThen the dream. The playa is upside down and the Man is made of jelly. A lobster in a tiny top hat, with a very fine moustache, clicks one claw at you and whispers:\n\n"Follow the grey."\n\nYou wake up with grey dust on your pillow.', 'Wake up', null);
+  return true;
 }
 
 // ================= hooks =================
