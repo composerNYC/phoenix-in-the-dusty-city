@@ -1,4 +1,4 @@
-// Phoenix in the Dusty City — Dusty Dollars: money, the shop (blasters, wraps, lemonade), Playa Motors and the money jobs.
+// Phoenix in the Dusty City — Dusty Dollars: money, the shop (blasters, wraps, lemonade), food stands, Playa Motors and the money jobs.
 // game.js owns the world; it hands this module a context object (initEconomy) and calls a few hooks:
 //   onBlast(hit) from onWeaponHit, addTargets() from weaponTargets, update(dt), hud(), renderShop()/shopAction(),
 //   wrapGun(gun,id) from gunFor, onEnterHide(h), onPhoto(), onGoal(e), and the job hooks (ownsJob/startJob/updateJob/...).
@@ -663,7 +663,7 @@ export function hud() {
   else starEl.hidden = true;
 }
 export function statsRows() {
-  const e = E(); return [['Dusty Dollars earned', '$' + fmt(e.earned)], ['Dusty Dollars spent', '$' + fmt(e.spent)], ['Longest paid shot', Math.round(e.longest) + ' m'], ['Lemonades bought', e.lemonade], ['Shooting gallery best', e.best.gallery], ['Stone Cup goals', e.cupGoals], ['Cars owned', e.cars.length]];
+  const e = E(); return [['Dusty Dollars earned', '$' + fmt(e.earned)], ['Dusty Dollars spent', '$' + fmt(e.spent)], ['Longest paid shot', Math.round(e.longest) + ' m'], ['Lemonades bought', e.lemonade], ['Meals eaten', e.meals || 0], ['Shooting gallery best', e.best.gallery], ['Stone Cup goals', e.cupGoals], ['Cars owned', e.cars.length]];
 }
 
 // ================= setup, per-frame =================
@@ -673,6 +673,7 @@ export function initEconomy(ctx) {
   try { buildMural(); } catch (err) { console.warn('mural', err); }
   try { buildGallery(); } catch (err) { console.warn('gallery', err); }
   try { buildShopBooth(); } catch (err) { console.warn('shop booth', err); }
+  for (const f of FOOD) try { buildFoodStand(f); } catch (err) { console.warn('food stand', f.id, err); }
 }
 // --- the Blaster Shop: a booth on the Esplanade at 5:20 (the shop also works from the phone). E at the counter opens it.
 export const SHOP = { pos: null, front: null, rot: 0, spin: null };
@@ -709,6 +710,100 @@ function buildShopBooth() {
 }
 export const nearShop = p => !!SHOP.front && Math.hypot(p.x - SHOP.front.x, p.z - SHOP.front.z) < 2.8;
 
+// ================= food stands: eating is the only way hearts come back =================
+// Five stands on the Esplanade (radius 244, the Blaster Shop's ring; spots checked clear by a raycast sweep).
+// E at the counter buys the stand's dish and Phoenix eats it on the spot.
+export const FOOD = [
+  { id: 'flapjack', h: 2.5, name: 'Flapjack Shack', dish: 'stack of pancakes', heal: 2, price: 40, icon: '🥞', fg: '#ffb35a', bg: '#2a1606', a: 0xffb35a, b: 0xfff2c0, line: 'Professor Flapjack flips you a tall stack with syrup.' },
+  { id: 'popsicle', h: 4.0, name: 'Popsicle Playa', dish: 'frozen popsicle', heal: 1, price: 10, icon: '🍭', fg: '#46f1ff', bg: '#0a1f33', a: 0x46f1ff, b: 0xff4fa8, line: 'Ice cold. Brain freeze. Worth it.' },
+  { id: 'grilled', h: 6.8, name: 'Grilled Cheese Collective', dish: 'grilled cheese', heal: 1, price: 20, icon: '🧀', fg: '#ffd23f', bg: '#3a2208', a: 0xffc531, b: 0xc98a3c, line: 'Crispy outside, gooey inside.' },
+  { id: 'pickle', h: 8.6, name: 'Pickle Palace', dish: 'pickle on a stick', heal: 1, price: 15, icon: '🥒', fg: '#9dff3a', bg: '#0f2a10', a: 0x5cbf2a, b: 0xfff2c0, line: 'Crunchy, salty, very green.' },
+  { id: 'noodle', h: 9.75, name: 'Noodle Nebula', dish: 'cosmic noodle bowl', heal: 3, price: 60, icon: '🍜', fg: '#c9a6ff', bg: '#160a2e', a: 0x7a3fff, b: 0xff4fa8, line: 'A whole galaxy of noodles. Every heart comes back.' },
+];
+const FOOD_R = 244;
+const healTxt = f => f.heal >= 3 ? 'all hearts' : `+${f.heal} ${f.heal > 1 ? 'hearts' : 'heart'}`;
+export const foodPrompt = f => `<kbd>E</kbd>Eat ${f.dish} · ${healTxt(f)} · $${fmt(f.price)}`;
+export const nearFood = p => FOOD.find(f => f.front && Math.hypot(p.x - f.front.x, p.z - f.front.z) < 2.8) || null;
+// the dish itself, about 1 unit across (it turns on the roof)
+function foodModel(id) {
+  const g = new THREE.Group(), m = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55 }, o || {}));
+  const add = (geo, mt, x, y, z) => { const o = new THREE.Mesh(geo, mt); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  if (id === 'flapjack') {
+    for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(.5, .5, .13, 24), m(0xd99a4a), 0, i * .14, 0);
+    add(new THREE.CylinderGeometry(.47, .5, .05, 24), m(0x8a3d0a, { roughness: .15 }), 0, .58, 0);
+    add(new THREE.BoxGeometry(.2, .1, .2), m(0xfff1a0, { roughness: .4 }), 0, .66, 0);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; add(new THREE.CapsuleGeometry(.04, .18 + (i % 2) * .12, 4, 8), m(0x8a3d0a, { roughness: .15 }), Math.sin(a) * .49, .45 - (i % 2) * .06, Math.cos(a) * .49); }
+  } else if (id === 'popsicle') {
+    [0xff4fa8, 0xffe600, 0x46f1ff].forEach((c, i) => add(new THREE.BoxGeometry(.5, .32, .18), m(c, { roughness: .3, emissive: c, emissiveIntensity: .15 }), 0, .6 + i * .32, 0));
+    add(new THREE.BoxGeometry(.09, .55, .05), m(0xe8c890), 0, .2, 0);
+  } else if (id === 'grilled') {
+    // two triangle halves standing on their cut edge: toast, a thick layer of melted cheese, toast, and drips
+    const bread = m(0xe3a447, { roughness: .85 }), cheese = m(0xffc531, { roughness: .3, emissive: 0xffa000, emissiveIntensity: .15 });
+    [[-.3, .18], [.32, -.22]].forEach(([x, ry]) => {
+      const h = new THREE.Group(); h.position.set(x, .32, 0); h.rotation.y = ry; g.add(h);
+      for (const [z, r, t, mt] of [[-.1, .5, .1, bread], [0, .53, .09, cheese], [.1, .5, .1, bread]]) {
+        const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, t, 3), mt); o.rotation.set(-Math.PI / 2, 0, 0); o.position.z = z; o.castShadow = true; h.add(o);
+      }
+      for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(.035, .08 + i * .05, 4, 8), cheese); d.position.set(-.25 + i * .25, -.3 - i * .03, 0); h.add(d); }
+    });
+  } else if (id === 'pickle') {
+    add(new THREE.CapsuleGeometry(.24, .7, 8, 16), m(0x5cbf2a, { roughness: .5 }), 0, .8, 0);
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, y = .5 + (i % 7) * .1; add(new THREE.SphereGeometry(.045, 8, 6), m(0x8fe05a), Math.sin(a) * .23, y, Math.cos(a) * .23); }
+    add(new THREE.CylinderGeometry(.03, .03, .8, 8), m(0xe8c890), 0, .1, 0);
+  } else {
+    add(new THREE.SphereGeometry(.55, 28, 14, 0, TAU, Math.PI / 2, Math.PI / 2), m(0x7a3fff, { roughness: .35, side: THREE.DoubleSide }), 0, .55, 0);
+    add(new THREE.CylinderGeometry(.5, .5, .04, 28), m(0xffb35a, { roughness: .25 }), 0, .45, 0);
+    for (let i = 0; i < 6; i++) { const t = add(new THREE.TorusGeometry(.12 + (i % 3) * .07, .025, 6, 24), m(0xfff1a0, { roughness: .5 }), Math.sin(i) * .15, .48 + (i % 2) * .03, Math.cos(i * 1.7) * .15); t.rotation.x = Math.PI / 2 + R(-.3, .3); }
+    for (const x of [-.06, .06]) { const c = add(new THREE.CylinderGeometry(.02, .02, 1.1, 6), m(0xff4fa8), x, .85, -.1); c.rotation.x = .5; c.rotation.z = x * 2; }
+    for (let i = 0; i < 5; i++) add(new THREE.SphereGeometry(.035, 8, 6), m(0xffffff, { emissive: 0xfff6c0, emissiveIntensity: 1.2 }), R(-.3, .3), .5, R(-.3, .3));
+  }
+  return g;
+}
+function buildFoodStand(f) {
+  const p = X.clockPos(f.h, FOOD_R); const out = new THREE.Vector3(p.x, 0, p.z).normalize();
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(out.x, out.z); // local +z faces the Esplanade
+  f.pos = new THREE.Vector3(p.x, 0, p.z); f.front = f.pos.clone().addScaledVector(out, 3.2);
+  const wood = X.mat(0x5a4130, { roughness: .9 }), cream = X.mat(0xfff2c0, { roughness: .6 });
+  const box = (w, hh, d, mt, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mt); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const sc = document.createElement('canvas'); sc.width = 256; sc.height = 64; { const x = sc.getContext('2d'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? hex(f.b) : hex(f.a); x.fillRect(i * 32, 0, 32, 64); } }
+  const stT = new THREE.CanvasTexture(sc); stT.colorSpace = THREE.SRGBColorSpace;
+  // counter with a striped front, a back wall, four posts, a striped awning
+  box(3.8, 1.1, .9, cream, 0, .55, .3);
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.1), new THREE.MeshStandardMaterial({ map: stT, roughness: .6 })); front.position.set(0, .55, .76); g.add(front);
+  box(4, .1, 1.1, wood, 0, 1.15, .3);
+  box(4, 2.6, .14, wood, 0, 1.6, -1);
+  for (const x of [-1.9, 1.9]) for (const z of [-1, .7]) box(.14, 3.1, .14, wood, x, 1.55, z);
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(4.3, .08, 2.3), new THREE.MeshStandardMaterial({ map: stT, roughness: .7 })); awn.position.set(0, 3.15, -.1); awn.rotation.x = .16; awn.castShadow = true; g.add(awn);
+  // the glowing sign: name, and what the dish does
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = f.bg; x.fillRect(0, 0, 512, 128); x.strokeStyle = f.fg; x.lineWidth = 8; x.strokeRect(6, 6, 500, 116);
+  x.fillStyle = f.fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+  let fs = 50; x.font = `900 ${fs}px Rubik, system-ui`; while (x.measureText(f.name.toUpperCase()).width > 470 && fs > 26) { fs -= 2; x.font = `900 ${fs}px Rubik, system-ui`; }
+  x.fillText(f.name.toUpperCase(), 256, 50);
+  const sub = `${f.dish} · ♥ ${healTxt(f)} · $${f.price}`; fs = 28; x.font = `600 ${fs}px Rubik, system-ui`;
+  while (x.measureText(sub).width > 470 && fs > 16) { fs -= 1; x.font = `600 ${fs}px Rubik, system-ui`; }
+  x.fillText(sub, 256, 96);
+  const st = new THREE.CanvasTexture(c); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 4;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshStandardMaterial({ map: st, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: .55, side: THREE.DoubleSide })); sign.position.set(0, 3.85, .85); g.add(sign);
+  // a few plates on the counter, and the giant dish turning on the roof
+  for (const px of [-1.1, 0, 1.1]) { const d = foodModel(f.id); d.scale.setScalar(.32); d.position.set(px, 1.22, .35); g.add(d); }
+  const big = foodModel(f.id); big.scale.setScalar(1.7); const piv = new THREE.Group(); piv.position.set(0, 4.6, 0); piv.add(big); g.add(piv); f.spin = piv;
+  X.scene.add(g); f.g = g;
+  X.obstacles.push({ x: p.x, z: p.z, r: 1.5 }, { x: p.x - out.z * 1.4, z: p.z + out.x * 1.4, r: 1 }, { x: p.x + out.z * 1.4, z: p.z - out.x * 1.4, r: 1 });
+}
+// E at a food stand. Returns true when it handled the key.
+export function eatAt(f) {
+  const P = X.P; if (!f || P.dead > 0) return false;
+  if (X.heartsFull()) { X.floatText(`Phoenix is full. ${f.name} will be here when you’re hurt.`); return true; }
+  if (!spend(f.price)) return true;
+  const got = X.heal(f.heal); const e = E(); e.meals = (e.meals || 0) + 1;
+  X.oneShot('Interact', .9);
+  X.floatText(`Yum! ${f.dish[0].toUpperCase() + f.dish.slice(1)} · +${got} ${got > 1 ? 'hearts' : 'heart'}${X.heartsFull() ? ' · hearts full' : ''}`);
+  X.toast(`${f.name}: ${f.line}`);
+  X.saveGame(); return true;
+}
+
+
 // after a save loads (and on a fresh start): re-create the cars and the VIP potty
 export function afterLoad() {
   try { spawnOwnedCars(); } catch (err) { console.warn('cars', err); }
@@ -720,6 +815,7 @@ export function update(dt) {
   updateStars(dt); updateCars(dt);
   if (vipSprite) vipSprite.position.y = 3.6 + Math.sin(performance.now() * .003) * .12;
   if (SHOP.spin) SHOP.spin.rotation.y += dt * .8;
+  for (const f of FOOD) if (f.spin) { f.spin.rotation.y += dt * .9; f.spin.position.y = 4.6 + Math.sin(performance.now() * .002 + f.h) * .12; }
 }
 // for the offscreen test tools only
 export const _ctx = () => X;

@@ -1,5 +1,5 @@
 // Phoenix in the Dusty City — the map and the GPS.
-// Big map (M): an icon for every place (Blaster Shop, Stone Stadium, camp, music, art, hideouts...). Hover one for its
+// Big map (M): an icon for every place (Blaster Shop, food stands, Stone Stadium, camp, music, art, hideouts...). Hover one for its
 // name, click it (or a row in the side list) for directions. Click empty map to drop a pin. Wheel zooms, drag pans.
 // Directions follow the clock streets (you can't walk through camps), cut across the open playa where that is shorter,
 // and show up three ways: a blue line on both maps, a glowing chevron path on the ground, and a turn-by-turn bar.
@@ -167,6 +167,7 @@ function places() {
   add('main', 'camp', 'Camp Lost Unicorn', '🦄', '#ff8fcf', X.CAMP, { major: 1, r: 14, sub: 'your camp · 7:15 & Dune' });
   add('main', 'center', 'Center Camp', '☕', '#e6dcc3', X.CENTER, { major: 1, r: 20, sub: '6:00 & Esplanade' });
   if (X.SHOP) add('shop', 'shop', 'Blaster Shop', '🔫', '#ff4fa8', X.SHOP.front, { major: 1, r: 6, sub: 'blasters · wraps · lemonade' });
+  for (const f of (X.FOOD || [])) add('food', 'food:' + f.id, f.name, f.icon, f.fg, f.front, { major: 1, r: 6, sub: `${f.dish} · ${f.heal >= 3 ? 'all hearts' : '+' + f.heal + ' ♥'} · $${f.price}` });
   if (X.airport.park) add('main', 'airport', 'Airport', '✈️', '#46f1ff', X.airport.park, { major: 1, r: 14, sub: 'fly the plane yourself' });
   add('main', 'bikepark', 'Bike Park', '🚲', '#ffd23f', X.clockPos(4.5, 170), { r: 22, sub: 'Gravity Optional ramps' });
   add('main', 'walkin', 'Walk-in Camping', '⛺', '#d8c9a8', X.clockPos(6.25, X.WALKIN.lanes[0]), { r: 20, sub: 'tents open · please knock' });
@@ -179,7 +180,7 @@ function places() {
   RG.hides.forEach((h, i) => add('hide', 'potty' + i, 'Porta-potty', '🚽', '#2c6fd1', h.pos, { r: 4, small: 1, sub: 'hide from the Rangers' }));
   G.listAt = performance.now(); return (G.list = L);
 }
-const CATS = [['main', 'Places'], ['shop', 'Shops'], ['jobs', 'Side jobs'], ['music', 'Music'], ['art', 'Art'], ['fun', 'Launch pads'], ['hide', 'Hideouts']];
+const CATS = [['main', 'Places'], ['shop', 'Shops'], ['food', 'Food'], ['jobs', 'Side jobs'], ['music', 'Music'], ['art', 'Art'], ['fun', 'Launch pads'], ['hide', 'Hideouts']];
 
 // ================= setting a destination =================
 export function go(p) {

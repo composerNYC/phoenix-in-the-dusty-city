@@ -10,9 +10,9 @@ import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=7';
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH } from './stadium.js?v=8';
-import * as EC from './economy.js?v=9';
+import * as EC from './economy.js?v=10';
 import * as ST from './story.js?v=1';
-import * as GPS from './gps.js?v=1';
+import * as GPS from './gps.js?v=2';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -1261,6 +1261,7 @@ function interact(){
   {const h=nearHide();if(h&&!h.occ){enterHide(h);return;}}
   {const k=nearRack();if(k){useRack(k);return;}}
   if(EC.nearShop(P.pos)){openShop();return;}
+  {const f=EC.nearFood(P.pos);if(f&&EC.eatAt(f))return;}
   if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9){boardPlane();return;}
   if(lightLamp())return;
   if(interactDali())return;
@@ -1319,13 +1320,12 @@ function wakeUp(from,to){
   // the weather starts fresh: no storm or rain waiting the moment you open your eyes
   state.dust=state.dustTarget=0;state.rain=state.rainTarget=0;
   if(state.nextStorm<to+1.5)state.nextStorm=to+R(1.5,4);if(state.nextRain<to+3)state.nextRain=to+R(6,20);
-  P.hearts=HEART_MAX;P.hurtT=0;
   state.stats.sleeps=(state.stats.sleeps||0)+1;
   envUpdate(0);saveGame();
   $('#sleepLine').textContent=(to%24)<6?'Beep beep! Your alarm goes off for the Sunrise Bus.':'Good morning, Phoenix!';
   setTimeout(()=>{const el=$('#sleep');el.classList.remove('on');state.paused=false;SLEEP.on=false;canvas.focus();
     setTimeout(()=>{el.hidden=true;},900);
-    if(!ST.sleepDream||!ST.sleepDream())toast(`Good morning! It’s ${fmtTime(state.time)}. You slept ${Math.round(to-from)} hours and your hearts are full.`);},1100);
+    if(!ST.sleepDream||!ST.sleepDream())toast(`Good morning! It’s ${fmtTime(state.time)}. You slept ${Math.round(to-from)} hours.${P.hearts<HEART_MAX?' Hungry? Food stands on the Esplanade bring hearts back.':''}`);},1100);
 }
 function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
   // the big map frees the mouse so you can click places on it; closing it takes the mouse back
@@ -1405,7 +1405,7 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:4,tv:2,time:state.time,quest:state.quest,story:state.story,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:4,tv:2,time:state.time,quest:state.quest,story:state.story,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,x:P.pos.x,z:P.pos.z,heading:P.heading}));}catch(_){}
 }
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
@@ -1421,6 +1421,7 @@ function applySave(d){state.landed=d.landed!==false;
   const legacy=!('manAt' in d);MB=typeof d.manAt==='number'?d.manAt:legacy&&state.time>=OLD_MB?OLD_MB:Infinity;TB=typeof d.templeAt==='number'?d.templeAt:legacy&&state.time>=OLD_TB?OLD_TB:Infinity;
   state.manBurnt=state.time>=MB;state.templeBurnt=state.time>=TB;state.nextStorm=state.time+R(1.5,4);state.nextRain=state.time+6+Math.random()*14;
   if(typeof d.x==='number'){P.pos.set(d.x,0,d.z);P.heading=d.heading||0;}
+  if(typeof d.hearts==='number')P.hearts=Math.max(1,Math.min(HEART_MAX,Math.round(d.hearts))); // quitting doesn't refill hearts
   if(d.outfit&&d.outfit!=='phoenix')wearOutfit(d.outfit,true);
   if(d.eco)state.eco=Object.assign(EC.ecoDefaults(),d.eco);EC.afterLoad();
 }
@@ -1610,9 +1611,10 @@ function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){ret
   ballPos(){const S=STADIUM.S;if(!S||!S.ball)return STADIUM.pos;const w=stadWorld(S.ball.p.x,S.ball.p.z);return new THREE.Vector3(w.x,0,w.z);}};}
 function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,obstacles,STADIUM,CAMP,CARS,glowMap,JOB_INFO,
   get player(){return player;},get night(){return night;},get WP(){return WP;},
-  toast,floatText,sfx,saveGame,setWanted,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,carModel,endJob,rangerSay};}
+  toast,floatText,sfx,saveGame,setWanted,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,carModel,endJob,rangerSay,
+  heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,
+function gpsCtx(){return{state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,FOOD:EC.FOOD,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
@@ -2532,7 +2534,7 @@ function updateStadium(dt){
   {const w=stadWorld(S.ball.p.x,S.ball.p.z);S.ball.obs.b.g.position.set(w.x,0,w.z);S.ball.obs.x=w.x;S.ball.obs.z=w.z;}
 }
 // ================= hearts: falls on foot hurt; three hearts, then Phoenix burns up and rises again at camp =================
-const HEART_MAX=3,FALL_SAFE=7,HEAL_WAIT=12,HEAL_EVERY=10;
+const HEART_MAX=3,FALL_SAFE=7;
 function fallHearts(h){return h<FALL_SAFE?0:h<14?1:h<22?2:3;} // 7 m+ = 1 heart, 14 m+ = 2, 22 m+ = all three
 function fallLanded(h){
   const n=fallHearts(h);if(!n||P.dead>0)return;
@@ -2544,7 +2546,7 @@ function fallLanded(h){
   state.stats.falls=(state.stats.falls||0)+1;
   if(P.hearts<=0){burnUp();return;}
   floatText(`Ouch! ${Math.round(h)} m fall · −${n} ${n>1?'hearts':'heart'}`);
-  if(!state.fallHint){state.fallHint=true;setTimeout(()=>toast(`Big falls cost hearts. Hearts come back if you take it easy for a bit. Falling? ${touch.on?'Tap Fly':'Press V'} to spread your wings before you land.`),1600);}
+  if(!state.fallHint){state.fallHint=true;setTimeout(()=>toast(`Big falls cost hearts, and they only come back when Phoenix eats: find a food stand on the Esplanade (they're on the map, M). Falling? ${touch.on?'Tap Fly':'Press V'} to spread your wings before you land.`),1600);}
 }
 function burnUp(){
   P.dead=2.4;caughtLock=true;if(armed())holster();P.sitting=P.dancing=false;
@@ -2566,11 +2568,11 @@ function riseAgain(){
   for(let k=0;k<3;k++)setTimeout(()=>{for(let i=0;i<40;i++)emitTrail(P.pos.x+R(-1.5,1.5),P.pos.y+R(0,3),P.pos.z+R(-1.5,1.5),2);},k*120);
   toast(`Phoenix rises from the ashes in ${T?'his tent':'camp'} at Camp Lost Unicorn, three hearts strong. Your stars are gone: the Rangers lost your trail.`);
 }
+// hearts never come back on their own: only eating at a food stand heals (economy.js FOOD). Burning up still rises with three.
 function updateHearts(dt){
-  if(P.dead>0){P.dead-=dt;if(P.dead<=0)riseAgain();return;}
-  if(P.hearts>=HEART_MAX){P.hurtT=0;return;}
-  P.hurtT+=dt;if(P.hurtT>=HEAL_WAIT+HEAL_EVERY){P.hurtT=HEAL_WAIT;P.hearts++;floatText(P.hearts>=HEART_MAX?'Hearts full again':'+1 heart');}
+  if(P.dead>0){P.dead-=dt;if(P.dead<=0)riseAgain();}
 }
+function heal(n){const got=Math.max(0,Math.min(n,HEART_MAX-P.hearts));P.hearts+=got;return got;}
 function landSkydive(){
   const S=P.sky;P.sky=null;if(S.canopy)setTimeout(()=>scene.remove(S.canopy),2500),S.canopy.position.y=P.pos.y+.2,S.canopy.rotation.x=1.3;
   P.pos.y=groundHeight(P.pos.x,P.pos.z);P.vy=0;P.onGround=true;P.vel.set(0,0,0);player.g.rotation.x=0;player.g.rotation.z=0;oneShot(player,'Jump_Land',.6);
@@ -3995,6 +3997,7 @@ function updateHUD(){
     if(hd)msg='<kbd>E</kbd>Hide in the porta-potty';
     else if(rk)msg='<kbd>E</kbd>Grab a new costume from the free closet';
     else if(EC.nearShop(P.pos))msg='<kbd>E</kbd>Browse the Blaster Shop';
+    else if(EC.nearFood(P.pos)){const f=EC.nearFood(P.pos);msg=P.hearts>=HEART_MAX?`${f.name} · your hearts are full`:EC.foodPrompt(f);}
     else if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9)msg='<kbd>E</kbd>Fly the plane';
     else if(lamp)msg='<kbd>E</kbd>Light the lantern';
     else if(dp)msg=dp;
