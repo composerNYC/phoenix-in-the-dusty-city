@@ -10,7 +10,8 @@ import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=7';
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH } from './stadium.js?v=7';
-import * as EC from './economy.js?v=7';
+import * as EC from './economy.js?v=8';
+import * as GPS from './gps.js?v=1';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -1163,6 +1164,7 @@ function handleKey(code){const e={code};
   if(!$('#pause').hidden){if(e.code==='Escape'||e.code==='KeyP')closePause();return;}
   if(!$('#phone').hidden){if(e.code==='Escape'||e.code==='Tab')closePhone();return;}
   if(!state.started||state.paused)return;
+  if(state.mapOpen&&(e.code==='Escape'||e.code==='KeyM')){toggleMap();return;}
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
   if(e.code==='Tab'){openPhone();return;}
@@ -1254,6 +1256,7 @@ function interact(){
   if(P.vehicle){exitVehicle();return;}
   {const h=nearHide();if(h&&!h.occ){enterHide(h);return;}}
   {const k=nearRack();if(k){useRack(k);return;}}
+  if(EC.nearShop(P.pos)){openShop();return;}
   if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9){boardPlane();return;}
   if(lightLamp())return;
   if(interactDali())return;
@@ -1274,7 +1277,10 @@ function interact(){
   if(v&&v.d<v.item.r+2.2){enterVehicle(v.item);return;}
   highFive();
 }
-function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);sizeMinimap();}
+function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
+  // the big map frees the mouse so you can click places on it; closing it takes the mouse back
+  if(state.mapOpen)releaseLock();else if(!touch.on&&state.started&&!state.paused&&canvas.requestPointerLock){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}}
+function openShop(){phoneTab='shop';if(state.mapOpen)toggleMap();openPhone();}
 
 // ================= quests =================
 function timeUntil(t){const h=t-state.time;if(h<=0)return'now';const hh=Math.floor(h),mm=Math.floor((h-hh)*60);return(hh?hh+'h ':'')+mm+'m';}
@@ -1510,7 +1516,7 @@ $('#phBody').addEventListener('click',e=>{
   const btn=e.target.closest('button');if(!btn||btn.disabled)return;const act=btn.dataset.act,id=btn.dataset.id;
   if(act==='abandon'){endJob(false,'You drop the job. No hard feelings.',0);}
   else if(act==='shuttle'){closePhone();startJob('shuttle');return;}
-  else if(act==='way'){const g=Object.values(GIVERS).find(x=>x.job===id);state.waypoint=g.pos.clone();toast(`Waypoint set: ${g.name}.`);closePhone();return;}
+  else if(act==='way'){const g=Object.values(GIVERS).find(x=>x.job===id);GPS.go({id:'job:'+Object.keys(GIVERS).find(k=>GIVERS[k]===g),name:g.name,icon:'💼',col:'#ffb35a',pos:g.pos,r:5});closePhone();return;}
   else if(act==='wear'){wearOutfit(id);}
   else if(act==='glider'){state.glider=id;floatText('Glider: '+id);saveGame();}
   else if(act==='eco'){const pb=$('#phBody'),sc=pb.scrollTop;if(EC.shopAction(id)==='close'){closePhone();saveGame();return;}renderPhone();pb.scrollTop=sc;saveGame();return;}
@@ -1541,6 +1547,9 @@ EC.registerJobs(GIVERS,JOB_INFO,{clockPos,stadWorld}); // money jobs (economy.js
 function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,obstacles,STADIUM,CAMP,CARS,glowMap,JOB_INFO,
   get player(){return player;},get night(){return night;},get WP(){return WP;},
   toast,floatText,sfx,saveGame,setWanted,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,carModel,endJob,rangerSay};}
+// the map + GPS (gps.js)
+function gpsCtx(){return{state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,
+  get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
   for(const k of Object.keys(GIVERS)){
@@ -3630,7 +3639,7 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){setWanted(state.wanted+dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);updateLamps();updateSoundCamps(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();updatePhoenixLook(dt);
+  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);GPS.update(dt);updateLamps();updateSoundCamps(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();updatePhoenixLook(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
   beacon.visible=!!tgt;if(tgt){beacon.position.x=tgt.x;beacon.position.z=tgt.z;}
@@ -3881,6 +3890,7 @@ function updateHUD(){
     const hd=nearHide(),rk=nearRack();
     if(hd)msg='<kbd>E</kbd>Hide in the porta-potty';
     else if(rk)msg='<kbd>E</kbd>Grab a new costume from the free closet';
+    else if(EC.nearShop(P.pos))msg='<kbd>E</kbd>Browse the Blaster Shop';
     else if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9)msg='<kbd>E</kbd>Board the jump plane';
     else if(lamp)msg='<kbd>E</kbd>Light the lantern';
     else if(dp)msg=dp;
@@ -3903,8 +3913,8 @@ const mm=$('#mm'),mctx=mm.getContext('2d');
 function sizeMinimap(){const r=mm.getBoundingClientRect();const dpr=Math.min(2,window.devicePixelRatio||1);mm.width=Math.max(64,Math.round(r.width*dpr));mm.height=Math.max(64,Math.round(r.height*dpr));}
 window.addEventListener('resize',()=>{if(!mm.hidden)sizeMinimap();});
 function drawMinimap(){
-  const S=mm.width,big=state.mapOpen;const viewR=big?FENCE_R+20:240;const k=(S/2)/viewR;const f=focusPos();
-  const cx=big?0:f.x,cz=big?0:f.z;
+  const S=mm.width,big=state.mapOpen;const V=big?GPS.view():null;const viewR=big?V.r:240;const k=(S/2)/viewR;const f=focusPos();
+  const cx=big?V.x:f.x,cz=big?V.z:f.z;
   mctx.setTransform(1,0,0,1,0,0);mctx.clearRect(0,0,S,S);
   mctx.save();if(!big){mctx.beginPath();mctx.arc(S/2,S/2,S/2,0,TAU);mctx.clip();}
   mctx.fillStyle='#1d1612';mctx.fillRect(0,0,S,S);
@@ -3944,9 +3954,10 @@ function drawMinimap(){
   if(tgt){const pulse=6+Math.sin(performance.now()*.006)*2;mctx.strokeStyle='#46f1ff';mctx.lineWidth=2/k;
     let tx=tgt.x,tz=tgt.z;if(!big){const dx=tx-cx,dz=tz-cz,dl=Math.hypot(dx,dz),lim=viewR*.9;if(dl>lim){tx=cx+dx/dl*lim;tz=cz+dz/dl*lim;}}
     mctx.beginPath();mctx.arc(tx,tz,pulse/k,0,TAU);mctx.stroke();}
+  GPS.drawMap(mctx,S,k,cx,cz,big);
   mctx.save();mctx.translate(f.x,f.z);mctx.rotate(-(P.vehicle?P.vehicle.heading:P.heading));const a=7/k;
   mctx.fillStyle='#ffb35a';mctx.strokeStyle='#140f0b';mctx.lineWidth=1.5/k;mctx.beginPath();mctx.moveTo(0,a*1.3);mctx.lineTo(a*.8,-a);mctx.lineTo(0,-a*.45);mctx.lineTo(-a*.8,-a);mctx.closePath();mctx.fill();mctx.stroke();mctx.restore();
-  mctx.restore();
+  mctx.restore();GPS.drawTop(mctx,S,big);
   if(!big){mctx.fillStyle='rgba(234,220,192,.9)';mctx.font=`600 ${Math.round(S*.07)}px 'Martian Mono', monospace`;mctx.textAlign='center';mctx.fillText('12',S/2,S*.1);}
 }
 
@@ -3999,7 +4010,7 @@ async function boot(data){
   const bar=$('#load i');
   try{
     await Promise.all([loadAssets(p=>{bar.style.width=Math.round(p*90)+'%';}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
-    buildWorld();EC.initEconomy(ecCtx());fxWrapScene(scene);bar.style.width='100%';
+    buildWorld();EC.initEconomy(ecCtx());buildObstacleGrid();GPS.initGPS(gpsCtx());fxWrapScene(scene);bar.style.width='100%';
     restore(data||{});
     applySettings();pendingSave=loadSave();
     ready=true;const go=$('#go');go.disabled=false;go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;

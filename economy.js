@@ -671,7 +671,43 @@ export function initEconomy(ctx) {
   cashEl = $('#cash'); starEl = $('#starpay'); popEl = $('#cashpop'); flashEl = $('#ecflash');
   try { buildMural(); } catch (err) { console.warn('mural', err); }
   try { buildGallery(); } catch (err) { console.warn('gallery', err); }
+  try { buildShopBooth(); } catch (err) { console.warn('shop booth', err); }
 }
+// --- the Blaster Shop: a booth on the Esplanade at 5:20 (the shop also works from the phone). E at the counter opens it.
+export const SHOP = { pos: null, front: null, rot: 0, spin: null };
+function buildShopBooth() {
+  const h = 5.33, p = X.clockPos(h, 245); const out = new THREE.Vector3(p.x, 0, p.z).normalize();
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(out.x, out.z); // local +z faces the Esplanade
+  SHOP.pos = new THREE.Vector3(p.x, 0, p.z); SHOP.front = SHOP.pos.clone().addScaledVector(out, 3.4); SHOP.rot = g.rotation.y;
+  const wood = X.mat(0x5a4130, { roughness: .9 }), cream = X.mat(0xfff2c0, { roughness: .6 }), pink = X.mat(0xff4fa8, { roughness: .45 });
+  const box = (w, hh, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const label = (txt, sub, w, hh, bg, fg) => { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * hh / w); const x = c.getContext('2d');
+    x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = fg; x.lineWidth = 10; x.strokeRect(8, 8, c.width - 16, c.height - 16);
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${Math.round(c.height * (sub ? .42 : .6))}px Rubik, system-ui`; x.fillText(txt, 256, c.height * (sub ? .4 : .52));
+    if (sub) { x.font = `600 ${Math.round(c.height * .2)}px Rubik, system-ui`; x.fillText(sub, 256, c.height * .78); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  // counter with a striped front, back board with blasters on it, posts, striped awning, glowing sign
+  box(4.4, 1.1, 1, cream, 0, .55, .3);
+  const stripes = document.createElement('canvas'); stripes.width = 256; stripes.height = 64; { const x = stripes.getContext('2d'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#fff2c0' : '#ff4fa8'; x.fillRect(i * 32, 0, 32, 64); } }
+  const stT = new THREE.CanvasTexture(stripes); stT.colorSpace = THREE.SRGBColorSpace;
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshStandardMaterial({ map: stT, roughness: .6 })); front.position.set(0, .55, .81); g.add(front);
+  box(4.6, .1, 1.2, wood, 0, 1.15, .3);
+  box(4.6, 2.6, .14, wood, 0, 1.6, -1.1);
+  const peg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.7), new THREE.MeshStandardMaterial({ map: label('', '', 4.2, 1.7, '#2a1d14', '#ff4fa8'), roughness: .9 })); peg.position.set(0, 1.85, -1.02); g.add(peg);
+  for (const x of [-2.2, 2.2]) for (const z of [-1.1, .75]) box(.14, 3.2, .14, wood, x, 1.6, z);
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(4.9, .08, 2.5), new THREE.MeshStandardMaterial({ map: stT, roughness: .7 })); awn.position.set(0, 3.25, -.1); awn.rotation.x = .16; awn.castShadow = true; g.add(awn);
+  const st = label('BLASTER SHOP', 'Dusty Dollars welcome', 4.4, 1.1, '#1a0610', '#ffd23f');
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshStandardMaterial({ map: st, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: .55, side: THREE.DoubleSide })); sign.position.set(0, 3.95, .95); g.add(sign);
+  // the blasters on the back board, and a giant one turning on the roof
+  if (X.WP && X.WP.buildGun) {
+    ['dots', 'bubble', 'firework', 'glitter'].forEach((id, i) => { try { const gun = X.WP.buildGun(id); gun.g.scale.setScalar(1.6); gun.g.position.set(-1.5 + i * 1, 1.85 + (i % 2) * .25, -.9); gun.g.rotation.y = Math.PI / 2; g.add(gun.g); } catch (_) {} });
+    try { const big = X.WP.buildGun('splatter'); big.g.scale.setScalar(4.5); const piv = new THREE.Group(); piv.position.set(0, 5.2, .2); piv.add(big.g); g.add(piv); SHOP.spin = piv; } catch (_) {}
+  }
+  X.scene.add(g);
+  X.obstacles.push({ x: p.x, z: p.z, r: 1.6 }, { x: p.x - out.z * 1.6, z: p.z + out.x * 1.6, r: 1 }, { x: p.x + out.z * 1.6, z: p.z - out.x * 1.6, r: 1 });
+}
+export const nearShop = p => !!SHOP.front && Math.hypot(p.x - SHOP.front.x, p.z - SHOP.front.z) < 2.8;
+
 // after a save loads (and on a fresh start): re-create the cars and the VIP potty
 export function afterLoad() {
   try { spawnOwnedCars(); } catch (err) { console.warn('cars', err); }
@@ -682,6 +718,7 @@ export function update(dt) {
   if (!X) return;
   updateStars(dt); updateCars(dt);
   if (vipSprite) vipSprite.position.y = 3.6 + Math.sin(performance.now() * .003) * .12;
+  if (SHOP.spin) SHOP.spin.rotation.y += dt * .8;
 }
 // for the offscreen test tools only
 export const _ctx = () => X;
