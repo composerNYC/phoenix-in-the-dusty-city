@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ROUTE = '#3d9bff';
-const DEFAULT_VIEW = { x: 0, z: 80, r: 640 };
+const DEFAULT_VIEW = { x: 0, z: 80, r: 640 }, WHOLE = { x: 0, z: 0, r: 1440 };
 
 const G = {
   dest: null,          // {name, icon, col, pos:{x,z}, r, id?}
@@ -65,6 +65,15 @@ function buildGraph() {
     addEdge(WN[i][1], WN[i + 1][1], 'the walk-in road', 'street', { r: W.road, h0: PH[i], h1: PH[i + 1] });
     if (!inGap(PH[i], PH[i + 1])) W.lanes.forEach((r, k) => addEdge(WN[i][2 + k], WN[i + 1][2 + k], 'a walk-in lane', 'path', { r, h0: PH[i], h1: PH[i + 1] }));
   }
+  // the Giant City: fourteen full rings, a crossing every half hour, and the footpaths of Walk-in Camping carry on into it
+  if (X.BIG) {
+    const B = X.BIG, BH = []; for (let i = 0; i < 24; i++) BH.push(i * .5);   // 0 is 12 o'clock
+    const BN = B.STREETS.map(([, r]) => BH.map(h => addNode(X.clockPos(h, r)))), street = (a, b, ...o) => { if (!B.walled(nodes[a], nodes[b])) addEdge(a, b, ...o); };
+    B.STREETS.forEach(([name, r], ri) => { for (let i = 0; i < 24; i++) street(BN[ri][i], BN[ri][(i + 1) % 24], name, 'street', { r, h0: BH[i], h1: BH[i] + .5 }); });
+    BH.forEach((h, hi) => { for (let ri = 0; ri < B.STREETS.length - 1; ri++) street(BN[ri][hi], BN[ri + 1][hi], clockName(h || 12), 'street'); });
+    PH.forEach((h, i) => addEdge(WN[i][rad.length], BN[0][h * 2], clockName(h), 'street'));
+    for (const h of [2, 10]) addEdge(N[fable][HRS.indexOf(h)], BN[0][h * 2], clockName(h), 'street');
+  }
 }
 // Camps fill the blocks between streets; everything else (inner playa, the 10–2 wedge, outside the city) is open.
 function blocked(x, z) {
@@ -81,7 +90,7 @@ function blocked(x, z) {
     for (const l of W.lanes) if (Math.abs(r - l) < 3.5) return false;
     return !nearHalfHour(3.5, 2.5, 9.5);
   }
-  return false;
+  return !!X.BIG && X.BIG.blocked(x, z);
 }
 // a straight walk from a to b that stays out of the camps (the first ea / last eb meters may be inside one)
 function clear(a, b, ea = 0, eb = 0) {
@@ -96,15 +105,17 @@ function buildFrontier() {
     const p = nodes[i], r = Math.hypot(p.x, p.z), h = clockOf(p.x, p.z);
     if ([[8, 1], [8, -1], [-8, 1], [-8, -1]].some(([dr, s]) => { const q = X.clockPos(h + s * 8 / r / TAU * 12, r + dr); return !blocked(q.x, q.z); })) frontier.push(i);
   }
+  const oldN = frontier.filter(i => Math.hypot(nodes[i].x, nodes[i].z) < 620).length;   // nodes of the old city come first in the list
   const linked = new Set(edges.map(e => e.a + ':' + e.b));
   for (let i = 0; i < frontier.length; i++) for (let j = i + 1; j < frontier.length; j++) {
     const a = frontier[i], b = frontier[j]; if (linked.has(a + ':' + b) || linked.has(b + ':' + a)) continue;
+    if ((i >= oldN || j >= oldN) && Math.hypot(nodes[a].x - nodes[b].x, nodes[a].z - nodes[b].z) > 620) continue; // long hauls go street by street
     if (clear(nodes[a], nodes[b])) { addEdge(a, b, 'the open playa', 'playa'); edges[edges.length - 1].len *= 1.04; adj[a][adj[a].length - 1].len *= 1.04; adj[b][adj[b].length - 1].len *= 1.04; }
   }
 }
 // every way from a free point p onto the graph: [{node, len, pieces}] (pieces run from p to the node)
-function links(p) {
-  const out = [], inCamp = blocked(p.x, p.z), allow = inCamp ? 22 : 2, near = inCamp ? 70 : 1e9;
+function links(p, far) {
+  const out = [], inCamp = blocked(p.x, p.z), allow = inCamp ? 22 : 2, near = inCamp ? 70 : far ? 1e9 : 480;
   for (let i = 0; i < nodes.length; i++) {
     const q = nodes[i], d = Math.hypot(q.x - p.x, q.z - p.z); if (d > near || d < .01) { if (d < .01) out.push({ node: i, len: 0, pieces: [] }); continue; }
     if (clear(p, q, allow, 0)) out.push({ node: i, len: d * 1.02, pieces: [{ pts: [p, q], name: inCamp ? 'off' : 'the open playa', kind: inCamp ? 'off' : 'playa' }] });
@@ -116,7 +127,7 @@ function links(p) {
     out.push({ node: e.a, len: q.d + q.t * e.len, pieces: [walk, { pts: edgePts(e, q.t, 0), name: e.name, kind: e.kind }] });
     out.push({ node: e.b, len: q.d + (1 - q.t) * e.len, pieces: [walk, { pts: edgePts(e, q.t, 1), name: e.name, kind: e.kind }] });
   }
-  return out;
+  return out.length || inCamp || far ? out : links(p, true);
 }
 const reversePieces = ps => ps.slice().reverse().map(pc => ({ ...pc, pts: pc.pts.slice().reverse() }));
 function findRoute(S, E) {
@@ -167,20 +178,25 @@ function places() {
   add('main', 'camp', 'Camp Lost Unicorn', '🦄', '#ff8fcf', X.CAMP, { major: 1, r: 14, sub: 'your camp · 7:15 & Dune' });
   add('main', 'center', 'Center Camp', '☕', '#e6dcc3', X.CENTER, { major: 1, r: 20, sub: '6:00 & Esplanade' });
   if (X.SHOP) add('shop', 'shop', 'Blaster Shop', '🔫', '#ff4fa8', X.SHOP.front, { major: 1, r: 6, sub: 'blasters · wraps · lemonade' });
-  for (const f of (X.FOOD || [])) add('food', 'food:' + f.id, f.name, f.icon, f.fg, f.front, { major: 1, r: 6, sub: `${f.dish} · ${f.heal >= 3 ? 'all hearts' : '+' + f.heal + ' ♥'} · $${f.price}` });
+  for (const s of (X.SHOP_BRANCHES || [])) add('shop', 'shop:' + s.id, s.name, '🔫', '#ff4fa8', s.front, { major: 1, r: 6, sub: 'blasters · wraps · lemonade' });
+  for (const f of (X.FOOD || [])) add('food', 'food:' + f.id, f.name, f.icon, f.fg, f.front, { major: 1, r: 6, sub: `${f.dish} · ${f.heal >= 3 ? 'all hearts' : '+' + f.heal + ' ♥'} · $${f.price} · free water` });
   if (X.airport.park) add('main', 'airport', 'Airport', '✈️', '#46f1ff', X.airport.park, { major: 1, r: 14, sub: 'fly the plane yourself' });
   add('main', 'bikepark', 'Bike Park', '🚲', '#ffd23f', X.clockPos(4.5, 170), { r: 22, sub: 'Gravity Optional ramps' });
   add('main', 'walkin', 'Walk-in Camping', '⛺', '#d8c9a8', X.clockPos(6.25, X.WALKIN.lanes[0]), { r: 20, sub: 'tents open · please knock' });
   if (RG.outpostSpot) add('main', 'outpost', 'Ranger Outpost', '⭐', '#c9b57c', RG.outpostSpot, { major: 1, r: 12, sub: '4:20 & Aether' });
-  for (const c of X.soundCamps) add('music', 'sc:' + c.name, c.name.replace(/^the /, 'The '), '🎵', '#9b6bff', c.pos, { major: 1, r: 16, sub: c.bus ? 'sunrise sets' : 'dance camp · nights' });
+  for (const c of X.soundCamps) add('music', 'sc:' + c.name, c.name.replace(/^the /, 'The '), c.club ? '🪩' : '🎵', '#9b6bff', c.club ? { x: c.pos.x + c.s * 18, z: c.pos.z + c.c * 18 } : c.pos, { major: 1, r: c.club ? 6 : 16, sub: c.club ? c.sub : c.bus ? 'sunrise sets' : 'dance camp · nights' });
   for (const k in GIVERS) { const gv = GIVERS[k], info = JOB_INFO[gv.job] || {}; add('jobs', 'job:' + k, info.title || gv.name, '💼', '#ffb35a', gv.pos, { r: 5, sub: gv.name.replace(/^the /, 'The ') }); }
   for (const m of (X.masters.pieces || [])) add('art', 'art:' + m.def.title, m.def.title, '🖼️', (X.ARTIST_COL || {})[m.def.artist] || '#fff', m.pos, { r: (m.r || 4) + 4, small: 1, sub: (X.ARTIST_NAME || {})[m.def.artist] || 'art' });
   X.pads.forEach((p, i) => add('fun', 'pad' + i, 'Launch pad', '🚀', '#46f1ff', p.pos, { r: 4, small: 1, sub: 'step on it' }));
   RG.racks.forEach((k, i) => add('hide', 'rack' + i, 'Costume closet', '👗', '#ff8fcf', k.pos, { r: 4, small: 1, sub: 'new look, lose a star' }));
   RG.hides.forEach((h, i) => add('hide', 'potty' + i, 'Porta-potty', '🚽', '#2c6fd1', h.pos, { r: 4, small: 1, sub: 'hide from the Rangers' }));
+  if (X.BIG) L.push(...X.BIG.mapPlaces());
   G.listAt = performance.now(); return (G.list = L);
 }
-const CATS = [['main', 'Places'], ['shop', 'Shops'], ['food', 'Food'], ['jobs', 'Side jobs'], ['music', 'Music'], ['art', 'Art'], ['fun', 'Launch pads'], ['hide', 'Hideouts']];
+const CATS = [['main', 'Places'], ['deep', 'Deep Playa'], ['giant', 'Giant City'], ['rail', 'Dust Rail'], ['shop', 'Shops'], ['food', 'Food'], ['jobs', 'Side jobs'], ['music', 'Music'], ['art', 'Art'], ['fun', 'Launch pads'], ['hide', 'Hideouts']];
+
+// zoomed out: only the landmarks, so the map stays readable
+const tooFar = (p, z) => p !== G.hover && (p.small && z < .7 || !p.big && p.cat !== 'main' && z < .34);
 
 // ================= setting a destination =================
 export function go(p) {
@@ -319,7 +335,7 @@ export function drawMap(ctx, S, k, cx, cz, big) {
   if (big) { // street names written on the rings where they run flat (between 5:30 and 6:00), and on 2:00/10:00 when zoomed in
     ctx.font = `700 ${Math.round(9 * dpr)}px 'Martian Mono', monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const hs = k / dpr > 1.1 ? [5.75, 2.25, 9.75] : [5.75];
-    for (const [name, r] of X.STREETS) for (const h of hs) {
+    for (const [name, r] of X.STREETS.concat(X.BIG && k / dpr > .45 ? X.BIG.STREETS : [])) for (const h of hs) {
       const q = X.clockPos(h, r), a = h / 12 * TAU; ctx.save(); ctx.translate(sx(q.x), sz(q.z)); let rot = a - Math.PI; while (rot > Math.PI / 2) rot -= Math.PI; while (rot < -Math.PI / 2) rot += Math.PI; ctx.rotate(rot);
       ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(29,22,18,.9)'; ctx.strokeText(name.toUpperCase(), 0, 0); ctx.fillStyle = 'rgba(255,236,200,.92)'; ctx.fillText(name.toUpperCase(), 0, 0); ctx.restore();
     }
@@ -328,7 +344,7 @@ export function drawMap(ctx, S, k, cx, cz, big) {
   for (const p of places()) {
     if (big && G.hidden.has(p.cat)) continue;
     if (!big && !p.major) continue;
-    if (big && p.small && zoomed < .7 && G.hover !== p) continue;
+    if (big && tooFar(p, zoomed)) continue;
     if (G.dest && G.dest.id === p.id) continue;
     const x = sx(p.pos.x), y = sz(p.pos.z); if (x < -20 || y < -20 || x > S + 20 || y > S + 20) continue;
     const px = Math.round((big ? (p.small ? 17 : p.major ? 26 : 21) : 15) * dpr * (G.hover === p ? 1.25 : 1));
@@ -369,13 +385,13 @@ function toWorld(e) {
 function hit(e) {
   const w = toWorld(e); if (!w) return null; const { S, k, cx, cz, dpr } = lastXf; let best = null, bd = 16 * dpr;
   for (const p of places()) {
-    if (G.hidden.has(p.cat) || (p.small && k / dpr < .7)) continue;
+    if (G.hidden.has(p.cat) || tooFar(p, k / dpr)) continue;
     const x = S / 2 + (p.pos.x - cx) * k, y = S / 2 + (p.pos.z - cz) * k, d = Math.hypot(x - w.px, y - w.py); if (d < bd) { bd = d; best = p; }
   }
   return best;
 }
 function zoomAt(e, factor) {
-  const V = G.view, w = e && toWorld(e), nr = clamp(V.r * factor, 120, 980);
+  const V = G.view, w = e && toWorld(e), nr = clamp(V.r * factor, 120, 1800);
   if (w && lastXf) { const S = lastXf.S, k2 = (S / 2) / nr; V.x = w.x - (w.px - S / 2) / k2; V.z = w.z - (w.py - S / 2) / k2; }
   V.r = nr;
 }
@@ -411,7 +427,7 @@ function bindMap() {
     else if (a === 'stop') stop();
     else if (a === 'in') zoomAt(null, .7); else if (a === 'out') zoomAt(null, 1.4);
     else if (a === 'me') { const f = X.focusPos(); Object.assign(G.view, { x: f.x, z: f.z, r: Math.min(G.view.r, 260) }); }
-    else if (a === 'all') Object.assign(G.view, DEFAULT_VIEW);
+    else if (a === 'all') Object.assign(G.view, WHOLE);
     else if (a === 'close') X.closeMap();
     else if (a === 'cat') { const c = b.dataset.cat; G.hidden.has(c) ? G.hidden.delete(c) : G.hidden.add(c); renderPanel(); }
   });

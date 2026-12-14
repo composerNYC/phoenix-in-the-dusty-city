@@ -67,64 +67,71 @@ The tone stays the same as the game: playful, never dark, nobody gets hurt.
 
 | # | Mission | What you do | Reward | Status |
 |---|---|---|---|---|
-| S9 | **The Colour Compass** | Tinker turns your goggles into a Colour Compass that points to grey patches. Paint the first one outside camp. | Colour Compass | proposed |
-| S10 | **First contact** | Greyscales are spraying Center Camp beige. Your first fight: splash them, paint the café back. The barista says thanks. | Bubble Gun | proposed |
-| S11 | **Monet: the lilies in the fog** | Grey fog over the Monet piece hides it. Paint finds the shapes in the fog: restore the lilies one by one. | Water Lily Marksman | proposed |
-| S12 | **Picasso: the scattered faces** | The wind blew the Picasso piece apart. Find 5 cubist pieces around the deep playa (Biscuit sniffs them out) and put the face back together. | Cubist Scattergun | proposed |
-| S13 | **Van Gogh: the stars go out** | Night only. The Starry Night piece's stars are dark. Paint them back while Greyscale lookouts patrol with flashlights. | Starry Night Rifle | proposed |
-| S14 | **The lobster is calling** | The Lobster Phone rings at the Dalí piece: "The thief bent time to get away. Bend it back." Gather the 7 melting clocks (the Dream, as today). | Melting Clock Cannon + melt time (X) | proposed |
-| S15 | **BOSS: Mr. Mute** | Dust Devil Radio has gone silent and the dancers are frozen. Beat Mr. Mute (see bosses). | Bass Drop Subwoofer | proposed |
-| S16 | **Ask around** | Finish any side job. Each camp you help gives a rumour; the first one: "Grey trucks go out past the Temple every night. No lights." | | proposed |
-| S17 | **To the Temple** | Ride an art car to the Temple (as today). Stuck in the Temple wall: **"THE BEIGE BARON: Making Fun Quieter Since Forever."** | | proposed |
-| S18 | **Tail the grey trucks** | Three trucks with their lights off. Follow without being seen (they have vision cones, and they look up). They lead you to **the Beige Dome**, where you overhear the plan: tomorrow night the Ember goes into the Snuffer and the Man never burns. | Greyscale jumpsuit (disguise they don't see through) | proposed |
-| S19 | **Tinker's jar** *(twist)* | Through the Dome window you see the Snuffer, and it has **Tinker's maker mark** on it. Back at camp, Tinker admits a polite man in grey ordered "a very quiet jar" a month ago. Tinker feels awful and starts building the Un-Snuffer. | | proposed |
-| S20 | **BOSS: Dame Dustmop** | Her street sweeper is scrubbing the Esplanade grey. Grab an art car and chase her (see bosses). | Foam Party Cannon | proposed |
+| S9 | **The Colour Compass** | Tinker turns your goggles into a Colour Compass that points to grey patches. Paint the first one outside camp. | Colour Compass | done |
+| S10 | **First contact** | Greyscales are spraying Center Camp beige. Your first fight: splash them, paint the café back. The barista says thanks. | Bubble Gun | done |
+| S11 | **Monet: the lilies in the fog** | Grey fog over the Monet piece hides it. Paint finds the shapes in the fog: restore the lilies one by one. | Water Lily Marksman | done |
+| S12 | **Picasso: the scattered faces** | The wind blew the Picasso piece apart. Find 5 cubist pieces around the deep playa (Biscuit sniffs them out) and put the face back together. | Cubist Scattergun | done |
+| S13 | **Van Gogh: the stars go out** | Night only. The Starry Night piece's stars are dark. Paint them back while Greyscale lookouts patrol with flashlights. | Starry Night Rifle | done |
+| S14 | **The lobster is calling** | The Lobster Phone rings at the Dalí piece: "The thief bent time to get away. Bend it back." Gather the 7 melting clocks (the Dream, as today). | Melting Clock Cannon + melt time (X) | done |
+| S15 | **BOSS: Mr. Mute** | Dust Devil Radio has gone silent and the dancers are frozen. Beat Mr. Mute (see bosses). | Bass Drop Subwoofer | done |
+| S16 | **Ask around** | Finish any side job. Each camp you help gives a rumour; the first one: "Grey trucks go out past the Temple every night. No lights." | | done |
+| S17 | **To the Temple** | Ride an art car to the Temple (as today). Stuck in the Temple wall: **"THE BEIGE BARON: Making Fun Quieter Since Forever."** | | done |
+| S18 | **Tail the grey trucks** | Three trucks with their lights off. Follow without being seen (they have vision cones, and they look up). They lead you to **the Beige Dome**, where you overhear the plan: tomorrow night the Ember goes into the Snuffer and the Man never burns. | Greyscale jumpsuit (disguise they don't see through) | done |
+| S19 | **Tinker's jar** *(twist)* | Through the Dome window you see the Snuffer, and it has **Tinker's maker mark** on it. Back at camp, Tinker admits a polite man in grey ordered "a very quiet jar" a month ago. Tinker feels awful and starts building the Un-Snuffer. | | done |
+| S20 | **BOSS: Dame Dustmop** | Her street sweeper is scrubbing the Esplanade grey. Grab an art car and chase her (see bosses). | Foam Party Cannon | done |
 
 ### Saturday: Clear your name
 
 | # | Mission | What you do | Reward | Status |
 |---|---|---|---|---|
-| S21 | **Sunrise at the bus** | Be at the Sunrise Bus at dawn (as today). Captain Mesa is there off duty in a fluffy coat: "Sunrise is sacred. You've got until sunset to show me something real." | | proposed |
-| S22 | **Proof** | Photograph the Greyscales at work: 3 photos of them spraying, 1 of the Baron himself. Photo mode (K) gets a Proof frame that checks who's in the shot. | | proposed |
-| S23 | **Pebble's bet** *(twist)* | In the Baron's photo, the Baron is handing a betting slip to… Pebble. Pebble bet everything that **the Man won't burn**. Confront Pebble at the stadium: "Fine. Beat my keeper in the Final and I'll talk." | | proposed |
-| S24 | **BOSS: The Stone Cup Final** | Score 3 goals past Big Boulder (see bosses). Pebble pays up and gives you the code to the Dome's back door. The stone teams join you. | POW! Launcher, stone teams as allies | proposed |
-| S25 | **Show Captain Mesa** | Walk into the Ranger outpost, the place you've avoided all week, with your photos. **Stars drop to 0 and the Rangers switch sides**: from now on they chase Greyscales, and the helicopter ropes Rangers down onto them. | Hammock Net Launcher (Ranger kit) | proposed |
-| S26 | **BOSS: The Clipboard Twins** | They've frozen the Ice Depot solid with DENIED stamps. Beat them (see bosses). | Glitter Shotgun | proposed |
-| S27 | **Ally: the Lamplighters** | Light the lanterns (today's Lamplighter job). In the raid they light up the Dome's dark side. | Lantern Drone | proposed |
-| S28 | **Ally: Gravity Optional** | Win the Dust Derby. In the raid their bikes ride in circles and scatter the guards. | Silly Stringer | proposed |
-| S29 | **Ally: the Earth Guardians** | The MOOP sweep. In the raid they vacuum up the grey dust. | Watercolor Hose | proposed |
-| S30 | **Ally: Moonbeam** | Find the lost bike. In the raid, a fairy-light distraction across the playa. | Flower Crown Repeater | proposed |
-| S31 | **Ally: Funk Camp** | Greyscales are trying to shut down the dance floor. Defend it for three songs, wave after wave. In the raid the party follows you in. | Confetti Minigun | proposed |
+| S21 | **Sunrise at the bus** | Be at the Sunrise Bus at dawn (as today). Captain Mesa is there off duty in a fluffy coat: "Sunrise is sacred. You've got until sunset to show me something real." | | done |
+| S22 | **Proof** | Photograph the Greyscales at work: 3 photos of them spraying, 1 of the Baron himself. Photo mode (K) gets a Proof frame that checks who's in the shot. | | done |
+| S23 | **Pebble's bet** *(twist)* | In the Baron's photo, the Baron is handing a betting slip to… Pebble. Pebble bet everything that **the Man won't burn**. Confront Pebble at the stadium: "Fine. Beat my keeper in the Final and I'll talk." | | done |
+| S24 | **BOSS: The Stone Cup Final** | Score 3 goals past Big Boulder (see bosses). Pebble pays up and gives you the code to the Dome's back door. The stone teams join you. | POW! Launcher, stone teams as allies | done |
+| S25 | **Show Captain Mesa** | Walk into the Ranger outpost, the place you've avoided all week, with your photos. **Stars drop to 0 and the Rangers switch sides**: from now on they chase Greyscales, and the helicopter ropes Rangers down onto them. | Hammock Net Launcher (Ranger kit) | done |
+| S26 | **BOSS: The Clipboard Twins** | They've frozen the Ice Depot solid with DENIED stamps. Beat them (see bosses). | Glitter Shotgun | done |
+| S27 | **Ally: the Lamplighters** | Light the lanterns (today's Lamplighter job). In the raid they light up the Dome's dark side. | Lantern Drone | done |
+| S28 | **Ally: Gravity Optional** | Win the Dust Derby. In the raid their bikes ride in circles and scatter the guards. | Silly Stringer | done |
+| S29 | **Ally: the Earth Guardians** | The MOOP sweep. In the raid they vacuum up the grey dust. | Watercolor Hose | done |
+| S30 | **Ally: Moonbeam** | Find the lost bike. In the raid, a fairy-light distraction across the playa. | Flower Crown Repeater | done |
+| S31 | **Ally: Funk Camp** | Greyscales are trying to shut down the dance floor. Defend it for three songs, wave after wave. In the raid the party follows you in. | Confetti Minigun | done |
 |  |  | *You need 3 allies besides the stone teams (S24). Each ally changes how the raid plays.* |  |  |
-| S32 | **Raid the Beige Dome** | Saturday evening. Your allies do their thing, the Rangers drop in, and you paint your way through the Dome until it's a rainbow. Tinker's Un-Snuffer opens the jar. | | proposed |
-| S33 | **BOSS: The Snuffer Mech** | The Baron in his walker (see bosses). He escapes into the stolen Ranger blimp, with the Ember. | | proposed |
-| S34 | **BOSS: Captain Drab** | The blimp chase (see bosses). The blimp sags onto the playa, the Baron slides down a rope, and you catch the Ember. The jar cracks in the crash… | Firework Launcher | proposed |
-| S35 | **Light the Man** | 11 PM. Fly the Ember to the Man's heart. Old Cinder: "Go on. It's yours." The Man burns, with fireworks and the whole city cheering. | Golden Phoenix outfit | proposed |
+| S32 | **Raid the Beige Dome** | Saturday evening. Your allies do their thing, the Rangers drop in, and you paint your way through the Dome until it's a rainbow. Tinker's Un-Snuffer opens the jar. | | done |
+| S33 | **BOSS: The Snuffer Mech** | The Baron in his walker (see bosses). He escapes into the stolen Ranger blimp, with the Ember. | | done |
+| S34 | **BOSS: Captain Drab** | The blimp chase (see bosses). The blimp sags onto the playa, the Baron slides down a rope, and you catch the Ember. The jar cracks in the crash… | Firework Launcher | done |
+| S35 | **Light the Man** | 11 PM. Fly the Ember to the Man's heart. Old Cinder: "Go on. It's yours." The Man burns, with fireworks and the whole city cheering. | Golden Phoenix outfit | done |
 
 ### Sunday: Rise
 
 | # | Mission | What you do | Reward | Status |
 |---|---|---|---|---|
-| S36 | **The Great Grey wakes** | Morning. All the stolen colour from the cracked jar has turned into a grey storm. Whiteout. Get your campmates home (today's Whiteout Rescue job, three people). | | proposed |
-| S37 | **The quiet one** | The Rangers have the Baron, but he won't talk: "Nobody would listen anyway." Phoenix goes to see him. Grayson tells you about his first year: nobody talked to him and nobody gave him anything, so he decided that if he couldn't be colourful, nobody would be. And now his storm is out of control. He tells you how to beat it: three grey anchors hold it to the ground. | | proposed |
-| S38 | **Anchor one** | At the 3:00 plaza: protect the Earth Guardians while their vacuums run backwards to blow the anchor apart. | | proposed |
-| S39 | **Anchor two** | The second anchor floats up in the storm. Fly up through the wind and paint its core. | | proposed |
-| S40 | **BOSS: The Pale Golem** | The third anchor is the Stone Stadium itself (see bosses). | Prism Splitter | proposed |
-| S41 | **A gift for Grayson** | Find Grayson a real gift. Three camps each suggest one; pick one. Each turns a different colour of his suit back on, and changes what he does in the final fight. | | proposed |
-| S42 | **FINAL BOSS: The Great Grey** | At the Temple at sunset (see bosses). Grayson stands next to you with whatever you gave him. | Phoenix Feather (legendary) | proposed |
-| S43 | **Temple burn** | The Temple burns in silence. Grayson writes something on the wall and won't say what. His suit fills with every colour. Phoenix rises from the ashes. Week summary. | rainbow Phoenix glider | proposed |
+| S36 | **The Great Grey wakes** | Morning. All the stolen colour from the cracked jar has turned into a grey storm. Whiteout. Get your campmates home (today's Whiteout Rescue job, three people). | | done |
+| S37 | **The quiet one** | The Rangers have the Baron, but he won't talk: "Nobody would listen anyway." Phoenix goes to see him. Grayson tells you about his first year: nobody talked to him and nobody gave him anything, so he decided that if he couldn't be colourful, nobody would be. And now his storm is out of control. He tells you how to beat it: three grey anchors hold it to the ground. | | done |
+| S38 | **Anchor one** | At the 3:00 plaza: protect the Earth Guardians while their vacuums run backwards to blow the anchor apart. | | done |
+| S39 | **Anchor two** | The second anchor floats up in the storm. Fly up through the wind and paint its core. | | done |
+| S40 | **BOSS: The Pale Golem** | The third anchor is the Stone Stadium itself (see bosses). | Prism Splitter | done |
+| S41 | **A gift for Grayson** | Find Grayson a real gift. Three camps each suggest one; pick one. Each turns a different colour of his suit back on, and changes what he does in the final fight. | | done |
+| S42 | **FINAL BOSS: The Great Grey** | At the Temple at sunset (see bosses). Grayson stands next to you with whatever you gave him. | Phoenix Feather (legendary) | done |
+| S43 | **Temple burn** | The Temple burns in silence. Grayson writes something on the wall and won't say what. His suit fills with every colour. Phoenix rises from the ashes. Week summary. | rainbow Phoenix glider | done |
 
 ### Side stories (any time from Friday)
 
 | # | Mission | What you do | Reward | Status |
 |---|---|---|---|---|
-| S44 | **Kusama's lost dots** | Polka dots have rolled away from a dot-covered camp. Find 30 around the city (they bounce away when you get close). | Dot Repeater | proposed |
-| S45 | **The dancing figures** | Glowing chalk figures dance on tents, each pointing to the next. Follow the trail at night. | Neon Beam | proposed |
-| S46 | **The Great Wave** | A wave-shaped art car rides the dust storms. Catch it during a storm and surf its wave to the end. | Great Wave Rifle | proposed |
-| S47 | **The Scream tent** | A tent that screams at night (spooky-silly, not scary). Find out why: it's a very nervous artist rehearsing. Help them calm down. | Scream Pistol | proposed |
-| S48 | **A thousand cranes** | Paper cranes are flying loose on the wind. Catch 10 (glide or fly) and bring them back to the origami camp. | Origami Crane Gatling | proposed |
-| S49 | **BOSS: The Dust Devil King** | Optional boss (see bosses). | Dust Devil Sprayer | proposed |
-| S50 | **BOSS: Ranger Rex's race** | Optional race (see bosses). Only from Saturday, once the Rangers are friends. | Glowstick Flare Pistol | proposed |
+| S44 | **Kusama's lost dots** | Polka dots have rolled away from a dot-covered camp. Find 30 around the city (they bounce away when you get close). | Dot Repeater | done |
+| S45 | **The dancing figures** | Glowing chalk figures dance on tents, each pointing to the next. Follow the trail at night. | Neon Beam | done |
+| S46 | **The Great Wave** | A wave-shaped art car rides the dust storms. Catch it during a storm and surf its wave to the end. | Great Wave Rifle | done |
+| S47 | **The Scream tent** | A tent that screams at night (spooky-silly, not scary). Find out why: it's a very nervous artist rehearsing. Help them calm down. | Scream Pistol | done |
+| S48 | **A thousand cranes** | Paper cranes are flying loose on the wind. Catch 10 (glide or fly) and bring them back to the origami camp. | Origami Crane Gatling | done |
+| S49 | **BOSS: The Dust Devil King** | Optional boss (see bosses). | Dust Devil Sprayer | done |
+| S50 | **BOSS: Ranger Rex's race** | Optional race (see bosses). Only from Saturday, once the Rangers are friends. | Glowstick Flare Pistol | done |
+| S51 | **Biscuit's buried treasure** | Biscuit buried five treasures and forgot where. Warmer, colder, dig. | | done |
+| S52 | **Pancake delivery** | Carry a wobbly stack to four camps. Walk, don't run; flying drops it. | | done |
+| S53 | **Dance with Mr. Mute** | He shows a pattern on four coloured pads; step it back. 3, 4, 5, then 6 steps. | | done |
+| S54 | **Hide and seek** | Five beaten villains hide in 14 cardboard boxes. Only lift one that wiggles. | | done |
+| S55 | **Lead the parade** | Drive an art car through seven balloon arches; more dancers join at each. | | done |
+| S56 | **The balloon rodeo** | Pop 25 balloons in 75 seconds. | | done |
+| S57 | **The family photo** | Invite Tinker, Juniper, Pebble, Moonbeam, Captain Mesa and Grayson to a photo in front of the Man. The last mission: week summary and credits line. | | done |
 
 ## Blasters: where each one comes from
 
@@ -138,7 +145,7 @@ This changes round 2 item 19 ("guns only from the shop"): the shop still sells g
 
 50 missions don't fit in today's 65-minute week. Proposal:
 
-- **Days end when you sleep at camp**, after that day's story missions. Until you do, the night keeps going and the clock waits just before sunrise (the city stays up all night). Night-only missions still need dark (T still skips ahead).
+- **Days end when you sleep at camp**, after that day's story missions. Until you do, the night keeps going and the clock waits just before sunrise (the city stays up all night). Night-only missions still need dark (T skips an hour, but only while the mission is at least an hour away).
 - **The Man burns when Phoenix lights it** (S35), and **the Temple burns after the Great Grey** (S42). The story is the clock now, so you can't miss either one.
 - **Decided 2026-12-12 (REVIEW item 32): missions come in order, not by day.** The next mission appears only when you finish the one before; nothing jumps ahead or gets skipped. Already built for today's burns: each one happens when it's your mission and you reach it after dark.
 - Side stories and side jobs fit in anywhere.
@@ -156,6 +163,18 @@ This changes round 2 item 19 ("guns only from the shop"): the shop still sells g
 **Wave 1, Thursday (S1–S7), 2026-12-12.** The missions live in `story.js`, which plugs into `game.js` the way `economy.js` does: a few hooks, and progress saved in `state.story` (save version 4; old saves land on the matching mission). New: the camp crew (Juniper by the camp rainbow, Tinker at his paint range on Dune street, Biscuit the camp dog, who trots over when you're at camp), Old Cinder and the Ember beside the Man, Tinker's three-round paint range (5 standing, 2 long shots that only count from the line, 3 movers), the **Kazoo Derringer** (the first story blaster: two kazoo barrels, hits make Rangers dizzy; never sold in the shop), the Ember Ceremony after dark, and the getaway with escape tips one at a time and Captain Mesa's own line if they catch you. The hotbar now lists only the blasters you carry, so number keys pick the 1st, 2nd … one you own. Friday onward still runs the old objectives until the next wave.
 
 **Checked by:** a scripted run of the whole of Thursday (stadium → goal → camp → range → gifts → ceremony by day and at night → chase → getaway → Friday) and a save round trip; offscreen screenshots of the cast, the range, the Ember at night and the theft. No page errors.
+
+**Wave 2, first part: "Follow the grey" (S9–S18), 2026-12-13.** In `friday.js`, which plugs in like `story.js` (progress in `state.fri`). In the game they are objectives 14 to 23: they come **after the Temple burn**, so a save that had finished the old 13 objectives carries on with S9. Tinker explains that the Man was lit with an ordinary match and the Ember is still missing. New: grey patches and paint that fixes them (10 extra ones around the city once you have the Colour Compass), the Greyscales, the boss bar, Mr. Mute, the truck tail, the Beige Dome, and three story blasters (Water Lily Marksman, Cubist Scattergun, Bass Drop Subwoofer). Getting hit by beige never costs hearts: the screen goes grey for a moment. Differences from the table: the sign (S17) stands next to the Temple instead of on its wall, Biscuit doesn't walk along in S12 (the blue light leads to each piece), and the Greyscale jumpsuit is an outfit only. If you already own a blaster a mission gives, you get a refill and $200.
+
+**Checked by:** scripted runs in a hidden browser: all ten missions in order, a reload in the middle and at the end, an aim bot beating Mr. Mute with the real Splatter Blaster in 18 to 44 s, and screenshots by day and night. No page errors. Not yet played by a person.
+
+**Wave 2, second part: "Clear your name" (S19–S28), 2026-12-13.** In `saturday.js`, whose missions `friday.js` merges into its own list. In the game they are objectives 24 to 33. New: Tinker's Un-Snuffer parts, Dame Dustmop's sweeper (flame cannons burn off the foam, then paint her brushes), Captain Mesa, proof photos, Pebble's bet, the Stone Cup Final against Big Boulder, the Clipboard Twins, the Lamplighters and the Dust Derby as raid allies, and six story blasters (Foam Party Cannon, POW! Launcher, Hammock Net Launcher, Glitter Shotgun, Lantern Drone, Silly Stringer). Differences from the table: photos work with E as well as K, the Rangers stay friends after S25 unless you blast one of them, they weaken Greyscales but leave the last hit to Phoenix, and nobody ropes down from the helicopter.
+
+**Waves 3 to 5: the rest of the story and the side stories (S29–S57), 2026-12-13.** In the game they are objectives 34 to 62, so the game now has 62. S29–S35 are in `raid.js`, S36–S43 in `sunday.js`, S44–S57 in `sides.js`; all three use small shared tools in `missionkit.js` and are merged into the list by `friday.js`. S51–S57 are new, not in draft 2. Nine more story blasters: Watercolor Hose, Flower Crown Repeater, Prism Splitter, Phoenix Feather, Great Wave Rifle, Scream Pistol, Origami Crane Gatling, Dust Devil Sprayer, Glowstick Flare Pistol. Differences from the table: Phoenix can't use a blaster in the air, so the blimp, anchor two and the Great Grey's burning heart are flown through instead of shot; S35 gives an Ember Keeper outfit and S43 a Rainbow Phoenix outfit (no glider); the Golem stands outside the stadium; the Great Grey's hearts are found with the map and the blue light, not the compass; the Man and the Temple are rebuilt for S35 and S36 if they already burned; and the side stories come in order after S43, because missions come in order.
+
+**Also fixed:** with a two-handed blaster, aiming up or down made Phoenix's upper body spin (the aim bend in `animArmed` piled up every frame).
+
+**Checked by:** scripted runs in a hidden browser: all ten missions in order, reloads in the middle and at the end, bots beating Dame Dustmop and scoring in the Final with ordinary controls, a brand-new game, and a save that had finished S18. No page errors. Not yet played by a person, and touch controls not tried.
 
 ## How it would get built
 

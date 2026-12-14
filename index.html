@@ -33,7 +33,8 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--dust);overflow:
 .quest{background:var(--panel);border-left:3px solid var(--pink);padding:10px 12px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .quest .label{color:var(--pink)}
 .quest h3{font-family:var(--display);font-weight:400;font-size:19px;margin:2px 0 4px;color:var(--dust);text-wrap:balance}
-.quest p{margin:0;font-size:13px;line-height:1.45}
+.quest p{margin:0;font-size:14px;line-height:1.45}
+.quest .way{margin-top:6px;font-size:13px;font-weight:600;color:#46f1ff}
 .label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dust-dim);text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #tr{top:calc(14px + env(safe-area-inset-top,0px));right:16px;display:grid;gap:10px;justify-items:end;text-align:right}
 .badges{display:flex;gap:4px}
@@ -58,6 +59,9 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--dust);overflow:
 #crosshair::before,#crosshair::after{content:'';position:absolute;left:-1px;top:-13px;width:2px;height:26px;background:linear-gradient(#fff 0 8px,transparent 8px 18px,#fff 18px);filter:drop-shadow(0 0 1.5px #000);opacity:0;transform:rotate(45deg) scale(.7);transition:opacity .12s,transform .12s}
 #crosshair::after{transform:rotate(-45deg) scale(.7)}
 #crosshair.hit::before{opacity:1;transform:rotate(45deg) scale(1);transition:none}#crosshair.hit::after{opacity:1;transform:rotate(-45deg) scale(1);transition:none}
+#crosshair.reload circle{stroke:#fff3dc}
+#ammo{position:absolute;left:38px;top:16px;white-space:nowrap;font:700 15px var(--mono);font-style:normal;font-variant-numeric:tabular-nums;color:#fff3dc;text-shadow:0 1px 3px #000,0 0 2px #000}
+#ammo.low{color:#ff6a5a}
 #hotbar{left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px}
 #hotbar .slot{width:58px;height:46px;background:var(--panel);border:2px solid rgba(234,220,192,.18);border-radius:6px;display:grid;place-items:center;position:relative;padding:3px;box-sizing:border-box}
 #hotbar .slot b{position:absolute;left:4px;top:2px;font-family:var(--mono);font-size:9px;color:var(--dust-dim)}
@@ -154,8 +158,6 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 .btn{pointer-events:auto;justify-self:start;font-family:var(--body);font-weight:800;font-size:16px;letter-spacing:.04em;background:var(--pink);color:#1a0610;border:0;padding:14px 26px;cursor:pointer;box-shadow:0 0 24px rgba(255,79,168,.45)}
 .btn:hover{background:#ff6fb9}
 .btn:disabled{background:rgba(234,220,192,.18);color:var(--dust);box-shadow:none;cursor:progress}
-.load{height:3px;background:rgba(234,220,192,.15);max-width:260px}
-.load i{display:block;height:100%;width:0;background:var(--pink);transition:width .2s}
 .btn:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .fine{font-size:12px;color:var(--dust-dim);margin:0}
 #modal .card{background:rgba(20,15,11,.92);padding:22px;border-top:3px solid var(--khaki);max-width:440px}
@@ -184,6 +186,11 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 .hearts.low .on path{animation:flash .6s steps(2) infinite}
 .hearts.hit{animation:heartHit .4s ease-out}
 @keyframes heartHit{0%{transform:scale(1.3)}100%{transform:scale(1)}}
+.water{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-bottom:9px;font:600 10px var(--mono);letter-spacing:.04em;color:#9fe6ff;text-shadow:0 1px 2px #000}
+.water i{display:block;width:88px;height:8px;border-radius:99px;overflow:hidden;background:rgba(20,15,11,.6);box-shadow:0 0 0 1px rgba(159,230,255,.45)}
+.water i b{display:block;height:100%;width:100%;border-radius:99px;background:#35bdf2}
+.water.low{color:#ff8a7a}.water.low i{box-shadow:0 0 0 1px #ff6b5a;animation:dryBlink .9s steps(2) infinite}
+@keyframes dryBlink{50%{opacity:.35}}
 #hurt{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;background:radial-gradient(ellipse at center,rgba(255,40,40,0) 45%,rgba(255,30,30,.55) 100%)}
 #hurt.go{animation:hurtFlash .7s ease-out}
 @keyframes hurtFlash{0%{opacity:1}100%{opacity:0}}
@@ -200,7 +207,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--dust-dim);padd
 .eco-sw{display:block;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .eco-tile button,.eco-row button{justify-self:start;font:600 11px var(--body);background:var(--pink);color:#1a0610;border:0;border-radius:999px;padding:5px 10px;cursor:pointer}
 .eco-tile button[disabled],.eco-row button[disabled]{background:#3a2f25;color:var(--dust-dim);cursor:default}
-@media (prefers-reduced-motion:reduce){#cashpop .cp,.cash.bump,#ecflash.go,.hearts.hit,.hearts.low .on path{animation:none}#hurt.go{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){#cashpop .cp,.cash.bump,#ecflash.go,.hearts.hit,.hearts.low .on path,.water.low i{animation:none}#hurt.go{animation-duration:.01s}}
 #struggle{top:68%;left:50%;transform:translateX(-50%);width:300px;text-align:center;display:grid;gap:6px;z-index:4;background:rgba(20,15,11,.82);padding:10px 16px 14px;border-radius:10px;border-top:3px solid #ff6b35}
 #sleep{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:10px;background:radial-gradient(ellipse at center,#141a33 0,#05060d 70%);opacity:0;transition:opacity .9s ease;pointer-events:none;color:#cfd8ff;text-align:center}
 #sleep.on{opacity:1}
@@ -287,7 +294,130 @@ body.touch #tl .quest p{font-size:12px}
   .mph{font-size:34px}
 }
 @media (prefers-reduced-motion:reduce){.toast{animation:none}.badges.flash .on path{animation:none}}
+/* ---- loading screen: an ash phoenix fills with fire as the city is built. Everything that moves uses only transform and
+   opacity, so it keeps moving while the main thread is busy building 28,000 tents. ---- */
+#loader{position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(180deg,#140a22 0,#3a1a4a 30%,#8a2f5a 52%,#f07a3a 72%,#ffc56b 84%)}
+#loader .sun{position:absolute;left:50%;bottom:4vh;width:74vmin;height:74vmin;margin-left:-37vmin;border-radius:50%;background:radial-gradient(circle,#fff6d0 0 22%,#ffd98a 34%,rgba(255,190,90,.45) 50%,rgba(255,160,70,0) 70%);transform:translateY(52vmin);transition:transform 2s cubic-bezier(.2,.6,.3,1)}
+#loader .land{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:44vh;display:block}
+#loader .bird{position:absolute;left:50%;top:37%;width:min(50vmin,460px);aspect-ratio:564/590;transform:translate(-50%,-50%)}
+#loader .bob{position:absolute;inset:0;animation:ldBob 4.6s ease-in-out infinite}
+#loader .bird svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#loader .ash path{fill:#1c1020;stroke:rgba(255,205,150,.42);stroke-width:3}
+#loader .clip{position:absolute;inset:0 -20% 0 -20%;overflow:hidden;transform:translateY(100%);transition:transform 1.5s cubic-bezier(.25,.7,.3,1)}
+#loader .unclip{position:absolute;inset:0;transform:translateY(-100%);transition:transform 1.5s cubic-bezier(.25,.7,.3,1)}
+#loader .unclip svg{left:14.2857%;width:71.4286%}
+#loader .halo{position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(circle,rgba(255,170,60,.62),rgba(255,90,40,.22) 42%,rgba(255,80,40,0) 68%);opacity:.12;transition:opacity 1.5s}
+#loader .em{position:absolute;bottom:20vh;width:5px;height:5px;border-radius:50%;background:#ffd27a;box-shadow:0 0 8px 2px rgba(255,130,40,.85);opacity:0;animation:ldEmber 6s linear infinite}
+#loader .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 37%,#fff8dc 0 12%,rgba(255,190,90,.85) 34%,rgba(255,90,30,0) 72%);opacity:0}
+#loader .dark{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s .55s}
+#loader .ldtext{position:absolute;left:0;right:0;bottom:calc(2.5vh + env(safe-area-inset-bottom,0px));padding:0 24px;display:grid;justify-items:center;gap:8px;text-align:center}
+#loader .pct{font:400 clamp(38px,7vmin,64px)/1 var(--display);color:#fff3dc;font-variant-numeric:tabular-nums;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+#loader .what{font:600 15px/1.4 var(--body);color:#fff3dc}
+#loader .tip{font:400 14px/1.45 var(--body);color:#e8d2b4;max-width:52ch;min-height:2.9em;text-wrap:balance;transition:opacity .35s}
+#loader .tip.swap{opacity:0}
+#loader.wait .pct,#loader.wait .tip{visibility:hidden}
+#loader.wait .what{font:400 clamp(24px,4vmin,36px)/1.2 var(--display);animation:ldWait 1.6s ease-in-out infinite}
+#loader.lit .bird{animation:ldRise .95s cubic-bezier(.5,0,.8,.4) forwards}
+#loader.lit .flash{animation:ldFlash 1s ease-out forwards}
+#loader.lit .dark{opacity:1}
+#loader.lit .ldtext{opacity:0;transition:opacity .25s}
+#loader.failed .halo,#loader.failed .em,#loader.failed .pct,#loader.failed .tip{display:none}
+@keyframes ldBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2.4%) scale(1.025)}}
+@keyframes ldEmber{0%{opacity:0;transform:translate(0,0) scale(.5)}12%{opacity:1}70%{opacity:.8}100%{opacity:0;transform:translate(var(--dx),-72vh) scale(.2)}}
+@keyframes ldRise{30%{transform:translate(-50%,-46%) scale(.94)}100%{transform:translate(-50%,-64%) scale(2.1)}}
+@keyframes ldFlash{0%{opacity:0}45%{opacity:1}100%{opacity:.9}}
+@keyframes ldWait{50%{opacity:.5}}
+/* ---- the opening film (intro.js) ---- */
+#intro{position:fixed;inset:0;z-index:15;overflow:hidden;cursor:default}
+#introSkip,#introFade{z-index:1}
+#intro::before,#intro::after{content:'';position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .7s cubic-bezier(.5,0,.2,1)}
+#intro::before{top:0}#intro::after{bottom:0}
+#intro.title::before{transform:translateY(-100%)}#intro.title::after{transform:translateY(100%)}
+#introCap{position:absolute;left:24px;right:24px;bottom:16vh;margin:0;text-align:center;font:600 clamp(20px,3.1vw,40px)/1.2 var(--body);color:#fff6e4;text-shadow:0 2px 14px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.6);text-wrap:balance;opacity:0}
+#introCap.in{animation:inCap var(--d,5s) ease-out both}
+@keyframes inCap{0%{opacity:0;transform:translateY(14px)}16%{opacity:1;transform:none}86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+/* the title is laid out from the start, unseen, so the browser has it drawn and ready when the music hits */
+#introTitle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;opacity:.002}
+#intro.title #introTitle{opacity:1}
+#introTitle>*{grid-area:1/1}
+#introTitle svg{width:min(112vmin,96vw);overflow:visible;opacity:.34;transform:translateY(-4vh);will-change:transform,opacity}
+#intro.title #introTitle svg{animation:inBird 7s cubic-bezier(.1,.8,.2,1) both}
+#introTitle h2{margin:0;font:400 clamp(54px,12.5vw,190px)/.86 var(--display);color:#fff3dc;text-shadow:0 5px 0 rgba(60,14,6,.75),0 10px 40px rgba(20,4,2,.85),0 0 60px rgba(255,110,30,.55);will-change:transform,opacity}
+#intro.title #introTitle h2{animation:inTitle .75s cubic-bezier(.12,.9,.2,1) both}
+#introTitle h2 small{display:block;font:600 clamp(15px,2vw,30px)/1 var(--body);color:#ffd9a0;margin:.7em 0 .9em;text-shadow:0 2px 10px #000}
+@keyframes inTitle{0%{opacity:0;transform:scale(2.6)}60%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:scale(1)}}
+@keyframes inBird{0%{opacity:0;transform:translateY(12vh) scale(.3)}14%{opacity:.5}100%{opacity:.34;transform:translateY(-4vh) scale(1.06)}}
+#introSkip{position:absolute;right:20px;bottom:calc(3.4vh + env(safe-area-inset-bottom,0px));font:400 13px/1 var(--body);color:rgba(255,243,220,.72);text-shadow:0 1px 3px #000}
+#introFade{position:absolute;inset:0;background:#000;opacity:1}
+/* the title menu arrives piece by piece */
+#start.enter{animation:menuIn .9s ease-out both}
+#start.enter .card>*{animation:menuUp .7s cubic-bezier(.2,.8,.2,1) both}
+#start.enter .card>:nth-child(2){animation-delay:.1s}#start.enter .card>:nth-child(3){animation-delay:.2s}#start.enter .card>:nth-child(n+4){animation-delay:.3s}
+@keyframes menuIn{from{background-color:#000}to{background-color:transparent}}
+@keyframes menuUp{from{opacity:0;transform:translateY(18px)}}
+@media (prefers-reduced-motion:reduce){#loader .em,#loader .bob,#loader.wait .what,#start.enter .card>*{animation:none}#intro.title #introTitle h2,#intro.title #introTitle svg{animation-duration:.01s}}
 </style>
+
+<div id="loader" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="gFire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff8a1e"/><stop offset="1" stop-color="#d4202a"/></linearGradient>
+    <linearGradient id="gGold" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff3b8"/><stop offset="1" stop-color="#ffb02e"/></linearGradient></defs></svg>
+  <div class="sun"></div>
+  <svg class="land" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 120 L70 84 L130 108 L215 52 L300 104 L380 78 L455 116 L560 92 L640 112 L735 46 L815 98 L890 70 L1000 118 V300 H0Z" fill="#7a3350"/>
+    <path d="M0 160 Q250 116 500 146 T1000 136 V300 H0Z" fill="#5a2740"/>
+    <path d="M0 160 l14 -13 14 13z M60 152 l10 -11 12 11z M150 144 q12 -20 24 0z M205 143 l9 -10 9 10z M262 141 q9 -15 19 0z M330 141 l12 -14 12 14z M640 146 q12 -19 24 0z M700 145 l10 -12 10 12z M765 143 l12 -14 12 14z M830 141 q10 -17 21 0z M900 139 l10 -11 10 11z M955 138 q9 -14 18 0z" fill="#3c1830"/>
+    <path d="M0 196 Q360 150 620 184 T1000 168 V300 H0Z" fill="#351528"/>
+    <path d="M0 236 Q400 200 1000 226 V300 H0Z" fill="#1d0c18"/>
+  </svg>
+  <div id="ldEmbers"></div>
+  <div class="bird"><div class="bob"><div class="halo" id="ldHalo"></div>
+    <svg class="ash" viewBox="230 190 564 590" aria-hidden="true"><path d="M512 610 C470 560 380 520 250 330 C330 380 390 400 420 395 C360 350 320 290 300 230 C380 300 450 340 490 420 C495 380 500 340 512 300 C524 340 529 380 534 420 C574 340 644 300 724 230 C704 290 664 350 604 395 C634 400 694 380 774 330 C644 520 554 560 512 610Z"/><path d="M512 610 C480 660 470 700 500 760 C500 710 512 680 512 680 C512 680 524 710 524 760 C554 700 544 660 512 610Z"/><path d="M512 640 C490 600 470 560 512 470 C554 560 534 600 512 640Z"/><path d="M512 300 C495 270 498 235 512 210 C526 235 529 270 512 300Z"/></svg>
+    <div class="clip" id="ldClip"><div class="unclip" id="ldUnclip"><svg viewBox="230 190 564 590" aria-hidden="true"><g fill="url(#gFire)"><path d="M512 610 C470 560 380 520 250 330 C330 380 390 400 420 395 C360 350 320 290 300 230 C380 300 450 340 490 420 C495 380 500 340 512 300 C524 340 529 380 534 420 C574 340 644 300 724 230 C704 290 664 350 604 395 C634 400 694 380 774 330 C644 520 554 560 512 610Z"/><path d="M512 610 C480 660 470 700 500 760 C500 710 512 680 512 680 C512 680 524 710 524 760 C554 700 544 660 512 610Z"/></g><g fill="url(#gGold)"><path d="M512 640 C490 600 470 560 512 470 C554 560 534 600 512 640Z"/><path d="M512 300 C495 270 498 235 512 210 C526 235 529 270 512 300Z"/></g></svg></div></div>
+  </div></div>
+  <div class="ldtext"><div class="pct" id="ldPct">0%</div><div class="what" id="ldWhat">Driving into the desert</div><div class="tip" id="ldTip"></div></div>
+  <div class="flash"></div><div class="dark"></div>
+</div>
+<script>
+// The loading screen. It is a plain script so it is up before the game's own files have arrived.
+// game.js calls set(0..1, what), finish(soundOn, turnSoundOn) and fail(message).
+(function(){
+  var q=function(s){return document.getElementById(s);},el=q('loader'),now=0,shown=0,dead=false;
+  var TIPS=['Press V to fly. Phoenix is the only one in the city with real wings.','Press Z to dodge roll. Rangers can’t grab you in the middle of one.','Hide in a porta-potty when the Rangers are after you. Nobody looks in there.','Hold Q for the gun wheel. Tap it to put the gun away.','Press G to dance. Burners nearby join in.','Press V in your own car to fly it for ten seconds.','Open your phone with Tab to find side jobs, the shop and your outfits.','Press M for the map. Click a place and the GPS takes you there.','Walk up to an artwork and press E to find out who it is after.','Grabbed by a Ranger? Mash Space to break free.','There is a very big duck out on the deep playa.'];
+  var ti=Math.floor(Math.random()*TIPS.length),tip=q('ldTip');tip.textContent=TIPS[ti];
+  var tipTimer=setInterval(function(){tip.classList.add('swap');setTimeout(function(){ti=(ti+1)%TIPS.length;tip.textContent=TIPS[ti];tip.classList.remove('swap');},360);},4600);
+  var h='';for(var i=0;i<26;i++)h+='<i class="em" style="left:'+(4+Math.random()*92).toFixed(1)+'%;--dx:'+(Math.random()*24-12).toFixed(1)+'vw;animation-duration:'+(4+Math.random()*5).toFixed(1)+'s;animation-delay:-'+(Math.random()*9).toFixed(1)+'s"></i>';q('ldEmbers').innerHTML=h;
+  function paint(){var p=now*100;q('ldClip').style.transform='translateY('+(100-p)+'%)';q('ldUnclip').style.transform='translateY('+(p-100)+'%)';q('ldHalo').style.opacity=.12+now*.8;el.querySelector('.sun').style.transform='translateY('+(52-now*34)+'vmin)';el.setAttribute('aria-valuenow',Math.round(p));}
+  var count=setInterval(function(){if(shown<now*100){shown=Math.min(now*100,shown+Math.max(1,(now*100-shown)*.18));q('ldPct').textContent=Math.round(shown)+'%';}},40);
+  // while the first files download there is nothing to measure: creep toward 9%
+  var creep=setInterval(function(){if(now<.09){now+=.006;paint();}else clearInterval(creep);},260);
+  // resolves once the browser has really drawn (or after a moment, if the window is hidden and draws nothing)
+  function drawn(){return new Promise(function(r){var t=setTimeout(r,150);requestAnimationFrame(function(){requestAnimationFrame(function(){clearTimeout(t);setTimeout(r,0);});});});}
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+  window.__loading={
+    set:function(p,what){if(p>now){now=p;paint();}if(what)q('ldWhat').textContent=what;return drawn();},
+    finish:function(soundOn,turnOn){try{sessionStorage.removeItem('phoenix-retry');}catch(_){}now=1;paint();q('ldWhat').textContent='Welcome home';
+      return wait(900).then(function(){shown=100;q('ldPct').textContent='100%';if(soundOn())return;
+        el.classList.add('wait');q('ldWhat').textContent='Press any key to begin';
+        return new Promise(function(r){function go(e){if(e.type==='keydown'&&(e.repeat||/^(Shift|Control|Alt|Meta|Escape|F\d+)$/.test(e.key)))return;e.preventDefault();e.stopImmediatePropagation();removeEventListener('keydown',go,true);removeEventListener('click',go,true);turnOn();
+          var n=0,iv=setInterval(function(){if(soundOn()||++n>12){clearInterval(iv);r();}},50);}
+          addEventListener('keydown',go,true);addEventListener('click',go,true);});
+      }).then(function(){el.classList.add('lit');return wait(1100);}).then(function(){clearInterval(tipTimer);clearInterval(count);setTimeout(function(){el.remove();},120);});},
+    // one of the game's files did not arrive: quietly try once more, then say so
+    retry:function(){var k='phoenix-retry',again=false;try{again=!sessionStorage.getItem(k);sessionStorage.setItem(k,'1');if(!again)sessionStorage.removeItem(k);}catch(_){again=false;}
+      if(again)setTimeout(function(){location.reload();},700);else window.__loading.fail('Could not load the game. Check your internet connection, then press Ctrl+R.');},
+    fail:function(m){if(dead)return;dead=true;clearInterval(creep);clearInterval(tipTimer);clearInterval(count);el.classList.add('failed');q('ldWhat').textContent=m;}
+  };
+})();
+</script>
+
+<div id="intro" hidden>
+  <p id="introCap" aria-live="polite"></p>
+  <div id="introTitle"><svg viewBox="230 190 564 590" aria-hidden="true"><g fill="url(#tFireG)"><path d="M512 610 C470 560 380 520 250 330 C330 380 390 400 420 395 C360 350 320 290 300 230 C380 300 450 340 490 420 C495 380 500 340 512 300 C524 340 529 380 534 420 C574 340 644 300 724 230 C704 290 664 350 604 395 C634 400 694 380 774 330 C644 520 554 560 512 610Z"/><path d="M512 610 C480 660 470 700 500 760 C500 710 512 680 512 680 C512 680 524 710 524 760 C554 700 544 660 512 610Z"/></g><g fill="#ffd23f"><path d="M512 640 C490 600 470 560 512 470 C554 560 534 600 512 640Z"/><path d="M512 300 C495 270 498 235 512 210 C526 235 529 270 512 300Z"/></g><defs><linearGradient id="tFireG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff8a1e"/><stop offset="1" stop-color="#d4202a"/></linearGradient></defs></svg>
+    <h2>Phoenix<small>in the</small>Dusty City</h2></div>
+  <div id="introSkip">Press any key to skip</div>
+  <div id="introFade"></div>
+</div>
 
 <canvas id="game" tabindex="0"></canvas>
 <div id="vignette"></div>
@@ -298,9 +428,10 @@ body.touch #tl .quest p{font-size:12px}
     <div class="where" id="where">6:00 &amp; Fable</div>
   </div>
   <div class="quest">
-    <div class="label" id="qstep">Objective 1 of 5</div>
-    <h3 id="qtitle">Land in the Stone Stadium</h3>
+    <div class="label" id="qstep">Objective 1 of 13</div>
+    <h3 id="qtitle">Land in the stadium</h3>
     <p id="qtext"></p>
+    <div class="way" id="qway" hidden></div>
   </div>
   <div class="quest dream" id="dream" hidden>
     <div class="label">The Dream</div>
@@ -317,6 +448,7 @@ body.touch #tl .quest p{font-size:12px}
 <div class="hud" id="tr" hidden>
   <div>
     <div class="hearts" id="hearts" title="Hearts"></div>
+    <div class="water" id="water" title="Water"><span id="waterlabel">Water</span><i><b id="waterfill"></b></i></div>
     <div id="wantedbox"><div class="label" id="wantedlabel">Rangers · not looking</div>
     <div class="badges" id="badges"></div>
     <div class="starpay" id="starpay" hidden></div></div>
@@ -339,22 +471,21 @@ body.touch #tl .quest p{font-size:12px}
   <div class="limit" id="limit">SPEED<br>LIMIT<b>5</b></div>
 </div>
 <div class="hud" id="toasts"></div>
-<div class="hud" id="crosshair" hidden><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24"/></svg><i></i><i></i><i></i><i></i><b></b></div>
+<div class="hud" id="crosshair" hidden><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24"/></svg><i></i><i></i><i></i><i></i><b></b><em id="ammo"></em></div>
 <div class="hud" id="hotbar" hidden></div>
 <div class="hud" id="wheel" hidden><div id="wname"></div></div>
 <div id="titlecard" hidden><h1>Phoenix<small>in the</small>Dusty City</h1></div>
 <div id="sleep" hidden><div class="zz">Z z z</div><div id="sleepClock"></div><small id="sleepLine"></small></div>
-<div class="hud" id="jail" hidden><b>Ranger jail</b><span id="jailTime">5:00</span><small>Sit tight. The gate opens when your time is up.</small></div>
+<div class="hud" id="jail" hidden><b>Ranger jail</b><span id="jailTime">1:00</span><small>Sit tight. The gate opens when your time is up.</small></div>
 <div class="hud" id="struggle" hidden><b>Break free!</b><span id="strHint">Mash Space!</span><i><em id="strBar"></em></i><u><em id="strTime"></em></u></div>
 <div class="hud" id="stunt"><b id="stuntBig"></b><span id="stuntSmall"></span></div>
 <div class="hud" id="radio"><span id="rgenre"></span><b id="rname"></b></div>
 
-<div class="overlay" id="start">
+<div class="overlay" id="start" hidden>
   <div class="card">
     <h1 class="title">Phoenix <small>in the</small> Dusty <span>City</span></h1>
     <p class="lede">You are Phoenix, dropping out of the sky into a city that exists for one week a year. The Rangers have heard about a fiery bird-person and they are looking for you. Pick your landing spot, grab some very artistic paint guns, hide, dance, gift, and get to the Man before it burns.</p>
-    <div class="row"><button class="btn" id="go" disabled>Loading the playa…</button><button class="btn ghost" id="go2" hidden>Start a new week</button></div>
-    <div class="load" id="load"><i></i></div>
+    <div class="row"><button class="btn" id="go" disabled>Loading the playa…</button><button class="btn ghost" id="go2" hidden>Start a new week</button><button class="btn ghost" id="goIntro">Watch the intro</button></div>
     <details class="ctl"><summary>Controls</summary>
     <dl class="controls">
       <dt>W A S D</dt><dd>Walk, or drive when aboard</dd>
@@ -362,19 +493,21 @@ body.touch #tl .quest p{font-size:12px}
       <dt>Shift</dt><dd>Run, pedal hard, or floor the art car</dd>
       <dt>Space</dt><dd>Jump out of the plane, open your glider, hop</dd>
       <dt>E at the airport</dt><dd>Fly the plane yourself to skydive again</dd>
-      <dt>Mouse L · R</dt><dd>Fire, aim. Ammo never runs out</dd>
+      <dt>Mouse L · R</dt><dd>Fire, aim. Ammo is limited: buy more in the Shop (Tab)</dd>
       <dt>1–0 · wheel · Q</dt><dd>Switch guns. Tap Q to put the gun away, hold Q for the gun wheel (Q is the radio on an art car)</dd>
-      <dt>R</dt><dd>Dodge roll. Rangers can’t grab you mid-roll</dd>
-      <dt>Space (grabbed)</dt><dd>Mash to break free from a Ranger. Costs you a star</dd>
+      <dt>R</dt><dd>Reload</dd>
+      <dt>Z</dt><dd>Dodge roll. Rangers can’t grab you mid-roll</dd>
+      <dt>Space (grabbed)</dt><dd>Mash to break free from a Ranger. Raises your wanted level</dd>
       <dt>G</dt><dd>Dance. Burners nearby join in</dd>
-      <dt>V</dt><dd>Fly. Only Phoenix can. Space rises, C dives</dd>
+      <dt>V</dt><dd>Fly. Space rises, C dives. With stars, Rangers chase you on jetpacks: Shift outflies them</dd>
+      <dt>V (in a car)</dt><dd>Fly your car for 10 seconds. Space rises, C dives, then it needs a minute to recharge</dd>
       <dt>C</dt><dd>Sit down in the dust</dd>
       <dt>E</dt><dd>Climb aboard, hide in a porta-potty, change costume, give a gift</dd>
       <dt>F · H</dt><dd>Flame cannons, horn</dd>
       <dt>Tab</dt><dd>Phone: side jobs, shop, outfits, stats</dd>
       <dt>M · P</dt><dd>City map, pause and settings</dd>
       <dt>X</dt><dd>Melt time, once the Dream teaches you how</dd>
-      <dt>T · K</dt><dd>Skip ahead one hour, photo mode</dd>
+      <dt>T · K</dt><dd>Skip one hour (only when a mission is waiting for a later time), photo mode</dd>
     </dl>
     </details>
     <p class="fine">Keyboard and mouse, or touch. Sound on for the art cars.<br>Characters by KayKit, vehicles by Kenney, both CC0.</p>
@@ -428,10 +561,11 @@ body.touch #tl .quest p{font-size:12px}
     <button data-k="Fire" class="gun" id="tFire" hidden>Fire</button>
     <button data-k="Aim" class="gun" id="tAim" hidden>Aim</button>
     <button data-k="Swap" class="gun" hidden>Swap</button>
+    <button data-k="KeyR" class="gun" hidden>Reload</button>
     <button data-k="KeyF" class="art" hidden>Flame</button>
     <button data-k="KeyQ" class="art" hidden>Radio</button>
   </div>
   <div class="ttop"><button data-k="Tab">Phone</button><button data-k="KeyM">Map</button><button data-k="KeyP">Pause</button></div>
 </div>
 
-<script type="module" src="game.js?v=11"></script>
+<script type="module" src="game.js?v=36" onerror="__loading.retry()"></script>

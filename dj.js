@@ -22,8 +22,8 @@ const S = {
 };
 
 const local = (c, x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(UP, c.rot).add(c.pos);
-const booth = c => c.bus ? local(c, 0, 3.9, -2) : local(c, 0, 1, -2.4);   // where the resident DJ stands
-const front = c => c.bus ? local(c, 0, 0, 5.5) : local(c, 0, 0, 3.2);     // where you stand to take over (and step off to)
+const booth = c => c.club ? local(c, 0, 1, -9.2) : c.bus ? local(c, 0, 3.9, -2) : local(c, 0, 1, -2.4);   // where the resident DJ stands
+const front = c => c.club ? local(c, 0, 0, -5) : c.bus ? local(c, 0, 0, 5.5) : local(c, 0, 0, 3.2);     // where you stand to take over (and step off to)
 const place = c => c.bus ? 'on the Sunrise Bus' : 'at ' + c.name;
 
 export const active = () => !!S.camp;
@@ -92,6 +92,7 @@ export function update(dt) {
     const k = clamp(S.build / BUILD_FULL, 0, 1), beat = 60 / X.STATIONS[X.audio.station].bpm;
     S.rollNext -= dt; if (S.rollNext <= 0) { S.rollNext += beat / (k < .34 ? 2 : k < .67 ? 4 : 8); snare(.05 + .13 * k); }
   }
+  c.build = S.building ? clamp(S.build / BUILD_FULL, 0, 1) : 0;   // a night club's lights follow the build-up
   // the crowd: hype fades unless you keep it going, and fades faster when the same track has run on too long
   const stale = S.sameT > 90;
   if (stale && !S.staleTold) { S.staleTold = true; X.toast('The floor wants something new. Mix in another track (1–4).'); }
@@ -140,7 +141,8 @@ function drop() {
   let gain = 6 + 20 * k; if (since < 8) gain *= .35; if (S.sameT > 90) gain *= .5;
   S.hype = Math.min(100, S.hype + gain);
   boom(k); X.djCheer(c, 2 + 3 * k); X.oneShot(X.player, 'Jump_Full_Short', .7);
-  if (k > .6 && S.hype >= 45) for (const x of [-6.2, 6.2]) { const p = local(c, x, c.bus ? 9 : 10, 0); X.burst(p.x, p.y, p.z, c.colors[x < 0 ? 0 : 1]); }
+  if (c.drop) c.drop(k);                                      // indoors: confetti and a flash of light instead of fireworks
+  else if (k > .6 && S.hype >= 45) for (const x of [-6.2, 6.2]) { const p = local(c, x, c.bus ? 9 : 10, 0); X.burst(p.x, p.y, p.z, c.colors[x < 0 ? 0 : 1]); }
   let tip = 0;
   if (S.fans >= 3 && k > .4) { tip = Math.min(80, Math.round(S.fans * (.3 + .5 * k))); S.tips += tip; X.earn(tip, 'DJ tips'); }
   const big = k > .9 ? 'THE DROP!' : k > .6 ? 'Drop!' : 'Small drop';

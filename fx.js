@@ -67,6 +67,9 @@ export function installFX() {
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fxFogCol, fogFactor );
 #endif`;
 
+  // point lights: skip the full shading where a light adds nothing (switched off, or out of its range). Same picture, much less GPU work.
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(/(getPointLightInfo\([\s\S]*?)(RE_Direct\(\s*directLight[^;]*;)/, '$1if ( directLight.visible ) { $2 }');
+
   // rim light, added to indirect diffuse so it is shaded by AO and tinted by albedo
   C.lights_fragment_end = C.lights_fragment_end + `
 #ifndef FX_NO_RIM

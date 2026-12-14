@@ -23,3 +23,11 @@ Branch `overhaul`, November 2026. See `PLAN.md` for the original plan.
 
 ## Performance (headless Chrome on this Mac, 1280×720, High)
 Busy night scenes run about 30 fps in the headless test, roughly 15–20% below the original build because of the extra props and Rangers. Shadows stayed at 2048 on High (4096 cost ~15%). Adaptive resolution still kicks in on slow machines, and the Low preset hides the dust motes and shadows.
+
+## The Giant City (December 13, 2026)
+- `bigcity.js` adds everything past r 620; the old city has not moved (it uses its own random numbers through `withRng`). `game.js` calls it as `BC`.
+- Tents are rows of numbers. Near the camera they are instanced models, farther away one simple mesh per 90 m tile; walls and tent objects are made when Phoenix gets there. Visited tents are a bit each in `state.stats.bigTents`.
+- Far groups and old tiles swap to merged stand-ins through mesh `layers` (never `.visible`). `g._far` tells `fuse.js` to leave them alone.
+- All shaders are built together before the first picture (`BC.warm`). Keep the number of lights in the scene constant: one light more or less rebuilds every shader and freezes the game for seconds.
+- Later that day the rings were closed at the top (10:00 around to 2:00): 28,000 tents in all. The first 20,000 keep their numbers because saved games count on them, so new tents go after them.
+- The Deep Playa (`playa.js`, loaded by `bigcity.js`): 15 places at r 300-585 from 10:00 around to 2:00. `KEEP` in that file lists the ground the missions use; check it before adding more.

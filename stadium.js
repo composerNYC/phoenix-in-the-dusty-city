@@ -6,7 +6,7 @@ import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/exam
 
 export const PITCH = { hx: 32, hz: 20, goalHalf: 7, goalH: 5.2, goalDepth: 3.2 };
 export const FOOT = { hx: 48, hz: 35 };          // outer footprint, used to keep other art out
-export const BALL_R = 1.5;                        // the HUGE stone ball (3 m across)
+export const BALL_R = 0.27;                       // the stone ball (54 cm across, about knee high on the players)
 
 export const TEAMS = [
   { name: 'Lava Rocks', short: 'LAVA', glow: 0xff6a1f, css: '#ff8a3d',
@@ -196,7 +196,7 @@ function buildBall() {
   const core = new THREE.Mesh(rockGeo(4242, 3, 0.025), stoneMat(0xd8cfbf, 0.8)); core.scale.setScalar(BALL_R); core.castShadow = true; g.add(core);
   // twelve carved dark pentagons on the icosahedron's vertex directions = a soccer ball made of stone
   const ico = new THREE.IcosahedronGeometry(1, 0).attributes.position, seen = new Set(), dark = stoneMat(0x2c2a28, 0.85);
-  const pent = new THREE.CylinderGeometry(BALL_R * 0.36, BALL_R * 0.4, 0.16, 5);
+  const pent = new THREE.CylinderGeometry(BALL_R * 0.36, BALL_R * 0.4, BALL_R * 0.107, 5);
   for (let i = 0; i < ico.count; i++) {
     const v = new THREE.Vector3(ico.getX(i), ico.getY(i), ico.getZ(i)).normalize(), k = v.toArray().map(n => n.toFixed(2)).join();
     if (seen.has(k)) continue; seen.add(k);
@@ -574,14 +574,14 @@ export function buildStadium(opts = {}) {
 
     // ball physics
     const b = ball.p, v = ball.v;
-    b.x += v.x * dt; b.z += v.z * dt;
+    const px = b.x; b.x += v.x * dt; b.z += v.z * dt;   // px: last x, so a fast ball cannot skip through the end wall
     ball.vy -= 22 * dt; b.y += ball.vy * dt;
     if (b.y < BALL_R) { if (ball.vy < -4 && opts.onKick) opts.onKick(Math.min(1, -ball.vy / 14) * 0.6, b); b.y = BALL_R; ball.vy = ball.vy < -2 ? -ball.vy * 0.38 : 0; }
     const fr = Math.exp(-(b.y > BALL_R + 0.05 ? 0.12 : 0.5) * dt); v.x *= fr; v.z *= fr;
     if (Math.abs(b.z) > PITCH.hz - BALL_R) { b.z = Math.sign(b.z) * (PITCH.hz - BALL_R); v.z *= -0.6; }
     const inMouth = Math.abs(b.z) < PITCH.goalHalf - BALL_R * 0.55 && b.y - BALL_R < PITCH.goalH - 0.4;
     if (Math.abs(b.x) > PITCH.hx - BALL_R && !inMouth) {
-      if (Math.abs(b.x) < PITCH.hx + 0.5) { b.x = Math.sign(b.x) * (PITCH.hx - BALL_R); v.x *= -0.6; }
+      if (Math.abs(px) <= PITCH.hx || Math.abs(b.x) < PITCH.hx + 0.5) { b.x = Math.sign(b.x) * (PITCH.hx - BALL_R); v.x *= -0.6; }
     }
     if (inMouth && Math.abs(b.x) > PITCH.hx + BALL_R * 0.6 && S.phase === 'play') {
       const team = b.x > 0 ? 0 : 1; S.score[team]++; S.phase = 'goal'; S.timer = 5; S.goalTeam = team; S.excite[team] = 1;

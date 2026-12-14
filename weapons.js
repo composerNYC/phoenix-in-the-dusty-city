@@ -1,8 +1,8 @@
 // weapons.js — artsy NON-LETHAL festival blasters for "Phoenix in the Dusty City"
-// Unlimited ammo; hits stun / confuse / blind / slow / trap / knock back Rangers temporarily. Nobody gets hurt.
+// Limited ammo (see AMMO below; game.js counts it, economy.js sells it); hits stun / confuse / blind / slow / trap / knock back Rangers temporarily. Nobody gets hurt.
 //
 // export initWeapons(api)                 api: { glowMap? }
-// export WEAPONS, START_WEAPON
+// export WEAPONS, START_WEAPON           each weapon has .ammo { mag, spare, max, reload, pack, price }
 // export buildGun(id) -> { g, muzzle, update(dt, t, firing, heat) }   (origin = grip, barrel +Z, meters)
 // export createWeaponSystem(scene, camera) -> { fire, beam, update, muzzleFlash, vent, splat, clear, stats }
 // export weaponSound(id, audioCtx, destination, kind)
@@ -260,9 +260,68 @@ export const WEAPONS = [
   { id: 'confetti', name: 'Confetti Minigun', artist: 'Party Maximalism', blurb: 'Six spinning barrels of birthday. Wind it up and make it rain.', color: 0x22e0ff, auto: true, rate: 22, spread: .08, pellets: 1, speed: 38, gravity: 5, range: 30, heatPerShot: .012, coolRate: .3, recoil: .004, shake: .12, zoom: .8, effect: 'stun', effectDur: .7, aoe: 0, hold: 'rifle', proj: 'flake', spinup: .45 },
   // story blasters (story.js) are won in missions, never sold in the shop
   { id: 'kazoo', name: 'Kazoo Derringer', artist: 'Festival brass bands', blurb: 'Two barrels, two kazoos. Anyone you hit can’t help doing a little dance.', color: 0xd9b44a, auto: false, rate: 3.2, spread: .035, pellets: 2, speed: 50, gravity: 4, range: 38, heatPerShot: 0, coolRate: 1, recoil: .03, shake: .14, zoom: .8, effect: 'confuse', effectDur: 2.6, aoe: 0, hold: 'pistol', proj: 'dot', story: true },
+  { id: 'lily', name: 'Water Lily Marksman', artist: 'Claude Monet', blurb: 'A soft-focus bolt from far away. Everything the Ranger sees goes impressionist for a while.', color: 0x7fbf96, auto: false, rate: 1, spread: 0, pellets: 1, speed: 90, gravity: 0, range: 110, heatPerShot: 0, coolRate: 1, recoil: .05, shake: .3, zoom: .45, effect: 'blind', effectDur: 4, aoe: 0, hold: 'rifle', proj: 'blob', story: true },
+  { id: 'cubist', name: 'Cubist Scattergun', artist: 'Pablo Picasso', blurb: 'Eight angular shards. Rangers see you from every side at once and run toward the wrong one.', color: 0xb4774a, auto: false, rate: 1.2, spread: .12, pellets: 8, speed: 46, gravity: 4, range: 20, heatPerShot: 0, coolRate: 1, recoil: .08, shake: .5, zoom: .8, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'rifle', proj: 'glitter', story: true },
+  { id: 'subwoofer', name: 'Bass Drop Subwoofer', artist: 'Sound camps', blurb: 'One fat pulse of bass a second. Everyone near the drop gets knocked off the beat.', color: 0x8a7dff, auto: true, rate: 1, spread: 0, pellets: 1, speed: 24, gravity: 0, range: 18, heatPerShot: 0, coolRate: 1, recoil: .09, shake: .7, zoom: .8, effect: 'knockback', effectDur: 2, aoe: 5, hold: 'rifle', proj: 'blob', story: true },
+  { id: 'foam', name: 'Foam Party Cannon', artist: 'Foam parties', blurb: 'Fat blobs of party foam. Everyone in it wades around in slow motion, giggling.', color: 0xf7a8d8, auto: true, rate: 3, spread: .03, pellets: 1, speed: 24, gravity: 9, range: 34, heatPerShot: 0, coolRate: 1, recoil: .03, shake: .2, zoom: .8, effect: 'slow', effectDur: 4, aoe: 3, hold: 'rifle', proj: 'blob', story: true },
+  { id: 'hammock', name: 'Hammock Net Launcher', artist: 'Ranger kit', blurb: 'Ranger issue, for calming people down. Wraps them in a hammock and lifts them off their feet.', color: 0x4fb8a0, auto: false, rate: 1.2, spread: 0, pellets: 1, speed: 34, gravity: 5, range: 45, heatPerShot: 0, coolRate: 1, recoil: .06, shake: .35, zoom: .7, effect: 'trap', effectDur: 5, aoe: 2.5, hold: 'rifle', proj: 'blob', story: true },
+  { id: 'lantern', name: 'Lantern Drone', artist: 'The Lamplighters', blurb: 'Sends out a little glowing lantern that bursts into light. Dazzling, in every sense.', color: 0xffb35a, auto: false, rate: 1.4, spread: 0, pellets: 1, speed: 20, gravity: 0, range: 45, heatPerShot: 0, coolRate: 1, recoil: .03, shake: .2, zoom: .7, effect: 'blind', effectDur: 5, aoe: 4, hold: 'rifle', proj: 'blob', story: true },
+  { id: 'silly', name: 'Silly Stringer', artist: 'Gravity Optional', blurb: 'An endless can of silly string. Tangles legs, beards and dignity.', color: 0xb4ff39, auto: true, rate: 15, spread: .04, pellets: 1, speed: 40, gravity: 6, range: 30, heatPerShot: 0, coolRate: 1, recoil: .004, shake: .04, zoom: .8, effect: 'slow', effectDur: 2.5, aoe: 0, hold: 'pistol', proj: 'dot', story: true },
+  { id: 'hose', name: 'Watercolor Hose', artist: 'The Earth Guardians', blurb: 'A long soft stream of watercolour. Everybody it touches goes a bit runny at the edges.', color: 0x4fb0ff, auto: true, rate: 12, spread: .03, pellets: 1, speed: 34, gravity: 8, range: 34, heatPerShot: 0, coolRate: 1, recoil: .004, shake: .05, zoom: .8, effect: 'slow', effectDur: 2.5, aoe: 0, hold: 'rifle', proj: 'blob', story: true },
+  { id: 'crown', name: 'Flower Crown Repeater', artist: 'Moonbeam', blurb: 'Fires little flower crowns. It is very hard to stay angry while wearing one.', color: 0xff9ccc, auto: true, rate: 8, spread: .03, pellets: 1, speed: 46, gravity: 4, range: 42, heatPerShot: 0, coolRate: 1, recoil: .01, shake: .07, zoom: .75, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'pistol', proj: 'dot', story: true },
+  { id: 'prism', name: 'Prism Splitter', artist: 'Light artists', blurb: 'One white beam goes in, a whole rainbow comes out. Five colours with every shot.', color: 0xbfe8ff, auto: false, rate: 2, spread: .07, pellets: 5, speed: 80, gravity: 0, range: 50, heatPerShot: 0, coolRate: 1, recoil: .04, shake: .3, zoom: .65, effect: 'blind', effectDur: 3.5, aoe: 0, hold: 'rifle', proj: 'glitter', story: true },
+  { id: 'feather', name: 'Phoenix Feather', artist: 'The Ember', blurb: 'A feather that remembers being fire. Legendary, warm to the touch, and only for a phoenix.', color: 0xff8a1f, auto: true, rate: 7, spread: .015, pellets: 1, speed: 62, gravity: 0, range: 70, heatPerShot: 0, coolRate: 1, recoil: .012, shake: .12, zoom: .6, effect: 'stun', effectDur: 4, aoe: 2, hold: 'pistol', proj: 'star', story: true },
+  { id: 'wave', name: 'Great Wave Rifle', artist: 'Katsushika Hokusai', blurb: 'A rolling blue wave that lifts people up and puts them down somewhere else, slightly damp.', color: 0x2f6fb0, auto: false, rate: 1.4, spread: 0, pellets: 1, speed: 30, gravity: 0, range: 45, heatPerShot: 0, coolRate: 1, recoil: .05, shake: .4, zoom: .65, effect: 'knockback', effectDur: 2, aoe: 4, hold: 'rifle', proj: 'blob', story: true },
+  { id: 'scream', name: 'Scream Pistol', artist: 'Edvard Munch', blurb: 'AAAAAH! It sounds much worse than it is. Everyone runs, then everyone laughs.', color: 0xff7a35, auto: false, rate: 2.2, spread: .02, pellets: 1, speed: 40, gravity: 0, range: 30, heatPerShot: 0, coolRate: 1, recoil: .04, shake: .35, zoom: .8, effect: 'knockback', effectDur: 1.6, aoe: 2.5, hold: 'pistol', proj: 'blob', story: true },
+  { id: 'crane', name: 'Origami Crane Gatling', artist: 'The origami camp', blurb: 'Folds and fires a thousand paper cranes. Each one carries a small wish.', color: 0xf3ece0, auto: true, rate: 14, spread: .05, pellets: 1, speed: 42, gravity: 1, range: 45, heatPerShot: 0, coolRate: 1, recoil: .005, shake: .08, zoom: .75, effect: 'confuse', effectDur: 2.5, aoe: 0, hold: 'rifle', proj: 'flake', story: true },
+  { id: 'devil', name: 'Dust Devil Sprayer', artist: 'The deep playa', blurb: 'A tiny tamed dust devil in a tube. Spins people round until they forget what they were cross about.', color: 0xd9b27c, auto: true, rate: 10, spread: .06, pellets: 1, speed: 28, gravity: 0, range: 26, heatPerShot: 0, coolRate: 1, recoil: .006, shake: .1, zoom: .8, effect: 'confuse', effectDur: 3.5, aoe: 1.5, hold: 'pistol', proj: 'blob', story: true },
+  { id: 'flare', name: 'Glowstick Flare Pistol', artist: 'Ranger Rex', blurb: 'Fires one very bright glowstick. Rex uses it to say: I am over here, and I am winning.', color: 0x39ffb0, auto: false, rate: 2, spread: 0, pellets: 1, speed: 46, gravity: 5, range: 60, heatPerShot: 0, coolRate: 1, recoil: .03, shake: .25, zoom: .7, effect: 'blind', effectDur: 5, aoe: 3, hold: 'pistol', proj: 'blob', story: true },
 ];
-const DEF = {}; WEAPONS.forEach((w, i) => { w.index = i; w.spinup = w.spinup || 0; w.beam = !!w.beam; DEF[w.id] = w; });
+// mag: shots before a reload · spare: what a new gun comes with · max: most spare shots you can carry · reload: seconds
+// pack / price: what one refill in the shop gives and costs. The Neon Beam uses 12 a second.
+const AMMO = {
+  splatter: { mag: 30, spare: 150, max: 300, reload: 1.4, pack: 90, price: 15 },
+  starry: { mag: 5, spare: 15, max: 30, reload: 2.2, pack: 10, price: 40 },
+  dots: { mag: 50, spare: 150, max: 300, reload: 1.6, pack: 100, price: 25 },
+  pow: { mag: 4, spare: 12, max: 24, reload: 2.4, pack: 8, price: 45 },
+  clock: { mag: 3, spare: 9, max: 18, reload: 2.4, pack: 6, price: 50 },
+  glitter: { mag: 6, spare: 24, max: 48, reload: 2, pack: 12, price: 30 },
+  bubble: { mag: 12, spare: 36, max: 72, reload: 1.6, pack: 24, price: 30 },
+  neon: { mag: 100, spare: 300, max: 600, reload: 2, pack: 200, price: 35 },
+  firework: { mag: 4, spare: 12, max: 24, reload: 2.4, pack: 8, price: 60 },
+  confetti: { mag: 120, spare: 360, max: 720, reload: 2.8, pack: 240, price: 40 },
+  kazoo: { mag: 8, spare: 32, max: 64, reload: 1.2, pack: 24, price: 20 },
+  lily: { mag: 6, spare: 18, max: 36, reload: 2, pack: 12, price: 40 },
+  cubist: { mag: 5, spare: 20, max: 40, reload: 2, pack: 10, price: 30 },
+  subwoofer: { mag: 6, spare: 18, max: 36, reload: 2.4, pack: 12, price: 45 },
+  foam: { mag: 16, spare: 48, max: 96, reload: 2.2, pack: 32, price: 35 },
+  hammock: { mag: 5, spare: 15, max: 30, reload: 2, pack: 10, price: 40 },
+  lantern: { mag: 6, spare: 18, max: 36, reload: 2, pack: 12, price: 40 },
+  silly: { mag: 60, spare: 180, max: 360, reload: 1.6, pack: 120, price: 25 },
+  hose: { mag: 60, spare: 180, max: 360, reload: 1.8, pack: 120, price: 30 },
+  crown: { mag: 32, spare: 128, max: 256, reload: 1.5, pack: 64, price: 25 },
+  prism: { mag: 10, spare: 40, max: 80, reload: 2, pack: 20, price: 40 },
+  feather: { mag: 40, spare: 160, max: 320, reload: 1.4, pack: 80, price: 50 },
+  wave: { mag: 6, spare: 24, max: 48, reload: 2, pack: 12, price: 40 },
+  scream: { mag: 8, spare: 32, max: 64, reload: 1.5, pack: 16, price: 30 },
+  crane: { mag: 90, spare: 270, max: 540, reload: 2.4, pack: 180, price: 35 },
+  devil: { mag: 50, spare: 150, max: 300, reload: 1.8, pack: 100, price: 30 },
+  flare: { mag: 6, spare: 30, max: 60, reload: 1.5, pack: 12, price: 30 },
+};
+const DEF = {}; WEAPONS.forEach((w, i) => { w.ammo = AMMO[w.id]; w.index = i; w.spinup = w.spinup || 0; w.beam = !!w.beam; DEF[w.id] = w; });
 
+// shot colours and sizes of the blasters from S29 on; they share the plain effects below
+const TINT = {
+  hose: [0x4fb0ff, 0x9b6bff, 0x2ee59d, 0xff9ccc],
+  crown: [0xff9ccc, 0xffffff, 0xffd23f, 0xff6b8a],
+  prism: [0xff3b5c, 0xff9f1c, 0xffe03b, 0x3ddc84, 0x29b6ff, 0x8f5bff],
+  feather: [0xffd23f, 0xff8a1f, 0xff3b2e],
+  wave: [0x2f6fb0, 0x7fb2ff, 0xffffff],
+  scream: [0xff7a35, 0xffd23f, 0x2a3f7a],
+  crane: [0xffffff, 0xe0352b, 0xf6c6d0, 0x8fd0ff],
+  devil: [0xd9b27c, 0xff9f1c, 0x46f1ff],
+  flare: [0x39ffb0, 0xb4ff39, 0x46f1ff],
+};
 const PAL = {
   pollock: [0x111111, 0xf3eee0, 0xe8a92c, 0x2a9196, 0xc8332a, 0x111111],
   kusama: [0xff1f3d, 0xffffff, 0xffd400, 0xff1f3d, 0xff4fa3],
@@ -643,6 +702,9 @@ const KIT = {
   splatter: ['S', 0, 'C', 'Auto'], bubble: ['S', 1, 'R', 'Semi'], starry: ['R', 0, 'E', 'Semi'], dots: ['P', 0, 'R', 'Auto'],
   glitter: ['G', 0, 'R', 'Semi'], pow: ['L', 0, 'E', 'Lob'], firework: ['L', 1, 'E', 'Homing'], neon: ['B', 0, 'E', 'Beam'],
   confetti: ['H', 0, 'E', 'Spin-up'], clock: ['H', 1, 'L', 'Orb'], kazoo: ['S', 4, 'C', 'Burst'],
+  lily: ['R', 2, 'R', 'Semi'], cubist: ['G', 1, 'E', 'Semi'], subwoofer: ['H', 3, 'E', 'Pulse'],
+  foam: ['L', 2, 'R', 'Auto'], hammock: ['L', 3, 'R', 'Lob'], lantern: ['L', 4, 'R', 'Homing'], silly: ['P', 2, 'R', 'Auto'],
+  hose: ['B', 2, 'R', 'Auto'], crown: ['P', 1, 'R', 'Auto'], prism: ['B', 4, 'E', 'Semi'], feather: ['S', 6, 'L', 'Auto'], wave: ['R', 1, 'E', 'Semi'], scream: ['S', 3, 'R', 'Semi'], crane: ['H', 4, 'E', 'Auto'], devil: ['P', 4, 'E', 'Auto'], flare: ['S', 5, 'R', 'Semi'],
 };
 const KIT_SCALE = { S: .08, R: .055, P: .07, G: .065, L: .08, B: .07, H: .08, T: .07 };
 const OLD_GUNS = typeof location !== 'undefined' && /[?&]oldguns\b/.test(location.search);
@@ -1027,12 +1089,28 @@ export function createWeaponSystem(scene, camera) {
         case 'starry': pr.col.setRGB(1.7, 1.15, .12); break;
         case 'dots': pr.col.set(pick(PAL.kusama)); pr.size = R(.8, 1.25); break;
         case 'kazoo': pr.col.set(pick([0xffd23f, 0xff4fa8, 0x46f1ff, 0xd9b44a])); pr.size = R(1, 1.35); break;
+        case 'lily': pr.col.set(pick([0xff9ccc, 0x8fd9a8, 0xb9a0ff])); pr.size = 1.2; break;
+        case 'cubist': pr.col.set(pick([0xd9803a, 0x2f7f9e, 0xe8c86a, 0x7a3b2a])); pr.size = R(1.8, 2.6); break;
+        case 'subwoofer': pr.col.set(0x8a7dff); pr.size = 3.4; break;
+        case 'foam': pr.col.set(pick([0xffffff, 0xffe3f3, 0xe3f6ff])); pr.size = R(2.2, 3); break;
+        case 'hammock': pr.col.set(0x4fb8a0); pr.size = 2.4; break;
+        case 'lantern': pr.col.setRGB(1.8, 1.1, .4); pr.size = 2.4; break;
+        case 'silly': pr.col.set(pick([0xb4ff39, 0xff4fa8, 0x46f1ff, 0xffd23f])); pr.size = R(.8, 1.2); break;
         case 'pow': pr.col.set(0xffffff); break;
         case 'clock': pr.col.set(0xffffff); break;
         case 'glitter': pr.col.set(pick(PAL.glitter)).multiplyScalar(1.25); pr.size = R(.7, 1.3); break;
         case 'bubble': pr.col.set(0xffffff); pr.size = R(.9, 1.1); break;
         case 'firework': pr.col.set(pick([0xd4202c, 0x2a6bff, 0xffc93a, 0x2ecf6a])); pr.v.multiplyScalar(.8); pr.v.y += 1.5; break;
         case 'confetti': pr.col.set(pick(PAL.confetti)); pr.size = R(.7, 1.2); break;
+        case 'hose': pr.col.set(pick(TINT.hose)); pr.size = R(1, 1.6); break;
+        case 'crown': pr.col.set(pick(TINT.crown)); pr.size = R(1.1, 1.5); break;
+        case 'prism': pr.col.set(pick(TINT.prism)); pr.size = R(1.6, 2.2); break;
+        case 'feather': pr.col.set(pick(TINT.feather)); pr.size = 1; break;
+        case 'wave': pr.col.set(pick(TINT.wave)); pr.size = 3; break;
+        case 'scream': pr.col.set(pick(TINT.scream)); pr.size = 2.2; break;
+        case 'crane': pr.col.set(pick(TINT.crane)); pr.size = R(1.4, 2); break;
+        case 'devil': pr.col.set(pick(TINT.devil)); pr.size = R(1.8, 2.6); break;
+        case 'flare': pr.col.set(pick(TINT.flare)); pr.size = 1.7; break;
       }
     }
   }
@@ -1052,6 +1130,9 @@ export function createWeaponSystem(scene, camera) {
     switch (def.id) {
       case 'splatter': cone(4, 4, .5, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.pollock), R(.02, .045), R(.25, .4), 2, 9, 1)); break;
       case 'starry': cone(10, 5, .7, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, pick([0xffe066, 0xffffff, 0x8fc0ff]), R(.05, .12), R(.2, .4), 1, 0, 3, .4, 3)); break;
+      case 'lily': cone(8, 4, .6, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick([0xff9ccc, 0x8fd9a8, 0xb9a0ff]), R(.08, .16), R(.4, .7), 5, 0, 3, 1.8, 1, .8)); break;
+      case 'cubist': cone(10, 8, .5, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick([0xd9803a, 0x2f7f9e, 0xe8c86a, 0x7a3b2a]), R(.06, .12), R(.2, .4), 7, 2, 3)); break;
+      case 'subwoofer': fxAdd.spawn(x, y, z, 0, 0, 0, 0x8a7dff, .4, .3, 3, 0, 0, 5, 2); break;
       case 'kazoo':
       case 'dots': cone(2, 3, .6, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.kusama), R(.02, .035), .2, 2, 0, 3)); break;
       case 'pow': cone(8, 3, .9, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, 0xffffff, R(.12, .25), R(.4, .7), 5, -1, 3, 2.5, 1, .8)); fxAdd.spawn(x, y, z, 0, 0, 0, 0xffe600, .5, .12, 4, 0, 0, 1.5, 3); break;
@@ -1074,6 +1155,14 @@ export function createWeaponSystem(scene, camera) {
   function impactFX(def, p, target, gh) {
     const x = p.x, y = p.y, z = p.z;
     switch (def.id) {
+      case 'hose': case 'crown': case 'crane': case 'devil': case 'prism': {
+        for (let i = 0; i < 6; i++) fxNorm.spawn(x, y, z, R(-2.4, 2.4), R(.5, 3.4), R(-2.4, 2.4), pick(TINT[def.id]), R(.07, .16), R(.4, .8), def.id === 'crane' ? 7 : 2, 6, 1);
+        if (Math.random() < .5) { _v1.set(x + R(-.4, .4), 0, z + R(-.4, .4)); _v1.y = gh(_v1.x, _v1.z); splat(_v1, true, pick(TINT[def.id]), 'paint', R(.4, .8)); } break;
+      }
+      case 'feather': case 'wave': case 'scream': case 'flare': {
+        for (let i = 0; i < 18; i++) { const a = R(0, TAU), s = R(2, 6); fxAdd.spawn(x, y, z, Math.cos(a) * s, R(0, 3), Math.sin(a) * s, pick(TINT[def.id]), R(.07, .16), R(.4, .8), 1, 0, 2, .5, 2.2); }
+        _v1.set(x, gh(x, z), z); spawnRing(_v1, def.aoe, def.color, .4, 1.6); splat(_v1, true, pick(TINT[def.id]), 'paint', R(.9, 1.5)); break;
+      }
       case 'splatter': {
         for (let i = 0; i < 14; i++) fxNorm.spawn(x, y, z, R(-3, 3), R(1, 5), R(-3, 3), pick(PAL.pollock), R(.06, .13), R(.4, .8), 2, 12, .5);
         const gx = target ? target.pos.x + R(-.6, .6) : x, gz = target ? target.pos.z + R(-.6, .6) : z;
@@ -1085,6 +1174,37 @@ export function createWeaponSystem(scene, camera) {
         for (let i = 0; i < 18; i++) { const a = R(0, TAU), s = R(1.5, 4); fxNorm.spawn(x, y, z, Math.cos(a) * s - Math.sin(a) * s * .8, R(-1, 2), Math.sin(a) * s + Math.cos(a) * s * .8, pick([0x1d4fd8, 0x2a6bff, 0xffc81a, 0x0f2a8a, 0xffe14d, 0x7fb2ff]), R(.25, .5), R(.6, 1.1), 6, -.3, 2, 1.6); }
         fxAdd.spawn(x, y, z, 0, 0, 0, 0xffd84a, 1.6, .3, 0, 0, 0, 1.6, 2); fxAdd.spawn(x, y, z, 0, 0, 0, 0xffd23f, .5, .5, 3, 0, 0, 6, 2.5);
         break;
+      case 'lily': {
+        for (let i = 0; i < 16; i++) fxNorm.spawn(x, y, z, R(-2, 2), R(0, 2.5), R(-2, 2), pick([0xff9ccc, 0x8fd9a8, 0xb9a0ff, 0xffffff]), R(.2, .45), R(.6, 1.2), 5, -.2, 2, 2, 1, .8);
+        _v1.set(target ? target.pos.x : x, 0, target ? target.pos.z : z); _v1.y = gh(_v1.x, _v1.z); splat(_v1, true, pick([0xff9ccc, 0x8fd9a8, 0xb9a0ff]), 'paint', R(.8, 1.4));
+        break;
+      }
+      case 'cubist': {
+        for (let i = 0; i < 4; i++) fxNorm.spawn(x, y, z, R(-3, 3), R(.5, 4), R(-3, 3), pick([0xd9803a, 0x2f7f9e, 0xe8c86a, 0x7a3b2a]), R(.1, .2), R(.4, .8), 7, 9, 1, 1, 1, 1);
+        if (Math.random() < .4) { _v1.set(x + R(-.4, .4), 0, z + R(-.4, .4)); _v1.y = gh(_v1.x, _v1.z); splat(_v1, true, pick([0xd9803a, 0x2f7f9e, 0xe8c86a]), 'paint', R(.4, .8)); }
+        break;
+      }
+      case 'foam': {
+        for (let i = 0; i < 22; i++) fxNorm.spawn(x, y, z, R(-3, 3), R(.5, 4), R(-3, 3), pick([0xffffff, 0xffe3f3, 0xe3f6ff]), R(.25, .6), R(.8, 1.5), 5, 2, 2, 1.6, 1, .9);
+        _v1.set(x, gh(x, z), z); splat(_v1, true, 0xffe3f3, 'paint', R(1.4, 2)); break;
+      }
+      case 'hammock': {
+        for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; fxNorm.spawn(x, y, z, Math.cos(a) * 4, R(0, 2), Math.sin(a) * 4, pick([0x4fb8a0, 0xf3e6c8]), R(.1, .2), R(.4, .7), 7, 3, 2); }
+        _v1.set(x, gh(x, z), z); splat(_v1, true, 0x4fb8a0, 'paint', R(1, 1.5)); spawnRing(_v1, def.aoe, 0x4fb8a0, .4, 1.4); break;
+      }
+      case 'lantern': {
+        fxAdd.spawn(x, y, z, 0, 0, 0, 0xffc070, 3.4, .35, 0, 0, 0, 1.6, 2); for (let i = 0; i < 26; i++) { const a = R(0, TAU), s = R(1, 4); fxAdd.spawn(x, y, z, Math.cos(a) * s, R(0, 3), Math.sin(a) * s, pick([0xffb35a, 0xffe0a0]), R(.07, .15), R(.6, 1.2), 1, -.4, 1.5, .5, 2.5); }
+        _v1.set(x, gh(x, z), z); spawnRing(_v1, def.aoe, 0xffb35a, .5, 1.6); splat(_v1, true, 0xffb35a, 'paint', R(1, 1.5)); break;
+      }
+      case 'silly': {
+        for (let i = 0; i < 5; i++) fxNorm.spawn(x, y, z, R(-2, 2), R(.5, 3), R(-2, 2), pick([0xb4ff39, 0xff4fa8, 0x46f1ff, 0xffd23f]), R(.05, .1), R(.4, .7), 7, 8, .5);
+        if (Math.random() < .5) { _v1.set(x + R(-.4, .4), 0, z + R(-.4, .4)); _v1.y = gh(_v1.x, _v1.z); splat(_v1, true, pick([0xb4ff39, 0xff4fa8, 0x46f1ff, 0xffd23f]), 'paint', R(.25, .5)); } break;
+      }
+      case 'subwoofer': {
+        _v1.set(x, gh(x, z), z); spawnRing(_v1, def.aoe, 0x8a7dff, .5, 2); splat(_v1, true, 0x8a7dff, 'paint', R(1.6, 2.2));
+        fxAdd.spawn(x, y, z, 0, 0, 0, 0x8a7dff, 2.4, .25, 0, 0, 0, 1.6, 2); for (let i = 0; i < 20; i++) { const a = R(0, TAU); fxAdd.spawn(x, y, z, Math.cos(a) * 7, R(0, 2), Math.sin(a) * 7, pick([0x8a7dff, 0x46f1ff]), R(.08, .16), R(.3, .6), 1, 2, 2, .5, 2.5); }
+        break;
+      }
       case 'kazoo':
       case 'dots': {
         for (let i = 0; i < 8; i++) fxNorm.spawn(x, y, z, R(-2.5, 2.5), R(.5, 3.5), R(-2.5, 2.5), pick(PAL.kusama), R(.07, .13), R(.4, .7), 2, 9, .5);
@@ -1244,7 +1364,7 @@ export function createWeaponSystem(scene, camera) {
       }
       if (pr.age >= pr.life) {
         // airburst weapons explode at end of flight
-        if (def.id === 'firework' || def.id === 'pow' || def.id === 'clock') { _v4.copy(pr.p); if (def.aoe > 0) aoeHits(def, _v4, ctx, null); impactFX(def, _v4, null, gh); }
+        if (def.id === 'firework' || def.id === 'pow' || def.id === 'clock' || def.id === 'subwoofer' || def.id === 'lantern') { _v4.copy(pr.p); if (def.aoe > 0) aoeHits(def, _v4, ctx, null); impactFX(def, _v4, null, gh); }
         else if (def.id === 'bubble') impactFX(def, pr.p, null, gh);
         killProj(pr); continue;
       }
@@ -1381,11 +1501,17 @@ export function weaponSound(id, ac, dest, kind = 'fire') {
   if (kind === 'hitmark') { osc('triangle', 1900, 1700, .001, .045, .1); osc('sine', 2850, 2600, .001, .03, .05, t0 + .012); return .06; }
   if (kind === 'spinup') { osc('sawtooth', 60, 340, .05, .45, .08); noise('bandpass', 400, 2400, 2, .05, .45, .08); return .5; }
   if (kind === 'overheat') { noise('highpass', 3000, 800, .7, .01, .7, .25); osc('square', 880, 880, .005, .08, .06); osc('square', 660, 660, .005, .08, .06, t0 + .12); osc('sine', 300, 90, .01, .5, .12); return .8; }
+  if (kind === 'reload') { noise('bandpass', 1800, 900, 3, .002, .05, .3); osc('square', 240, 150, .002, .05, .07); noise('lowpass', 700, 300, 1, .02, .16, .12, t0 + .12); return .3; }
+  if (kind === 'reloaded') { noise('bandpass', 2600, 1500, 3, .002, .04, .3); osc('triangle', 520, 780, .003, .08, .16, t0 + .03); return .15; }
+  if (kind === 'empty') { noise('bandpass', 3200, 2200, 4, .001, .025, .3); osc('square', 180, 120, .001, .03, .06); return .06; }
   if (kind === 'impact') {
     switch (id) {
       case 'splatter': noise('lowpass', 1800, 300, 1, .005, .14, .35); osc('sine', 180, 60, .005, .1, .25); return .2;
       case 'starry': [0, 4, 7, 11].forEach((k, i) => osc('sine', 880 * Math.pow(2, k / 12), 880 * Math.pow(2, k / 12), .005, .5, .07, t0 + i * .03)); noise('highpass', 6000, 3000, .5, .01, .3, .08); return .6;
       case 'dots': osc('sine', note(1200, (Math.random() * 8) | 0), 600, .002, .06, .12); return .1;
+      case 'cubist': osc('square', note(520, (Math.random() * 6) | 0), 200, .002, .05, .08); return .08;
+      case 'lily': osc('sine', note(880, (Math.random() * 5) | 0), 660, .004, .18, .12); return .1;
+      case 'subwoofer': osc('sine', 90, 34, .004, .4, .4); return .2;
       case 'kazoo': osc('triangle', note(700, (Math.random() * 8) | 0), 420, .002, .07, .14); return .08;
       case 'pow': osc('sine', 120, 35, .005, .45, .7); noise('lowpass', 2500, 120, .7, .005, .6, .6); return .7;
       case 'clock': osc('sine', 520, 260, .005, 1.2, .2); osc('sine', 1040, 400, .005, .9, .07); osc('triangle', 130, 65, .01, 1.2, .2); return 1.3;
@@ -1402,6 +1528,22 @@ export function weaponSound(id, ac, dest, kind = 'fire') {
     case 'splatter': noise('bandpass', 1400, 350, 2.2, .004, .09, .45); osc('sine', 220, 90, .004, .07, .25); return .12;
     case 'starry': osc('sawtooth', 1400, 180, .005, .35, .12); noise('bandpass', 4000, 800, 1, .005, .45, .25); [0, 4, 7].forEach((k, i) => osc('triangle', 660 * Math.pow(2, k / 12), 660 * Math.pow(2, k / 12), .005, .6, .08, t0 + .04 * i)); osc('sine', 90, 45, .005, .25, .35); return .7;
     case 'dots': osc('sine', note(800, (Math.random() * 8) | 0), 300, .002, .05, .18); return .07;
+    case 'lily': osc('sine', 1300, 420, .004, .22, .2); noise('bandpass', 1800, 700, 1, .004, .2, .12); return .25;
+    case 'cubist': noise('lowpass', 2600, 300, 1, .002, .22, .4); osc('square', 190, 60, .002, .14, .16); return .25;
+    case 'foam': osc('sine', 240, 620, .01, .12, .2); noise('lowpass', 1400, 400, 1, .01, .16, .25); return .2;
+    case 'hammock': osc('triangle', 300, 110, .004, .16, .3); noise('bandpass', 900, 500, 2, .004, .14, .2); return .2;
+    case 'lantern': [0, 4, 7].forEach((k, i) => osc('sine', 523 * Math.pow(2, k / 12), 523 * Math.pow(2, k / 12), .005, .35, .09, t0 + i * .04)); return .45;
+    case 'silly': noise('bandpass', 4200, 2600, 1.5, .002, .05, .2); return .06;
+    case 'hose': noise('bandpass', 1500, 700, 1.2, .004, .09, .22); osc('sine', 420, 260, .004, .06, .06); return .08;
+    case 'crown': osc('sine', note(700, (Math.random() * 6) | 0), 520, .003, .09, .16); return .08;
+    case 'prism': [0, 4, 7, 11, 14].forEach((k, i) => osc('sine', 700 * Math.pow(2, k / 12), 700 * Math.pow(2, k / 12), .003, .16, .06, t0 + i * .018)); return .25;
+    case 'feather': noise('bandpass', 900, 2600, 1, .006, .16, .25); osc('triangle', 300, 620, .006, .14, .14); return .15;
+    case 'wave': noise('lowpass', 900, 2200, .8, .05, .35, .35); osc('sine', 110, 60, .01, .3, .25); return .35;
+    case 'scream': osc('sawtooth', 720, 1080, .02, .22, .09); osc('sawtooth', 734, 1060, .02, .22, .07, t0, 12); return .3;
+    case 'crane': noise('highpass', 3800, 2500, 1, .002, .04, .18); return .05;
+    case 'devil': noise('bandpass', 600, 1400, 3, .006, .1, .25); return .08;
+    case 'flare': osc('sine', 500, 1500, .006, .22, .14); noise('highpass', 4000, 2000, 1, .004, .15, .14); return .2;
+    case 'subwoofer': osc('sine', 120, 36, .006, .5, .55); osc('triangle', 60, 30, .006, .4, .25); return .4;
     case 'kazoo': osc('sawtooth', 330, 300, .006, .13, .1, t0, 0); osc('square', 497, 452, .006, .11, .04, t0, 9); osc('sawtooth', 333, 303, .006, .13, .06, t0 + .07, -6); return .2;
     case 'pow': osc('sine', 160, 50, .005, .25, .55); noise('lowpass', 1200, 200, 1, .005, .2, .35); osc('square', 900, 300, .005, .08, .05); return .3;
     case 'clock': osc('triangle', 300, 300, .002, .05, .2); osc('triangle', 220, 220, .002, .05, .2, t0 + .13); osc('sine', 500, 120, .01, .8, .15, t0 + .02, 30); osc('sine', 500, 125, .01, .8, .15, t0 + .02, -30); return .9;

@@ -115,8 +115,9 @@ function rangeStage() { return S().range; }
 function rangeNeed(st) { return st === 1 ? 5 : st === 2 ? 2 : st === 3 ? 3 : 0; }
 function startRangeStage(st) {
   S().range = st; S().hits = 0;
+  if (X.state.weapons.includes('splatter')) X.ensureAmmo('splatter', 90); // Tinker keeps your blaster topped up
   for (const t of range.targets) { t.up = t.stage === st; if (t.up) t.k = 0; }
-  const msg = st === 1 ? 'Five cardboard Rangers. Splash them all. Left mouse fires, and ammo never runs out.'
+  const msg = st === 1 ? 'Five cardboard Rangers. Splash them all. Left mouse fires, R reloads. Paint’s on me today.'
     : st === 2 ? 'Long shots! Stay behind the pink line and hold the right mouse button to aim. The far ones only count from the line.'
       : 'Moving targets. Lead them a little: aim where they’re going, not where they are.';
   say('tinker', st === 1 ? 'Show me what you got!' : st === 2 ? 'Now the far ones!' : 'Last round: movers!');
@@ -227,22 +228,23 @@ export function chatLine() {
 // ================= missions (spliced into QUESTS by game.js) =================
 export function quests() {
   return {
-    match: { id: 'match', day: 'Thursday', title: 'Join the match',
-      text: () => 'The Lava Rocks and the Granite Giants are mid-match. Run into the giant stone ball and push it into either goal.',
+    match: { id: 'match', day: 'Thursday', title: 'Score a goal',
+      text: () => 'Run into the giant stone ball to push it. Get it into either goal.',
       target: () => X.ballPos ? X.ballPos() : X.STADIUM.pos, done: () => S().goal,
       reward() { X.addKarma(15); X.toast('Pebble, the stone bookie, rolls up the touchline: "Not bad, kid. Come back Saturday. Big money match." Now go find your camp.'); } },
-    range: { id: 'range', day: 'Thursday', title: 'Tinker’s paint range',
-      text: () => { const st = rangeStage(); if (!st) return 'Tinker set up a paint range on Dune street, right next to camp. Talk to Tinker (E).'; const n = rangeNeed(st);
-        return st === 1 ? `Splash the cardboard Rangers (${S().hits}/${n}).` : st === 2 ? `Long shots: hit the two far targets from behind the pink line. Hold right mouse to aim (${S().hits}/${n}).` : `Moving targets: lead them a little (${S().hits}/${n}).`; },
+    range: { id: 'range', day: 'Thursday', title: 'Target practice with Tinker',
+      text: () => { const st = rangeStage(); if (!st) return 'Go to Tinker, next to your camp, and press E to talk.'; const n = rangeNeed(st);
+        return st === 1 ? `Shoot the cardboard Rangers with the left mouse button. Hit: ${S().hits} of ${n}.` : st === 2 ? `Stand behind the pink line and shoot the 2 far targets. Hold the right mouse button to aim. Hit: ${S().hits} of ${n}.` : `Shoot the moving targets. Aim a little ahead of them. Hit: ${S().hits} of ${n}.`; },
       target: () => { const st = rangeStage(); if (!st || !range.built) return cast.tinker && cast.tinker.pos; const t = range.targets.find(q => q.up); return t ? t.pos : range.line; },
+      way: () => !rangeStage() || d2(X.P.pos, range.line) > 90, // at the range, stay put: don't send Phoenix to the targets
       done: () => S().range >= 4,
       reward() { X.addKarma(15); X.giveWeapon('kazoo');
         setTimeout(() => X.toast('Tinker: "Not bad! Take my Kazoo Derringer. Two barrels, two kazoos: anyone you hit has to do a little dance. Old Cinder wants you at the Man after dark, by the way."'), 2400); } },
-    ceremony: { id: 'ceremony', day: 'Thursday', title: 'The Ember Ceremony',
-      text: () => S().ember >= 1 || seq.on ? 'The Ember…' : dark() ? 'The Ember Ceremony is starting at the Man. Talk to Old Cinder (E).' : `Old Cinder is waiting at the Man with the Ember. The ceremony starts after dark, at 8 PM. Press T to skip ahead.`,
+    ceremony: { id: 'ceremony', day: 'Thursday', title: 'Go to the Ember Ceremony',
+      text: () => S().ember >= 1 || seq.on ? 'Watch the Ember…' : dark() ? 'Go to Old Cinder, next to the giant statue, and press E to talk.' : 'Meet Old Cinder next to the giant statue after 8 PM. ' + X.skipHint(),
       target: () => cast.cinder && cast.cinder.pos, done: () => S().ember >= 1 && !seq.on },
-    getaway: { id: 'getaway', day: 'Thursday', title: 'Get away',
-      text: () => 'The Rangers think you stole the Ember! Break their line of sight and stay hidden until the stars run out.',
+    getaway: { id: 'getaway', day: 'Thursday', title: 'Escape the Rangers',
+      text: () => 'Run until the Rangers can’t see you. Then go to the porta-potty at the blue light, press E to hide, and wait until your stars are gone.',
       target: () => { const f = X.focusPos(); let best = null, bd = 1e9; for (const h of X.RG.hides || []) { if (h.occ) continue; const p = h.pos || (h.g && h.g.position); if (!p) continue; const d = d2(p, f); if (d < bd) { bd = d; best = p; } } return best; },
       done: () => S().ember >= 1 && X.wantedStars() <= 0,
       reward() {
@@ -307,7 +309,7 @@ function talk(id) {
   }
   if (id === 'juniper') { say('juniper', q <= X.questIdx('camp') ? 'Welcome home!' : S().ember ? 'We believe you, Phoenix.' : 'Go, explore! Be back by dark.'); return; }
   if (id === 'cinder') {
-    if (q === X.questIdx('ceremony') && !seq.on && !S().ember) { if (!dark()) { say('cinder', 'After dark, little bird.'); X.toast('Old Cinder: "The Ember only wakes at night. Come back after 8 PM." (Press T to skip ahead.)'); return; } ceremonyStart(); return; }
+    if (q === X.questIdx('ceremony') && !seq.on && !S().ember) { if (!dark()) { say('cinder', 'After dark, little bird.'); X.toast('Old Cinder: "The Ember only wakes at night. Come back after 8 PM." ' + X.skipHint()); return; } ceremonyStart(); return; }
     say('cinder', S().ember ? 'Find it, little bird.' : 'Saturday, the Man burns!'); return;
   }
 }
@@ -325,5 +327,6 @@ export function campWelcome() {
   S().met = true; say('juniper', 'PHOENIX!');
   X.modal('Camp Lost Unicorn', 'Juniper spots you first and nearly knocks you over with a hug. "You made it!"\n\nTinker, the camp’s builder, hands you a pair of dust goggles with hand-soldered hinges. "For the storms. And come see my paint range on Dune street, it’s right over there."\n\nBiscuit, the camp dog, is wearing tiny goggles of his own and is very interested in your tail feathers.\n\n"Old Cinder has been asking for you all day," Juniper says. "The Ember Ceremony is tonight at the Man."', 'Home sweet home', null);
 }
+export function castPos(id) { return cast[id] && cast[id].pos; }   // friday.js talks to the crew too
 // S5: the last gift brings the first rumour
 export const GIFT_RUMOUR = 'Gifting complete. The last burner leans in: "Saw some folks in grey jumpsuits handing out beige stickers by the Man. Weird vibe." Then a hug and a sticker that says DUST IS LOVE.';
