@@ -382,7 +382,7 @@ export function board(v) {
   if (P.ride || P.vehicle || X.jailed()) return false;
   for (const o of fleet) if (o !== v && o.st !== 'park' && o !== cur) sendHome(o);   // one vehicle out at a time
   X.holster(); P.sitting = P.dancing = false; P.flying = false; P.vel.set(0, 0, 0);
-  cur = v; v.st = 'ride'; v.away = 0; v.fireT = 0; solid(v);
+  cur = v; v.st = 'ride'; v.away = 0; v.fireT = 0; v.camP = null; solid(v);
   const ride = { big: true, fort: true, ground: v.type === 'tank', stand: v.type === 'tank', heading: v.heading, dist: 26, pos: v.pos, t: 0, v,
     update: (dt, inp) => rideUpdate(v, dt, inp), prompt: () => K.prompt(v), exit: () => leave(v) };
   if (airborne(v)) {
@@ -652,6 +652,12 @@ function tankUpdate(v, dt, inp, fire) {
   P.pos.set(p.x + _u.x + hx * c + hz * s, p.y + 2.6, p.z + _u.z - hx * s + hz * c); void ty;
   X.player.g.rotation.order = 'XYZ'; X.player.g.rotation.set(0, v.turretH, 0); P.heading = v.turretH;
   v.ride.dist = 15;
+  // the tank carport's roof is 4.8 m up, and a chase camera at the usual height looks at the tank through it: while the tank
+  // or the stretch behind it is under the roof, the camera drops to roof-beam height, then eases back up outside
+  let under = false; const cy = X.camYaw;
+  for (let t = 0; t <= 15 && !under; t += 1.5) { const l = K.toLocal(P.pos.x + Math.sin(cy) * t, P.pos.z + Math.cos(cy) * t); under = l.x > -163.5 && l.x < -91.5 && l.z > -108.75 && l.z < -91.25; }
+  if (under) { v.camP = v.camP == null ? .03 : lerp(v.camP, .03, Math.min(1, dt * 6)); X.setCam(null, v.camP); }
+  else if (v.camP != null) { v.camP = lerp(v.camP, .3, Math.min(1, dt * 2)); X.setCam(null, v.camP); if (v.camP > .29) v.camP = null; }
   v.fireT -= dt; v.popT = Math.max(0, (v.popT || 0) - dt);
   if (fire && v.fireT <= 0) { v.fireT = .7; K.fireShell(v); v.m.daisy.scale.setScalar(2.2); }
   if (X.keys.Space && v.popT <= 0) { v.popT = 6; K.poppers(v); }
