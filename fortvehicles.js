@@ -439,6 +439,7 @@ function rideUpdate(v, dt, inp) {
   if (v.type === 'tank') tankUpdate(v, dt, inp, fire);
   else if (heliT(v)) heliUpdate(v, dt, inp, fire);
   else planeUpdate(v, dt, inp, fire);
+  if (!v.ride) return;   // the update itself ended the ride (landed, ejected)
   v.ride.heading = v.heading;
   if (v.type !== 'tank') P.pos.set(v.pos.x, v.pos.y + (heliT(v) ? 1 : 1.5), v.pos.z);
   K.afterRide && K.afterRide(v, dt);

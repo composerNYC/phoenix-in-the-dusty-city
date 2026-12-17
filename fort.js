@@ -167,13 +167,16 @@ function buildBase() {
   {
     const sh = new THREE.CylinderGeometry(12, 12, 18, 18, 1, true, -PI / 2, PI);
     k.add('plain', sh, { x: 150, y: 0, z: -95, rx: -PI / 2, sz: 10 / 12, col: 0x7d6a5a });
-    for (const z of [-104, -86]) k.add('plain', new THREE.CircleGeometry(12, 18, 0, PI), { x: 150, y: 0, z, ry: z < -95 ? PI : 0, sy: 10 / 12, col: 0x6e5c4e });
-    k.add('plain', new THREE.CircleGeometry(11.8, 18, 0, PI), { x: 150, y: 0, z: -86.2, ry: PI, sy: 9.8 / 12, col: 0x24242a });
+    k.add('plain', new THREE.CircleGeometry(12, 18, 0, PI), { x: 150, y: 0, z: -104, ry: PI, sy: 10 / 12, col: 0x6e5c4e });
+    const fc = new THREE.Shape(); fc.moveTo(12, 0); fc.absarc(0, 0, 12, 0, PI, false);   // front wall: an arch with a 13 x 8 m doorway cut up the middle
+    fc.lineTo(-6.5, 0); fc.lineTo(-6.5, 9.6); fc.lineTo(6.5, 9.6); fc.lineTo(6.5, 0); fc.closePath();
+    k.add('plain', new THREE.ShapeGeometry(fc, 18), { x: 150, y: 0, z: -86, sy: 10 / 12, col: 0x6e5c4e });
     const h51 = region(256, 96, (g, w, h) => words(g, w, h, ['HANGAR 51', 'NOTHING TO SEE HERE'], { bg: '#2a241e', fg: ['#d8d2c4', '#8af58a'], size: .55 }));
     k.add('sign', G.plane, { x: 150, y: 8.6, z: -85.8, sx: 6, sy: 2.25, uv: h51 });
     for (let z = -103; z <= -87; z += 3) { obs(138.5, z, 1.6); obs(161.5, z, 1.6); }
     for (let x = 140; x <= 160; x += 3) obs(x, -104, 1.6);
-    DYN.h51door = obsLine(140, -86, 160, -86, 3, 1.6);
+    for (const x of [139.5, 142, 158, 160.5]) obs(x, -86, 1.4);
+    DYN.h51door = obsLine(144, -86, 156, -86, 3, 1.6);
   }
   // ---- badge boards: Tank School, Special Delivery, Ring Run, Operation Colour Drop
   const boards = [['tank', -82, -104, 'TANK SCHOOL', 'hit 10 pop-ups in 75 s'], ['heli', -100, -48, 'SPECIAL DELIVERY', 'three crates, six minutes'], ['jet', -132, 34, 'RING RUN', '13 rings · gold under 50 s'], ['bomb', -236, -40, 'OPERATION COLOUR DROP', 'paint the five grey murals']];
@@ -383,7 +386,7 @@ function buildCrates() {
   beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 160, 16, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd23f).multiplyScalar(1.5), transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   beam.visible = false; X.scene.add(beam);
 }
-const DEST = () => ({ ice: X.CAMP, oranges: X.STADIUM.pos, pickles: (() => { const t = 0; return new THREE.Vector3(Math.sin(t) * 1290, 0, -Math.cos(t) * 1290); })() });
+let _dest = null; const DEST = () => _dest || (_dest = { ice: X.CAMP, oranges: X.STADIUM.pos, pickles: new THREE.Vector3(0, 0, -1290) });   // 12 o'clock, 1290 m
 // ---- Ring Run: 13 neon rings
 const RINGS = [[7.2, 1300, 70], [7, 1118, 60], [6.5, 900, 90], [6, 858, 110], [5.4, 600, 120], [4.8, 560, 60], [3.5, 300, 80], [1.6, 112, 70], [null, 0, 90], [10.75, 230, 110], [9, 700, 90], [8, 1100, 70], [7.4, 1380, 50]];
 let ringMesh = null; const RP = [];
@@ -421,12 +424,12 @@ function buildMurals() {
 // ---- Hangar 51's secret
 const H51 = { open: false, k: 0, door: null, inside: null, ufo: null, alien: null, glow: null };
 function buildHangar51() {
-  const door = new THREE.Mesh(new THREE.BoxGeometry(20, 9, .3), new THREE.MeshStandardMaterial({ color: 0x6f665c, roughness: .8, metalness: .4 }));
-  const ribs = new Kit(); for (let y = .6; y < 9; y += .9) ribs.add('r', G.box, { y: y - 4.5, z: .18, sx: 20, sy: .12, sz: .08, col: 0x4f4740 }); door.add(ribs.mesh('r', mats().plain));
-  const p = local(150, -86.1); door.position.set(p.x, 4.5, p.z); door.rotation.y = ROT; door.castShadow = true; X.scene.add(door); H51.door = door;
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(20, 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x55ff77).multiplyScalar(1.4), transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }));
-  const gp = local(150, -85.3); glow.position.set(gp.x, .05, gp.z); glow.rotation.set(-PI / 2, 0, -ROT, 'YXZ'); glow.rotation.order = 'YXZ'; glow.rotation.set(-PI / 2, ROT, 0); X.scene.add(glow); H51.glow = glow;
-  const strip = new THREE.Mesh(new THREE.BoxGeometry(20, .18, .1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6bff8a).multiplyScalar(1.6) })); strip.position.set(p.x, .09, p.z); strip.rotation.y = ROT; X.scene.add(strip); H51.strip = strip;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(13, 8, .3), new THREE.MeshStandardMaterial({ color: 0x6f665c, roughness: .8, metalness: .4 }));
+  const ribs = new Kit(); for (let y = .6; y < 8; y += .9) ribs.add('r', G.box, { y: y - 4, z: .18, sx: 13, sy: .12, sz: .08, col: 0x4f4740 }); door.add(ribs.mesh('r', mats().plain));
+  const p = local(150, -86.1); door.position.set(p.x, 4, p.z); door.rotation.y = ROT; door.castShadow = true; X.scene.add(door); H51.door = door;
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(13, 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x55ff77).multiplyScalar(1.4), transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const gp = local(150, -85.3); glow.position.set(gp.x, .08, gp.z); glow.rotation.set(-PI / 2, 0, -ROT, 'YXZ'); glow.rotation.order = 'YXZ'; glow.rotation.set(-PI / 2, ROT, 0); X.scene.add(glow); H51.glow = glow;
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(13, .2, .1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6bff8a).multiplyScalar(1.5) })); const sp = local(150, -85.8); strip.position.set(sp.x, .1, sp.z); strip.rotation.y = ROT; X.scene.add(strip); H51.strip = strip;
   // inside: an alien DJ at decks, a cow in sunglasses, a little UFO (hidden until the door opens)
   const k = new Kit(), at = (x, z) => local(150 + x, -95 + z);
   const inside = new THREE.Group(); const c0 = local(150, -95); inside.position.copy(c0); inside.rotation.y = ROT;
@@ -449,6 +452,10 @@ function buildHangar51() {
   for (const m of [pm, wm, gm]) if (m) alien.add(m); inside.add(alien); H51.alien = alien;
   const uk = new Kit(); uk.add('u', G.sph, { sx: 2.2, sy: .5, sz: 2.2, col: 0xb8c0cc }); uk.add('u', G.hemi, { y: .25, sx: 1, sy: .9, sz: 1, col: 0x7cf0a0 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; uk.add('g', G.sph, { x: Math.cos(a) * 1.9, z: Math.sin(a) * 1.9, sx: .14, sy: .14, sz: .14, col: CONF[i % 5], k: 1.6 }); }
   const ufo = new THREE.Group(); ufo.add(uk.mesh('u', mats().plain)); ufo.add(uk.mesh('g', mats().glow)); ufo.position.set(5, 3.5, -1); inside.add(ufo); H51.ufo = ufo;
+  // the hangar's insides: the shell and back wall seen from within (only drawn once the door is up)
+  const wall = new THREE.MeshStandardMaterial({ color: 0x3a3a44, emissive: 0x0c2a14, roughness: .9, side: THREE.BackSide });
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 11.8, 17.6, 18, 1, true, -PI / 2, PI), wall); shell.rotation.x = -PI / 2; shell.scale.z = 9.8 / 12; inside.add(shell);
+  const back = new THREE.Mesh(new THREE.CircleGeometry(11.8, 18, 0, PI), wall); back.material = wall; back.position.z = -8.7; back.scale.y = 9.8 / 12; back.rotation.y = PI; inside.add(back);
   inside.visible = false; X.scene.add(inside); H51.inside = inside; void k; void at;
 }
 export function openHangar51() {
@@ -627,7 +634,7 @@ function popBalloon(b) {
 }
 function updateRange(dt) {
   let ch = false;
-  for (const t of TG) { const goal = t.want ? 1 : 0; if (t.back > 0 && !t.want) { t.back -= dt; if (t.back <= 0) t.want = 1; } const nu = goal > t.up ? Math.min(1, t.up + dt * 3) : Math.max(0, t.up - dt * 4); if (nu !== t.up) { t.up = nu; ch = true; } }
+  for (const t of TG) { const goal = t.want ? 1 : 0; if (t.back > 0 && !t.want) { t.back -= dt; if (t.back <= 0) t.want = 1; } const nu = goal > t.up ? Math.min(1, t.up + dt * 3) : goal < t.up ? Math.max(0, t.up - dt * 4) : t.up; if (nu !== t.up) { t.up = nu; ch = true; } }
   if (ch) poseTargets();
   const tt = performance.now() * .001;
   for (let i = 0; i < BL.length; i++) {
@@ -797,18 +804,18 @@ export function update(dt) {
   FV.update(dt);
   smClock += dt; smPts.material.uniforms.uTime.value = smClock;
   { const h = X.renderer.getDrawingBufferSize(_bs).y; smPts.material.uniforms.uScale.value = h / (2 * Math.tan(X.camera.fov * PI / 360)); }
-  updateProjectiles(dt); updateConfetti(dt); updateBubbles(dt); updateFlyby(dt); updateChallenge(dt); updateCannon(dt);
+  updateProjectiles(dt); updateConfetti(dt); updateBubbles(dt); updateFlyby(dt); updateChallenge(dt); updateCannon(dt); updateCargo(dt);   // cargo always: the drops are far from the fort
   if (near) {
-    updateRange(dt); updateCargo(dt);
+    updateRange(dt);
     const t = performance.now() * .001;
     if (DYN.radar) DYN.radar.rotation.y = t * 1.4;
     if (DYN.beacon) DYN.beacon.visible = (t % 1.4) < .25;
     if (DYN.flag) { const a = DYN.flag.geometry.attributes.position, b = DYN.flagBase; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.array[i * 3 + 2] = Math.sin(x * 1.3 - t * 4) * .35 * (x / 4.4); } a.needsUpdate = true; DYN.flag.rotation.y = ROT + PI / 2 + Math.sin(t * .3) * .2; }
     if (general && Math.hypot(general.g.position.x - f.x, general.g.position.z - f.z) < 120) X.animPerson(general, 'idle', dt, 0);
-    if (H51.open) { H51.k = Math.min(1, H51.k + dt / 3); H51.door.scale.y = 1 - H51.k * .9; H51.door.position.y = 4.5 + H51.k * 4.05; H51.alien.position.y = Math.abs(Math.sin(t * 4.1)) * .12; H51.ufo.position.y = 3.5 + Math.sin(t * 1.7) * .5; H51.ufo.rotation.y = t * 1.2; H51.glow.material.opacity = .45 + .3 * Math.sin(t * 6); }
+    if (H51.open) { H51.k = Math.min(1, H51.k + dt / 3); H51.door.scale.y = 1 - H51.k * .9; H51.door.position.y = 4 + H51.k * 3.6; H51.alien.position.y = Math.abs(Math.sin(t * 4.1)) * .12; H51.ufo.position.y = 3.5 + Math.sin(t * 1.7) * .5; H51.ufo.rotation.y = t * 1.2; H51.glow.material.opacity = .45 + .3 * Math.sin(t * 6); }
     else H51.glow.material.opacity = .25 + .12 * Math.sin(t * 1.3) + .2 * nightK;
     for (const c of CRATES) if (c.st !== 'hung' && c.st !== 'fall') c.g.visible = c.st !== 'gone';
-  } else { rope.visible = false; }
+  }
   if (bubble && (bubbleT -= dt) <= 0) { general.g.remove(bubble); bubble.material.map && bubble.material.map.dispose(); bubble.material.dispose(); bubble = null; }
   // signs glow a little brighter at night
   nightK = X.night || 0; NIGHT.sign.emissiveIntensity = .18 + nightK * .45; if (NIGHT.canvas) NIGHT.canvas.emissiveIntensity = .1 + nightK * .25;
@@ -838,7 +845,7 @@ function nearThing() {
   const p = P.pos; if (Math.hypot(p.x - F0.x, p.z - F0.z) > 800 && Math.hypot(p.x - LOOS[1].pos.x, p.z - LOOS[1].pos.z) > 8) return null;
   const d = q => Math.hypot(q.x - p.x, q.z - p.z);
   for (const l of LOOS) if (l.front && d(l.front) < 2.2) return { k: 'loo', l };
-  if (general && d(general.g.position) < 3.4) return { k: 'general' };
+  if (general && d(general.g.position) < 4.2) return { k: 'general' };
   for (const b of DYN.boards) if (d(b.pos) < 3.2) return { k: 'board', b };
   if (DYN.cannon && d(DYN.cannon.pos) < 4.2 && !CAN.on) return { k: 'cannon' };
   let best = null, bd = 1e9; for (const v of fleet) { if (v.st === 'ride' || v.st === 'auto' || v.pos.y > 1.5) continue; const dd = d(v.pos); if (dd < v.r + 2.5 && dd < bd) { bd = dd; best = v; } }
