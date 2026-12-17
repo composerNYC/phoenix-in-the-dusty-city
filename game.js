@@ -24,6 +24,7 @@ import * as IN from './intro.js?v=1';
 import * as NB from './nightburn.js?v=1';
 import * as CR from './crude.js?v=1';
 import * as SB from './stadenco.js?v=1';
+import * as FT from './fort.js?v=1';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -1236,6 +1237,7 @@ function handleKey(code){const e={code};
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
   if(e.code==='Tab'){openPhone();return;}
+  if(FT.key(e.code))return; // Fort Confetti vehicles take F Q R Z X C G H and digits while Phoenix rides one
   if(DJ.active()&&DJ.key(e.code))return;
   if(e.code==='KeyQ'){if(P.vehicle&&P.vehicle.kind==='art')cycleRadio();else{clearTimeout(qTimer);qTimer=setTimeout(openWheel,220);}}
   if(/^Digit[0-9]$/.test(e.code)){const n=(+e.code.slice(5)+9)%10;slotWeapon(n);}
@@ -1341,6 +1343,7 @@ function interact(){
   if(DJ.interact())return;
   if(BC.interact())return;
   if(NB.interact())return;
+  if(FT.interact())return;
   {const h=nearHide();if(h&&!h.occ){enterHide(h);return;}}
   {const k=nearRack();if(k){useRack(k);return;}}
   {const s=SHOPS.near();if(s){s.act();return;}}
@@ -1535,6 +1538,7 @@ const OUTFITS=[
   {id:'greysuit',name:'Greyscale Jumpsuit',need:0,unlock:'greysuit',how:'Follow the grey trucks',o:{flat:true,kind:'rogue',body:0x9a9994,cape:0x74736f,hat:0x82817c,neon:0xc9c7bd}},
 {id:'ember',name:'Ember Keeper',need:0,unlock:'ember',how:'Light the Man yourself',crest:true,o:{kind:'mage',body:0xfff2c0,cape:0xff8a1f,hat:0xffe08a,neon:0xff6b35}},
 {id:'rainbow',name:'Rainbow Phoenix',need:0,unlock:'rainbow',how:'Finish the story',crest:true,o:{kind:'mage',body:0xff4fa8,cape:0x46f1ff,hat:0xffd23f,neon:0xb4ff39}},
+FT.OUTFIT,
 ];
 function wearOutfit(id,quiet){
   const o=OUTFITS.find(x=>x.id===id);if(!o)return;
@@ -1648,6 +1652,7 @@ function renderPhone(){
   if(phoneTab==='jobs'){
     const q=QUESTS[state.quest];
     h+=`<div class="ph-card"><span class="meta">Airport</span><h4>Jump again</h4><p>Want to skydive again? Head to the airport, climb into the plane and fly it yourself, then jump wherever you like. Or step on a glowing launch pad.</p><button data-act="airport">Directions to the airport</button></div>`;
+    h+=FT.phoneCard();
     h+=`<div class="ph-card"><span class="meta">Main objective</span><h4>${esc(q.title)}</h4><p>${esc(q.text())}</p></div>`;
     if(state.job){const J=state.job;h+=`<div class="ph-card on"><span class="meta">In progress</span><h4>${esc(JOB_INFO[J.id].title)}</h4><p>${esc(jobText(J))}</p><button data-act="abandon">Drop this job</button></div>`;}
     if(masters.pieces.length){const gp=galleryProgress();h+=`<div class="ph-card${state.gallery.done?'':' on'}"><span class="meta">Gallery Walk${state.gallery.done?' · complete':''}</span><h4>Admire the masters</h4><p>Walk up to art by Monet, Van Gogh, Picasso and Dalí and press E to admire it. ${gp.n} of 8 pieces, ${gp.artists} of 4 artists. Finishing unlocks two outfits.</p></div>`;}
@@ -1672,6 +1677,7 @@ function renderPhone(){
 }
 $('#phBody').addEventListener('click',e=>{
   const btn=e.target.closest('button');if(!btn||btn.disabled)return;const act=btn.dataset.act,id=btn.dataset.id;
+  if(act&&act.startsWith('ft-')){FT.phoneAct(act);closePhone();return;}
   if(act==='abandon'){endJob(false,'You drop the job. No hard feelings.',0);}
   else if(act==='shuttle'){closePhone();startJob('shuttle');return;}
   else if(act==='way'){const g=Object.values(GIVERS).find(x=>x.job===id);GPS.go({id:'job:'+Object.keys(GIVERS).find(k=>GIVERS[k]===g),name:g.name,icon:'💼',col:'#ffb35a',pos:g.pos,r:5});closePhone();return;}
@@ -1713,6 +1719,9 @@ function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){ret
   ballPos(){const S=STADIUM.S;if(!S||!S.ball)return STADIUM.pos;const w=stadWorld(S.ball.p.x,S.ball.p.z);return new THREE.Vector3(w.x,0,w.z);}};}
 // what stadenco.js may touch (DJ Stadenco's bus)
 function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addModuleArtCar,makeLasers,poof,burst,saveGame});}
+// what fort.js may touch (Fort Confetti, REVIEW 57-62 and 65): live getters for the camera and the things that get reassigned
+function ftCtx(){const c=sbCtx();Object.defineProperties(c,Object.getOwnPropertyDescriptors({RG,npcs,keys,mouse,obstacles,crowd:crowdCtx(),FOOD:EC.FOOD,FENCE_IN,renderer,camera,groundHeight,carFloor,collide,fenceMsg,jailed,holster,rangerHit,heal,flash:EC.flash,go:GPS.go,unlock(id){state.unlocks[id]=true;},
+  get camYaw(){return camYaw;},setCam(y,p){if(y!=null)camYaw=y;if(p!=null)camPitch=p;}}));return c;}
 // what friday.js may touch
 // the story rebuilds the Man (S35) and the Temple (S36), and lights them when Phoenix does
 function rebuild(which){
@@ -1727,7 +1736,7 @@ function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,o
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places(),...FT.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
@@ -2639,6 +2648,7 @@ function updateSkydive(dt,inp){
     S.heading+=turn*1.5*dt;const dive=steer&&camPitch>.55;const track=steer?(dive?16:30):inp.back?-4:asH!==null?clamp(asD*.35,0,30):4;const term=dive?82:steer?58:52;
     v.y-=9.8*dt;if(v.y<-term)v.y=lerp(v.y,-term,Math.min(1,dt*2));
     v.x=lerp(v.x,Math.sin(S.heading)*track,Math.min(1,dt*.9));v.z=lerp(v.z,Math.cos(S.heading)*track,Math.min(1,dt*.9));
+    if(S.keep>0){S.keep-=dt;v.x=S.kx;v.z=S.kz;} // the Homeward Cannon (fort.js) carries Phoenix all the way to camp
     player.g.rotation.order='YXZ';player.g.rotation.y=S.heading;
     const pose=v.y>0?.2:dive?1.05:steer?1.3:1.5;
     player.g.rotation.x=lerp(player.g.rotation.x,pose,Math.min(1,dt*3));player.g.rotation.z=lerp(player.g.rotation.z,-turn*.45+Math.sin(S.t*7)*.03,dt*3);
@@ -4056,7 +4066,7 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
+  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FT.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
   beacon.visible=!!tgt;if(tgt){beacon.position.x=tgt.x;beacon.position.z=tgt.z;}
@@ -4074,6 +4084,7 @@ function update(dt,rdt){rdt=rdt||dt;
     const plane=P.ride&&!P.ride.big;if(plane||ambientSky.active){const dd=plane?0:ambientSky.plane.g.position.distanceTo(camera.position);const lv=plane?.09:clamp(1-dd/1500,0,1)*.05;audio.engine.g.gain.setTargetAtTime(lv,t,.3);audio.engine.o1.frequency.setTargetAtTime(95,t,.3);audio.engine.o2.frequency.setTargetAtTime(143,t,.3);}else{
     const ev=P.vehicle&&P.vehicle.kind==='art'?Math.abs(P.vehicle.speed):-1;const rv=ranger.active?clamp(1-d2(ranger.pos,focusPos())/90,0,1):0;
     audio.engine.g.gain.setTargetAtTime(ev>=0?.05+ev*.007:rv*.06,t,.2);const ef=ev>=0?38+ev*1.5:45+ranger.speed*2;audio.engine.o1.frequency.setTargetAtTime(ef,t,.2);audio.engine.o2.frequency.setTargetAtTime(ef*1.51,t,.2);}
+    {const fe=FT.engine();if(fe){audio.engine.g.gain.setTargetAtTime(fe.g,t,.2);audio.engine.o1.frequency.setTargetAtTime(fe.f,t,.2);audio.engine.o2.frequency.setTargetAtTime(fe.f*1.51,t,.2);}} // Fort Confetti jets, tanks, choppers and the flyby
   }
   updateTension(dt);
   hudTimer-=dt;if(hudTimer<=0){hudTimer=.1;updateHUD();updateTouchUI();}
@@ -4413,6 +4424,7 @@ function updateHUD(){
     const hd=nearHide(),rk=nearRack();
     if(FR.prompt())msg=FR.prompt();
     else if(NB.prompt())msg=NB.prompt();
+    else if(FT.prompt())msg=FT.prompt();
     else if(!DJ.prompt()&&BC.prompt())msg=BC.prompt();
     else if(hd)msg='<kbd>E</kbd>Hide in the porta-potty';
     else if(rk)msg='<kbd>E</kbd>Grab a new costume from the free closet';
@@ -4437,6 +4449,7 @@ function updateHUD(){
   if(base&&!touch.on)msg=msg?`${msg}<span class="pbase">${base}</span>`:`<span class="pbase solo">${base}</span>`;
   const pr=$('#prompt');pr.hidden=!msg;if(msg&&pr.innerHTML!==msg)pr.innerHTML=msg;
   const airborne=P.flying||P.sky||P.ride;$('#speedo').hidden=!P.vehicle&&!airborne;
+  if(P.ride&&P.ride.ground)$('#speedo').hidden=true; // a Splat Tank (fort.js) is a ground ride
   if(airborne){const m=$('#mph');m.firstChild.nodeValue=String(Math.round(P.pos.y));m.querySelector('small').textContent='METERS UP';m.classList.remove('over');$('#limit').hidden=true;}else $('#mph small').textContent='MPH';
   if(P.vehicle&&!airborne){const m=$('#mph');m.firstChild.nodeValue=String(Math.round(mphShown));m.classList.toggle('over',P.vehicle.kind==='art'&&mphShown>5.6);$('#limit').hidden=P.vehicle.kind!=='art';}
   if(P.vehicle&&P.vehicle.kind==='art'&&!msg)msg='';
@@ -4579,11 +4592,11 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     restore(data||{});
     applySettings();pendingSave=loadSave();
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={NB,CR,SB,FT,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
