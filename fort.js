@@ -733,8 +733,8 @@ function award(id, sub) {
   X.sfx.chime(); const p = X.focusPos(); for (let i = 0; i < 3; i++) setTimeout(() => X.burst(p.x + R(-30, 30), p.y + R(40, 60), p.z + R(-30, 30), pick(CONF)), i * 300);
   if (first && id === 'bomb') X.earn && X.earn(150, 'Operation Colour Drop');
   if (!f.wing && ['tank', 'heli', 'jet', 'bomb'].every(b => f.badges[b])) {
-    f.wing = true; X.unlock('wings');
-    setTimeout(() => { X.stuntText('WING COMMANDER PHOENIX', 'All four badges. The Glitter Wing is yours.'); X.earn && X.earn(2000, 'Wing Commander'); const q = X.focusPos(); for (let i = 0; i < 10; i++) setTimeout(() => X.burst(q.x + R(-50, 50), q.y + R(45, 80), q.z + R(-50, 50), pick(CONF)), i * 220); X.toast('New outfit: Wing Commander (phone, Wear tab). And a new phone button: Call a flyby.'); flyby(); }, 2600);
+    f.wing = true; X.unlock('wings'); X.earn && X.earn(2000, 'Wing Commander');   // paid now, saved below; the timeout is only the party
+    setTimeout(() => { X.stuntText('WING COMMANDER PHOENIX', 'All four badges. The Glitter Wing is yours. $2,000!'); const q = X.focusPos(); for (let i = 0; i < 10; i++) setTimeout(() => X.burst(q.x + R(-50, 50), q.y + R(45, 80), q.z + R(-50, 50), pick(CONF)), i * 220); X.toast('New outfit: Wing Commander (phone, Wear tab). And a new phone button: Call a flyby.'); flyby(); }, 2600);
   }
   X.saveGame && X.saveGame();
 }
