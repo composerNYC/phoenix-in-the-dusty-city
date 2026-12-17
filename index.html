@@ -132,6 +132,8 @@ body.photo #gps,body.photo #mapdim,body.photo #gpsPanel{visibility:hidden}
 #botc{position:fixed;left:212px;right:212px;bottom:calc(30px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;flex-direction:column-reverse;align-items:center;gap:10px;pointer-events:none}
 #botc>.hud{position:static;left:auto;bottom:auto;transform:none;max-width:100%}
 body:has(#dj:not([hidden])) #hotbar,body:has(#cin:not([hidden])) #hotbar{display:none}
+/* the cinema panel (cinema.js) keeps to the same 12 px text floor */
+body #cin .cih,body #cin .cim,body #cin .cim .lbl,body #cin .cif button,body #cin .cif button small{font-size:12px}
 /* the top-centre column: jail timer, title card, toasts, radio card and stunt text, each pushing the next one down */
 #topc{position:fixed;top:calc(70px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:clamp(280px,calc(100vw - 744px),500px);z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 #topc>.hud{position:static;left:auto;top:auto;transform:none;margin:0;max-width:100%}
@@ -143,6 +145,8 @@ body:has(#dj:not([hidden])) #hotbar,body:has(#cin:not([hidden])) #hotbar{display
 #topc>#radio b{font-size:clamp(28px,3.6vw,52px);line-height:1.2}
 /* the big map covers the middle of the screen: the HUD under it steps aside */
 body.map .hud,body.map #dj,body.map #cin{visibility:hidden}
+/* the gun wheel is big with many blasters: the bottom lane and the top column step aside while it is held open */
+body.wheel #botc,body.wheel #topc{visibility:hidden}
 #prompt .pbase{color:var(--dust);opacity:.78;font-size:13px;margin-left:14px;padding-left:14px;border-left:1px solid rgba(234,220,192,.3)}
 #prompt .pbase.solo{margin-left:0;padding-left:0;border-left:0}
 #prompt .psep{display:inline-block;width:12px}
@@ -227,7 +231,7 @@ kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--dust-dim);padd
 .eco-tile button,.eco-row button{justify-self:start;font:600 12px var(--body);background:var(--pink);color:#1a0610;border:0;border-radius:999px;padding:5px 10px;cursor:pointer}
 .eco-tile button[disabled],.eco-row button[disabled]{background:#3a2f25;color:var(--dust-dim);cursor:default}
 @media (prefers-reduced-motion:reduce){#cashpop .cp,.cash.bump,#ecflash.go,.hearts.hit,.hearts.low .on path,.water.low i{animation:none}#hurt.go{animation-duration:.01s}}
-#struggle{top:68%;left:50%;transform:translateX(-50%);width:300px;text-align:center;display:grid;gap:6px;z-index:4;background:rgba(20,15,11,.82);padding:10px 16px 14px;border-radius:10px;border-top:3px solid #ff6b35}
+#struggle{top:58%;left:50%;transform:translateX(-50%);width:300px;text-align:center;display:grid;gap:6px;z-index:4;background:rgba(20,15,11,.82);padding:10px 16px 14px;border-radius:10px;border-top:3px solid #ff6b35}
 #sleep{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:10px;background:radial-gradient(ellipse at center,#141a33 0,#05060d 70%);opacity:0;transition:opacity .9s ease;pointer-events:none;color:#cfd8ff;text-align:center}
 #sleep.on{opacity:1}
 #sleep .zz{font-family:var(--display);font-size:54px;letter-spacing:.2em;color:#9fb4ff;animation:zz 1.6s ease-in-out infinite}
@@ -311,7 +315,7 @@ body.touch #tl{width:min(300px,calc(50vw - 24px))}
 body.touch #tl .quest p{font-size:12px}
 /* small windows (browser only; the desktop app is at least 1280×720): narrower corners, tighter quest box */
 @media (max-width:1180px){#tl{width:300px}#tl .quest h3{font-size:17px}#tl .quest p{font-size:13px;line-height:1.35}#topc{width:clamp(280px,calc(100vw - 664px),500px)}}
-@media (max-height:680px){#tl{gap:6px}#tl .quest{padding:8px 10px}}
+@media (max-height:680px){#tl{gap:6px}#tl .quest{padding:8px 10px}.toast{font-size:13px;line-height:1.3;padding:6px 12px}}
 @media (max-width:560px){
   #mm{width:130px;height:130px}
   .quest p{font-size:12px}
