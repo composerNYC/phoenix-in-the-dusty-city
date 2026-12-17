@@ -179,7 +179,7 @@ function buildBase() {
     DYN.h51door = obsLine(144, -86, 156, -86, 3, 1.6);
   }
   // ---- badge boards: Tank School, Special Delivery, Ring Run, Operation Colour Drop
-  const boards = [['tank', -82, -104, 'TANK SCHOOL', 'hit 10 pop-ups in 90 s'], ['heli', -100, -48, 'SPECIAL DELIVERY', 'three crates, six minutes'], ['jet', -132, 34, 'RING RUN', '13 rings · gold under 50 s'], ['bomb', -236, -40, 'OPERATION COLOUR DROP', 'paint the five grey murals']];
+  const boards = [['tank', -82, -104, 'TANK SCHOOL', 'hit 10 pop-ups in 90 s'], ['heli', -100, -48, 'SPECIAL DELIVERY', 'three crates, eight minutes'], ['jet', -132, 34, 'RING RUN', '13 rings · gold under 50 s'], ['bomb', -236, -40, 'OPERATION COLOUR DROP', 'paint the five grey murals']];
   DYN.boards = boards.map(([id, x, z, a, b]) => {
     const uv = region(512, 192, (g, w, h) => words(g, w, h, [a, b], { camo: true, fg: ['#ffd23f', '#ffffff'], size: .62 }));
     k.add('sign', G.plane, { x, y: 3, z: z + .08, sx: 5, sy: 1.875, uv }); k.add('sign', G.plane, { x, y: 3, z: z - .08, ry: PI, sx: 5, sy: 1.875, uv });
@@ -703,7 +703,7 @@ function updateCargo(dt) {
 
 // ================= challenges and badges =================
 let CH = null;
-const TANK_T = 90;   // Tank School time limit (s)
+const TANK_T = 90, HELI_T = 480;   // Tank School and Special Delivery time limits (s)
 const BADGE = { tank: 'Tank School', heli: 'Special Delivery', jet: 'Ring Run', bomb: 'Operation Colour Drop' };
 function startChallenge(id) {
   const P = X.P; if (P.ride || P.vehicle) return;
@@ -715,7 +715,7 @@ function startChallenge(id) {
   if (v.st !== 'park') FV.sendHome(v); if (!FV.board(v)) return;
   CH = { id, t: 0, v };
   if (id === 'tank') { CH.hits = 0; CH.up = []; CH.pool = TG.map(t => t.i).sort(() => Math.random() - .5); for (const t of TG) { t.want = 0; t.back = 0; } raiseNext(); raiseNext(); X.stuntText('Tank School!', 'Hit all 10 pop-ups in 90 seconds. Stay behind the yellow line.'); }
-  else if (id === 'heli') { CH.done = {}; for (const c of CRATES) if (c.st !== 'hung') { c.st = 'home'; c.g.position.copy(c.home); c.g.visible = true; c.chute.visible = false; } X.stuntText('Special Delivery!', 'Hover over a crate to hook it. Six minutes for all three.'); }
+  else if (id === 'heli') { CH.done = {}; for (const c of CRATES) if (c.st !== 'hung') { c.st = 'home'; c.g.position.copy(c.home); c.g.visible = true; c.chute.visible = false; } X.stuntText('Special Delivery!', 'Hover over a crate to hook it. Eight minutes for all three. Shift flies fast.'); }
   else if (id === 'jet') { CH.next = 0; CH.go = false; ringMesh.visible = true; colourRings(); X.stuntText('Ring Run!', 'Thirteen rings. The clock starts at the first one.'); }
   else { X.stuntText('Operation Colour Drop!', 'Three glitter bombs on each grey mural. The ring on the ground shows where they land.'); }
 }
@@ -744,7 +744,7 @@ function updateChallenge(dt) {
   if (cur !== CH.v && !(CH.id === 'heli' && CH.t < 1)) { if (!(CH.id === 'bomb')) { endChallenge(`${BADGE[CH.id]} stopped. Come back to the board any time.`); return; } }
   if (CH.id === 'tank' && CH.t > TANK_T) { endChallenge(`Out of time! ${CH.hits} of 10. Try again at the Tank School board.`); return; }
   if (CH.id === 'heli') {
-    if (CH.t > 360) { endChallenge('Six minutes are up. Try Special Delivery again at the board.'); return; }
+    if (CH.t > HELI_T) { endChallenge('Eight minutes are up. Try Special Delivery again at the board.'); return; }
     const c = cur && cur.cargo; beam.visible = !!c && !CH.done[c.id]; if (beam.visible) { const d = DEST()[c.id]; beam.position.set(d.x, 80, d.z); }
   }
   if (CH.id === 'jet' && cur && cur.type === 'jet') {
@@ -760,7 +760,7 @@ function challengeLine(v) {
   if (!CH) return '';
   const tm = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
   if (CH.id === 'tank') return `<b>Tank School ${CH.hits}/10 · ${Math.max(0, TANK_T - CH.t).toFixed(0)} s</b> · `;
-  if (CH.id === 'heli') { const c = v.cargo; const left = CRATES.filter(q => !CH.done[q.id]).length; let s = `<b>Delivery ${3 - left}/3 · ${tm(Math.max(0, 360 - CH.t))}</b> · `; if (c) { const d = DEST()[c.id]; s += `${c.what} → ${c.to} ${Math.round(Math.hypot(d.x - v.pos.x, d.z - v.pos.z))} m · `; } else s += 'hover over a crate by the helipads · '; return s; }
+  if (CH.id === 'heli') { const c = v.cargo; const left = CRATES.filter(q => !CH.done[q.id]).length; let s = `<b>Delivery ${3 - left}/3 · ${tm(Math.max(0, HELI_T - CH.t))}</b> · `; if (c) { const d = DEST()[c.id]; s += `${c.what} → ${c.to} ${Math.round(Math.hypot(d.x - v.pos.x, d.z - v.pos.z))} m · `; } else s += 'hover over a crate by the helipads · '; return s; }
   if (CH.id === 'jet') return `<b>Ring ${Math.min(CH.next + 1, 13)}/13 · ${CH.go ? tm(CH.t) : 'fly through the first ring'}</b> · `;
   if (CH.id === 'bomb') { const f = S(); let best = null, bd = 1e9; for (const m of MU) { if (f.murals[m.i] >= 3) continue; const d = Math.hypot(m.pos.x - v.pos.x, m.pos.z - v.pos.z); if (d < bd) { bd = d; best = m; } } return `<b>Murals ${f.murals.filter(n => n >= 3).length}/5</b>${best ? ` · next: ${best.kind} ${Math.round(bd)} m` : ''} · `; }
   return '';
@@ -785,7 +785,7 @@ function ridePrompt(v) {
   if (v.type === 'bomber') return `${cl}${k('E')}Bail out · ${v.rack > 0 ? `${v.rack}/12 bombs` : 'reloading…'}` + base(`${k('A')}${k('D')}Turn ${k('Space')}${k('C')}Climb/dive ${k('W')}${k('S')}Speed ${k('F')}Glitter bomb ${k('Q')}Rainbow ${k('R')}Land`);
   if (v.type === 'tank') return `${cl}${k('E')}Hop out` + base(`${k('W')}${k('S')}Drive ${k('A')}${k('D')}Turn ${k('Mouse')}Aim ${k('F')}Paint ${k('Space')}Party poppers ${k('H')}Horn`);
   const agl = v.pos.y - X.carFloor(v.pos.x, v.pos.z);
-  return `${cl}${k('E')}${agl > 2.5 ? 'Jump out' : 'Hop out'}${v.cargo ? ' · carrying ' + v.cargo.what : ''}` + base(`${k('W')}${k('S')}Fly ${k('A')}${k('D')}Turn ${k('Space')}Up ${k('C')}Down ${k('F')}${v.cargo ? 'Drop crate' : v.type === 'heli' ? 'Water balloon' : 'Bubbles'}`);
+  return `${cl}${k('E')}${agl > 2.5 ? 'Jump out' : 'Hop out'}${v.cargo ? ' · carrying ' + v.cargo.what : ''}` + base(`${k('W')}${k('S')}Fly ${k('Shift')}Fast ${k('A')}${k('D')}Turn ${k('Space')}Up ${k('C')}Down ${k('F')}${v.cargo ? 'Drop crate' : v.type === 'heli' ? 'Water balloon' : 'Bubbles'}`);
 }
 
 // ================= the flyby =================
