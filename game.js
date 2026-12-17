@@ -1362,41 +1362,45 @@ function exitVehicle(){
 function interact(){
   if(P.ride&&P.ride.big){BC.exit();return;}
   if(P.flying||P.sky||P.ride)return;
-  if(P.vehicle){if(turboHigh(P.vehicle)){if(P.vehicle.kind==='bike'){bailOut();return;}toast('Too high to hop off! Wait until the art car lands. (V spreads your wings.)');return;}exitVehicle();return;}
-  if(FR.interact())return;
-  if(DJ.interact())return;
-  if(CIN.interact())return;
-  if(BC.interact())return;
-  if(NB.interact())return;
-  {const h=nearHide();if(h&&!h.occ){enterHide(h);return;}}
-  {const k=nearRack();if(k){useRack(k);return;}}
-  {const s=SHOPS.near();if(s){s.act();return;}}
-  if(EC.nearShop(P.pos)){openShop();return;}
-  {const f=EC.nearFood(P.pos);if(f&&thirsty()){drink();return;}if(f&&EC.eatAt(f))return;}
-  if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9){boardPlane();return;}
-  if(lightLamp())return;
-  if(interactDali())return;
-  if(EG.interact())return;
-  if(ST.interact())return;
-  {const mp=nearPiece();if(mp){admire(mp);return;}}
-  if(inHomeTent()){if(thirsty())drink();else trySleep();return;}
-  const J=state.job;
-  if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();return;}
-  for(const k in GIVERS){const gv=GIVERS[k];if(d2(gv.pos,P.pos)<3.6){talkTo(gv);return;}}
-  const near=nearest(npcs,P.pos,n=>n.wants);
-  if(near&&near.d<3.6){
-    if(state.gifts.length){const item=state.gifts.shift();state.given++;setWant(near.item,false);near.item.happy=4;oneShot(player,'Interact',1.1);
-      player.g.rotation.y=P.heading=Math.atan2(near.item.pos.x-P.pos.x,near.item.pos.z-P.pos.z);
-      toast(`Phoenix gives ${near.item.name} a ${item}. No strings attached.`);sfx.chime();addKarma(10,'gift');
-      setTimeout(()=>{const c=npcs.filter(n=>!n.wants&&!n.sitter);if(wantCount()<12&&c.length)setWant(pick(c),true);},40000);}
-    else toast(`${near.item.name} would love a gift. Find a glowing box first.`);
-    return;
-  }
-  const v=nearest(vehicles,P.pos,x=>!x.driven);
-  {const c=nearCyclist();if(c&&!(v&&v.d<v.item.r+2.2&&v.d<d2(c.g.position,P.pos))){borrowBike(c);return;}}
-  if(v&&v.d<v.item.r+2.2){enterVehicle(v.item);return;}
-  highFive();
+  if(P.vehicle){if(turboHigh(P.vehicle)){if(P.vehicle.kind==='bike'){bailOut();return;}toast('Too high to hop off! Wait until the art car lands. (V spreads your wings.)');return;}
+    if(FC.isUp(P.vehicle)){toast('Too high to hop off! Press V to bring the car down first.');return;}exitVehicle();return;}
+  const a=nearAction();if(a&&a.act)a.act();
 }
+// What E does right here, on foot: one list read by both the prompt (updateHUD) and the key (interact), so E always does
+// what the prompt says. The first entry that answers wins. Each entry returns null or {prompt, act} (act null = just a sign).
+// A module with prompt() and interact() is one line: modAct(FT) (Fort Confetti slots in right after modAct(FR)).
+const modAct=M=>()=>{const p=M.prompt();return p?{prompt:p,act:()=>M.interact()}:null;};
+const ACTIONS=[
+  modAct(FR),modAct(NB),modAct(CIN),modAct(DJ),modAct(BC),
+  ()=>{const h=nearHide();return h&&!h.occ?{prompt:'<kbd>E</kbd>Hide in the porta-potty',act:()=>enterHide(h)}:null;},
+  ()=>{const k=nearRack();return k?{prompt:'<kbd>E</kbd>Grab a new costume from the free closet',act:()=>useRack(k)}:null;},
+  ()=>{const s=SHOPS.near();return s?{prompt:s.prompt(),act:()=>s.act()}:null;},
+  ()=>EC.nearShop(P.pos)?{prompt:'<kbd>E</kbd>Browse the whole shop',act:()=>openShop()}:null,
+  ()=>{const f=EC.nearFood(P.pos);if(!f)return null;if(thirsty())return{prompt:'<kbd>E</kbd>Drink water · free',act:drink};
+    return P.hearts>=HEART_MAX?{prompt:`${f.name} · your hearts are full`,act:null}:{prompt:EC.foodPrompt(f),act:()=>EC.eatAt(f)};},
+  ()=>airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9?{prompt:'<kbd>E</kbd>Fly the plane',act:boardPlane}:null,
+  ()=>{const J=state.job;return J&&J.id==='lamp'&&lamps.some(l=>!l.lit&&d2(l.pos,P.pos)<3.2)?{prompt:'<kbd>E</kbd>Light the lantern',act:lightLamp}:null;},
+  ()=>{const J=state.job;if(!(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6))return null;
+    return{prompt:`<kbd>E</kbd>"Follow me, ${J.name}!"`,act(){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();}};},
+  ()=>{const dp=daliPrompt();return dp?{prompt:dp,act:interactDali}:null;},
+  modAct(EG),modAct(ST),
+  ()=>{const mp=nearPiece();return mp?{prompt:`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`,act:()=>admire(mp)}:null;},
+  ()=>inHomeTent()?{prompt:thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent · sleep here after 7 PM',act:()=>{if(thirsty())drink();else trySleep();}}:null,
+  ()=>{const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);return gv?{prompt:`<kbd>E</kbd>Talk to ${gv.name}`,act:()=>talkTo(gv)}:null;},
+  ()=>{const near=nearest(npcs,P.pos,n=>n.wants);if(!(near&&near.d<3.6))return null;const n=near.item;
+    if(!state.gifts.length)return{prompt:`${n.name} would love a gift`,act:()=>toast(`${n.name} would love a gift. Find a glowing box first.`)};
+    return{prompt:`<kbd>E</kbd>Give ${n.name} a ${state.gifts[0]}`,act(){const item=state.gifts.shift();state.given++;setWant(n,false);n.happy=4;oneShot(player,'Interact',1.1);
+      player.g.rotation.y=P.heading=Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z);
+      toast(`Phoenix gives ${n.name} a ${item}. No strings attached.`);sfx.chime();addKarma(10,'gift');
+      setTimeout(()=>{const c=npcs.filter(x=>!x.wants&&!x.sitter);if(wantCount()<12&&c.length)setWant(pick(c),true);},40000);}};},
+  ()=>{const v=nearest(vehicles,P.pos,x=>!x.driven),c=nearCyclist(),vOk=v&&v.d<v.item.r+2.2;
+    if(c&&!(vOk&&v.d<d2(c.g.position,P.pos)))return{prompt:`<kbd>E</kbd>Borrow ${c.name}’s bike`,act:()=>borrowBike(c)};
+    if(!vOk)return null;const it=v.item;
+    return{prompt:it.kind==='art'?`<kbd>E</kbd>Climb aboard ${it.name}`:it.kind==='car'?`<kbd>E</kbd>Drive ${it.name}`:'<kbd>E</kbd>Ride this bike',act:()=>enterVehicle(it)};},
+  ()=>{const p=CR.prompt();return p?{prompt:p,act:null}:null;},
+  ()=>crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0?{prompt:'<kbd>E</kbd>High-five',act:highFive}:null,
+];
+function nearAction(){for(const f of ACTIONS){const a=f();if(a)return a;}return null;}
 // ================= sleeping: bed down in Phoenix's tent at night, wake up at 7 AM =================
 const SLEEP={on:false,from:19,to:5.5,wake:7};
 function inHomeTent(){if(P.vehicle||P.flying||P.sky||P.ride||P.hidden)return false;
@@ -2600,7 +2604,7 @@ function toggleFly(){
   if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
   else if(P.vehicle){if(turboHigh(P.vehicle)){bailOut();return;}exitVehicle();}
   P.flying=true;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
-  if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to land.');}
+  if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to glide down.');}
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,3);}
 }
 const TR_N=700;const trPos=new Float32Array(TR_N*3),trCol=new Float32Array(TR_N*3),trLife=new Float32Array(TR_N),trVel=new Float32Array(TR_N*3);let trCur=0,trGeo=null;
@@ -4575,7 +4579,7 @@ function updateHUD(){
   else if(P.ride&&P.ride.big)msg=BC.ridePrompt();
   else if(P.ride)msg=P.ride.pos.y>220?'<kbd>Space</kbd>Jump!':'Climbing to jump altitude…';
   else if(P.sky)msg=P.sky.canopy?'<kbd>W</kbd>Glide where you look · <kbd>A</kbd><kbd>D</kbd>Turn · <kbd>S</kbd>Float':P.sky.vel.y>0?'Rocketing up…':'<kbd>W</kbd>Dive where you look · <kbd>Space</kbd>Open glider · <kbd>V</kbd>Spread your wings';
-  else if(P.flying&&!P.struggle)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Land';
+  else if(P.flying&&!P.struggle)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Glide down';
   else if(P.hidden)msg='Hiding… <kbd>E</kbd>Step out';
   else if(DJ.active())msg='';
   else if(CIN.active())msg='';
@@ -4583,35 +4587,7 @@ function updateHUD(){
   else if(P.dead>0)msg='Phoenix is rising from the ashes…';
   else if(!P.onGround&&P.vy<-8&&P.fallTop-P.pos.y>3&&P.pos.y-groundHeight(P.pos.x,P.pos.z)>2)msg=touch.on?'Tap <kbd>Fly</kbd> to spread your wings!':'<kbd>V</kbd>Spread your wings!';
   else if(P.vehicle){msg=turboHigh(P.vehicle)?(P.vehicle.kind==='bike'?'<kbd>E</kbd>Let go and fly':'<kbd>V</kbd>Spread your wings'):`<kbd>E</kbd>${P.vehicle.kind==='car'?'Get out of':'Hop off'} ${P.vehicle.kind==='bike'?'the bike':P.vehicle.name}`;base=rideKeys(P.vehicle.kind);if(P.vehicle.kind==='car'){msg=FC.prompt(P.vehicle,msg,touch.on);if(P.vehicle.air)base='';}}
-  else{base=footKeys();const n=nearest(npcs,P.pos,x=>x.wants);const v=nearest(vehicles,P.pos,x=>!x.driven);
-    const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);const J=state.job;
-    const lamp=J&&J.id==='lamp'&&lamps.find(l=>!l.lit&&d2(l.pos,P.pos)<3.2);
-    const dp=daliPrompt();
-    const hd=nearHide(),rk=nearRack();
-    if(FR.prompt())msg=FR.prompt();
-    else if(NB.prompt())msg=NB.prompt();
-    else if(CIN.prompt())msg=CIN.prompt();
-    else if(!DJ.prompt()&&BC.prompt())msg=BC.prompt();
-    else if(hd)msg='<kbd>E</kbd>Hide in the porta-potty';
-    else if(rk)msg='<kbd>E</kbd>Grab a new costume from the free closet';
-    else if(SHOPS.near())msg=SHOPS.near().prompt();
-    else if(EC.nearShop(P.pos))msg='<kbd>E</kbd>Browse the whole shop';
-    else if(EC.nearFood(P.pos)){const f=EC.nearFood(P.pos);msg=thirsty()?`<kbd>E</kbd>Drink water · free`:P.hearts>=HEART_MAX?`${f.name} · your hearts are full`:EC.foodPrompt(f);}
-    else if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9)msg='<kbd>E</kbd>Fly the plane';
-    else if(lamp)msg='<kbd>E</kbd>Light the lantern';
-    else if(dp)msg=dp;
-    else if(nearPiece()){const mp=nearPiece();msg=`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`;}
-    else if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6)msg=`<kbd>E</kbd>"Follow me, ${J.name}!"`;
-    else if(DJ.prompt())msg=DJ.prompt();
-    else if(EG.prompt())msg=EG.prompt();
-    else if(ST.prompt())msg=ST.prompt();
-    else if(CR.prompt())msg=CR.prompt();
-    else if(inHomeTent())msg=thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent · sleep here after 7 PM';
-    else if(gv)msg=`<kbd>E</kbd>Talk to ${gv.name}`;
-    else if(n&&n.d<3.6)msg=state.gifts.length?`<kbd>E</kbd>Give ${n.item.name} a ${state.gifts[0]}`:`${n.item.name} would love a gift`;
-    else if(nearCyclist()&&!(v&&v.d<v.item.r+2.2&&v.d<d2(nearCyclist().g.position,P.pos)))msg=`<kbd>E</kbd>Borrow ${nearCyclist().name}’s bike`;
-    else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
-  if(!msg&&!P.vehicle&&!DJ.active()&&crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0)msg='<kbd>E</kbd>High-five';
+  else{base=footKeys();const a=nearAction();if(a)msg=a.prompt;}
   if(P.vehicle&&P.vehicle.kind==='bike'&&!msg)msg='';
   // the keys for what you can do right now always show; a nearby action (E…) leads, brighter
   if(base&&!touch.on)msg=msg?`${msg}<span class="pbase">${base}</span>`:`<span class="pbase solo">${base}</span>`;
