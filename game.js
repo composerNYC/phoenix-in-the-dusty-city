@@ -19,11 +19,13 @@ import * as DJ from './dj.js?v=2';
 import * as CLUBS from './clubs.js?v=3';
 import * as SHOPS from './shops.js?v=2';
 import * as FU from './fuse.js?v=2';
-import * as BC from './bigcity.js?v=3';
+import * as BC from './bigcity.js?v=4';
 import * as IN from './intro.js?v=1';
 import * as NB from './nightburn.js?v=1';
 import * as CR from './crude.js?v=1';
 import * as SB from './stadenco.js?v=1';
+import * as MOON from './moon.js?v=2';
+import * as MN from './mansion.js?v=1';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -68,6 +70,7 @@ function address(x,z){
   if(inStadium({x,z},-2))return 'The Stone Stadium';
   if(d2({x,z},TEMPLE)<30)return 'At the Temple';
   for(const c of soundCamps)if(d2({x,z},c.pos)<28)return cap(c.name)+' · '+fmtClock(h);
+  {const m=MN.where(x,z);if(m)return m;}
   {const T=TENTS.list.length?tentAt(x,z,0):null;if(T)return 'Inside '+T.name;}
   {const a=BC.address(x,z);if(a)return a;}
   const inArc=h>=1.85&&h<=10.15;
@@ -139,6 +142,7 @@ const headlight=new THREE.PointLight(0xffe2b8,0,45,2);scene.add(headlight);
 // ================= culling =================
 // three.js asks this for every mesh, for the picture and again for the shadows. On top of the usual on-screen test it
 // skips parts that would cover only a pixel or two (bolts on an art car across the playa) and shadows too small to notice.
+// Only meshes in a scene: a full-screen pass quad (drawn on its own, no parent) is never culled, however far the camera is (the Moon trip).
 const CULL={px:.0011,sh:.003,shMin:.05,shadow:false};
 {const sm=renderer.shadowMap,r0=sm.render.bind(sm);sm.render=function(a,b,c){CULL.shadow=true;try{r0(a,b,c);}finally{CULL.shadow=false;}};
   THREE.Frustum.prototype.intersectsObject=function(o){if(o._fuse&&o._fuse.on)return false; // its fused copy is showing (fuse.js)
@@ -147,7 +151,7 @@ const CULL={px:.0011,sh:.003,shMin:.05,shadow:false};
     const e=o.matrixWorld.elements,c=s.center,cx=c.x,cy=c.y,cz=c.z;
     const x=e[0]*cx+e[4]*cy+e[8]*cz+e[12],y=e[1]*cx+e[5]*cy+e[9]*cz+e[13],z=e[2]*cx+e[6]*cy+e[10]*cz+e[14];
     const r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
-    if(o.isMesh){const p=camera.position,dx=x-p.x,dy=y-p.y,dz=z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(CULL.shadow?r<CULL.shMin||r<d*CULL.sh:r<d*CULL.px)return false;}
+    if(o.isMesh&&o.parent){const p=camera.position,dx=x-p.x,dy=y-p.y,dz=z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(CULL.shadow?r<CULL.shMin||r<d*CULL.sh:r<d*CULL.px)return false;}
     const pl=this.planes;for(let i=0;i<6;i++){const n=pl[i].normal;if(n.x*x+n.y*y+n.z*z+pl[i].constant<-r)return false;}
     return true;};}
 
@@ -185,7 +189,7 @@ function M(geo,m,sx,sy,sz,x,y,z){const o=new THREE.Mesh(geo,m);o.scale.set(sx,sy
 const obstacles=[];
 function collide(p,r,ignoreRamps){
   let hit=false;const list=ogReady?obstaclesNear(p.x,p.z):obstacles;
-  for(let i=0;i<list.length;i++){const o=list[i];if(ignoreRamps&&o.ramp||o.top&&p.y>o.top-.5)continue;const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
+  for(let i=0;i<list.length;i++){const o=list[i];if(ignoreRamps&&o.ramp||o.top&&p.y>o.top-.5||o.bot&&p.y<o.bot-.5)continue;const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
   for(let i=0;i<dynObs.length;i++){const o=dynObs[i];const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
   for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU;const nx=Math.sin(m),nz=-Math.cos(m);const d=p.x*nx+p.z*nz;const lim=FENCE_IN-4-r;if(d>lim){p.x-=nx*(d-lim);p.z-=nz*(d-lim);hit='fence';}}
   return hit;
@@ -721,7 +725,7 @@ function greetTent(T){
   if(T.big){BC.greet(T);return;}
   const st=state.stats;const ids=st.tentIds||(st.tentIds=[]);
   if(ids.includes(T.id))return;
-  if(T.home){ids.push(T.id);toast('Home sweet home: your own tent at Camp Lost Unicorn. If you ever burn up, this is where you rise again.');return;}
+  if(T.home){ids.push(T.id);toast('Home sweet home: Phoenix’s tent mansion at Camp Lost Unicorn. A pool, two floors, couches everywhere, and the ladies are always here. Sleep here after 7 PM; if you ever burn up, this is where you rise again.');return;}
   ids.push(T.id);const n=tentsFound();
   toast(n===1?`You duck into ${T.name}. Nobody minds: on the playa a tent flap is an invitation. Explore all ${TENTS.list.length} tents of the old city for $${TENT_PRIZE.toLocaleString('en-US')}!`:`You duck into ${T.name}. (${n} of ${TENTS.list.length} old city tents explored)`);
   addKarma([10,25,50,100,200,400].includes(n)?10:1,n===1?'first tent':'cozy tent');
@@ -933,16 +937,15 @@ function buildCamp(){
   const s=shade(9,6);s.g.position.set(-2,0,-1);g.add(s.g);for(const o of s.obs)obs.push([o[0]-2,o[1]-1,o[2]]);
   const rv=carModel('delivery');rv.position.set(-9,0,11);rv.rotation.y=.3;g.add(rv);obs.push([-9,11,2.6],[-8,8,2],[-10,14,2]);
   place({g,obs,roofs:[{t:'dome',r:5.55,x:0,z:10},{t:'rect',hw:4.8,hd:3.3,y:2.7,x:-2,z:-1}]},CAMP.x,CAMP.z,face,null,'far');
-  strand(clockPos(7.05,358).setY(3.5),clockPos(7.45,358).setY(3.5),26,RAINBOW);
-  strand(clockPos(7.05,374).setY(3.5),clockPos(7.45,374).setY(3.5),26,RAINBOW);
+  strand(clockPos(7.05,358).setY(3.5),clockPos(7.33,358).setY(3.5),18,RAINBOW); // they stop at the mansion's wall
+  strand(clockPos(7.05,374).setY(3.5),clockPos(7.33,374).setY(3.5),18,RAINBOW);
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));
   const sp=clockPos(7.25,352);sign.position.set(sp.x,4.2,sp.z);sign.rotation.y=face+Math.PI;scene.add(sign);
   for(const o of[-2.6,2.6]){const c=Math.cos(face),s2=Math.sin(face);staticRoot.add(M(G.box,mat(0x5b4632),.2,4,.2,sp.x+o*c,2,sp.z-o*s2));}
   for(let i=0;i<3;i++)camSitters.push(CAMP.clone().add(new THREE.Vector3(R(-3,3),0,R(-3,3))));
-  // Phoenix's own tent, along the street from the rainbow, between the two light strings; door faces the camp. Phoenix respawns here.
-  if(TENTMOD)withRng(7340,()=>{const p=clockPos(7.34,366);const T=placeTent('yurt',p.x,p.z,Math.atan2(CAMP.x-p.x,CAMP.z-p.z),{R:3.8},'home');T.name='Phoenix’s tent';T.home=true;HOME_TENT=T;});
+  // Phoenix's own place, along the street from the rainbow, is the tent mansion (mansion.js, built with the shops). Phoenix respawns there.
 }
-let HOME_TENT=null;
+let HOME_TENT=null; // the mansion's room (mansion.js)
 
 function buildMan(){
   manWood=new THREE.MeshStandardMaterial({color:WOOD,roughness:.8});manNeon=neon(0x46f1ff);
@@ -1232,6 +1235,7 @@ function handleKey(code){const e={code};
   if(!$('#pause').hidden){if(e.code==='Escape'||e.code==='KeyP')closePause();return;}
   if(!$('#phone').hidden){if(e.code==='Escape'||e.code==='Tab')closePhone();return;}
   if(!state.started||state.paused)return;
+  if(MOON.S.on){if(!MOON.key(e.code)&&(e.code==='Escape'||e.code==='KeyP'))openPause();return;}
   if(state.mapOpen&&(e.code==='Escape'||e.code==='KeyM')){toggleMap();return;}
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
@@ -1371,7 +1375,7 @@ function interact(){
 // ================= sleeping: bed down in Phoenix's tent at night, wake up at 7 AM =================
 const SLEEP={on:false,from:19,to:5.5,wake:7};
 function inHomeTent(){if(P.vehicle||P.flying||P.sky||P.ride||P.hidden)return false;
-  if(HOME_TENT)return tentAt(P.pos.x,P.pos.z,0)===HOME_TENT;return d2(P.pos,CAMP)<8;}
+  if(HOME_TENT)return MN.home(P.pos.x,P.pos.z);return d2(P.pos,CAMP)<8;}
 function sleepyHour(){const h=state.time%24;return h>=SLEEP.from||h<SLEEP.to;}
 // when you'd wake up: 7 AM next morning (5 AM if the Sunrise Bus is your mission, so you can catch it)
 function wakeTime(){const t=state.time,h=t%24;const wakeH=QUESTS[state.quest]&&/^(sunrise|dawn)$/.test(QUESTS[state.quest].id)?5:SLEEP.wake;
@@ -1496,7 +1500,7 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():MOON.S.on?MOON.cityXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
 }
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
@@ -1727,7 +1731,7 @@ function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,o
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places(),...MN.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
@@ -2072,7 +2076,7 @@ function addRamp(x,z,rot,len,h,w,parent){
   for(let u=len*.25;u<len;u+=Math.max(1.2,len/6))obstacles.push({x:x+Math.sin(rot)*u,z:z+Math.cos(rot)*u,r:w/2*.9,ramp:true});
 }
 function groundHeight(x,z){
-  let best=Math.max(CLUBS.roof(x,z),SHOPS.roof(x,z),BC.ground(x,z));
+  let best=Math.max(CLUBS.roof(x,z),SHOPS.roof(x,z),BC.ground(x,z),MN.ground(x,z));
   {const d=Math.max(Math.abs(x),Math.abs(z));if(d<12.05)best=d<=7.4?10:10*(12.05-d)/4.65;}
   for(let i=0;i<ramps.length;i++){const r=ramps[i];const dx=x-r.cx,dz=z-r.cz;if(dx*dx+dz*dz>r.rad*r.rad)continue;
     const ex=x-r.x,ez=z-r.z;const u=ex*r.s+ez*r.c,v=ex*r.c-ez*r.s;
@@ -2370,6 +2374,7 @@ function djCtx(){return{state,P,audio,STATIONS,soundCamps,keys,get player(){retu
   camDJ(){camPitch=.2;camDist=Math.max(camDist,12);lastLook=0;}};} // over Phoenix's shoulder, out across the dance floor
 // the night clubs (clubs.js): everything they need from the game
 // the walk-in shops (shops.js)
+function mnCtx(){return{M,G,mat,neon,obstacles,scene,glowMap,mapCanvas,WORLD,P,state,withRng,R,clockPos,focusPos,makeCharacter,animPerson,bakeStatic,toast,floatText,sfx,emitPuff,get night(){return night;},addRoom(T){gridAdd(TENTS.grid,T,T.x,T.z,T.R+.5);}};}
 function shopCtx(){return{extra:BC.SHOPS,M,G,mat,neon,EC,obstacles,scene,glowMap,mapCanvas,WORLD,P,state,withRng,R,rnd:()=>rnd(),clockPos,focusPos,makeCharacter,animPerson,carModel,compactProp,bakeStatic,toast,sfx,addKarma,wantedStars,ammoOf,saveGame,openShop,
   hemi,sun,bloom,headlight,lights:LP.lights,get WP(){return WP;},get night(){return night;},room:()=>TENTS.cur,addRoom(T){gridAdd(TENTS.grid,T,T.x,T.z,T.R+.5);},hideWeather(){if(rainMesh)rainMesh.visible=false;dustPts.visible=false;}};}
 function clubCtx(){return{extra:BC.CLUBS,M,G,mat,neon,place,obstacles,scene,glowMap,soundCamps,STATIONS,audio,P,state,withRng,R,rnd:()=>rnd(),clockPos,d2,focusPos,makeCharacter,animPerson,toast,addKarma,
@@ -2377,7 +2382,7 @@ function clubCtx(){return{extra:BC.CLUBS,M,G,mat,neon,place,obstacles,scene,glow
 // what bigcity.js (the Giant City) may touch
 function bcCtx(){return{M,G,mat,neon,unifiedMat,glowMats,neonMats,place,staticRoot,obstacles,scene,camera,glowMap,mapCanvas,WORLD,P,RG,state,withRng,mulberry32,R,pick,rnd:()=>rnd(),TENTMOD,PR,NAMES,tentHash,
   oldTents:()=>TENTS.list.length,oldFound:tentsFound,fmtClock,makeCharacter,animPerson,carModel,CAR_LEN,strand,WARM,RAINBOW,bulbPos,bulbCol,lampCol:new THREE.Color(0xffb35a).multiplyScalar(1.6),builders:{hexayurt,shade,burnBarrel,flag,lampPost},
-  vehicles,addRamp,addBike,pads:buildPads,groundHeight,collide,focusPos,toast,floatText,stuntText,sfx,addKarma,earn:EC.earn,spend:EC.spend,FOOD:EC.FOOD,GIFTS:GIFT_ITEMS,saveGame,holster,burst,emitPuff,emitTrail,launch:launchUp,camYaw:()=>camYaw,
+  vehicles,addRamp,addBike,pads:buildPads,groundHeight,collide,focusPos,toast,floatText,stuntText,sfx,addKarma,earn:EC.earn,spend:EC.spend,FOOD:EC.FOOD,GIFTS:GIFT_ITEMS,saveGame,holster,burst,emitPuff,emitTrail,launch:launchUp,moonTrip,camYaw:()=>camYaw,
   farMat:(()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});m.userData.glow=.16;return unifiedMat(m).u;})(),
   get night(){return night;},get VIEW(){return VIEW;},get player(){return player;},
   porta(x,z,rot){if(!PR||!PR.buildPorta)return;const b0=PR.buildPorta(),b=compactProp(b0,[b0.door]);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);obstacles.push({x,z,r:.9});RG.hides.push({b,pos:new THREE.Vector3(x,0,z),front:new THREE.Vector3(x+Math.sin(rot)*1.4,0,z+Math.cos(rot)*1.4),door:0,want:0,occ:false});},
@@ -2721,14 +2726,14 @@ function burnUp(){
 }
 function riseAgain(){
   P.dead=0;P.hearts=HEART_MAX;P.water=WATER.max;P.dryT=0;P.hurtT=0;
-  // rise again just inside the door of Phoenix's own tent at Camp Lost Unicorn (camp itself if the tent isn't there)
-  const T=HOME_TENT;if(T){const k=T.R*.45;P.pos.set(T.x+T.s*k,0,T.z+T.c*k);P.heading=Math.atan2(T.s,T.c);}else P.pos.set(CAMP.x+R(-2,2),0,CAMP.z+R(-2,2));collide(P.pos,.45);P.pos.y=groundHeight(P.pos.x,P.pos.z);P.vel.set(0,0,0);P.vy=0;P.onGround=true;P.fallTop=P.pos.y;
+  // rise again in the courtyard of Phoenix's tent mansion at Camp Lost Unicorn (camp itself if it isn't there)
+  const T=HOME_TENT;if(T){const q=MN.spawn();P.pos.set(q.x,0,q.z);P.heading=q.heading;}else P.pos.set(CAMP.x+R(-2,2),0,CAMP.z+R(-2,2));collide(P.pos,.45);P.pos.y=groundHeight(P.pos.x,P.pos.z);P.vel.set(0,0,0);P.vy=0;P.onGround=true;P.fallTop=P.pos.y;
   player.g.visible=true;player.g.rotation.y=P.heading;oneShot(player,'Jump_Land',.6);
   // the Rangers lose track of you
   state.wanted=0;RG.seenT=0;for(const q of RG.list){q.st='patrol';q.sus=0;q.pos.copy(rangerSpawnPoint(80,170));newPatrol(q);}
   caughtLock=false;sfx.whoosh(0);
   for(let k=0;k<3;k++)setTimeout(()=>{for(let i=0;i<40;i++)emitTrail(P.pos.x+R(-1.5,1.5),P.pos.y+R(0,3),P.pos.z+R(-1.5,1.5),2);},k*120);
-  toast(`Phoenix rises from the ashes in ${T?'his tent':'camp'} at Camp Lost Unicorn, three hearts strong. Your stars are gone: the Rangers lost your trail.`);
+  toast(`Phoenix rises from the ashes in ${T?'his tent mansion':'camp'} at Camp Lost Unicorn, three hearts strong. Your stars are gone: the Rangers lost your trail.`);
 }
 // hearts never come back on their own: only eating at a food stand heals (economy.js FOOD). Burning up still rises with three.
 function updateHearts(dt){
@@ -4056,7 +4061,8 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
+  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);MN.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);MN.late();updatePhoenixLook(dt);
+  {if(!MOON.ready()){const u=UFO_SITE||(UFO_SITE=BC.PLACES.find(q=>q.id==='ufo'));if(u&&d2(P.pos,u)<520)MOON.preload(moonCtx());}} // build the Moon a slice at a time while Phoenix is near the saucer
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
   beacon.visible=!!tgt;if(tgt){beacon.position.x=tgt.x;beacon.position.z=tgt.z;}
@@ -4311,6 +4317,7 @@ function roofClamp(x,z,y,eye){
     else if(y<h+.4)y=h+.4;}
   if(TENTS.list.length){const T=tentAt(x,z,-.3);if(T){const q=tentLocal(T,x,z);const h=T.shop?T.peak:T.roofAt(q.x,q.z);if(y<h+.4)y=h+.4;}}
   {const C=CLUBS.at(x,z,-.4);if(C)y=Math.max(y,C.wallH+.9);}
+  y=MN.camClamp(x,z,y,eye);
   return y;
 }
 function updateCamera(dt,cinematic){
@@ -4427,7 +4434,7 @@ function updateHUD(){
     else if(DJ.prompt())msg=DJ.prompt();
     else if(ST.prompt())msg=ST.prompt();
     else if(CR.prompt())msg=CR.prompt();
-    else if(inHomeTent())msg=thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent · sleep here after 7 PM';
+    else if(inHomeTent())msg=thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent mansion · sleep here after 7 PM';
     else if(gv)msg=`<kbd>E</kbd>Talk to ${gv.name}`;
     else if(n&&n.d<3.6)msg=state.gifts.length?`<kbd>E</kbd>Give ${n.item.name} a ${state.gifts[0]}`:`${n.item.name} would love a gift`;
     else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
@@ -4545,6 +4552,7 @@ function adapt(ms){if(window.__fixedPR)return; // tests pin the resolution to co
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);last=now;
   if(IN.S.on)IN.update(dt);
+  else if(MOON.S.on){if(!state.paused)MOON.update(dt);}
   else if(state.started&&!state.paused){updateMelt(dt);update(dt*melt.scale,dt);updateCamera(dt,false);}
   else if(HS&&audio.ctx)HS.out.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);
   else if(!state.started){envUpdate(dt);updateArtCars(dt);if(LZ.mesh){const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);updateSkyFlares(dt);updateLightPool();}updateCamera(dt,true);}
@@ -4553,7 +4561,27 @@ function frame(now){
   draw(dt);
   requestAnimationFrame(frame);
 }
-function draw(dt){FU.update(camera);fastUMW(scene,false);updateBakedLOD(false);BC.lod();crowdCull();if(scene.environment)BC.warm(renderer,composer.renderTarget1);composer.render(dt);}
+function draw(dt){if(MOON.away()){MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn
+  FU.update(camera);fastUMW(scene,false);updateBakedLOD(false);BC.lod();crowdCull();if(scene.environment)BC.warm(renderer,composer.renderTarget1);composer.render(dt);}
+// ================= the Moon (moon.js): the saucer at the Landing Site flies Phoenix there, a rocket flies Phoenix home =================
+let moonC=null,UFO_SITE=null;
+function moonCtx(){if(moonC)return moonC;
+  return moonC={scene,camera,renderer,P,state,keys,touch,audio,settings,sfx,toast,stuntText,saveGame,holster,animPerson,oneShot,play,emitSpark,
+    earn:(n,why)=>EC.earn(n,why),color:h=>new THREE.Color(h),get player(){return player;},
+    look:()=>({yaw:camYaw,pitch:camPitch,dist:camDist}),setLook(y,p){camYaw=y;camPitch=p;lastLook=performance.now();},
+    jumpLatch(){const j=jumpLatch;jumpLatch=false;return j;},world:(dt)=>inCtx().world(dt,false),dropHome:moonHome};}
+// the UFO calls this when Phoenix steps into its beam; false = not now (the beam just bounces Phoenix up, as before)
+function moonTrip(site){
+  if(!state.started||MOON.S.on||IN.S.on||jailed()||P.struggle||P.dead>0||DJ.active()||P.vehicle||P.ride||P.sky||P.flying||P.hidden)return false;
+  return MOON.start(moonCtx(),site);
+}
+// the rocket comes home: Phoenix falls out of the sky over the Man and the glider opens on its own
+function moonHome(){
+  clearAir();const x=R(-20,20),z=R(48,62);P.pos.set(x,340,z);P.vel.set(0,0,0);P.vy=0;P.onGround=false;P.sitting=P.dancing=false;
+  P.heading=Math.atan2(-x,-z);P.sky={vel:new THREE.Vector3(0,-30,0),heading:P.heading,canopy:null,t:0,top:P.pos.y};P.fallTop=P.pos.y;
+  player.g.position.copy(P.pos);camYaw=P.heading+Math.PI;camPitch=.55;camDist=Math.max(camDist,9);lastLook=performance.now();
+  camera.position.set(x,P.pos.y+10,z+14);camera.lookAt(P.pos);sfx.whoosh&&sfx.whoosh(0);
+}
 // ================= the opening (intro.js) =================
 let introCtx=null,floorKeep=null;
 function inCtx(){if(introCtx)return introCtx;const c=soundCamps[1];
@@ -4579,11 +4607,11 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
     restore(data||{});
     applySettings();pendingSave=loadSave();
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={MOON,MN,moonTrip,NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
