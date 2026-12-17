@@ -2,7 +2,7 @@
 // friday.js runs them (see missionkit.js). The last three allies, the raid on the Beige Dome, the Snuffer Mech, the blimp, and lighting the Man.
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, person, act, look, GRAYSON,
   flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=1';
-import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=2';
+import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=3';
 
 export const IDS = ['guardians', 'moonbeam', 'funk', 'raid', 'mech', 'drab', 'lightman'];
 const giver = id => X().GIVERS[id].pos;
