@@ -462,7 +462,7 @@ export function initFar(me, walkers) {
   for (const g of X.scene.children) {
     if (!g.isGroup || no.has(g) || g.name === 'weapons-fx' || !g.position.x && !g.position.z) continue; let n = 0, sk = false, r = 0; g.updateMatrixWorld(true);
     g.traverse(o => { if (o.isSkinnedMesh) sk = true; else if (o.isMesh && !o.isInstancedMesh) { n++; const m = o.material; if (m.transparent || m.blending === THREE.AdditiveBlending) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.geometry.boundingSphere, q = _s.copy(b.center).applyMatrix4(o.matrixWorld).sub(g.position); r = Math.max(r, q.length() + b.radius * o.matrixWorld.getMaxScaleOnAxis() * .7); } });
-    if (n < 4 || sk && !cars.has(g) && !bikes.has(g)) continue; r = Math.min(r, 40);
+    if (n < 4 && !bikes.has(g) || sk && !cars.has(g) && !bikes.has(g)) continue; r = Math.min(r, 40);   // a bike is two meshes now, and still hides past 190 m
     groups.push({ g, r, bike: bikes.has(g), v: cars.get(g) || null, near: slow.has(g) ? 380 : Math.max(110, r * 9) + r, hide: bikes.has(g) ? 190 : slow.has(g) ? 1e9 : r * 170 + 80, st: 0, list: null, px: null });
   }
 }
