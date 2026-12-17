@@ -878,6 +878,7 @@ function stand(msg) {
   P.pos.set(e.x, X.groundHeight(e.x, e.z), e.z); P.vel.set(0, 0, 0); P.vy = 0; P.onGround = true; P.heading = ROT;
   X.player.g.rotation.set(0, ROT, 0);
   $('#cin').hidden = true; document.body.classList.remove('cin-seated');
+  if (S.wingsOff) { S.wingsOff.visible = true; S.wingsOff = null; }
   for (const a of parts.aud) if (a.seat) a.c.g.visible = S.audOn;
   if (msg) X.toast(msg);
 }
@@ -886,6 +887,7 @@ export function hold(dt) {
   const s = S.seat, P = X.P, pl = X.player; if (!s) return;
   P.pos.copy(W3(s.x, HIP[s.kind], s.z - .05)); P.vel.set(0, 0, 0); P.vy = 0; P.onGround = true; P.heading = ROT;
   pl.g.rotation.set(0, ROT, 0); pl.emberT = 1;           // seated, his embers settle (they would drift right across the picture)
+  if (pl.wings && pl.wings.visible) { pl.wings.visible = false; S.wingsOff = pl.wings; }   // his own big wings would fill the bottom of the picture from the seat camera
   X.animPerson(pl, S.cheer > 0 ? 'dance' : 'ride', dt, 0);
 }
 export function camera(cam, dt) {
