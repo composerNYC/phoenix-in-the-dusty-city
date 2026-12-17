@@ -134,7 +134,7 @@ function dogBarks(dt) { // following: an easy bark now and then, a lot more when
 function nearDog() {
   if (!dog || !dog.g.visible || seq.on) return null; const P = X.P;
   if (P.vehicle || P.flying || P.sky || P.ride || P.hidden) return null;
-  if (d2(P.pos, X.clockPos(7.34, 366)) < 4.6) return null;   // inside Phoenix's tent, E is for sleeping
+  if (X.inHomeTent()) return null;   // inside Phoenix's tent mansion, E is for sleeping and drinking
   if (!dogWith()) return d2(dog.pos, P.pos) < 2.2 ? 'pet' : null;
   // following: only at camp, and only while Phoenix looks at him, so he never steals E from bikes, shops and friends
   const dd = d2(dog.pos, P.pos); if (dd > 3.4 || d2(P.pos, X.CAMP) > 40) return null;
