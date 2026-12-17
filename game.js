@@ -1032,8 +1032,17 @@ function buildArtCar(type){
   shadowAll(g);
   return{g,deck,seat,dancers,spot,poofers,anims,lasers};
 }
-function addBike(x,z,h){const b=buildBike(pick(COSTUME));b.position.set(x,0,z);b.rotation.y=h;scene.add(b);const v={kind:'bike',name:'bike',g:b,pos:b.position,heading:h,speed:0,max:14,boostMax:20,acc:10,turn:2.6,r:.6,seat:[0,.18,-.18]};vehicles.push(v);return v;}
-function addArt(type,x,z){let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%STATIONS.length,nextPoof:R(4,12),lod};
+function addBike(x,z,h){[x,z]=freeSpot(x,z,.6);const b=buildBike(pick(COSTUME));b.position.set(x,0,z);b.rotation.y=h;scene.add(b);const v={kind:'bike',name:'bike',g:b,pos:b.position,heading:h,speed:0,max:14,boostMax:20,acc:10,turn:2.6,r:.6,seat:[0,.18,-.18]};vehicles.push(v);return v;}
+// nothing is set down inside a club or shop, a wall, the Temple, or on a ramp or the Man's base (REVIEW 41).
+// A bad spot is nudged a few metres with Math.random, so the seeded world around it stays the same.
+const _sp=new THREE.Vector3();
+function spotBad(x,z,r){
+  if(CLUBS.at(x,z,-2)||(SHOPS.at&&SHOPS.at(x,z,-2))||Math.hypot(x-TEMPLE.x,z-TEMPLE.z)<16)return true;
+  if(groundHeight(x,z)>Math.max(0,BC.ground(x,z))+.2)return true;
+  _sp.set(x,0,z);collide(_sp,r);return Math.hypot(_sp.x-x,_sp.z-z)>.5;
+}
+function freeSpot(x,z,r){if(!spotBad(x,z,r))return[x,z];for(let t=0;t<48;t++){const a=Math.random()*TAU,d=2+t*.5,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;if(!spotBad(nx,nz,r))return[nx,nz];}return[x,z];}
+function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%STATIONS.length,nextPoof:R(4,12),lod};
   for(const d of a.dancers){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
   vehicles.push(v);artCars.push(v);return v;}
 function buildRangerTruck(){
@@ -2112,10 +2121,17 @@ function buildRamps(){
   for(let k=0;k<4;k++){const a=k*Math.PI/2;addRamp(Math.sin(a)*27.6,Math.cos(a)*27.6,a+Math.PI,20.3,10,5.5);}
   for(const pt of portals){const side=rnd()<.5?1:-1;const rx=pt.x-pt.s*side*16,rz=pt.z-pt.c*side*16;addRamp(rx,rz,pt.rot+(side<0?Math.PI:0),6,2.2,3.2);}
   // kickers scattered across the open playa and the Esplanade
+  // keep-outs: the stadium, DJ Stadenco's bus spot and the launch pads (REVIEW 42). A kicker that lands in one moves along its
+  // ring with Math.random, so the seeded draws (and so the rest of the world) stay exactly the same.
+  const bus=stadWorld(SB.PARK_LOCAL[0],SB.PARK_LOCAL[1]),pads0=padSpots();
+  const bad=q=>d2(q,park)<55||Math.hypot(q.x,q.z)<30||d2(q,TEMPLE)<35||artSpots.some(a=>d2(a,q)<14)||soundCamps.some(c=>d2(c.pos,q)<35);
+  const keep=q=>inStadium(q,10)||d2(q,bus)<25||pads0.some(p=>d2(p,q)<25);
   let n=0,tries=0;
-  while(n<30&&tries<400){tries++;const esp=rnd()<.35;const h=esp?R(2.2,9.8):R(0,12);const r=esp?R(244,252):R(50,235);const q=clockPos(h,r);
-    if(d2(q,park)<55||Math.hypot(q.x,q.z)<30||d2(q,TEMPLE)<35||artSpots.some(a=>d2(a,q)<14)||soundCamps.some(c=>d2(c.pos,q)<35))continue;
-    const rot=esp?(-h/12*TAU+Math.PI/2*(rnd()<.5?1:-1)):R(0,TAU);const big=rnd()<.3;addRamp(q.x,q.z,rot,big?7:4.5,big?2.4:1.2,big?3.4:2.6);n++;}
+  while(n<30&&tries<400){tries++;const esp=rnd()<.35;let h=esp?R(2.2,9.8):R(0,12);const r=esp?R(244,252):R(50,235);const q=clockPos(h,r);
+    if(bad(q))continue;
+    const side=esp?(rnd()<.5?1:-1):1;let rot=esp?(-h/12*TAU+Math.PI/2*side):R(0,TAU);const big=rnd()<.3;
+    for(let t=0;t<60&&keep(q);t++){h=esp?2.2+Math.random()*7.6:Math.random()*12;const q2=clockPos(h,r);if(bad(q2))continue;q.copy(q2);if(esp)rot=-h/12*TAU+Math.PI/2*side;}
+    if(!keep(q))addRamp(q.x,q.z,rot,big?7:4.5,big?2.4:1.2,big?3.4:2.6);n++;}
 }
 const parkPos=new THREE.Vector3();
 
@@ -2400,7 +2416,7 @@ function bcCtx(){return{M,G,mat,neon,unifiedMat,glowMats,neonMats,place,staticRo
   vehicles,addRamp,addBike,pads:buildPads,groundHeight,collide,focusPos,toast,floatText,stuntText,sfx,addKarma,earn:EC.earn,spend:EC.spend,FOOD:EC.FOOD,GIFTS:GIFT_ITEMS,saveGame,holster,burst,emitPuff,emitTrail,launch:launchUp,camYaw:()=>camYaw,
   farMat:(()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});m.userData.glow=.16;return unifiedMat(m).u;})(),
   get night(){return night;},get VIEW(){return VIEW;},get player(){return player;},
-  porta(x,z,rot){if(!PR||!PR.buildPorta)return;const b0=PR.buildPorta(),b=compactProp(b0,[b0.door]);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);obstacles.push({x,z,r:.9});RG.hides.push({b,pos:new THREE.Vector3(x,0,z),front:new THREE.Vector3(x+Math.sin(rot)*1.4,0,z+Math.cos(rot)*1.4),door:0,want:0,occ:false});},
+  porta(x,z,rot){if(!PR||!PR.buildPorta)return;[x,z]=freeSpot(x,z,1.2);const b0=PR.buildPorta(),b=compactProp(b0,[b0.door]);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);obstacles.push({x,z,r:.9});RG.hides.push({b,pos:new THREE.Vector3(x,0,z),front:new THREE.Vector3(x+Math.sin(rot)*1.4,0,z+Math.cos(rot)*1.4),door:0,want:0,occ:false});},
   rack(x,z,rot){if(!PR||!PR.buildCostumeRack)return;const b=compactProp(PR.buildCostumeRack()),c=Math.cos(rot),s=Math.sin(rot);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);for(const o of b.obs||[])obstacles.push({x:x+o[0]*c+o[1]*s,z:z-o[0]*s+o[1]*c,r:o[2]});RG.racks.push({b,pos:new THREE.Vector3(x,0,z),cool:0});}};}
 function danceParty(){
   if(P.vehicle)return;P.dancing=!P.dancing;P.sitting=false;
@@ -2981,8 +2997,10 @@ function updateDropFx(dt){
 }
 // launch pads: step on one to rocket back into the sky
 const pads=[];
+// the 4:30 pad sits 14 m past the foot of the bike park's big ramp (it was under it: REVIEW 42)
+function padSpots(){return[clockPos(3,262),clockPos(9,262),clockPos(6,300),clockPos(7.25,392),clockPos(12,120),clockPos(1.5,420),clockPos(10.5,420),clockPos(4.5,214),clockPos(7.5,200)];}
 function buildPads(spots){
-  spots=spots||[clockPos(3,262),clockPos(9,262),clockPos(6,300),clockPos(7.25,392),clockPos(12,120),clockPos(1.5,420),clockPos(10.5,420),clockPos(4.5,200),clockPos(7.5,200)];
+  spots=spots||padSpots();
   for(const p of spots){collide(p,3);let b;
     if(PR&&PR.buildLaunchPad)b=compactProp(PR.buildLaunchPad());
     else{const g=new THREE.Group();g.add(M(G.cyl,mat(0x2a2a30,{roughness:.5,metalness:.4}),2.6,.3,2.6,0,.15,0));for(let k=0;k<3;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(2.2-k*.6,.08,8,48),neon(0x46f1ff,.8));t.rotation.x=Math.PI/2;t.position.y=.35+k*.02;g.add(t);}b={g,update:()=>{}};}
@@ -3840,7 +3858,16 @@ function addModuleArtCar(def,x,z){
 function buildArtistCars(){
   if(!AC||!AC.ART_CAR_TYPES)return;
   const copies=settings.gfx==='low'?1:2;const types=[...AC.ART_CAR_TYPES,...((AC2&&AC2.ART_CAR_TYPES_2)||[])];
-  for(let c=0;c<copies;c++)types.forEach((def,i)=>{const p=clockPos(i/types.length*12+R(-.3,.3)+c*.4,R(60,250));collide(p,6);addModuleArtCar(def,p.x,p.z);});
+  for(let c=0;c<copies;c++)types.forEach((def,i)=>{const p=clockPos(i/types.length*12+R(-.3,.3)+c*.4,R(60,250));collide(p,6);artSpawnSpot(p);collide(p,6);addModuleArtCar(def,p.x,p.z);});
+}
+// an art car never starts on the stadium pitch, on a ramp, by the Man or on top of another art car (REVIEW 9).
+// Math.random only, so the seeded world around it stays the same.
+function artSpawnSpot(p){
+  for(let t=0;t<60;t++){
+    if(!inStadium(p,14)&&Math.hypot(p.x,p.z)>45&&!artCars.some(a=>d2(a.pos,p)<16)&&!ramps.some(r=>Math.hypot(p.x-r.cx,p.z-r.cz)<r.rad+7))return p;
+    const q=clockPos(Math.random()*12,60+Math.random()*190);p.x=q.x;p.z=q.z;
+  }
+  return p;
 }
 
 // ================= night spectacle: laser field, flares, light pool =================
