@@ -2576,11 +2576,15 @@ function toggleFly(){
   if(P.ride||P.struggle)return;if(FC.key())return; // in a car, V flies the car (flycar.js)
   // no folding or spreading wings while a Ranger has hold of them
   if(jailed()&&!P.flying){toast('The Rangers asked you to keep your wings folded in the pen.');return;}
-  if(P.flying){P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
+  // V lands: high up, Phoenix glides down and touches down softly (folding there was a burn-up fall: REVIEW 5); V again keeps flying
+  if(P.flying){if(P.landing){P.landing=false;floatText('Wings out');return;}
+    if(P.pos.y-groundHeight(P.pos.x,P.pos.z)>7){P.landing=true;floatText('Gliding down to land');return;}
+    P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
+  if(P.hidden)leaveHide(); // out of the porta-potty first, or he flies off invisible and still "hidden" (REVIEW 24)
   // flying out of a drop-plane skydive still counts as landing from the drop (starter blaster, Ranger grace) once Phoenix touches down
   if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
   else if(P.vehicle){if(turboHigh(P.vehicle)){bailOut();return;}exitVehicle();}
-  P.flying=true;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
+  P.flying=true;P.landing=false;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
   if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to land.');}
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,3);}
 }
@@ -2597,13 +2601,14 @@ function updateFlight(dt,inp){
   let ix=0,iy=0,iz=0;const fwdA=(inp.fwd?1:0)-(inp.back?1:0)-touch.jy,sideA=(inp.right?1:0)-(inp.left?1:0)+touch.jx;
   ix+=fx*fwdA+rx*sideA;iy+=fy*fwdA;iz+=fz*fwdA+rz*sideA;
   if(keys.Space||touch.jump)iy+=1;if(keys.KeyC||keys.ControlLeft)iy-=1;
-  const len=Math.hypot(ix,iy,iz);const top=inp.boost?46:19;
+  if(P.landing){if(keys.Space||touch.jump)P.landing=false;else iy=-1.2;} // gliding down to land: steer with WASD, Space flies on
+  const len=Math.hypot(ix,iy,iz);const top=P.landing?9:(inp.boost?46:19)*(dry()?WATER.slow:1);
   if(len>.05)_fv.set(ix/len,iy/len,iz/len).multiplyScalar(top*Math.min(1,len));else _fv.set(0,Math.sin(performance.now()*.002)*.4,0);
   P.fv.lerp(_fv,Math.min(1,dt*(inp.boost?1.6:2.4)));
   P.pos.addScaledVector(P.fv,dt);P.pos.y=Math.min(P.pos.y,2600);
-  if(P.pos.y<4)collide(P.pos,.45,true);
+  if(P.pos.y<4)collide(P.pos,.45,true);else if(fenceClamp(P.pos,.45,60*dt,P.fv))fenceMsg(); // the fence goes all the way up
   const gh=groundHeight(P.pos.x,P.pos.z);
-  if(P.pos.y<=gh){P.pos.y=gh;if(P.fv.y<=0&&!(keys.Space||touch.jump)){P.flying=false;P.vy=0;P.onGround=true;P.fv.set(0,0,0);oneShot(player,'Jump_Land',.5);for(let i=0;i<8;i++)emitPuff(P.pos.x+R(-1,1),P.pos.z+R(-1,1),1,.3);return;}P.fv.y=Math.max(0,P.fv.y);}
+  if(P.pos.y<=gh){P.pos.y=gh;if(P.fv.y<=0&&!(keys.Space||touch.jump)){P.flying=false;P.landing=false;P.vy=0;P.onGround=true;P.fv.set(0,0,0);oneShot(player,'Jump_Land',.5);for(let i=0;i<8;i++)emitPuff(P.pos.x+R(-1,1),P.pos.z+R(-1,1),1,.3);return;}P.fv.y=Math.max(0,P.fv.y);}
   const hs=Math.hypot(P.fv.x,P.fv.z);
   if(hs>1)P.heading=lerpAngle(P.heading,Math.atan2(P.fv.x,P.fv.z),Math.min(1,dt*6));
   player.g.rotation.order='YXZ';player.g.rotation.y=P.heading;
@@ -4246,7 +4251,7 @@ function bailOut(){
   P.fv.set(Math.sin(v.heading)*v.speed,Math.max(2,T?T.vy:0),Math.cos(v.heading)*v.speed);
   P.vehicle=null;v.driven=false;v.wait=12;v.turbo=null;v.ghost=true;if(!ghosts.includes(v))ghosts.push(v);
   P.pos.set(v.pos.x,v.pos.y+1.2,v.pos.z);P.heading=v.heading;player.g.rotation.order='XYZ';player.g.rotation.set(0,v.heading,0);
-  P.flying=true;P.sitting=false;P.dancing=false;P.onGround=false;sfx.whoosh(0);floatText('Phoenix lets go and flies!');
+  P.flying=true;P.landing=false;P.sitting=false;P.dancing=false;P.onGround=false;sfx.whoosh(0);floatText('Phoenix lets go and flies!');
 }
 function updateGhosts(dt){
   for(let i=ghosts.length-1;i>=0;i--){const v=ghosts[i];if(v.driven){v.ghost=false;ghosts.splice(i,1);continue;}
