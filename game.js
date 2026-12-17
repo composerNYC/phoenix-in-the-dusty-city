@@ -2606,18 +2606,20 @@ c=mix(c,uHaze,haze);gl_FragColor=vec4(c,1.);
 }`;
   layers.forEach((L,li)=>{
     const N=li===0?900:720,M=14,pos=[],col=[],tt=[],idx=[];
-    const ridge=[];for(let i=0;i<=N;i++){const a=i/N;const x=a*60+L.seed*10;let h=ridged(x*.55,4)*1.05+vn(x*.17+L.seed)*.7;h=Math.pow(Math.max(0,h-.18),1.25);
+    // u = 0..1 around the circle; the noise does not wrap, so the last 10 degrees blend into the first (no cliff due east)
+    const ridgeAt=u=>{const x=u*60+L.seed*10;let h=ridged(x*.55,4)*1.05+vn(x*.17+L.seed)*.7;h=Math.pow(Math.max(0,h-.18),1.25);
       // a few gaps and low saddles so the ranges are not one wall
-      h*=.35+.65*Math.min(1,Math.max(0,vn(a*9+L.seed*3)*1.6-.15));ridge.push(L.h0+h*(L.h1-L.h0)*1.15);}
-    for(let i=0;i<=N;i++){const a=i/N*TAU,ca=Math.cos(a),sa=Math.sin(a),H=ridge[i],x=i/N*60+L.seed*10;
-      for(let j=0;j<=M;j++){const t=j/M;
+      h*=.35+.65*Math.min(1,Math.max(0,vn(u*9+L.seed*3)*1.6-.15));return L.h0+h*(L.h1-L.h0)*1.15;};
+    const cell=(u,j)=>{const x=u*60+L.seed*10,H=ridgeAt(u),t=j/M;
         // the face: concave foot (alluvial fan), steep middle, rounded crest; gullies carve the middle rows
         const prof=Math.pow(t,1.6)*.75+Math.pow(t,6)*.25;const gul=(1-Math.abs(vn(x*7.5+j*.15)*2-1));const cut=Math.sin(t*Math.PI)*gul*.14;
         const y=-20+(H+20)*Math.max(0,prof-cut);const rr=L.r+L.depth*(1-t)*(.9+.2*vn(x*3+j))*-1+L.depth;
-        pos.push(ca*rr,y,sa*rr);tt.push(t);
         // albedo: pale fans at the foot, darker rock above, a light band, dusty crest; a little noise
         const band=Math.sin(y*.045+vn(x*2)*3)*.5+.5,fan=1-Math.min(1,t*2.2),rock=.78+vn(x*11+j*.7)*.3;
-        const k=(fan*.32+.68)*rock*(1-band*.12)+(t>.85?.05:0);col.push(L.alb[0]*k*(1+fan*.15),L.alb[1]*k*(1+fan*.12),L.alb[2]*k*(1+fan*.05));}}
+        const k=(fan*.32+.68)*rock*(1-band*.12)+(t>.85?.05:0);return [y,rr,L.alb[0]*k*(1+fan*.15),L.alb[1]*k*(1+fan*.12),L.alb[2]*k*(1+fan*.05)];};
+    for(let i=0;i<=N;i++){const u=i/N,a=u*TAU,ca=Math.cos(a),sa=Math.sin(a);const w=clamp((u-35/36)*36,0,1),bw=w*w*(3-2*w);
+      for(let j=0;j<=M;j++){const t=j/M;let c=cell(u,j);if(bw>0){const d=cell(u-1,j);c=c.map((v,q)=>lerp(v,d[q],bw));}
+        pos.push(ca*c[1],c[0],sa*c[1]);tt.push(t);col.push(c[2],c[3],c[4]);}}
     for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=(i+1)*(M+1)+j;idx.push(a,a+1,b,b,a+1,b+1);}
     // close the top so you never see through the back from the air
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(tt,1));g.setIndex(idx);g.computeVertexNormals();
