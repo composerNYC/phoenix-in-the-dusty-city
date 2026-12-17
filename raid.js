@@ -41,17 +41,23 @@ function layTrail() {
 
 // ================= S31: three songs at Funk Camp =================
 const SONGS = ['“Dust in Your Disco”', '“Boogie Till the Burn”', '“Please Remain Sparkly”'];
+// the Disco Oasis plays all day while Funk Camp needs its three songs (its hours come back when the mission ends)
+let funkHours = null;
+function funkOn(on) { const c = floor().c; if (on && !funkHours) { funkHours = c.hours; c.hours = [0, 24]; } else if (!on && funkHours) { c.hours = funkHours; funkHours = null; } }
 function floor() { const c = X().soundCamps.find(q => q.name === 'Disco Oasis') || X().soundCamps[0], f = c.rot; return { c, mid: V(c.pos.x + Math.sin(f) * 17, 0, c.pos.z + Math.cos(f) * 17), f }; }
 function wave() {
-  const s = S(), n = got().length, N = 4 + n; s.music = 1; s.rest = 0; s.wave = [];
-  for (let i = 0; i < N; i++) { const a = s.fl.f + (i / (N - 1) - .5) * 2.4, e = K.makeGrey(K.free(V(s.fl.mid.x + Math.sin(a) * 42, 0, s.fl.mid.z + Math.cos(a) * 42), 1)); e.home.set(s.fl.mid.x + Math.sin(a) * 4, 0, s.fl.mid.z + Math.cos(a) * 4); e.face = s.fl.c.pos; s.wave.push(e); }
+  const s = S(), n = got().length, N = 4 + n; s.music = 1; s.rest = 0;
+  // a retry sends the same grey suits back in; painted ones that have run off are cleared away
+  const pool = (s.wave || []).filter(e => e.again); s.old = (s.old || []).concat((s.wave || []).filter(e => !e.again)).filter(e => e.st === 'gone' ? (K.retire(e), false) : true); s.wave = [];
+  for (let i = 0; i < N; i++) { const a = s.fl.f + (i / (N - 1) - .5) * 2.4, p = K.free(V(s.fl.mid.x + Math.sin(a) * 42, 0, s.fl.mid.z + Math.cos(a) * 42), 1), e = pool.length ? pool.pop() : K.makeGrey(p);
+    if (e.again) { e.again = false; e.pos.copy(p); e.st = 'work'; e.hp = 5; e.t = 0; e.c.g.visible = true; } e.home.set(s.fl.mid.x + Math.sin(a) * 4, 0, s.fl.mid.z + Math.cos(a) * 4); e.face = s.fl.c.pos; s.wave.push(e); }
   X().toast(`Song ${n + 1} of 3: ${SONGS[n]}. ${N} Greyscales are marching on the speakers!`);
 }
 function tickFunk(dt) {
   const s = S(); if (s.dj) { look(s.dj, dt); act(s.dj, dt, st() ? 'dance' : 'idle'); } if (!s.wave) return; if (s.rest > 0) { if ((s.rest -= dt) <= 0) wave(); return; }
   if (d2(s.fl.mid, P().pos) > 150) { K.showBar(''); return; }
   const at = s.wave.filter(e => K.standing(e) && d2(e.pos, s.fl.mid) < 9).length; s.music = clamp(s.music - at * dt * .028 + (at ? 0 : dt * .02), 0, 1); K.showBar(`${SONGS[got().length] || ''} · volume`, s.music, s.music < .35); K.calm();
-  if (s.music <= 0) { s.rest = 3; for (const e of s.wave) if (K.standing(e)) { e.st = 'run'; e.t = 0; } X().toast('They turned the music off! The DJ puts the record back on. Here they come again…'); return; }
+  if (s.music <= 0) { s.rest = 3; for (const e of s.wave) if (K.standing(e)) { e.st = 'run'; e.t = 0; e.again = true; } X().toast('They turned the music off! The DJ puts the record back on. Here they come again…'); return; }
   if (s.wave.every(e => !K.standing(e))) { got().push(got().length); K.saveSoon(); X().sfx.chime(); cheer(s.fl.mid, 4); if (got().length >= 3) { s.wave = null; K.showBar(''); F().st = 2; } else { s.rest = 5; X().stuntText('What a song!', `${got().length} of 3. Catch your breath.`); } }
 }
 
@@ -187,7 +193,7 @@ export function missions() {
       reward() { ally('moon'); prize(30, 'Moonbeam joins you', 200, 'one purple bike', 'crown'); later(() => ask('A distraction', '"You found it! AGAIN!" Moonbeam hugs the bike, then you, then the bike.\n\n"When you go into that Dome, I’ll ride around it with every fairy light I own. Nobody can look away from fairy lights."\n\nThen you both hear it: the music at Funk Camp stops, starts, and stops again.', 'To Funk Camp', null)); },
     },
     funk: {
-      day: 'Saturday', title: 'Save the dance floor', setup() { onMap(); const s = S(); s.fl = floor(); const a = s.fl.f; s.dj = person(V(s.fl.mid.x + Math.cos(a) * 5, 0, s.fl.mid.z - Math.sin(a) * 5), null, { kind: 'mage', body: 0xff4fa8, cape: 0xffd23f, hat: 0xff6b35 }); if (st() === 1) s.rest = 2, s.wave = []; }, tick(dt) { tickFunk(dt); }, end() { K.showBar(''); },
+      day: 'Saturday', title: 'Save the dance floor', setup() { onMap(); funkOn(true); const s = S(); s.fl = floor(); const a = s.fl.f; s.dj = person(V(s.fl.mid.x + Math.cos(a) * 5, 0, s.fl.mid.z - Math.sin(a) * 5), null, { kind: 'mage', body: 0xff4fa8, cape: 0xffd23f, hat: 0xff6b35 }); if (st() === 1) s.rest = 2, s.wave = []; }, tick(dt) { tickFunk(dt); }, end() { K.showBar(''); funkOn(false); },
       text: () => st() === 0 ? 'Funk Camp is playing at the Disco Oasis. Go to the dance floor and press E to talk to the DJ.' : S().rest > 0 ? 'Get ready. The next ones are on their way!' : `Greyscales want to turn the music off. Splash them before they reach the speakers! Songs finished: ${got().length} of 3.`,
       target: () => { const s = S(); if (!s.fl) return null; if (st() === 0) return s.dj.pos; const e = s.wave && K.nearestOf(s.wave, K.standing); return e ? K.far(e.pos, 16) : K.far(s.fl.mid, 25); }, done: () => st() === 2,
       prompt: () => st() === 0 && S().dj && K.near(S().dj.pos, 4) ? 'Talk to the DJ' : null,

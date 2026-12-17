@@ -14,7 +14,9 @@ const onFoot = () => !P().vehicle && !P().flying && !P().ride && !P().sky && !P(
 // ================= S44: Kusama's lost dots =================
 function layDots() {
   const s = S(), cs = [at(2.6, 170, 14), at(9.3, 175, 14), at(5.2, 170, 14)]; s.balls = [];
-  for (let i = 0; i < 30; i++) { const c = cs[i % 3], a = R(0, TAU), r = R(3, 22), rad = R(.5, .95), m = glowy(pick([0xff1f3d, 0xffd400, 0xff4fa3, 0xffffff]), .35), in1 = new THREE.Group(), gone = got().includes(i); in1.add(ball(m, rad)); for (let k = 0; k < 7; k++) { const v = V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(rad * .86); in1.add(ball(K.ownMat(0x111111), rad * .26, v.x, v.y, v.z)); } in1.position.y = rad; const g = group(V(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r), in1); g.visible = !gone; s.balls.push({ i, g, in1, rad, pos: g.position, c, gone, vx: 0, vz: 0 }); }
+  // one sphere and five materials for all 30 balls and their 210 dots (was 240 of each: a half-second hitch)
+  const SG = new THREE.SphereGeometry(1, 14, 10), cols = [0xff1f3d, 0xffd400, 0xff4fa3, 0xffffff].map(c => glowy(c, .35)), dotM = K.ownMat(0x111111), sph = (m, r, x = 0, y = 0, z = 0, sh = true) => { const o = K.mesh(SG, m, x, y, z, sh); o.scale.setScalar(r); return o; };
+  for (let i = 0; i < 30; i++) { const c = cs[i % 3], a = R(0, TAU), r = R(3, 22), rad = R(.5, .95), m = pick(cols), in1 = new THREE.Group(), gone = got().includes(i); in1.add(sph(m, rad)); for (let k = 0; k < 7; k++) { const v = V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(rad * .86); in1.add(sph(dotM, rad * .26, v.x, v.y, v.z, false)); } in1.position.y = rad; const g = group(V(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r), in1); g.visible = !gone; s.balls.push({ i, g, in1, rad, pos: g.position, c, gone, vx: 0, vz: 0 }); }
 }
 function tickDots(dt) {
   const s = S(), f = X().focusPos(); if (!s.balls) return;
@@ -44,9 +46,9 @@ function tickFigures(dt) {
 }
 
 // ================= S46: surfing the Great Wave =================
-const WR = 120, CRF = 2.2, CRY = 8.8;   // ride circle, and where the top of the crest is
+const WR = 105, CRF = 2.2, CRY = 8.8;   // ride circle, and where the top of the crest is (centre 11:06 / 520 m: the circle and the wave's width clear the deep-playa art)
 function buildWave() {
-  const s = S(), c = s.wc = at(10.9, 400, 6), g = group(V(0, 0, 0)), blue = K.ownMat(0x2f6fb0, { roughness: .35, emissive: 0x16307a, emissiveIntensity: .35, side: THREE.DoubleSide }), foam = K.ownMat(0xf4f7fb, { roughness: .9, emissive: 0xbfd8ff, emissiveIntensity: .35 });
+  const s = S(), c = s.wc = at(11.1, 520, 6), g = group(V(0, 0, 0)), blue = K.ownMat(0x2f6fb0, { roughness: .35, emissive: 0x16307a, emissiveIntensity: .35, side: THREE.DoubleSide }), foam = K.ownMat(0xf4f7fb, { roughness: .9, emissive: 0xbfd8ff, emissiveIntensity: .35 });
   const sh = new THREE.Shape(); sh.moveTo(-7, 0); sh.bezierCurveTo(-5, 2, -3.5, 6, 0, 8); sh.bezierCurveTo(2.2, 9, 5, 8.2, 5.4, 5.8); sh.bezierCurveTo(4, 7, 1.8, 6.4, 1.4, 4.2); sh.bezierCurveTo(1.2, 2.4, 2.6, 1, 5, .3); sh.lineTo(5, 0); sh.closePath();
   const w = K.mesh(new THREE.ExtrudeGeometry(sh, { depth: 18, bevelEnabled: false, curveSegments: 14 }), blue); w.rotation.y = -Math.PI / 2; w.position.set(9, 0, 0); g.add(w);
   for (let i = 0; i < 26; i++) g.add(ball(foam, R(.35, .85), R(-9, 9), R(5.4, 8.6), R(3.6, 5.6))); for (let i = 0; i < 16; i++) g.add(ball(foam, R(.3, .6), R(-9, 9), .3, R(4.4, 5.6)));
@@ -137,8 +139,8 @@ function tickBones(dt) { const s = S(); if (!s.spots || st() < 1) return; const 
 
 // ================= S52: pancakes =================
 const EAT = [[5.4, 225], [6.7, 226], [7.7, 215], [8.6, 215]];
-function buildPancakes() {
-  const s = S(); s.kitchen = at(6.25, 236, 3);   // 31 m from the Dalí lips pad at 6:00 group(s.kitchen, box(K.ownMat(0xff8a4a), 3.4, 1.1, 1.2, 0, .55, 0), cyl(K.ownMat(0x2a2825), .7, .7, .12, 0, 1.18, 0), cyl(glowy(0xe8b060, .2), .5, .5, .5, 1.1, 1.36, 0)).rotation.y = .3; s.cook = person(V(s.kitchen.x, 0, s.kitchen.z + 1.8), s.kitchen, { kind: 'mage', body: 0xffffff, cape: 0xff8a4a, hat: 0xffffff });
+function buildPancakes() {   // the kitchen sits 31 m from the Dalí lips bounce pad at 6:00
+  const s = S(); s.kitchen = at(6.25, 236, 3); group(s.kitchen, box(K.ownMat(0xff8a4a), 3.4, 1.1, 1.2, 0, .55, 0), cyl(K.ownMat(0x2a2825), .7, .7, .12, 0, 1.18, 0), cyl(glowy(0xe8b060, .2), .5, .5, .5, 1.1, 1.36, 0)).rotation.y = .3; s.cook = person(V(s.kitchen.x, 0, s.kitchen.z + 1.8), s.kitchen, { kind: 'mage', body: 0xffffff, cape: 0xff8a4a, hat: 0xffffff });
   s.eat = EAT.map(([h, r], i) => { const p = at(h, r, 2); return Object.assign(person(p, V(0, 0, 0)), { i, fed: got().includes(i) }); }); s.stack = new THREE.Group(); const pm = K.ownMat(0xe8b060, { roughness: .7, emissive: 0xb07a30, emissiveIntensity: .15 }); for (let i = 0; i < 12; i++) s.stack.add(cyl(pm, .42, .42, .09, 0, i * .1, 0, 18)); s.stack.add(box(glowy(0xfff0a0, .4), .16, .06, .16, 0, 1.22, 0)); s.stack.visible = false; K.keep(s.stack); s.have = false; s.w = 0; s.last = P().pos.clone();
 }
 function dropCakes(why) { const s = S(); s.have = false; s.stack.visible = false; K.showBar(''); X().sfx.boing(); K.puffs(P().pos, 4, .6, 1); X().toast(`${why} Pancakes everywhere! Get a new stack from the kitchen.`); }
@@ -168,7 +170,9 @@ function tickDance(dt) {
 
 // ================= S54: the box game =================
 function buildBoxes() {
-  const s = S(), c = s.bc = at(5.4, 180, 16), cm = K.ownMat(0xc49a6a, { roughness: 1 }), tape = K.ownMat(0xe8d8b0); s.boxes = []; const order = [...Array(14).keys()].sort(() => Math.random() - .5), need = 5 - got().length;
+  const s = S(), c = s.bc = at(5.4, 180, 16), order = [...Array(14).keys()].sort(() => Math.random() - .5), need = 5 - got().length;
+  if (s.boxes) { for (const b of s.boxes) { b.full = order.indexOf(b.i) < need; b.open = false; b.w = 0; b.t = R(1, 5); b.g.visible = true; } s.oops = 0; return; }   // everybody hides again: same boxes, new hiding spots
+  const cm = K.ownMat(0xc49a6a, { roughness: 1 }), tape = K.ownMat(0xe8d8b0); s.boxes = [];
   for (let i = 0; i < 14; i++) { const a = i / 14 * TAU * 2.4, r = 4 + i * .95, in1 = new THREE.Group(); in1.add(box(cm, 1.5, 1.6, 1.5, 0, .8, 0), box(tape, 1.54, .12, .4, 0, 1.2, 0)); const g = group(V(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r), in1); s.boxes.push({ i, g, in1, pos: g.position, full: order.indexOf(i) < need, open: false, t: R(1, 5), w: 0 }); } s.oops = 0;
 }
 const WHO = [{ n: 'Dame Dustmop', l: 'You found me, dear! I was dusting in here.', o: { kind: 'mage', body: 0xff4fa8, cape: 0xffd23f, hat: 0xb4ff39 } }, { n: 'Miss Denied', l: 'Hiding: DENIED.', o: { kind: 'rogue', body: 0xe0483a, cape: 0xffd23f, hat: 0xff6b35 } }, { n: 'Mr. Approved', l: 'Good seeking. Approved!', o: { kind: 'rogue', body: 0x3fae5a, cape: 0x46f1ff, hat: 0xb4ff39 } }, { n: 'Captain Drab', l: 'This is your captain giggling.', o: { kind: 'knight', body: 0x46f1ff, cape: 0xff4fa8, hat: 0xffd23f } }, { n: 'Mr. Mute', l: '…!!!', o: { kind: 'mage', body: 0x9b6bff, cape: 0x46f1ff, hat: 0xffd23f, skin: 0xffffff } }];

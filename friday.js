@@ -6,6 +6,7 @@
 // Saved in state.fri: m = the mission st/got belong to, st = its stage, got = things found, plus lasting bits
 // (compass, hunts painted, dome found). Fights start over after a reload; stages and found pieces are kept.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import * as SAT from './saturday.js?v=2';
 import { setKit } from './missionkit.js?v=1';
 import * as RAID from './raid.js?v=1';
@@ -104,9 +105,10 @@ function makePatch(pos, hp, onDone, lasting) {
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * TAU + .4, r = i ? 1.5 : 0, h = i ? R(.9, 1.5) : 2.1, col = new THREE.Color(PAINT[i % PAINT.length]);
     const m = ownMat(GREY, { emissive: col, emissiveIntensity: 0 }); tint.push({ m, col });
-    g.add(mesh(new THREE.CylinderGeometry(.05, .07, h, 6), m, Math.cos(a) * r, h / 2, Math.sin(a) * r));
-    for (let k = 0; k < 6; k++) { const b = k / 6 * TAU, s = mesh(new THREE.SphereGeometry(.2, 8, 6), m, Math.cos(a) * r + Math.cos(b) * .27, h + Math.sin(b) * .27, Math.sin(a) * r); s.scale.z = .5; g.add(s); }
-    g.add(mesh(new THREE.SphereGeometry(.16, 8, 6), m, Math.cos(a) * r, h, Math.sin(a) * r + .06));
+    // stem, six petals and the middle as one mesh per flower (was 8), no shadows
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, parts = [new THREE.CylinderGeometry(.05, .07, h, 6).translate(x, h / 2, z), new THREE.SphereGeometry(.16, 8, 6).translate(x, h, z + .06)];
+    for (let k = 0; k < 6; k++) { const b = k / 6 * TAU; parts.push(new THREE.SphereGeometry(.2, 8, 6).scale(1, 1, .5).translate(x + Math.cos(b) * .27, h + Math.sin(b) * .27, z)); }
+    g.add(mesh(mergeGeometries(parts), m, 0, 0, 0, false)); for (const q of parts) q.dispose();
   }
   if (lasting) X.scene.add(g); else keep(g);
   const p = { g, pos: g.position, hp, max: hp, done: false, set(k) { dm.opacity = 1 - k; disc.visible = k < .99; for (const t of tint) { t.m.color.copy(GREY).lerp(t.col, k); t.m.emissiveIntensity = k * .35; } } };
@@ -119,7 +121,7 @@ function makePatch(pos, hp, onDone, lasting) {
 }
 // extra patches around the city, for anyone with the Colour Compass
 const HUNT_AT = [[2.7, 250], [3.6, 246], [4.9, 246], [6.7, 246], [7.8, 246], [8.6, 246], [9.4, 250], [10.6, 235], [1.0, 225], [11.4, 215]];
-const hunts = [];
+const hunts = []; let huntT = 0;
 function buildHunts() {
   if (hunts.length) return;
   HUNT_AT.forEach(([h, r], i) => {
@@ -151,6 +153,8 @@ function greyHit(e, h) {
   // the jumpsuit fills with colour; they sit down dizzy, then run for it
   const n = recolour(e); splash(e.pos, 6); X.sfx.chime(); X.earn(20, 'splashed a Greyscale'); e.st = 'down'; e.t = 0; say(n, pick(['I… I like it?', 'Oh. Purple.', 'My mum will notice.', 'So THAT is fun.']));
 }
+// take a Greyscale out of the mission for good (a reused wave clears its painted runners)
+function retire(e) { hush(e); const i = people.indexOf(e); if (i >= 0) people.splice(i, 1); live = live.filter(t => t !== e.target); const j = built.indexOf(e.c.g); if (j >= 0) built.splice(j, 1); dropObj(e.c.g); }
 function recolour(e, look) {
   hush(e); const old = e.c, a = pick(PAINT), b = pick(PAINT.filter(x => x !== a));
   const c = X.makeCharacter(Object.assign({ mask: false, cull: false, flat: true, kind: 'rogue', body: a, cape: b, hat: pick(PAINT), skin: 0xe0d8cc, neon: b }, look || {}));
@@ -230,11 +234,12 @@ function updateGlobs(dt) {
   }
   if (greyT > 0) { greyT -= dt; if (greyT <= 0) X.canvas.style.filter = ''; }
 }
+function unbeige() { greyT = 0; if (X.canvas.style.filter) X.canvas.style.filter = ''; }
 // nobody gets hurt: the world just goes beige for a moment, and a boss gets some grey back
 function beiged(v) {
   if (shield > 0 || X.P.roll) return; shield = 1.6; greyT = 1.8; X.canvas.style.filter = 'grayscale(.92)';
   X.P.vel.x += v.x * .2; X.P.vel.z += v.z * .2; X.sfx.tone(140, .25, 'sawtooth', .07); X.floatText('Splat! You’ve been beiged.');
-  if (mute && mute.on) mute.hp = Math.min(mute.max, mute.hp + 1.5);
+  if (mute && mute.on) mute.hp = Math.min(mute.max, mute.hp + .5);
 }
 
 // ================= mission pieces =================
@@ -354,7 +359,7 @@ function beret(c, col = 0x111111) {
 function buildMute() {
   const camp = X.soundCamps.find(c => c.name === 'Subsonic Dust') || X.soundCamps[0], fw = camp.rot, at = k => V(camp.pos.x + Math.sin(fw) * k, 0, camp.pos.z + Math.cos(fw) * k);
   const c = X.makeCharacter({ mask: false, cull: false, flat: true, legs: 0x1a1a1a, kind: 'mage', body: 0xf4f4f0, cape: 0x111111, hat: 0x111111, skin: 0xffffff, neon: 0xffffff }); c.g.scale.setScalar(1.35); beret(c); const p = at(14); c.g.position.copy(p); keep(c.g);
-  const e = { c, pos: c.g.position, camp, mid: at(17), hp: 80, max: 80, on: false, won: false, t: 0, mode: 'walk', dir: 1, throwT: 2, sayT: 0, walls: [], spd: 0 };
+  const e = { c, pos: c.g.position, camp, mid: at(17), hp: 50, max: 50, on: false, won: false, t: 0, mode: 'walk', dir: 1, throwT: 2, sayT: 0, walls: [], spd: 0 };
   e.target = target(e.pos, 1, 2.7, h => {
     if (!e.on) return; e.hp -= paintOf(h) * (e.mode === 'rope' ? 1.5 : 1); if (Math.random() < .25) splash(e.pos, 1, 1.2);
     if (e.hp <= 0) beatMute(e);
@@ -388,7 +393,7 @@ function updateMute(dt) {
   showBar('Mr. Mute', 1 - e.hp / e.max);
   // it's so quiet that the Rangers' radios are dead too: nobody arrests Phoenix in the middle of the fight
   X.state.wanted = 0; X.RG.grace = Math.max(X.RG.grace || 0, 5); for (const r of X.RG.list) if (d2(r.pos, f) < 120) { r.sus = 0; if (r.st !== 'patrol') { r.st = 'search'; r.target.copy(r.pos); } }
-  for (const w of e.walls) if (!w.dead && (w.t += dt) > 9) breakWall(w);
+  for (const w of e.walls) if (!w.dead && (w.t += dt) > 5) breakWall(w);
   face(e, f, dt);
   if (e.mode === 'walk') {
     const a = Math.atan2(e.pos.x - e.mid.x, e.pos.z - e.mid.z) + e.dir * .5; walk(e, e.mid.x + Math.sin(a) * 8, e.mid.z + Math.cos(a) * 8, e.hp < e.max / 2 ? 5.5 : 4, dt);
@@ -509,13 +514,13 @@ const jobsDone = () => Object.values(X.state.jobsDone).reduce((a, b) => a + b, 0
 const running = () => { const id = curId(); return S.id === id ? M[id] : null; };   // only once setup has run
 
 // what saturday.js may use
-const K = { get X() { return X; }, get S() { return S; }, get M() { return M; }, F, hour, dark, keep, ownMat, mesh, free, target, paintOf, splash, puffs, showBar, makePatch, blotchTex, makeGrey, greyLook, recolour, say, hush, face, walk, canSee, throwGlob, nearestOf, standing, winGun, saveSoon, board, near, far, calm, beiged, greyHit, get dome() { return dome; }, DOME_R, GLINES };
+const K = { get X() { return X; }, get S() { return S; }, get M() { return M; }, F, hour, dark, keep, ownMat, mesh, free, target, paintOf, splash, puffs, showBar, makePatch, blotchTex, makeGrey, retire, greyLook, recolour, say, hush, face, walk, canSee, throwGlob, nearestOf, standing, winGun, saveSoon, board, near, far, calm, beiged, greyHit, get dome() { return dome; }, DOME_R, GLINES };
 setKit(K); Object.assign(M, SAT.missions(K), RAID.missions(), SUN.missions(), SIDE.missions());
 
 export function quests() {
   return IDS.map(id => { const m = M[id]; return { id, day: m.day || 'Friday', title: m.title, text: m.text,
     target: () => S.id === id ? m.target() || null : null, way: m.way, done: () => S.id === id && !!m.done(),
-    reward() { m.reward(); saveSoon(); } }; });
+    reward() { unbeige(); m.reward(); saveSoon(); } }; });
 }
 
 function start(id) {
@@ -530,7 +535,8 @@ function start(id) {
 }
 
 // ================= hooks =================
-export function initFriday(ctx) { X = ctx; if (!X.state.fri) X.state.fri = defaults(); buildHud(); placeDome(); }
+export function initFriday(ctx) { X = ctx; const modal = X.modal; X.modal = (...a) => { unbeige(); return modal(...a); };   // a modal pauses the world: don't leave it grey underneath
+  if (!X.state.fri) X.state.fri = defaults(); buildHud(); placeDome(); }
 // after the collision grid is built: the Dome isn't there yet
 export function hideDome() { if (!dome.g) dome.ob.r = -10; }
 let ammoT = 0;
@@ -538,6 +544,7 @@ export function update(dt) {
   if (!X) return; const id = curId();
   if (S.id !== id) start(id);
   if (F().compass && !hunts.length) buildHunts();
+  if (hunts.length && (huntT -= dt) <= 0) { huntT = .5; const f = X.focusPos(); for (const h of hunts) h.g.visible = d2(h.pos, f) < 150; }   // far patches aren't drawn
   if (F().dome && !dome.g) showDome();
   const m = running(); if (m && m.tick) m.tick(dt);
   for (const e of people) updateGrey(e, dt);

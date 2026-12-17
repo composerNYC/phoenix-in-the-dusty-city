@@ -97,7 +97,8 @@ function updateDame(dt) {
   if (D.won) { for (const t of D.trail) t.material.opacity = Math.max(0, t.material.opacity - dt * .5); return; }
   stepBack(D.pos, 2.9);
   if (D.mode === 'drive') {
-    const sp = D.on ? 5.6 + (DM.rounds - Math.ceil(D.left / DM.round)) * .8 : 4; D.h += D.dir * sp * dt / DM.r * 12 / TAU; if (D.h > DM.h1) D.dir = -1; else if (D.h < DM.h0) D.dir = 1; poseSweeper(D);
+    // well under an art car's 8 m/s, so 'chase her' really is a chase
+    const sp = D.on ? 3 + (DM.rounds - Math.ceil(D.left / DM.round)) * .6 : 3; D.h += D.dir * sp * dt / DM.r * 12 / TAU; if (D.h > DM.h1) D.dir = -1; else if (D.h < DM.h0) D.dir = 1; poseSweeper(D);
     for (const b of D.brushes) { if (b.ax === 'x') b.o.rotation.x += dt * 9; else b.o.rotation.y += dt * 11; }
     if ((D.trailT += dt * sp) > 4.5) { D.trailT = 0; greyTrail(D); if (d < 160) X().emitPuff(D.pos.x, D.pos.z, 2.4, .4); }
   }
@@ -351,10 +352,11 @@ export function missions(kit) {
       tick(dt) { const s = S(); if (!s.snuff || !K.dark()) return; for (const e of s.snuff) { if (e.st !== 'work') continue; if (d2(e.pos, e.lamp.pos) < 2.2) { e.blow += dt; if (e.blow > 2.6) { if (e.lamp.lit) { e.lamp.lit = false; K.puffs(e.lamp.pos, 3, .5, 1); if (d2(e.pos, X().P.pos) < 70) tip('A Greyscale blew out a lantern!'); } nextLamp(e); } } else if ((e.slow = (e.slow || 0) + dt) > 14) { e.slow = 0; nextLamp(e); } } },
       text: () => F().st === 0 ? 'The Lamplighters need help. Go to them on the 6:00 promenade and press E.' : !K.dark() ? 'The lanterns are lit after dark. Come back after 8 PM. ' + hint() : `Light every lantern on the promenade: walk up to one and press E. The Greyscales blow them out again, so splash them. Lit: ${lit()} of ${X().lamps.length}.`,
       target: () => { if (F().st === 0) return X().GIVERS.lamp.pos; if (!K.dark()) return null; const l = K.nearestOf(X().lamps, q => !q.lit); return l && far(l.pos, 5); }, done: () => F().st >= 1 && K.dark() && X().lamps.length > 0 && lit() === X().lamps.length,
-      prompt: () => F().st === 0 ? (near(X().GIVERS.lamp.pos, 4) ? 'Talk to the Lamplighters' : null) : K.dark() && !(X().state.job && X().state.job.id === 'lamp') && X().lamps.some(l => !l.lit && near(l.pos, 3.2)) ? 'Light the lantern' : null,
+      prompt: () => F().st === 0 ? (near(X().GIVERS.lamp.pos, 4) ? 'Talk to the Lamplighters' : null) : K.dark() && !(X().state.job && X().state.job.id === 'lamp') && X().lamps.some(l => !l.lit && near(l.pos, 3.2)) ? 'Light the lantern' : !X().state.job && near(X().GIVERS.lamp.pos, 3.6) ? 'Talk to the Lamplighters' : null,   // during the mission the Lamplighters don't hand out their side job
       act() {
         if (F().st === 0) { X().modal('The Lamplighters', '"Every night we light the promenade," says the Lamplighter, "and every night the grey people blow it out again. Now we’re all out of matches."\n\nThey look at your feathers. They glow a little.\n\n"You, though. You ARE a match."', 'Let there be light', () => { F().st = 1; setupLanterns(); K.saveSoon(); }); return; }
-        const l = X().lamps.filter(q => !q.lit && near(q.pos, 3.2)).sort((a, b) => d2(a.pos, X().P.pos) - d2(b.pos, X().P.pos))[0]; if (!l) return; l.lit = true; X().oneShot(X().player, 'Interact', .5); X().sfx.chime(); X().floatText(`Lantern ${lit()} of ${X().lamps.length}`);
+        const l = X().lamps.filter(q => !q.lit && near(q.pos, 3.2)).sort((a, b) => d2(a.pos, X().P.pos) - d2(b.pos, X().P.pos))[0];
+        if (!l) { if (near(X().GIVERS.lamp.pos, 3.6)) X().toast(K.dark() ? 'The Lamplighters: "Go, go! Every lantern on the promenade. You are the match!"' : 'The Lamplighters: "Tonight the lanterns are all yours. Come back after 8 PM!"'); return; } l.lit = true; X().oneShot(X().player, 'Interact', .5); X().sfx.chime(); X().floatText(`Lantern ${lit()} of ${X().lamps.length}`);
       },
       reward() { X().addKarma(30, 'the Lamplighters join you'); X().earn(200, 'a bright promenade'); K.winGun('lantern'); if (!F().allies.includes('lamp')) F().allies.push('lamp'); setTimeout(() => X().toast('The Lamplighters will light up the Dome for you. Next: the Gravity Optional crew, at the bike park. They only follow winners.'), 2600); },
     },

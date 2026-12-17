@@ -31,7 +31,8 @@ function buildAnchor(pos) {
   const pm = new THREE.MeshBasicMaterial({ color: 0x9a9890, transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide }), rope = K.mesh(new THREE.CylinderGeometry(2.6, 1.1, 150, 14, 1, true), pm, 0, 78, 0, false); g.add(rope); return { g, m, pm, pos: g.position };
 }
 function startDefence() {
-  const s = S(); s.hot = true; s.k = 0; s.kf = 0; s.spawn = 1; s.clumps = [];
+  const s = S(); s.hot = true; s.k = 0; s.kf = 0; s.spawn = 1; if (s.clumps) return;   // a retry reuses the 14 clumps
+  s.clumps = [];
   for (let i = 0; i < 14; i++) { const m = K.ownMat(0x6f6d68, { roughness: 1, flatShading: true }), g = group(V(0, -20, 0), rock(m, 1, 0, 1.2, 0), rock(m, .7, .7, .8, .3), rock(m, .6, -.6, .9, -.4)); g.visible = false; const c = { g, m, pos: g.position, on: false, hp: 3, to: null }; c.t = K.target(c.pos, 1.3, 2.6, h => { c.hp -= K.paintOf(h); m.color.lerp(new THREE.Color(pick(PAINT)), .5); if (c.hp <= 0) { c.on = g.visible = false; K.splash(c.pos, 4, 1.4); K.puffs(c.pos, 3, .6, 1.4); X().sfx.tone(620, .12, 'triangle', .1); } }, () => c.on); s.clumps.push(c); }
 }
 function tickDefence(dt) {
@@ -48,7 +49,7 @@ function tickDefence(dt) {
 function buildSky() {
   const s = S(), c = s.c = K.free(X().clockPos(10.9, 330), 14); s.hoops = []; for (let i = 0; i < 7; i++) { const a = i * 1.05, r = 34 - i * 2, o = hoop(6, i % 2 ? 0x46f1ff : 0xffd23f, .35); o.position.set(c.x + Math.sin(a) * r, 18 + i * 13, c.z + Math.cos(a) * r); K.keep(o); s.hoops.push({ i, o, pos: o.position, done: got().includes(i) }); o.visible = !got().includes(i); }
   for (const h of s.hoops) { const n = s.hoops[h.i + 1]; const q = n ? n.pos : V(c.x, 118, c.z); h.o.lookAt(q); }
-  const m = s.cm = K.ownMat(0x77756f, { roughness: 1, flatShading: true, emissive: 0xff8a1f, emissiveIntensity: 0 }); s.core = group(V(c.x, 118, c.z), rock(m, 4.2), rock(m, 2.4, 3, 1, 1), rock(m, 2.2, -3, -1, .6), glow(0xffa21a, 18, 0, .35)); s.hits = 0; s.away = true;
+  const m = s.cm = K.ownMat(0x77756f, { roughness: 1, flatShading: true, emissive: 0xff8a1f, emissiveIntensity: 0 }); s.core = group(V(c.x, 118, c.z), rock(m, 4.2), rock(m, 2.4, 3, 1, 1), rock(m, 2.2, -3, -1, .6), glow(0xffa21a, 18, 0, .35)); s.hits = got().filter(i => i >= 100).length; s.cm.emissiveIntensity = s.hits * .5; s.away = true;   // core hits are saved as 100, 101, 102
   s.wisps = []; for (let i = 0; i < 26; i++) { const w = cloud(0xb9b3a4, R(6, 12), .28); K.keep(w); s.wisps.push({ w, a: R(0, TAU), r: R(14, 48), y: R(6, 125), v: R(.5, 1.1) }); }
 }
 function tickSky(dt) {
@@ -57,7 +58,7 @@ function tickSky(dt) {
   s.core.rotation.y += dt * .5; s.hoops.forEach((h, i) => { if (!h.done) h.o.material.emissiveIntensity = i === n ? 1.4 + Math.sin(s.t * 6) * .5 : .25; });
   const d = d2(s.c, f); if (P().flying && d < 70 && f.y > 8) { const a = Math.atan2(f.x - s.c.x, f.z - s.c.z), k = (3 + Math.sin(s.t * .9) * 3) * dt; f.x += Math.cos(a) * k; f.z -= Math.sin(a) * k; f.y += Math.sin(s.t * 1.7) * 1.6 * dt; }
   const h = s.hoops[n]; if (h && flyThrough(h.pos, 7)) { h.done = true; h.o.visible = false; got().push(h.i); X().sfx.tone(500 + h.i * 80, .3, 'sine', .14); X().floatText(`Wind ring ${n + 1} of 7`); K.saveSoon(); if (n === 6) X().toast('There is the anchor! Fly straight through it with Shift. Three times should do it.'); }
-  if (!h) { const q = s.core.position; if (!s.away && Math.hypot(f.x - q.x, f.y - q.y, f.z - q.z) > 17) s.away = true; if (s.away && flyThrough(q, 6)) { s.away = false; s.hits++; s.cm.emissiveIntensity = s.hits * .5; X().sfx.boom(); X().W.shake = Math.max(X().W.shake, .6); X().burst(q.x, q.y, q.z, pick(PAINT)); if (s.hits >= 3) { F().st = 2; s.core.visible = false; for (const w of s.wisps) w.w.visible = false; cheer(V(s.c.x, 60, s.c.z), 6); X().stuntText('Anchor two is gone!', 'It falls apart in a shower of sparks.'); } else X().stuntText(`${s.hits} of 3!`, 'Turn around and go again.'); } }
+  if (!h) { const q = s.core.position; if (!s.away && Math.hypot(f.x - q.x, f.y - q.y, f.z - q.z) > 17) s.away = true; if (s.away && flyThrough(q, 6)) { s.away = false; s.hits++; got().push(99 + s.hits); K.saveSoon(); s.cm.emissiveIntensity = s.hits * .5; X().sfx.boom(); X().W.shake = Math.max(X().W.shake, .6); X().burst(q.x, q.y, q.z, pick(PAINT)); if (s.hits >= 3) { F().st = 2; s.core.visible = false; for (const w of s.wisps) w.w.visible = false; cheer(V(s.c.x, 60, s.c.z), 6); X().stuntText('Anchor two is gone!', 'It falls apart in a shower of sparks.'); } else X().stuntText(`${s.hits} of 3!`, 'Turn around and go again.'); } }
 }
 
 // ================= S40: BOSS, the Pale Golem =================
@@ -103,10 +104,12 @@ function buildGrey() {
   for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .8, p = K.free(V(T.x + Math.sin(a) * (62 + i * 9), 0, T.z + Math.cos(a) * (62 + i * 9)), 3), m = K.ownMat(0x6f6d68, { roughness: 1, flatShading: true, emissive: PAINT[i * 2], emissiveIntensity: .1 }), g = group(p, rock(m, 1.5, 0, 2.2, 0), glow(PAINT[i * 2], 8, 2.2, .5)), h = { i, g, m, pos: p, hp: 16, done: got().includes(i) }; g.visible = !h.done;
     K.target(p, 1.7, 4.2, q => { if (h.done) return; h.hp -= K.paintOf(q); m.emissiveIntensity = .1 + (1 - h.hp / 16) * .9; if (h.hp <= 0) { h.done = true; g.visible = false; got().push(h.i); K.splash(p, 10, 3); X().sfx.boom(); X().burst(p.x, 25, p.z, PAINT[h.i * 2]); X().stuntText(`Heart ${got().length} of 3!`, 'The Great Grey howls.'); K.saveSoon(); if (got().length >= 3) toDive(); } }, () => B.on && st() === 1 && !h.done); B.hearts.push(h); }
   s.folk = FRIENDS.map((l, i) => { const a = i / FRIENDS.length * TAU; return person(V(T.x + Math.sin(a) * 27, 0, T.z + Math.cos(a) * 27), T, l); }); const a = .4; s.gray = grayson(V(T.x + Math.sin(a) * 31, 0, T.z + Math.cos(a) * 31), T, 'idle'); s.stand = V(T.x * .84, 0, T.z * .84);
+  s.ring = group(s.stand, disc(3, 0xffd23f, .45), ringFlat(3.3, 0xffd23f, .45), glow(0xffd9a0, 5, 1.4, .4)); s.ring.visible = false;   // the golden circle of the last step
 }
 function toDive() { F().st = 2; calmSky(); S().big.core.visible = true; later(() => ask('Your paint is gone!', 'The Great Grey breathes in, and all the colour drops out of your blaster. Click. Click. Grey.\n\n"It eats paint," shouts Grayson through the wind. "It’s MADE of things that were colourful once! But it can’t eat fire. It never could. That’s why I wanted the Ember gone."\n\nYou look at your wings. They are burning.\n\nFly (V), and dive right through its burning heart, above the Temple. Use Shift!', 'Burn bright', null), 600); }
 function tickGrey(dt) {
   const s = S(), B = s.big; if (!B) return; const f = P().pos, d = d2(B.pos, f), stg = st(); B.t += dt; const shrink = stg < 3 ? 1 - B.dives * .1 : Math.max(0, .6 - B.fin * .6), T = X().TEMPLE;
+  if (s.ring) s.ring.visible = stg === 3 && !B.go;
   for (const q of B.puffs) { q.a += dt * q.v; q.c.visible = shrink > .02; q.c.position.set(B.pos.x + Math.sin(q.a) * q.r * shrink, B.pos.y + q.y * 21 * shrink, B.pos.z + Math.cos(q.a) * q.r * shrink); }
   const cam = X().camera.position, cy = Math.atan2(cam.x - B.pos.x, cam.z - B.pos.z); B.eyes.forEach((e, i) => { const a = cy + (i ? .3 : -.3); e.visible = shrink > .1 && Math.sin(B.t * .9) > -.96; e.position.set(B.pos.x + Math.sin(a) * 42 * shrink, B.pos.y + 7, B.pos.z + Math.cos(a) * 42 * shrink); });
   for (const p of s.folk) act(p, dt, stg >= 3 ? 'dance' : 'idle'); look(s.gray, dt); act(s.gray, dt, stg >= 3 ? 'dance' : 'idle');
@@ -129,7 +132,7 @@ export function missions() {
     whiteout: {
       day: 'Sunday', title: 'Find your campmates', setup() { temple(); const s = S(); s.lost = LOST.map((l, i) => { const safe = got().includes(i), p = safe ? V(X().CAMP.x + 4 + i * 1.6, 0, X().CAMP.z + 5) : K.free(X().clockPos(l.h, l.r), 1.5), q = person(p, null, l.look); return Object.assign(q, { name: l.n, safe, with: false, callT: 2 + i * 2 }); }); mapDots(() => s.lost.filter(q => q.with).map(q => [q.pos, '#b4ff39'])); },
       tick(dt) { tickLost(dt); }, end() { calmSky(); },
-      text: () => { const s = S(); return st() === 0 ? 'It’s Sunday morning, and something is wrong with the sky. Go to Juniper at camp and press E.' : s.lost && s.lost.some(q => q.with) ? `Lead them back to camp. Walk, don’t fly, or you’ll lose them! Safe: ${got().length} of 3.` : `Your campmates are lost in the whiteout. Listen for them, walk up to them and press E. Safe: ${got().length} of 3.`; },
+      text: () => { const s = S(); return st() === 0 ? 'It’s Sunday, and something is wrong with the sky. Go to Juniper at camp and press E.' : s.lost && s.lost.some(q => q.with) ? `Lead them back to camp. Walk, don’t fly, or you’ll lose them! Safe: ${got().length} of 3.` : `Your campmates are lost in the whiteout. Listen for them, walk up to them and press E. Safe: ${got().length} of 3.`; },
       target: () => { const s = S(); if (!s.lost) return null; if (st() === 0) return cast('juniper', X().CAMP); if (s.lost.some(q => q.with)) return X().CAMP; const q = K.nearestOf(s.lost, z => !z.safe && !z.with); return q && K.far(q.pos, 30); }, done: () => st() === 1 && got().length >= 3,
       prompt: () => { if (st() === 0) return K.near(cast('juniper', X().CAMP), 4) ? 'Talk to Juniper' : null; const q = S().lost && S().lost.find(z => !z.safe && !z.with && K.near(z.pos, 4)); return q ? `“Follow me, ${q.name}!”` : null; },
       act() { if (st() === 0) { ask('The Great Grey', 'There is no sunrise. There is only grey.\n\n"It started in the night," says Juniper. "All that dust the Baron had squeezed into his jar. It’s awake, Phoenix. It’s MOVING."\n\nShe counts heads. Then she counts again.\n\n"Marigold, Fitz and Bo aren’t here. They went out to look at the sunrise, and now you can’t see your own hand out there. Please. Bring them home."', 'I’ll find them', () => { F().st = 1; storm(); K.saveSoon(); }); return; } const q = S().lost.find(z => !z.safe && !z.with && K.near(z.pos, 4)); if (q) { q.with = true; K.say(q, 'Oh, thank goodness!'); X().sfx.chime(); } },
@@ -158,8 +161,8 @@ export function missions() {
     },
     anchor2: {
       day: 'Sunday', title: 'Break anchor two', setup() { buildSky(); }, tick(dt) { tickSky(dt); },
-      text: () => { const n = got().length; return n < 7 ? `The second anchor floats up in the storm. Press V to fly, and follow the rings up through the wind. The bright ring is next. Rings: ${n} of 7.` : `Fly through the anchor at full speed (Shift), about 118 m up. Your fire breaks it. Hits: ${S().hits || 0} of 3.`; },
-      target: () => { const s = S(); if (!s.core) return null; const h = s.hoops.find(q => !q.done); return h ? h.pos : s.c; }, done: () => st() === 2,
+      text: () => { const n = got().filter(i => i < 7).length; return n < 7 ? `The second anchor floats up in the storm. Press V to fly, and follow the rings up through the wind. The bright ring is next. Rings: ${n} of 7.` : `Fly up the blue light to the anchor, about 118 m up, and through it at full speed (Shift). Your fire breaks it. Hits: ${S().hits || 0} of 3.`; },
+      target: () => { const s = S(); if (!s.core) return null; const h = s.hoops.find(q => !q.done); return h ? h.pos : s.core.position; }, done: () => st() === 2,
       reward() { prize(40, 'two anchors down', 350, 'anchor two'); later(() => ask('The third anchor', 'Grey pebbles rain down on the playa. From up here you can see the whole city, and the storm on top of it, hanging on by one last thread.\n\nThe thread goes down, and down, right into the Stone Stadium.\n\nThen the stadium stands up.', 'The stadium does WHAT?', null)); },
     },
     golem: {
