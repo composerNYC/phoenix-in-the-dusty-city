@@ -1227,14 +1227,16 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Tab'&&state.started)e.preventDefault();
   if(e.metaKey&&!isMeta(e.code)){clearKeys();return;}
   if(!e.metaKey)keys.MetaLeft=keys.MetaRight=false;
+  if(state.mapOpen&&state.started){keys[e.code]=false;if(!e.repeat)handleKey(e.code);return;} // the big map swallows movement and action keys
   keys[e.code]=true;if(e.repeat)return; // a repeat re-arms a key held across an app switch, but fires no one-shot action
   if(e.code==='Space'){jumpLatch=true;if(P.struggle&&!state.paused)struggleTap();}handleKey(e.code);
 });
 function handleKey(code){const e={code};
   if(!$('#pause').hidden){if(e.code==='Escape'||e.code==='KeyP')closePause();return;}
   if(!$('#phone').hidden){if(e.code==='Escape'||e.code==='Tab')closePhone();return;}
+  if(!$('#modal').hidden){if(e.code==='Tab')modalTab();return;}
   if(!state.started||state.paused)return;
-  if(state.mapOpen&&(e.code==='Escape'||e.code==='KeyM')){toggleMap();return;}
+  if(state.mapOpen){if(e.code==='Escape'||e.code==='KeyM')toggleMap();return;} // only Esc and M work while the big map is open
   if(CIN.active()&&CIN.key(e.code))return;
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
@@ -1317,8 +1319,20 @@ const state={story:ST.defaults(),fri:FR.defaults(),gallery:{admired:{},done:fals
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;const box=$('#toasts');box.appendChild(el);while(box.children.length>3)box.removeChild(box.firstChild);setTimeout(()=>el.remove(),4200);}
 let modalCb=null;
 let modalCb2=null;
-function modal(title,body,btn,cb,btn2,cb2){state.paused=true;$('#mtitle').textContent=title;$('#mbody').textContent=body;$('#mbtn').textContent=btn;$('#mbtn2').hidden=!btn2;if(btn2)$('#mbtn2').textContent=btn2;$('#modal').hidden=false;modalCb=cb;modalCb2=cb2||null;releaseLock();setTimeout(()=>$('#mbtn').focus(),50);}
-function closeModal(which){$('#modal').hidden=true;state.paused=false;const cb=which===2?modalCb2:modalCb;modalCb=modalCb2=null;if(cb)cb();canvas.focus();}
+// a modal that arrives while another is up (or while one's button is running) waits its turn, so no callback is ever dropped
+const modalQ=[];let modalBusy=false;
+function modal(...a){if(!$('#modal').hidden||modalBusy){modalQ.push(a);return;}showModal(...a);}
+function showModal(title,body,btn,cb,btn2,cb2){$('#mtitle').textContent=title;$('#mbody').textContent=body;$('#mbtn').textContent=btn;$('#mbtn2').hidden=!btn2;if(btn2)$('#mbtn2').textContent=btn2;$('#modal').hidden=false;modalCb=cb;modalCb2=cb2||null;syncPause();releaseLock();setTimeout(()=>$('#mbtn').focus(),50);}
+function closeModal(which){if($('#modal').hidden)return;$('#modal').hidden=true;const cb=which===2?modalCb2:modalCb;modalCb=modalCb2=null;
+  modalBusy=true;try{if(cb)cb();}catch(e){console.error(e);}modalBusy=false;
+  if(modalQ.length){showModal(...modalQ.shift());return;}
+  syncPause();canvas.focus();relock();}
+// the Tab key moves between a modal's two buttons (the browser's own Tab is switched off while playing)
+function modalTab(){const b=[$('#mbtn'),$('#mbtn2')].filter(x=>!x.hidden);b[(b.indexOf(document.activeElement)+1)%b.length].focus();}
+// the game runs only while nothing is open on top of it: every overlay opens and closes through this one rule
+function syncPause(){state.paused=!state.started||uiOpen()||SLEEP.on;}
+// after an overlay closes, take the mouse back (as closing the big map does)
+function relock(){if(touch.on||!state.started||state.paused||state.mapOpen||document.pointerLockElement===canvas||!canvas.requestPointerLock)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 $('#mbtn').addEventListener('click',()=>closeModal(1));$('#mbtn2').addEventListener('click',()=>closeModal(2));
 
 function focusPos(){return P.vehicle?P.vehicle.pos:P.pos;}
@@ -1414,13 +1428,13 @@ function wakeUp(from,to){
   state.stats.sleeps=(state.stats.sleeps||0)+1;
   envUpdate(0);saveGame();
   $('#sleepLine').textContent=(to%24)<6?'Beep beep! Your alarm goes off for the Sunrise Bus.':'Good morning, Phoenix!';
-  setTimeout(()=>{const el=$('#sleep');el.classList.remove('on');state.paused=false;SLEEP.on=false;canvas.focus();
+  setTimeout(()=>{const el=$('#sleep');el.classList.remove('on');SLEEP.on=false;syncPause();canvas.focus();
     setTimeout(()=>{el.hidden=true;},900);
     if(!ST.sleepDream||!ST.sleepDream())toast(`Good morning! It’s ${fmtTime(state.time)}. You slept ${Math.round(to-from)} hours.${P.hearts<HEART_MAX?' Hungry? The food places on the Esplanade bring hearts back.':''}`);},1100);
 }
-function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
-  // the big map frees the mouse so you can click places on it; closing it takes the mouse back
-  if(state.mapOpen)releaseLock();else if(!touch.on&&state.started&&!state.paused&&canvas.requestPointerLock){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}}
+function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);document.body.classList.toggle('map',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
+  // the big map frees the mouse so you can click places on it, and the HUD under it steps aside; closing it takes the mouse back
+  if(state.mapOpen){releaseLock();clearKeys();if(wheelOpen)closeWheel(false);}else relock();}
 // section: the heading to scroll to ('Ammo', 'Wraps', 'Playa Motors')
 function openShop(section){phoneTab='shop';if(state.mapOpen)toggleMap();openPhone();const b=$('#phBody');b.scrollTop=0;if(section)for(const h of b.querySelectorAll('h5'))if(h.textContent===section){b.scrollTop+=h.getBoundingClientRect().top-b.getBoundingClientRect().top-8;break;}}
 
@@ -1629,22 +1643,22 @@ Object.assign(sfx,{
 let releasingLock=false;
 function releaseLock(){if(document.pointerLockElement){releasingLock=true;document.exitPointerLock();}}
 function uiOpen(){return !$('#pause').hidden||!$('#phone').hidden||!$('#modal').hidden||NB.panelOpen();}
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){if(!releasingLock&&state.started&&!state.paused&&!uiOpen())openPause();releasingLock=false;}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){if(!releasingLock&&state.started&&!state.paused&&!uiOpen())openPause();releasingLock=false;}else if(uiOpen())releaseLock();}); // a re-lock that lands after an overlay opened gives the mouse straight back
 function openPause(){
   if(!state.started||uiOpen())return;
   state.paused=true;releaseLock();saveGame();
   $('#setVol').value=settings.vol;$('#setMusic').value=settings.music;$('#setSens').value=settings.sens;$('#setAim').value=settings.aimSens;$('#setInv').checked=settings.invert;$('#setGfx').value=settings.gfx;
-  $('#pNew').textContent='Start a new week';$('#pause').hidden=false;setTimeout(()=>$('#pResume').focus(),30);
+  $('#pNew').textContent='Start a new week';$('#pause').hidden=false;syncPause();setTimeout(()=>$('#pResume').focus(),30);
 }
-function closePause(){$('#pause').hidden=true;state.paused=false;canvas.focus();}
+function closePause(){$('#pause').hidden=true;syncPause();canvas.focus();relock();}
 $('#pResume').addEventListener('click',closePause);
 $('#pNew').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){clearSave();location.reload();}else{b.dataset.armed='1';b.textContent='Click again to erase progress';setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);}});
 for(const [id,key,num] of [['setVol','vol',1],['setMusic','music',1],['setSens','sens',1],['setAim','aimSens',1],['setInv','invert',0],['setGfx','gfx',0]]){
   $('#'+id).addEventListener('input',e=>{const el=e.currentTarget;settings[key]=el.type==='checkbox'?el.checked:num?parseFloat(el.value):el.value;saveSettings();applySettings();});
 }
 let phoneTab='jobs';
-function openPhone(){if(!state.started||uiOpen())return;state.paused=true;releaseLock();renderPhone();$('#phone').hidden=false;}
-function closePhone(){$('#phone').hidden=true;state.paused=false;canvas.focus();}
+function openPhone(){if(!state.started||uiOpen())return;state.paused=true;releaseLock();renderPhone();$('#phone').hidden=false;syncPause();}
+function closePhone(){$('#phone').hidden=true;syncPause();canvas.focus();relock();}
 $('#phClose').addEventListener('click',closePhone);
 for(const [id,tab] of [['tabJobs','jobs'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).addEventListener('click',()=>{phoneTab=tab;renderPhone();});
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -1714,7 +1728,7 @@ EC.registerJobs(GIVERS,JOB_INFO,{clockPos,stadWorld}); // money jobs (economy.js
 // what story.js may touch
 // what nightburn.js (Sky Scribe + gas-can burn) and crude.js (Crude Awakening) may touch
 function crowdCtx(){return{get n(){return crowdN;},cX,cZ,cTX,cTZ,cH,cWait,setMode:setCrowdMode,active:crowdActive,cheer:crowdCheer};}
-function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},manWood:()=>manWood,
+function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,syncPause,relock,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},manWood:()=>manWood,
   onSkyWrite:t=>EG.onSkyWrite(t),
   questId:()=>QUESTS[state.quest]&&QUESTS[state.quest].id,clockPos,mat,focusPos,toast,stuntText,sfx,burst,makeFire,oneShot,addKarma,releaseLock,clearKeys};}
 function crCtx(){return{state,P,W,scene,camera,renderer,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,sfx,flash:EC.flash};}
