@@ -207,7 +207,8 @@ let bubble = null, bubbleT = 0;
 function say(line) {
   if (!dj) return;
   if (bubble) { dj.g.remove(bubble); bubble.material.map && bubble.material.map.dispose(); bubble.material.dispose(); }
-  bubble = X.makeBubble(line); bubble.position.set(0, 2.5, 1.6);   // in front of the booth, under the banner dj.g.add(bubble); bubbleT = 5;
+  bubble = X.makeBubble(line); bubble.position.set(0, 2.5, 1.6);   // in front of the booth, under the banner
+  dj.g.add(bubble); bubbleT = 5;
 }
 
 // ================= placing it =================
