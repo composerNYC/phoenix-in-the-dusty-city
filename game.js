@@ -192,9 +192,12 @@ function collide(p,r,ignoreRamps){
   let hit=false;const list=ogReady?obstaclesNear(p.x,p.z):obstacles;
   for(let i=0;i<list.length;i++){const o=list[i];if(ignoreRamps&&o.ramp||o.top&&p.y>o.top-.5)continue;const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
   for(let i=0;i<dynObs.length;i++){const o=dynObs[i];const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
-  for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU;const nx=Math.sin(m),nz=-Math.cos(m);const d=p.x*nx+p.z*nz;const lim=FENCE_IN-4-r;if(d>lim){p.x-=nx*(d-lim);p.z-=nz*(d-lim);hit='fence';}}
+  if(fenceClamp(p,r))hit='fence';
   return hit;
 }
+// the trash fence, one pentagon for everything (walking, cars, flying cars, turbos, wings, skydives: REVIEW 10).
+// max limits the push per call so nothing ever teleports; vel (optional) loses its outward part.
+function fenceClamp(p,r,max,vel){let hit=false;for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU;const nx=Math.sin(m),nz=-Math.cos(m);const d=p.x*nx+p.z*nz;const lim=FENCE_IN-4-r;if(d>lim){const k=max===undefined?d-lim:Math.min(d-lim,max);p.x-=nx*k;p.z-=nz*k;hit=true;if(vel){const vn=vel.x*nx+vel.z*nz;if(vn>0){vel.x-=nx*vn;vel.z-=nz*vn;}}}}return hit;}
 
 // static objects are merged into one mesh per material to keep draw calls low
 const staticRoot=new THREE.Group();
@@ -867,7 +870,7 @@ float gfbm(vec2 p){return gn(p)*.5+gn(p*2.1)*.3+gn(p*4.3)*.2;}`)
   stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));stars.renderOrder=2;scene.add(stars);
 
   // mountain ridge: one continuous silhouette around the basin
-  {const N=360,pos=[],col=[],idx=[];const hs=[];for(let i=0;i<=N;i++){const a=i/N*TAU;let h=0;for(let o=1;o<=5;o++)h+=Math.sin(a*o*3.1+o*1.7)*Math.cos(a*o*1.3+o)*(1/o);hs.push(150+Math.abs(h)*260+Math.sin(a*23)*18);}
+  {const N=360,pos=[],col=[],idx=[];const hs=[];for(let i=0;i<=N;i++){const a=i/N*TAU;const f=q=>{let h=0;for(let o=1;o<=5;o++)h+=Math.sin(q*o*3.1+o*1.7)*Math.cos(q*o*1.3+o)*(1/o);return Math.abs(h);};const w=clamp((a-TAU*35/36)/(TAU/36),0,1),bw=w*w*(3-2*w);hs.push(150+lerp(f(a),f(a-TAU),bw)*260+Math.sin(a*23)*18);} // the last 10 degrees blend into the first, so there is no cliff due east
     for(let i=0;i<=N;i++){const a=i/N*TAU,h=hs[i];const r1=3000,r2=3300+Math.sin(a*7)*150;
       pos.push(Math.cos(a)*r1,-20,Math.sin(a)*r1, Math.cos(a)*r2,h,Math.sin(a)*r2, Math.cos(a)*(r2+400),-20,Math.sin(a)*(r2+400));
       col.push(.62,.62,.62, 1,1,1, .8,.8,.8);}
@@ -1032,8 +1035,17 @@ function buildArtCar(type){
   shadowAll(g);
   return{g,deck,seat,dancers,spot,poofers,anims,lasers};
 }
-function addBike(x,z,h){const b=buildBike(pick(COSTUME));b.position.set(x,0,z);b.rotation.y=h;scene.add(b);const v={kind:'bike',name:'bike',g:b,pos:b.position,heading:h,speed:0,max:14,boostMax:20,acc:10,turn:2.6,r:.6,seat:[0,.18,-.18]};vehicles.push(v);return v;}
-function addArt(type,x,z){let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%STATIONS.length,nextPoof:R(4,12),lod};
+function addBike(x,z,h){[x,z]=freeSpot(x,z,.6);const b=buildBike(pick(COSTUME));b.position.set(x,0,z);b.rotation.y=h;scene.add(b);const v={kind:'bike',name:'bike',g:b,pos:b.position,heading:h,speed:0,max:14,boostMax:20,acc:10,turn:2.6,r:.6,seat:[0,.18,-.18]};vehicles.push(v);return v;}
+// nothing is set down inside a club or shop, a wall, the Temple, or on a ramp or the Man's base (REVIEW 41).
+// A bad spot is nudged a few metres with Math.random, so the seeded world around it stays the same.
+const _sp=new THREE.Vector3();
+function spotBad(x,z,r){
+  if(CLUBS.at(x,z,-2)||(SHOPS.at&&SHOPS.at(x,z,-2))||Math.hypot(x-TEMPLE.x,z-TEMPLE.z)<16)return true;
+  if(groundHeight(x,z)>Math.max(0,BC.ground(x,z))+.2)return true;
+  _sp.set(x,0,z);collide(_sp,r);return Math.hypot(_sp.x-x,_sp.z-z)>.5;
+}
+function freeSpot(x,z,r){if(!spotBad(x,z,r))return[x,z];for(let t=0;t<48;t++){const a=Math.random()*TAU,d=2+t*.5,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;if(!spotBad(nx,nz,r))return[nx,nz];}return[x,z];}
+function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%STATIONS.length,nextPoof:R(4,12),lod};
   for(const d of a.dancers){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
   vehicles.push(v);artCars.push(v);return v;}
 function buildRangerTruck(){
@@ -1752,7 +1764,7 @@ EC.registerJobs(GIVERS,JOB_INFO,{clockPos,stadWorld}); // money jobs (economy.js
 // what story.js may touch
 // what nightburn.js (Sky Scribe + gas-can burn) and crude.js (Crude Awakening) may touch
 function crowdCtx(){return{get n(){return crowdN;},cX,cZ,cTX,cTZ,cH,cWait,setMode:setCrowdMode,active:crowdActive,cheer:crowdCheer};}
-function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,syncPause,relock,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},manWood:()=>manWood,
+function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,syncPause,relock,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},rebuild,manWood:()=>manWood,
   onSkyWrite:t=>EG.onSkyWrite(t),
   questId:()=>QUESTS[state.quest]&&QUESTS[state.quest].id,clockPos,mat,focusPos,toast,stuntText,sfx,burst,makeFire,oneShot,addKarma,releaseLock,clearKeys};}
 function crCtx(){return{state,P,W,scene,camera,renderer,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,sfx,flash:EC.flash};}
@@ -2041,7 +2053,7 @@ function updateDevils(dt){
     d.life-=dt;const grow=Math.min(1,d.life/4,(70-d.life)/4+.2);d.g.scale.setScalar(clamp(grow,.1,1));
     d.dir+=R(-.6,.6)*dt;d.g.position.x+=Math.sin(d.dir)*5*dt;d.g.position.z+=Math.cos(d.dir)*5*dt;
     d.pts.rotation.y+=dt*4;d.g.rotation.z=Math.sin(performance.now()*.0013)*.08;
-    if(d2(d.g.position,f)<6){d.hit+=dt;if(d.hit>.1&&d.hit<.15)toast('Caught in a dust devil! Spit out the playa and keep moving.');}
+    const dd=d2(d.g.position,f);if(dd<6){d.hit+=dt;if(d.hit>.1&&!d.told){d.told=true;toast('Caught in a dust devil! Spit out the playa and keep moving.');}}else if(d.told&&dd>14){d.told=false;d.hit=0;} // one toast per hit
   }
 }
 const PUFF_N=500;const puffPos=new Float32Array(PUFF_N*3),puffA=new Float32Array(PUFF_N),puffS=new Float32Array(PUFF_N),puffLife=new Float32Array(PUFF_N),puffVel=new Float32Array(PUFF_N*3);let puffCursor=0,puffGeo,puffMat,puffTimer=0;
@@ -2153,10 +2165,17 @@ function buildRamps(){
   for(let k=0;k<4;k++){const a=k*Math.PI/2;addRamp(Math.sin(a)*27.6,Math.cos(a)*27.6,a+Math.PI,20.3,10,5.5);}
   for(const pt of portals){const side=rnd()<.5?1:-1;const rx=pt.x-pt.s*side*16,rz=pt.z-pt.c*side*16;addRamp(rx,rz,pt.rot+(side<0?Math.PI:0),6,2.2,3.2);}
   // kickers scattered across the open playa and the Esplanade
+  // keep-outs: the stadium, DJ Stadenco's bus spot and the launch pads (REVIEW 42). A kicker that lands in one moves along its
+  // ring with Math.random, so the seeded draws (and so the rest of the world) stay exactly the same.
+  const bus=stadWorld(SB.PARK_LOCAL[0],SB.PARK_LOCAL[1]),pads0=padSpots();
+  const bad=q=>d2(q,park)<55||Math.hypot(q.x,q.z)<30||d2(q,TEMPLE)<35||artSpots.some(a=>d2(a,q)<14)||soundCamps.some(c=>d2(c.pos,q)<35);
+  const keep=q=>inStadium(q,10)||d2(q,bus)<25||pads0.some(p=>d2(p,q)<25);
   let n=0,tries=0;
-  while(n<30&&tries<400){tries++;const esp=rnd()<.35;const h=esp?R(2.2,9.8):R(0,12);const r=esp?R(244,252):R(50,235);const q=clockPos(h,r);
-    if(d2(q,park)<55||Math.hypot(q.x,q.z)<30||d2(q,TEMPLE)<35||artSpots.some(a=>d2(a,q)<14)||soundCamps.some(c=>d2(c.pos,q)<35))continue;
-    const rot=esp?(-h/12*TAU+Math.PI/2*(rnd()<.5?1:-1)):R(0,TAU);const big=rnd()<.3;addRamp(q.x,q.z,rot,big?7:4.5,big?2.4:1.2,big?3.4:2.6);n++;}
+  while(n<30&&tries<400){tries++;const esp=rnd()<.35;let h=esp?R(2.2,9.8):R(0,12);const r=esp?R(244,252):R(50,235);const q=clockPos(h,r);
+    if(bad(q))continue;
+    const side=esp?(rnd()<.5?1:-1):1;let rot=esp?(-h/12*TAU+Math.PI/2*side):R(0,TAU);const big=rnd()<.3;
+    for(let t=0;t<60&&keep(q);t++){h=esp?2.2+Math.random()*7.6:Math.random()*12;const q2=clockPos(h,r);if(bad(q2))continue;q.copy(q2);if(esp)rot=-h/12*TAU+Math.PI/2*side;}
+    if(!keep(q))addRamp(q.x,q.z,rot,big?7:4.5,big?2.4:1.2,big?3.4:2.6);n++;}
 }
 const parkPos=new THREE.Vector3();
 
@@ -2441,7 +2460,7 @@ function bcCtx(){return{M,G,mat,neon,unifiedMat,glowMats,neonMats,place,staticRo
   vehicles,addRamp,addBike,pads:buildPads,groundHeight,collide,focusPos,toast,floatText,stuntText,sfx,addKarma,earn:EC.earn,spend:EC.spend,FOOD:EC.FOOD,GIFTS:GIFT_ITEMS,saveGame,holster,burst,emitPuff,emitTrail,launch:launchUp,camYaw:()=>camYaw,
   farMat:(()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});m.userData.glow=.16;return unifiedMat(m).u;})(),
   get night(){return night;},get VIEW(){return VIEW;},get player(){return player;},
-  porta(x,z,rot){if(!PR||!PR.buildPorta)return;const b0=PR.buildPorta(),b=compactProp(b0,[b0.door]);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);obstacles.push({x,z,r:.9});RG.hides.push({b,pos:new THREE.Vector3(x,0,z),front:new THREE.Vector3(x+Math.sin(rot)*1.4,0,z+Math.cos(rot)*1.4),door:0,want:0,occ:false});},
+  porta(x,z,rot){if(!PR||!PR.buildPorta)return;[x,z]=freeSpot(x,z,1.2);const b0=PR.buildPorta(),b=compactProp(b0,[b0.door]);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);obstacles.push({x,z,r:.9});RG.hides.push({b,pos:new THREE.Vector3(x,0,z),front:new THREE.Vector3(x+Math.sin(rot)*1.4,0,z+Math.cos(rot)*1.4),door:0,want:0,occ:false});},
   rack(x,z,rot){if(!PR||!PR.buildCostumeRack)return;const b=compactProp(PR.buildCostumeRack()),c=Math.cos(rot),s=Math.sin(rot);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);for(const o of b.obs||[])obstacles.push({x:x+o[0]*c+o[1]*s,z:z-o[0]*s+o[1]*c,r:o[2]});RG.racks.push({b,pos:new THREE.Vector3(x,0,z),cool:0});}};}
 function danceParty(){
   if(P.vehicle)return;P.dancing=!P.dancing;P.sitting=false;
@@ -2617,11 +2636,15 @@ function toggleFly(){
   if(P.ride||P.struggle)return;if(FC.key())return; // in a car, V flies the car (flycar.js)
   // no folding or spreading wings while a Ranger has hold of them
   if(jailed()&&!P.flying){toast('The Rangers asked you to keep your wings folded in the pen.');return;}
-  if(P.flying){P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
+  // V lands: high up, Phoenix glides down and touches down softly (folding there was a burn-up fall: REVIEW 5); V again keeps flying
+  if(P.flying){if(P.landing){P.landing=false;floatText('Wings out');return;}
+    if(P.pos.y-groundHeight(P.pos.x,P.pos.z)>7){P.landing=true;floatText('Gliding down to land');return;}
+    P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
+  if(P.hidden)leaveHide(); // out of the porta-potty first, or he flies off invisible and still "hidden" (REVIEW 24)
   // flying out of a drop-plane skydive still counts as landing from the drop (starter blaster, Ranger grace) once Phoenix touches down
   if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
   else if(P.vehicle){if(turboHigh(P.vehicle)){bailOut();return;}exitVehicle();}
-  P.flying=true;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
+  P.flying=true;P.landing=false;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
   if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to glide down.');}
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,3);}
 }
@@ -2638,13 +2661,14 @@ function updateFlight(dt,inp){
   let ix=0,iy=0,iz=0;const fwdA=(inp.fwd?1:0)-(inp.back?1:0)-touch.jy,sideA=(inp.right?1:0)-(inp.left?1:0)+touch.jx;
   ix+=fx*fwdA+rx*sideA;iy+=fy*fwdA;iz+=fz*fwdA+rz*sideA;
   if(keys.Space||touch.jump)iy+=1;if(keys.KeyC||keys.ControlLeft)iy-=1;
-  const len=Math.hypot(ix,iy,iz);const top=inp.boost?46:19;
+  if(P.landing){if(keys.Space||touch.jump)P.landing=false;else iy=-1.2;} // gliding down to land: steer with WASD, Space flies on
+  const len=Math.hypot(ix,iy,iz);const top=P.landing?9:(inp.boost?46:19)*(dry()?WATER.slow:1);
   if(len>.05)_fv.set(ix/len,iy/len,iz/len).multiplyScalar(top*Math.min(1,len));else _fv.set(0,Math.sin(performance.now()*.002)*.4,0);
   P.fv.lerp(_fv,Math.min(1,dt*(inp.boost?1.6:2.4)));
   P.pos.addScaledVector(P.fv,dt);P.pos.y=Math.min(P.pos.y,2600);
-  if(P.pos.y<4)collide(P.pos,.45,true);
+  if(P.pos.y<4)collide(P.pos,.45,true);else if(fenceClamp(P.pos,.45,60*dt,P.fv))fenceMsg(); // the fence goes all the way up
   const gh=groundHeight(P.pos.x,P.pos.z);
-  if(P.pos.y<=gh){P.pos.y=gh;if(P.fv.y<=0&&!(keys.Space||touch.jump)){P.flying=false;P.vy=0;P.onGround=true;P.fv.set(0,0,0);oneShot(player,'Jump_Land',.5);for(let i=0;i<8;i++)emitPuff(P.pos.x+R(-1,1),P.pos.z+R(-1,1),1,.3);return;}P.fv.y=Math.max(0,P.fv.y);}
+  if(P.pos.y<=gh){P.pos.y=gh;if(P.fv.y<=0&&!(keys.Space||touch.jump)){P.flying=false;P.landing=false;P.vy=0;P.onGround=true;P.fv.set(0,0,0);oneShot(player,'Jump_Land',.5);for(let i=0;i<8;i++)emitPuff(P.pos.x+R(-1,1),P.pos.z+R(-1,1),1,.3);return;}P.fv.y=Math.max(0,P.fv.y);}
   const hs=Math.hypot(P.fv.x,P.fv.z);
   if(hs>1)P.heading=lerpAngle(P.heading,Math.atan2(P.fv.x,P.fv.z),Math.min(1,dt*6));
   player.g.rotation.order='YXZ';player.g.rotation.y=P.heading;
@@ -2716,6 +2740,8 @@ function updateSkydive(dt,inp){
   }
   play(player,'Jump_Idle',.3);player.mixer.update(dt);
   P.pos.addScaledVector(v,dt);if(P.pos.y<6)collide(P.pos,.45,true);
+  // a jump from outside the fence drifts back in (at most 60 m/s, never a jump cut) and turns toward the city
+  if(fenceClamp(P.pos,.45,60*dt,v)){S.heading=lerpAngle(S.heading,Math.atan2(-P.pos.x,-P.pos.z),Math.min(1,dt*1.5));fenceMsg();}
   if(P.pos.y<=groundHeight(P.pos.x,P.pos.z))landSkydive();
 }
 function openChute(){const S=P.sky;if(S.canopy)return;
@@ -2729,7 +2755,8 @@ function buildStoneStadium(){
   let S;try{S=buildStadium({neon,glowMap,
     onKick(power,lp){const w=stadWorld(lp.x,lp.z);const d=d2(w,P.pos);if(d>90||!audio.ctx)return;const v=Math.min(.32,power*.4)*(1-d/90);sfx.tone(55+R(0,25),.22,'triangle',v);sfx.tone(110+R(0,30),.08,'square',v*.25);},
     onPlayerKick(power){sfx.tone(70,.22,'triangle',.3);sfx.tone(150,.1,'square',.08);},
-    onGoal(e){EC.onGoal(e);ST.onGoal(e);FR.onGoal(e);const near=d2(P.pos,STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
+    // GOAL toasts only in the stadium, or during the Stone Cup missions
+    onGoal(e){EC.onGoal(e);ST.onGoal(e);FR.onGoal(e);const qid=QUESTS[state.quest]&&QUESTS[state.quest].id;const near=inStadium(focusPos(),6)||/^(match|final)$/.test(qid)&&d2(focusPos(),STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
       if(e.byPhoenix){addKarma(15,'stone cup goal');stuntText('GOOOAL!','Phoenix scores in the Stone Cup');}},
   });}catch(e){console.warn('stadium failed',e);return;}
   S.root.position.set(STADIUM.pos.x,0,STADIUM.pos.z);S.root.rotation.y=STADIUM.rot;scene.add(S.root);S.root.updateMatrixWorld(true);{const l=[];S.root.traverse(o=>{if(o.isLight)l.push(o);});for(const o of l)scene.attach(o);}
@@ -2744,6 +2771,7 @@ let stadAcc=0;
 function updateStadium(dt){
   const S=STADIUM.S;if(!S)return;
   const d=d2(focusPos(),STADIUM.pos);const near=d<420||(P.ride&&P.ride.drop)||P.sky;
+  if(d>220&&(S.score[0]||S.score[1])&&!/^(match|final)$/.test(QUESTS[state.quest]&&QUESTS[state.quest].id))S.score[0]=S.score[1]=0; // a new game when Phoenix comes back
   S.root.visible=d<1400;
   if(!near){stadAcc+=dt;if(stadAcc<.25)return;dt=stadAcc;stadAcc=0;}
   const l=stadLocal(P.pos.x,P.pos.z);const c=Math.cos(STADIUM.rot),sn=Math.sin(STADIUM.rot);
@@ -2797,28 +2825,27 @@ function updateHearts(dt){
   if(P.dead>0){P.dead-=dt;if(P.dead<=0)riseAgain();}
 }
 function heal(n){const got=Math.max(0,Math.min(n,HEART_MAX-P.hearts));P.hearts+=got;return got;}
-// ================= water: it runs down over time, and once it's empty dehydration takes a heart every WATER.tick seconds =================
+// ================= water: it runs down over time; once it's empty Phoenix is thirsty and slower (never hurt: REVIEW item 25 note) =================
 // Drink for free at any food stand or in Phoenix's own tent. Times are real seconds of play.
-const WATER={max:100,drain:420,tick:30,low:25,thirsty:90};
+const WATER={max:100,drain:420,tick:45,low:25,thirsty:90,slow:.72};
+const dry=()=>P.water<=0; // empty: walking and flying run at WATER.slow
 const thirsty=()=>P.water<WATER.thirsty;
 function drink(){P.water=WATER.max;P.dryT=0;oneShot(player,'Interact',.9);sfx.chime();floatText('Glug glug! Phoenix is fully hydrated.');saveGame();}
 function updateWater(dt){
   if(CIN.active())return;
   // no thirst where there's no way to get a drink: the plane, skydives, the Ranger pen, or while being grabbed
   if(P.dead>0||P.ride||P.sky||caughtLock||jailed())return;
+  // and none while a boss fight is on: one thing at a time
+  if(document.body.classList.contains('bossfight')||FR.fighting())return;
   if(P.water>0){
     const was=P.water;P.water=Math.max(0,was-dt*WATER.max/WATER.drain);
     if(was>WATER.low&&P.water<=WATER.low)toast('Phoenix is getting thirsty. Drink for free at any food place (they’re on the map, M) or in your tent.');
-    if(P.water<=0){P.dryT=0;toast('Phoenix is dehydrated! You’ll keep losing hearts until you drink: any food place, or your tent.');}
+    if(P.water<=0){P.dryT=0;toast('Phoenix is thirsty, so he’s a bit slower. A drink fixes it: any food place (on the map, M) or your tent.');}
     return;
   }
-  P.dryT+=dt;if(P.dryT<WATER.tick)return;
-  // the last heart waits until Phoenix is on foot: burning up can't start in a vehicle, in the air, in hiding or at the decks
-  if(P.hearts<=1&&(P.vehicle||P.flying||P.hidden||DJ.active()||!P.onGround))return;
-  P.dryT=0;P.hearts=Math.max(0,P.hearts-1);state.stats.dryHearts=(state.stats.dryHearts||0)+1;
-  sfx.thud();hurtFlash();
-  if(P.hearts<=0){burnUp();return;}
-  floatText('Dehydrated! −1 heart · find water');
+  // thirst never costs a heart: it only slows Phoenix down, with a friendly reminder now and then
+  P.dryT+=dt;if(P.dryT<WATER.tick)return;P.dryT=0;
+  if(!P.vehicle&&!DJ.active())floatText('Thirsty… a drink at any food place or your tent');
 }
 function landSkydive(){
   const S=P.sky;P.sky=null;if(S.canopy)setTimeout(()=>scene.remove(S.canopy),2500),S.canopy.position.y=P.pos.y+.2,S.canopy.rotation.x=1.3;
@@ -2828,7 +2855,7 @@ function landSkydive(){
   state.stats.skydives=(state.stats.skydives||0)+1;
   if(S.drop)onDropLanded(S.first);
   unlockGlider();
-  if(STADIUM.S){const l=stadLocal(P.pos.x,P.pos.z);if(STADIUM.S.inBowl(l.x,l.z)){state.stadiumLanded=true;STADIUM.S.excitePhoenix();const onPitch=STADIUM.S.inPitch(l.x,l.z);stuntText(onPitch?'Pitch landing!':'Stadium landing!',onPitch?'The stones go wild. Run into the ball to play.':'You made it into the Stone Cup.');addKarma(onPitch?20:10,'stadium landing');for(let i=0;i<4;i++)setTimeout(()=>sfx.tone(520+i*130,.25,'triangle',.1),i*110);for(let i=0;i<10;i++)emitPuff(P.pos.x+R(-1.5,1.5),P.pos.z+R(-1.5,1.5),1.2,.35);return;}}
+  if(STADIUM.S){const l=stadLocal(P.pos.x,P.pos.z);if(STADIUM.S.inBowl(l.x,l.z)){state.stadiumLanded=true;STADIUM.S.excitePhoenix();const onPitch=STADIUM.S.inPitch(l.x,l.z);const busNext=(state.story.bus||0)<2;stuntText(onPitch?'Pitch landing!':'Stadium landing!',busNext?'DJ Stadenco’s bus is waiting outside. Leave through a corner gate!':onPitch?'The stones go wild. Run into the ball to play.':'You made it into the Stone Cup.');addKarma(onPitch?20:10,'stadium landing');for(let i=0;i<4;i++)setTimeout(()=>sfx.tone(520+i*130,.25,'triangle',.1),i*110);for(let i=0;i<10;i++)emitPuff(P.pos.x+R(-1.5,1.5),P.pos.z+R(-1.5,1.5),1.2,.35);return;}}
   if(!S.canopy){stuntText('Phoenix rises','No parachute? No problem. Ashes to wings.');for(let k=0;k<3;k++)setTimeout(()=>{for(const pv of[P.pos])for(let i=0;i<40;i++)emitTrail(pv.x+R(-2,2),pv.y+R(0,3),pv.z+R(-2,2),2);},k*120);addKarma(5,'skydive');return;}
   if(dMan<45){stuntText('Bullseye on the Man',`${ff}s of freefall from ${Math.round(S.top)} m`);addKarma(30,'bullseye landing');}
   else if(dCamp<25){stuntText('Landed at camp',`${ff}s of freefall. Your campmates applaud.`);addKarma(20,'home landing');}
@@ -3018,8 +3045,10 @@ function updateDropFx(dt){
 }
 // launch pads: step on one to rocket back into the sky
 const pads=[];
+// the 4:30 pad sits 14 m past the foot of the bike park's big ramp (it was under it: REVIEW 42)
+function padSpots(){return[clockPos(3,262),clockPos(9,262),clockPos(6,300),clockPos(7.25,392),clockPos(12,120),clockPos(1.5,420),clockPos(10.5,420),clockPos(4.5,214),clockPos(7.5,200)];}
 function buildPads(spots){
-  spots=spots||[clockPos(3,262),clockPos(9,262),clockPos(6,300),clockPos(7.25,392),clockPos(12,120),clockPos(1.5,420),clockPos(10.5,420),clockPos(4.5,200),clockPos(7.5,200)];
+  spots=spots||padSpots();
   for(const p of spots){collide(p,3);let b;
     if(PR&&PR.buildLaunchPad)b=compactProp(PR.buildLaunchPad());
     else{const g=new THREE.Group();g.add(M(G.cyl,mat(0x2a2a30,{roughness:.5,metalness:.4}),2.6,.3,2.6,0,.15,0));for(let k=0;k<3;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(2.2-k*.6,.08,8,48),neon(0x46f1ff,.8));t.rotation.x=Math.PI/2;t.position.y=.35+k*.02;g.add(t);}b={g,update:()=>{}};}
@@ -3877,7 +3906,16 @@ function addModuleArtCar(def,x,z){
 function buildArtistCars(){
   if(!AC||!AC.ART_CAR_TYPES)return;
   const copies=settings.gfx==='low'?1:2;const types=[...AC.ART_CAR_TYPES,...((AC2&&AC2.ART_CAR_TYPES_2)||[])];
-  for(let c=0;c<copies;c++)types.forEach((def,i)=>{const p=clockPos(i/types.length*12+R(-.3,.3)+c*.4,R(60,250));collide(p,6);addModuleArtCar(def,p.x,p.z);});
+  for(let c=0;c<copies;c++)types.forEach((def,i)=>{const p=clockPos(i/types.length*12+R(-.3,.3)+c*.4,R(60,250));collide(p,6);artSpawnSpot(p);collide(p,6);addModuleArtCar(def,p.x,p.z);});
+}
+// an art car never starts on the stadium pitch, on a ramp, by the Man or on top of another art car (REVIEW 9).
+// Math.random only, so the seeded world around it stays the same.
+function artSpawnSpot(p){
+  for(let t=0;t<60;t++){
+    if(!inStadium(p,14)&&Math.hypot(p.x,p.z)>45&&!artCars.some(a=>d2(a.pos,p)<16)&&!ramps.some(r=>Math.hypot(p.x-r.cx,p.z-r.cz)<r.rad+7))return p;
+    const q=clockPos(Math.random()*12,60+Math.random()*190);p.x=q.x;p.z=q.z;
+  }
+  return p;
 }
 
 // ================= night spectacle: laser field, flares, light pool =================
@@ -4003,6 +4041,7 @@ function envUpdate(dt){
   const day=clamp(elev*3+.35,0,1);night=1-day;
   const dusk=clamp(1-Math.abs(elev+.02)*4.5,0,1);
   if(state.started){
+    if(!state.goggles&&state.time>=state.nextStorm&&state.dustTarget===0)state.nextStorm=state.time+1+Math.random()*2; // no whiteout before Tinker's goggles (mission 'camp')
     if(state.time>=state.nextStorm&&state.dustTarget===0){state.dustTarget=1;state.stormEnd=state.time+R(.5,.9);if(!state.job&&state.quest>questIdx('camp'))setTimeout(()=>{if(!state.job&&state.dust>.3)startJob('rescue');},9000);toast(state.goggles?'Dust storm rolling in. Goggles on.':'Whiteout! A dust storm is rolling in. You need goggles.');}
     if(state.dustTarget===1&&state.time>=state.stormEnd){state.dustTarget=0;state.nextStorm=state.time+R(4,9);}
     // rare rain showers: never during a dust storm or a burn
@@ -4088,7 +4127,7 @@ function update(dt,rdt){rdt=rdt||dt;
     else{P.pos.set(v.pos.x+s[0]*c+s[2]*sn,v.pos.y+s[1],v.pos.z-s[0]*sn+s[2]*c);player.g.rotation.order='YXZ';player.g.rotation.set(v.kind==='bike'?v.g.rotation.x:0,v.heading,v.kind==='bike'?v.g.rotation.z:0);}
     animPerson(player,v.kind==='bike'?'ride':(night>.4?'dance':'idle'),dt,Math.abs(v.speed));
     mphShown=Math.abs(v.kind==='car'?FC.speed(v):v.speed)*.6;
-    if(v.kind==='art'&&mphShown>5.6&&!v.turbo)speeding=true; // a turbo flight is a stunt, not speeding: no stars for it
+    if(v.kind==='art'&&mphShown>5.6&&!v.turbo&&!(v.stadenco&&(state.story.bus||0)<2))speeding=true; // a turbo flight is a stunt, not speeding: no stars for it (nor for DJ Stadenco's first ride)
     if(v.kind==='bike'&&v.air&&performance.now()-lastLook>1400){}
     if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,v.heading+Math.PI,dt*2.2);
   }else{
@@ -4097,7 +4136,7 @@ function update(dt,rdt){rdt=rdt||dt;
     let ix=0,iz=0;if(fwd){ix+=fx;iz+=fz;}if(back){ix-=fx;iz-=fz;}if(right){ix+=rx;iz+=rz;}if(left){ix-=rx;iz-=rz;}
     ix+=fx*-touch.jy+rx*touch.jx;iz+=fz*-touch.jy+rz*touch.jx;
     const len=Math.hypot(ix,iz);if(len>.05)P.sitting=false;
-    const sp=(boost?11:6.2)*Math.min(1,len)*(1-state.rain*.2); // rain turns the playa to mud
+    const sp=(boost?11:6.2)*Math.min(1,len)*(1-state.rain*.2)*(dry()?WATER.slow:1); // rain turns the playa to mud; thirst slows him
     const tvx=len>.05&&player.lock<=0?ix/len*sp:0,tvz=len>.05&&player.lock<=0?iz/len*sp:0;
     P.vel.x=lerp(P.vel.x,tvx,Math.min(1,dt*10));P.vel.z=lerp(P.vel.z,tvz,Math.min(1,dt*10));
     P.rollCd=Math.max(0,(P.rollCd||0)-dt);
@@ -4108,6 +4147,7 @@ function update(dt,rdt){rdt=rdt||dt;
     const pox=P.pos.x,poz=P.pos.z;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
     if(groundHeight(P.pos.x,P.pos.z)-P.pos.y>.7){P.pos.x=pox;P.pos.z=poz;}
     if(collide(P.pos,.45,true)==='fence')fenceMsg();
+    vehPush(P.pos,.45);
     if(len>.05)P.dancing=false;
     if(P.struggle||P.dead>0){P.vel.x=P.vel.z=0;P.pos.x=pox;P.pos.z=poz;touch.jump=false;}
     else if((keys.Space||touch.jump)&&P.onGround){touch.jump=false;P.vy=6.5;P.onGround=false;P.sitting=false;oneShot(player,'Jump_Full_Short',.75);}
@@ -4272,7 +4312,7 @@ function artTurbo(v,dt,thr,steer,jumpEdge){
   v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
   // only things near the ground stop a flying car (the trash fence always does)
   if(v.pos.y-gh<7){const hit=collide(v.pos,v.r*.8);if(hit){v.speed*=.6;if(hit==='fence')fenceMsg();}}
-  else{let f=false;for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU,nx=Math.sin(m),nz=-Math.cos(m),d=v.pos.x*nx+v.pos.z*nz,lim=FENCE_IN-4-v.r*.8;if(d>lim){v.pos.x-=nx*(d-lim);v.pos.z-=nz*(d-lim);f=true;}}if(f){v.speed*=.6;fenceMsg();}}
+  else if(fenceClamp(v.pos,v.r*.8)){v.speed*=.6;fenceMsg();}
   // nose up while climbing, down while sinking, bank into turns
   const tp=T.ph==='charge'?K.wheelie:clamp(-T.vy*.035,-.3,.3);T.pitch=lerp(T.pitch,tp,Math.min(1,dt*3));
   T.bank=lerp(T.bank,-steer*(T.ph==='charge'?.06:K.bank),Math.min(1,dt*3));
@@ -4289,7 +4329,7 @@ function bailOut(){
   P.fv.set(Math.sin(v.heading)*v.speed,Math.max(2,T?T.vy:0),Math.cos(v.heading)*v.speed);
   P.vehicle=null;v.driven=false;v.wait=12;v.turbo=null;v.ghost=true;if(!ghosts.includes(v))ghosts.push(v);
   P.pos.set(v.pos.x,v.pos.y+1.2,v.pos.z);P.heading=v.heading;player.g.rotation.order='XYZ';player.g.rotation.set(0,v.heading,0);
-  P.flying=true;P.sitting=false;P.dancing=false;P.onGround=false;sfx.whoosh(0);floatText('Phoenix lets go and flies!');
+  P.flying=true;P.landing=false;P.sitting=false;P.dancing=false;P.onGround=false;sfx.whoosh(0);floatText('Phoenix lets go and flies!');
 }
 function updateGhosts(dt){
   for(let i=ghosts.length-1;i>=0;i--){const v=ghosts[i];if(v.driven){v.ghost=false;ghosts.splice(i,1);continue;}
@@ -4338,15 +4378,47 @@ function updateArtCars(dt){
     if(v.modUpdate&&near)v.modUpdate(dt,performance.now()*.001,{night,speed:Math.abs(v.speed)});
     if(!v.driven&&night>.5&&near){v.nextPoof-=dt;if(v.nextPoof<=0){v.nextPoof=R(5,14);poof(v);}}
     if(v.driven)continue;
+    if(v.parked){v.speed=0;continue;} // DJ Stadenco's bus waits at its spot until the first mission is done (stadenco.js)
     if(v.wait>0){v.wait-=dt;v.speed*=Math.pow(.3,dt);}
+    else if(v.avoid>0){v.avoid-=dt;v.heading=lerpAngle(v.heading,v.avoidH,Math.min(1,dt*2));v.speed=lerp(v.speed,3,dt);
+      // then hold a fresh target that leads away from whatever stopped it
+      if(v.avoid<=0){const a=v.avoidH+(Math.random()-.5),d=40+Math.random()*40;const t=stadFree(new THREE.Vector3(v.pos.x+Math.sin(a)*d,0,v.pos.z+Math.cos(a)*d),12);const tr=Math.hypot(t.x,t.z);if(tr>FENCE_IN-60)t.multiplyScalar((FENCE_IN-60)/tr);v.target=t;}}
     else{
       if(!v.target||d2(v.pos,v.target)<12||inStadium(v.target,12)){const r=rnd();v.target=r<.55?stadFree(clockPos(R(0,12),R(50,250))):r<.8?clockPos(R(10.3,13.7),R(260,520)):stadFree(clockPos(R(2,10),R(246,252)));}
       let want=Math.atan2(v.target.x-v.pos.x,v.target.z-v.pos.z);if(inStadium(v.pos,14)){want=Math.atan2(v.pos.x-STADIUM.pos.x,v.pos.z-STADIUM.pos.z);if(inStadium(v.target,12))v.target=null;}v.heading=lerpAngle(v.heading,want,Math.min(1,dt*(inStadium(v.pos,14)?1.2:.5)));v.speed=lerp(v.speed,4.5,dt);
     }
     v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
-    if(collide(v.pos,v.r*.8))v.target=null;
+    // a bump turns the car away along the thing it hit (it used to re-roll its target every frame and stay wedged: REVIEW 9)
+    const qx=v.pos.x,qz=v.pos.z;
+    if(collide(v.pos,v.r*.8)&&!(v.avoid>0)){const nx=v.pos.x-qx,nz=v.pos.z-qz;artAvoid(v,nx||nz?Math.atan2(nx,nz):v.heading+Math.PI);}
+    // stuck detector: under 1 m in 3 s means back out and go somewhere else
+    v.stkT=(v.stkT||0)+dt;if(v.stkT>=3){if(!(v.wait>0)&&v.stkX!==undefined&&Math.hypot(v.pos.x-v.stkX,v.pos.z-v.stkZ)<1)artAvoid(v,v.heading+Math.PI,2.5);v.stkT=0;v.stkX=v.pos.x;v.stkZ=v.pos.z;}
     v.g.rotation.y=v.heading;
   }
+  artSeparate(dt);
+}
+function artAvoid(v,nA,t){const a1=nA+Math.PI/2,a2=nA-Math.PI/2;const tA=Math.abs(wrapA(a1-v.heading))<Math.abs(wrapA(a2-v.heading))?a1:a2;v.avoidH=lerpAngle(tA,nA,.35);v.avoid=t||1.2+Math.random()*.8;v.target=null;}
+// vehicles as solid circles: the DJ bus is four along its length, every other car one (r about 0.7 of its size)
+function vehCircles(v,out){out.length=0;if(v.length>12){const r=WIDE_R,L=v.length/2-r,s=Math.sin(v.heading),c=Math.cos(v.heading);for(let k=0;k<4;k++){const u=-L+k*2*L/3;out.push(v.pos.x+s*u,v.pos.z+c*u,r);}}else out.push(v.pos.x,v.pos.z,v.r*.7);return out;}
+const WIDE_R=2.8,_vcA=[],_vcB=[];
+// soft art car separation, so they never drive into (or park inside) each other; the driven car is left out, a parked one never moves
+function artSeparate(dt){
+  const k=Math.min(1,dt*6);
+  for(let i=0;i<artCars.length;i++){const a=artCars[i];if(a.driven||a.ghost||a.pos.y>1)continue;
+    for(let j=i+1;j<artCars.length;j++){const b=artCars[j];if(b.driven||b.ghost||b.pos.y>1)continue;if(a.parked&&b.parked)continue;
+      const dx0=a.pos.x-b.pos.x,dz0=a.pos.z-b.pos.z;if(dx0*dx0+dz0*dz0>900)continue;
+      // the parked one (if any) is the fixed shape, the other one moves
+      const fix=a.parked?a:b,mov=a.parked?b:a;vehCircles(fix,_vcB);const rm=mov.r*.7;
+      for(let q=0;q<_vcB.length;q+=3){const dx=mov.pos.x-_vcB[q],dz=mov.pos.z-_vcB[q+1],rr=rm+_vcB[q+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;
+        const d=Math.sqrt(dd)||.001,o=(rr-d)*k,nx=dx/d,nz=dz/d;
+        if(fix.parked){mov.pos.x+=nx*o;mov.pos.z+=nz*o;}else{mov.pos.x+=nx*o*.5;mov.pos.z+=nz*o*.5;fix.pos.x-=nx*o*.5;fix.pos.z-=nz*o*.5;if(!(fix.avoid>0)&&!fix.parked&&!(fix.wait>0))artAvoid(fix,Math.atan2(-nx,-nz));}
+        if(!(mov.avoid>0)&&!(mov.wait>0))artAvoid(mov,Math.atan2(nx,nz));}}}
+}
+// Phoenix on foot can't walk through a parked or cruising car (bikes stay walk-through: REVIEW 23)
+function vehPush(p,r){
+  for(let i=0;i<vehicles.length;i++){const v=vehicles[i];if(v.driven||v.ghost||(v.kind!=='art'&&v.kind!=='car'))continue;
+    const dx0=p.x-v.pos.x,dz0=p.z-v.pos.z;if(dx0*dx0+dz0*dz0>(v.r+12)*(v.r+12))continue;if(v.pos.y-groundHeight(v.pos.x,v.pos.z)>1.2)continue;
+    vehCircles(v,_vcA);for(let q=0;q<_vcA.length;q+=3){const dx=p.x-_vcA[q],dz=p.z-_vcA[q+1],rr=r+_vcA[q+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;const d=Math.sqrt(dd)||.001;p.x=_vcA[q]+dx/d*rr;p.z=_vcA[q+1]+dz/d*rr;}}
 }
 function updateNPCs(dt){
   const f=focusPos();const t=performance.now()*.004;
@@ -4472,7 +4544,8 @@ function updateBurns(dt){
   // the moment the Man falls: a ring of fireworks and the crowd roars
   if(t>=MB+.42&&t<MB+.6&&!state.manFell){state.manFell=true;for(let k=0;k<8;k++)setTimeout(()=>burst(R(-50,50),R(60,110),R(-50,50),pick([0xff4fa8,0x46f1ff,0xffd23f,0xffffff,0xff6b35])),k*180);
     for(let i=0;i<crowdN;i++)if(cX[i]*cX[i]+cZ[i]*cZ[i]<200*200)crowdCheer(i,6);if(d2(focusPos(),MAN)<250){toast('The Man falls! Seventy thousand people roar.');if(sfx.boom)sfx.boom();}}
-  if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
+  // the heat pushes walkers back; high above the fire nothing pushes, and lower down wings are only pushed sideways
+  if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')&&!(fp.y>25)){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
   templeFire.intensity=t<TB?0:t<TB+.3?(t-TB)/.3:t<TB+1.6?1:Math.max(.1,lerp(1,.1,(t-TB-1.6)/2));
   if(t>=TB&&!state.templeBurnt){state.templeBurnt=true;toast('The Temple is burning. The crowd is silent.');}
   if(t>=TB&&t<TB+.4&&d2(f,TEMPLE)<160)state.sawTemple=true;
@@ -4585,7 +4658,7 @@ function updateHUD(){
   const stars=Math.floor(state.wanted||0);
   [...$('#badges').children].forEach((el,i)=>el.classList.toggle('on',i<stars));
   [...$('#hearts').children].forEach((el,i)=>el.classList.toggle('on',i<P.hearts));$('#hearts').classList.toggle('low',P.hearts===1);
-  $('#waterfill').style.width=P.water/WATER.max*100+'%';$('#water').classList.toggle('low',P.water<=WATER.low);$('#waterlabel').textContent=P.water<=0?'Dehydrated':'Water';
+  $('#waterfill').style.width=P.water/WATER.max*100+'%';$('#water').classList.toggle('low',P.water<=WATER.low);$('#waterlabel').textContent=P.water<=0?'Thirsty':'Water';
   $('#badges').classList.toggle('flash',stars>0&&RG.seenT>1.5);$('#wantedbox').classList.toggle('hot',stars>0);
   $('#wantedlabel').textContent=stars===0?(RG.disguise>0?'Rangers · disguised':'Rangers · not looking'):RG.seenT<1.5?'Rangers · they see you!':P.hidden?'Rangers · searching (you’re hidden)':'Rangers · searching';
   $('#pocket').textContent=`Gifts in pocket: ${state.gifts.length} · Given: ${state.given}`;
@@ -4691,7 +4764,7 @@ function startGame(useSave){
   $('#start').hidden=true;['#tl','#tr','#mm'].forEach(s=>$(s).hidden=false);if(isTouch)setupTouch();
   sizeMinimap();
   state.paused=false;
-  if(!state.started){state.started=true;camera.position.set(P.pos.x+20,12,P.pos.z+30);
+  if(!state.started){state.started=true;camera.position.set(P.pos.x+20,12,P.pos.z+30);SB.parkBus();
     if(resumed&&state.landed===false){startDrop(true);}
     else if(resumed){toast(`Welcome back, Phoenix. It’s ${fmtTime(state.time)}.`);if(state.weapon&&WP)equip(state.weapon,true);renderHotbar();if(WP&&!state.weapons.includes(WP.START_WEAPON))setTimeout(()=>giveWeapon(WP.START_WEAPON),1500);}
     else startDrop(true);
@@ -4762,7 +4835,7 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     restore(data||{});
     applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
