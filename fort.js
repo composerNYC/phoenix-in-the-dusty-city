@@ -484,7 +484,6 @@ function buildGeneral() {
   // bottle-cap medals
   const k = new Kit(); for (let i = 0; i < 5; i++) k.add('m', G.cyl, { x: -.18 + (i % 3) * .14, y: 1.32 - Math.floor(i / 3) * .14, z: .26, rx: PI / 2, sx: .06, sy: .02, sz: .06, col: CONF[i] });
   general.g.add(k.mesh('m', mats().plain));
-  X.obstacles.push({ x: p.x, z: p.z, r: .7 });
 }
 const GENERAL_LINES = [
   'Glitter Wing motto: we come in paint!', 'Tank School is down by the range. Ten pop-ups, ninety seconds.',
@@ -496,6 +495,11 @@ const GENERAL_LINES = [
 export function initFort(ctx) {
   X = ctx;
   buildBase();
+  // things that stand on the base but are built later (after the obstacle grid): their footprints go in now.
+  // parked vehicles and crates switch theirs off while they are away (fortvehicles.js solid(), updateCargo)
+  FV.reserveParking(X.obstacles, local, ROT);
+  for (const c of CRATES) { const p = local(c.lx, c.lz); c.obs = { x: p.x, z: p.z, r: 1.5, top: 2.4 }; c.obsX = p.x; X.obstacles.push(c.obs); }
+  { const p = local(8, 104); X.obstacles.push({ x: p.x, z: p.z, r: .7 }); }   // General Glitter
   // the Sprinkle Canteen sells ration cupcakes (economy.js handles eating and water)
   const front = local(-32.6, 100), counter = local(-34, 100);
   X.FOOD.push({ id: 'cupcake', name: 'Sprinkle Canteen', dish: 'ration cupcake', heal: 2, price: 25, icon: '🧁', fg: '#ff8ac4', bg: '#2a0a1e', a: 0xff8ac4, b: 0xffffff, line: 'General Glitter’s own recipe. Sprinkles are mandatory.', pos: front, rot: ROT, front, counter });
@@ -685,6 +689,7 @@ function dropCargo(v, instant) { const c = v.cargo; if (!c) return; v.cargo = nu
 function updateCargo(dt) {
   let hung = null;
   for (const c of CRATES) {
+    if (c.obs) c.obs.x = c.st === 'home' ? c.obsX : 1e6;   // solid only on its pallet
     if (c.st === 'hung') {
       const v = fleet.find(o => o.cargo === c); if (!v) { c.st = 'fall'; c.chute.visible = true; continue; }
       _a.set(v.pos.x, v.pos.y - 7.5, v.pos.z); c.g.position.lerp(_a, Math.min(1, dt * 6)); c.g.rotation.y = v.heading; hung = { c, v };

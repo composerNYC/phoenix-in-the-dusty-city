@@ -317,18 +317,42 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 export let cur = null;   // the vehicle Phoenix is in
 const TYPE = { jet: 'Glitter Eagle', bomber: 'Big Sprinkle bomber', heli: 'Whirlybird', scoop: 'Double Scoop', tank: 'Splat Tank' };
 
+// where each one parks: fort-local x, z and heading. fort.js reserves their footprints in the obstacle grid (built before the
+// fleet is), and a footprint is solid only while its vehicle is parked there
+const JETS = [['Sparkle One', 0xffffff, [0xff4fa8, 0x46f1ff]], ['Bubblegum', 0xffd6ec, [0xff8ac4, 0xffffff]], ['Disco Falcon', 0xe6dcff, [0x9b6bff, 0xffd23f]], ['Sprinkles', 0xfff2d0, [0xffd23f, 0xff4fa8]], ['Cotton Candy', 0xd8f4ff, [0x8fd3ff, 0xffb0dc]], ['Lemon Zest', 0xf4ffd0, [0xe8ff4a, 0x46f1ff]]];
+const PLAN = [
+  ...JETS.map(([n, t, sc], i) => ({ type: 'jet', name: n, lx: -100 + i * 40, lz: 30, lh: PI, make: () => buildJet(n, t), extra: { smoke: sc } })),
+  { type: 'bomber', name: 'Big Sprinkle', lx: -200, lz: -62, lh: 0, make: () => buildBomber('Big Sprinkle', 0xffffff), extra: { smoke: 'rainbow' } },
+  { type: 'bomber', name: 'Rainbow Belle', lx: 185, lz: -62, lh: 0, make: () => buildBomber('Rainbow Belle', 0xffe0f0), extra: { smoke: 'rainbow' } },
+  { type: 'heli', name: 'Dragonfly', lx: -75, lz: -62, lh: 0, make: () => buildHeli('Dragonfly', 0xd8fff0, false) },
+  { type: 'heli', name: 'Damselfly', lx: -25, lz: -62, lh: 0, make: () => buildHeli('Damselfly', 0xffe6f6, false) },
+  { type: 'scoop', name: 'Double Scoop', lx: 25, lz: -62, lh: 0, make: () => buildHeli('Double Scoop', 0xfff4e0, true) },
+  { type: 'scoop', name: 'Triple Scoop', lx: 75, lz: -62, lh: 0, make: () => buildHeli('Triple Scoop', 0xe8f0ff, true) },
+  ...[['Tickle', 0xff6fb5], ['Giggles', 0x2ed3c0], ['Sprinkle', 0xffd23f], ['Pudding', 0x9b6bff]].map(([n, c], i) => ({ type: 'tank', name: n, lx: -150 + i * 15, lz: -100, lh: PI, make: () => buildTank(n, c) })),
+];
+// footprints in the model's own frame (x right, z forward, radius): fuselage, wing roots and gear; Phoenix still walks under high wings
+const FOOT = {
+  jet: [[0, 8.5, 1], [0, 6.2, 1.2], [0, 3.2, 2.4], [0, .4, 2.4], [0, -2.4, 1.9], [0, -5.2, 1.9], [0, -8, 1.8], [3.8, -2.6, 1.7], [-3.8, -2.6, 1.7], [5.6, -4.6, 1.1], [-5.6, -4.6, 1.1], [3, -8.6, 1.2], [-3, -8.6, 1.2]],
+  bomber: [[0, 8, 2], [0, 4.5, 2], [0, 1, 2], [0, -2.5, 2], [0, -6, 2], [0, -9.5, 1.8], [5.5, 2.5, .8], [-5.5, 2.5, .8]],
+  heli: [[0, .8, 1.7], [0, -1, 1.6]],
+  scoop: [[0, 5.5, 1.8], [0, 2.75, 1.8], [0, 0, 1.8], [0, -2.75, 1.8], [0, -5.5, 1.8]],
+  tank: [[0, 2.4, 1.9], [0, 0, 1.9], [0, -2.4, 1.9]],
+};
+let RES = null;
+export function reserveParking(obstacles, local, ROT) {
+  RES = PLAN.map(pl => {
+    const p = local(pl.lx, pl.lz), h = pl.lh + ROT, c = Math.cos(h), s = Math.sin(h);
+    return FOOT[pl.type].map(([x, z, r]) => { const o = { x: p.x + x * c + z * s, z: p.z - x * s + z * c, r }; o.x0 = o.x; obstacles.push(o); return o; });
+  });
+}
+function solid(v) {   // the parking footprint is there only while the vehicle is parked on it
+  const on = v.st === 'park'; if (v.solid === on || !v.obs) return; v.solid = on;
+  for (const o of v.obs) o.x = on ? o.x0 : 1e6;
+}
 export function initFleet(k) {
   K = k; X = k.X;
   const L = K.local, H = h => h + K.ROT;   // local heading → world heading
-  const jets = [['Sparkle One', 0xffffff, [0xff4fa8, 0x46f1ff]], ['Bubblegum', 0xffd6ec, [0xff8ac4, 0xffffff]], ['Disco Falcon', 0xe6dcff, [0x9b6bff, 0xffd23f]], ['Sprinkles', 0xfff2d0, [0xffd23f, 0xff4fa8]], ['Cotton Candy', 0xd8f4ff, [0x8fd3ff, 0xffb0dc]], ['Lemon Zest', 0xf4ffd0, [0xe8ff4a, 0x46f1ff]]];
-  jets.forEach(([n, t, sc], i) => add('jet', n, buildJet(n, t), L(-100 + i * 40, 30), H(PI), { smoke: sc }));
-  add('bomber', 'Big Sprinkle', buildBomber('Big Sprinkle', 0xffffff), L(-200, -62), H(0), { smoke: 'rainbow' });
-  add('bomber', 'Rainbow Belle', buildBomber('Rainbow Belle', 0xffe0f0), L(185, -62), H(0), { smoke: 'rainbow' });
-  add('heli', 'Dragonfly', buildHeli('Dragonfly', 0xd8fff0, false), L(-75, -62), H(0));
-  add('heli', 'Damselfly', buildHeli('Damselfly', 0xffe6f6, false), L(-25, -62), H(0));
-  add('scoop', 'Double Scoop', buildHeli('Double Scoop', 0xfff4e0, true), L(25, -62), H(0));
-  add('scoop', 'Triple Scoop', buildHeli('Triple Scoop', 0xe8f0ff, true), L(75, -62), H(0));
-  [['Tickle', 0xff6fb5], ['Giggles', 0x2ed3c0], ['Sprinkle', 0xffd23f], ['Pudding', 0x9b6bff]].forEach(([n, c], i) => add('tank', n, buildTank(n, c), L(-150 + i * 15, -100), H(PI)));
+  PLAN.forEach((pl, i) => { const v = add(pl.type, pl.name, pl.make(), L(pl.lx, pl.lz), H(pl.lh), pl.extra); v.obs = RES ? RES[i] : null; solid(v); });
   return fleet;
 }
 function add(type, name, m, pos, heading, extra) {
@@ -339,6 +363,7 @@ function add(type, name, m, pos, heading, extra) {
 function park(v) {
   v.pos.set(v.home.x, 0, v.home.z); v.heading = v.home.h; v.speed = v.vy = v.bank = 0; v.st = 'park'; v.away = 0; v.auto = null; v.trick = null; v.land = null; v.takeoff = null; v.turretH = v.heading;
   v.g.rotation.set(0, v.heading, 0); if (v.m.flame) v.m.flame.visible = false; if (v.m.turret) v.m.turret.rotation.y = 0; v.cargo && K.dropCargo(v, true);
+  solid(v);
 }
 export function sendHome(v, fly) {
   if (!v) return;
@@ -357,7 +382,7 @@ export function board(v) {
   if (P.ride || P.vehicle || X.jailed()) return false;
   for (const o of fleet) if (o !== v && o.st !== 'park' && o !== cur) sendHome(o);   // one vehicle out at a time
   X.holster(); P.sitting = P.dancing = false; P.flying = false; P.vel.set(0, 0, 0);
-  cur = v; v.st = 'ride'; v.away = 0; v.fireT = 0;
+  cur = v; v.st = 'ride'; v.away = 0; v.fireT = 0; solid(v);
   const ride = { big: true, fort: true, ground: v.type === 'tank', stand: v.type === 'tank', heading: v.heading, dist: 26, pos: v.pos, t: 0, v,
     update: (dt, inp) => rideUpdate(v, dt, inp), prompt: () => K.prompt(v), exit: () => leave(v) };
   if (airborne(v)) {
@@ -396,7 +421,7 @@ function leave(v) {
 function endRide(v, quiet) {
   const P = X.P; if (P.ride && P.ride.v === v) P.ride = null; cur = null; v.ride = null;
   X.player.g.visible = true; X.player.g.rotation.order = 'XYZ'; X.player.g.rotation.set(0, P.heading, 0);
-  if (v.st === 'ride') v.st = 'left'; v.away = 0; if (v.m.flame) v.m.flame.visible = false; v.trick = null;
+  if (v.st === 'ride') v.st = 'left'; v.away = 0; solid(v); if (v.m.flame) v.m.flame.visible = false; v.trick = null;
   K.onLeave && K.onLeave(v, quiet);
 }
 function stepOut(v) {
@@ -413,6 +438,7 @@ export function update(dt) {
     const v = cur; cur = null; v.ride = null; v.trick = null; sendHome(v); X.player.g.visible = true;
   }
   for (const v of fleet) {
+    solid(v);
     const near = Math.hypot(v.pos.x - f.x, v.pos.z - f.z) < 900;
     v.g.visible = near || v === cur || v.st === 'auto';
     if (v.st === 'auto') flyHome(v, dt);
