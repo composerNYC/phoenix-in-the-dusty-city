@@ -79,6 +79,7 @@ function address(x,z){
   if(inArc&&r<ESP)return 'Inner playa · '+fmtClock(h);
   if(inArc&&r>=WALKIN.road-6&&r<=WALKIN.r1+20)return 'Walk-in Camping · '+fmtClock(h);
   if(inArc)return 'Outer playa · '+fmtClock(h);
+  if(r<ESP)return (r<120?'Near the Man · ':'Open playa · ')+fmtClock(h);
   return 'Deep playa · '+fmtClock(h);
 }
 
@@ -1229,14 +1230,16 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Tab'&&state.started)e.preventDefault();
   if(e.metaKey&&!isMeta(e.code)){clearKeys();return;}
   if(!e.metaKey)keys.MetaLeft=keys.MetaRight=false;
+  if(state.mapOpen&&state.started){keys[e.code]=false;if(!e.repeat)handleKey(e.code);return;} // the big map swallows movement and action keys
   keys[e.code]=true;if(e.repeat)return; // a repeat re-arms a key held across an app switch, but fires no one-shot action
   if(e.code==='Space'){jumpLatch=true;if(P.struggle&&!state.paused)struggleTap();}handleKey(e.code);
 });
 function handleKey(code){const e={code};
   if(!$('#pause').hidden){if(e.code==='Escape'||e.code==='KeyP')closePause();return;}
   if(!$('#phone').hidden){if(e.code==='Escape'||e.code==='Tab')closePhone();return;}
+  if(!$('#modal').hidden){if(e.code==='Tab')modalTab();return;}
   if(!state.started||state.paused)return;
-  if(state.mapOpen&&(e.code==='Escape'||e.code==='KeyM')){toggleMap();return;}
+  if(state.mapOpen){if(e.code==='Escape'||e.code==='KeyM')toggleMap();return;} // only Esc and M work while the big map is open
   if(CIN.active()&&CIN.key(e.code))return;
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
@@ -1281,14 +1284,22 @@ function dodgeRoll(){
 // weapon wheel: tap Q to put the gun away or take it out, hold Q to open the wheel, move the mouse to pick, let go to equip
 let qTimer=null,wheelOpen=false,wheelSel=-1;const wheelV={x:0,y:0};
 function quickHolster(){if(state.weapon)holster();else if(state.weapons&&state.weapons.length)equip(state.lastWeapon&&state.weapons.includes(state.lastWeapon)?state.lastWeapon:state.weapons[0]);}
-function openWheel(){qTimer=null;if(!WP||!state.started||state.paused||P.vehicle)return;if(!state.weapons||!state.weapons.length){floatText('No guns yet. Buy blasters in the phone’s Shop tab (Tab).');return;}
-  wheelOpen=true;wheelSel=-1;wheelV.x=wheelV.y=0;const el=$('#wheel');const N=WP.WEAPONS.length;
-  el.innerHTML='<div id="wname">Pick a gun</div>'+WP.WEAPONS.map((w,i)=>{const a=i/N*TAU,own=state.weapons.includes(w.id);return `<div class="wi${own?'':' empty'}${state.weapon===w.id?' sel':''}" data-i="${i}" style="left:${190+Math.sin(a)*145}px;top:${190-Math.cos(a)*145}px;--wc:#${w.color.toString(16).padStart(6,'0')}">${own?esc(w.name):'?'}</div>`;}).join('');
-  el.hidden=false;}
-function wheelMove(dx,dy){wheelV.x+=dx;wheelV.y+=dy;const l=Math.hypot(wheelV.x,wheelV.y);if(l>120){wheelV.x*=120/l;wheelV.y*=120/l;}if(l<25)return;
-  const N=WP.WEAPONS.length;const a=(Math.atan2(wheelV.x,-wheelV.y)+TAU)%TAU;const i=Math.round(a/TAU*N)%N;if(i===wheelSel)return;wheelSel=i;
-  for(const d of $('#wheel').children)if(d.dataset.i!=null)d.classList.toggle('sel',+d.dataset.i===i);const w=WP.WEAPONS[i];$('#wname').textContent=state.weapons.includes(w.id)?w.artist:'Not found yet';}
-function closeWheel(apply){wheelOpen=false;$('#wheel').hidden=true;if(apply&&wheelSel>=0){const w=WP.WEAPONS[wheelSel];if(state.weapons.includes(w.id))equip(w.id);}}
+// The wheel shows only the blasters Phoenix owns, on one ring (up to 10) or two (inner + outer), sized to the count,
+// so every owned blaster can be picked even when the hotbar (1–0) only holds the first ten.
+let wheelGuns=[],wheelRings=[];
+function wheelLayout(n){const ringR=k=>92/(2*Math.sin(Math.PI/Math.max(k,2))); // radius where k chips sit clear of each other
+  if(n<=10)return[{from:0,n,r:Math.max(95,ringR(n))}];
+  const inner=Math.min(10,Math.ceil(n*.375));return[{from:0,n:inner,r:150},{from:inner,n:n-inner,r:Math.max(250,ringR(n-inner))}];}
+function openWheel(){qTimer=null;if(!WP||!state.started||state.paused||P.vehicle||state.mapOpen)return;if(!state.weapons||!state.weapons.length){floatText('No guns yet. Buy blasters in the phone’s Shop tab (Tab).');return;}
+  wheelOpen=true;wheelSel=-1;wheelV.x=wheelV.y=0;const el=$('#wheel');wheelGuns=ownedGuns();wheelRings=wheelLayout(wheelGuns.length);
+  const R=wheelRings[wheelRings.length-1].r,half=Math.round(R+50),size=half*2;el.style.width=el.style.height=size+'px';el.style.margin=`${-half}px 0 0 ${-half}px`;
+  el.innerHTML='<div id="wname">Pick a gun</div>'+wheelRings.map(g=>wheelGuns.slice(g.from,g.from+g.n).map((w,j)=>{const a=j/g.n*TAU,i=g.from+j;return `<div class="wi${state.weapon===w.id?' sel':''}" data-i="${i}" style="left:${half+Math.sin(a)*g.r}px;top:${half-Math.cos(a)*g.r}px;--wc:#${w.color.toString(16).padStart(6,'0')}">${esc(w.name)}</div>`;}).join('')).join('');
+  el.hidden=false;document.body.classList.add('wheel');}
+// the mouse pushes a pointer out from the middle: a short push picks on the inner ring, a long one on the outer ring
+function wheelMove(dx,dy){const two=wheelRings.length>1,lim=two?170:120;wheelV.x+=dx;wheelV.y+=dy;const l=Math.hypot(wheelV.x,wheelV.y);if(l>lim){wheelV.x*=lim/l;wheelV.y*=lim/l;}if(l<25)return;
+  const g=wheelRings[two&&l>95?1:0];const a=(Math.atan2(wheelV.x,-wheelV.y)+TAU)%TAU;const i=g.from+Math.round(a/TAU*g.n)%g.n;if(i===wheelSel)return;wheelSel=i;
+  for(const d of $('#wheel').children)if(d.dataset.i!=null)d.classList.toggle('sel',+d.dataset.i===i);const w=wheelGuns[i];$('#wname').textContent=w?w.artist:'';}
+function closeWheel(apply){wheelOpen=false;$('#wheel').hidden=true;document.body.classList.remove('wheel');if(apply&&wheelSel>=0){const w=wheelGuns[wheelSel];if(w&&state.weapons.includes(w.id))equip(w.id);}}
 function qRelease(){if(wheelOpen){closeWheel(true);return;}if(qTimer){clearTimeout(qTimer);qTimer=null;if(state.started&&!state.paused)quickHolster();}}
 window.addEventListener('keyup',e=>{keys[e.code]=false;if(isMeta(e.code))clearKeys();if(e.code==='KeyQ')qRelease();});
 window.addEventListener('blur',clearKeys);window.addEventListener('focus',clearKeys);
@@ -1320,8 +1331,20 @@ const state={story:ST.defaults(),fri:FR.defaults(),gallery:{admired:{},done:fals
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;const box=$('#toasts');box.appendChild(el);while(box.children.length>3)box.removeChild(box.firstChild);setTimeout(()=>el.remove(),4200);}
 let modalCb=null;
 let modalCb2=null;
-function modal(title,body,btn,cb,btn2,cb2){state.paused=true;$('#mtitle').textContent=title;$('#mbody').textContent=body;$('#mbtn').textContent=btn;$('#mbtn2').hidden=!btn2;if(btn2)$('#mbtn2').textContent=btn2;$('#modal').hidden=false;modalCb=cb;modalCb2=cb2||null;releaseLock();setTimeout(()=>$('#mbtn').focus(),50);}
-function closeModal(which){$('#modal').hidden=true;state.paused=false;const cb=which===2?modalCb2:modalCb;modalCb=modalCb2=null;if(cb)cb();canvas.focus();}
+// a modal that arrives while another is up (or while one's button is running) waits its turn, so no callback is ever dropped
+const modalQ=[];let modalBusy=false;
+function modal(...a){if(!$('#modal').hidden||modalBusy){modalQ.push(a);return;}showModal(...a);}
+function showModal(title,body,btn,cb,btn2,cb2){$('#mtitle').textContent=title;$('#mbody').textContent=body;$('#mbtn').textContent=btn;$('#mbtn2').hidden=!btn2;if(btn2)$('#mbtn2').textContent=btn2;$('#modal').hidden=false;modalCb=cb;modalCb2=cb2||null;syncPause();releaseLock();setTimeout(()=>$('#mbtn').focus(),50);}
+function closeModal(which){if($('#modal').hidden)return;$('#modal').hidden=true;const cb=which===2?modalCb2:modalCb;modalCb=modalCb2=null;
+  modalBusy=true;try{if(cb)cb();}catch(e){console.error(e);}modalBusy=false;
+  if(modalQ.length){showModal(...modalQ.shift());return;}
+  syncPause();canvas.focus();relock();}
+// the Tab key moves between a modal's two buttons (the browser's own Tab is switched off while playing)
+function modalTab(){const b=[$('#mbtn'),$('#mbtn2')].filter(x=>!x.hidden);b[(b.indexOf(document.activeElement)+1)%b.length].focus();}
+// the game runs only while nothing is open on top of it: every overlay opens and closes through this one rule
+function syncPause(){state.paused=!state.started||uiOpen()||SLEEP.on;}
+// after an overlay closes, take the mouse back (as closing the big map does)
+function relock(){if(touch.on||!state.started||state.paused||state.mapOpen||document.pointerLockElement===canvas||!canvas.requestPointerLock)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 $('#mbtn').addEventListener('click',()=>closeModal(1));$('#mbtn2').addEventListener('click',()=>closeModal(2));
 
 function focusPos(){return P.vehicle?P.vehicle.pos:P.pos;}
@@ -1343,42 +1366,45 @@ function exitVehicle(){
 function interact(){
   if(P.ride&&P.ride.big){BC.exit();return;}
   if(P.flying||P.sky||P.ride)return;
-  if(P.vehicle){if(turboHigh(P.vehicle)){if(P.vehicle.kind==='bike'){bailOut();return;}toast('Too high to hop off! Wait until the art car lands. (V spreads your wings.)');return;}exitVehicle();return;}
-  if(FR.interact())return;
-  if(DJ.interact())return;
-  if(CIN.interact())return;
-  if(BC.interact())return;
-  if(NB.interact())return;
-  if(FT.interact())return;
-  {const h=nearHide();if(h&&!h.occ){enterHide(h);return;}}
-  {const k=nearRack();if(k){useRack(k);return;}}
-  {const s=SHOPS.near();if(s){s.act();return;}}
-  if(EC.nearShop(P.pos)){openShop();return;}
-  {const f=EC.nearFood(P.pos);if(f&&thirsty()){drink();return;}if(f&&EC.eatAt(f))return;}
-  if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9){boardPlane();return;}
-  if(lightLamp())return;
-  if(interactDali())return;
-  if(EG.interact())return;
-  if(ST.interact())return;
-  {const mp=nearPiece();if(mp){admire(mp);return;}}
-  if(inHomeTent()){if(thirsty())drink();else trySleep();return;}
-  const J=state.job;
-  if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();return;}
-  for(const k in GIVERS){const gv=GIVERS[k];if(d2(gv.pos,P.pos)<3.6){talkTo(gv);return;}}
-  const near=nearest(npcs,P.pos,n=>n.wants);
-  if(near&&near.d<3.6){
-    if(state.gifts.length){const item=state.gifts.shift();state.given++;setWant(near.item,false);near.item.happy=4;oneShot(player,'Interact',1.1);
-      player.g.rotation.y=P.heading=Math.atan2(near.item.pos.x-P.pos.x,near.item.pos.z-P.pos.z);
-      toast(`Phoenix gives ${near.item.name} a ${item}. No strings attached.`);sfx.chime();addKarma(10,'gift');
-      setTimeout(()=>{const c=npcs.filter(n=>!n.wants&&!n.sitter);if(wantCount()<12&&c.length)setWant(pick(c),true);},40000);}
-    else toast(`${near.item.name} would love a gift. Find a glowing box first.`);
-    return;
-  }
-  const v=nearest(vehicles,P.pos,x=>!x.driven);
-  {const c=nearCyclist();if(c&&!(v&&v.d<v.item.r+2.2&&v.d<d2(c.g.position,P.pos))){borrowBike(c);return;}}
-  if(v&&v.d<v.item.r+2.2){enterVehicle(v.item);return;}
-  highFive();
+  if(P.vehicle){if(turboHigh(P.vehicle)){if(P.vehicle.kind==='bike'){bailOut();return;}toast('Too high to hop off! Wait until the art car lands. (V spreads your wings.)');return;}
+    if(FC.isUp(P.vehicle)){toast('Too high to hop off! Press V to bring the car down first.');return;}exitVehicle();return;}
+  const a=nearAction();if(a&&a.act)a.act();
 }
+// What E does right here, on foot: one list read by both the prompt (updateHUD) and the key (interact), so E always does
+// what the prompt says. The first entry that answers wins. Each entry returns null or {prompt, act} (act null = just a sign).
+// A module with prompt() and interact() is one line: modAct(FT) (Fort Confetti slots in right after modAct(FR)).
+const modAct=M=>()=>{const p=M.prompt();return p?{prompt:p,act:()=>M.interact()}:null;};
+const ACTIONS=[
+  modAct(FR),modAct(FT),modAct(NB),modAct(CIN),modAct(DJ),modAct(BC),
+  ()=>{const h=nearHide();return h&&!h.occ?{prompt:'<kbd>E</kbd>Hide in the porta-potty',act:()=>enterHide(h)}:null;},
+  ()=>{const k=nearRack();return k?{prompt:'<kbd>E</kbd>Grab a new costume from the free closet',act:()=>useRack(k)}:null;},
+  ()=>{const s=SHOPS.near();return s?{prompt:s.prompt(),act:()=>s.act()}:null;},
+  ()=>EC.nearShop(P.pos)?{prompt:'<kbd>E</kbd>Browse the whole shop',act:()=>openShop()}:null,
+  ()=>{const f=EC.nearFood(P.pos);if(!f)return null;if(thirsty())return{prompt:'<kbd>E</kbd>Drink water · free',act:drink};
+    return P.hearts>=HEART_MAX?{prompt:`${f.name} · your hearts are full`,act:null}:{prompt:EC.foodPrompt(f),act:()=>EC.eatAt(f)};},
+  ()=>airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9?{prompt:'<kbd>E</kbd>Fly the plane',act:boardPlane}:null,
+  ()=>{const J=state.job;return J&&J.id==='lamp'&&lamps.some(l=>!l.lit&&d2(l.pos,P.pos)<3.2)?{prompt:'<kbd>E</kbd>Light the lantern',act:lightLamp}:null;},
+  ()=>{const J=state.job;if(!(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6))return null;
+    return{prompt:`<kbd>E</kbd>"Follow me, ${J.name}!"`,act(){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();}};},
+  ()=>{const dp=daliPrompt();return dp?{prompt:dp,act:interactDali}:null;},
+  modAct(EG),modAct(ST),
+  ()=>{const mp=nearPiece();return mp?{prompt:`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`,act:()=>admire(mp)}:null;},
+  ()=>inHomeTent()?{prompt:thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent · sleep here after 7 PM',act:()=>{if(thirsty())drink();else trySleep();}}:null,
+  ()=>{const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);return gv?{prompt:`<kbd>E</kbd>Talk to ${gv.name}`,act:()=>talkTo(gv)}:null;},
+  ()=>{const near=nearest(npcs,P.pos,n=>n.wants);if(!(near&&near.d<3.6))return null;const n=near.item;
+    if(!state.gifts.length)return{prompt:`${n.name} would love a gift`,act:()=>toast(`${n.name} would love a gift. Find a glowing box first.`)};
+    return{prompt:`<kbd>E</kbd>Give ${n.name} a ${state.gifts[0]}`,act(){const item=state.gifts.shift();state.given++;setWant(n,false);n.happy=4;oneShot(player,'Interact',1.1);
+      player.g.rotation.y=P.heading=Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z);
+      toast(`Phoenix gives ${n.name} a ${item}. No strings attached.`);sfx.chime();addKarma(10,'gift');
+      setTimeout(()=>{const c=npcs.filter(x=>!x.wants&&!x.sitter);if(wantCount()<12&&c.length)setWant(pick(c),true);},40000);}};},
+  ()=>{const v=nearest(vehicles,P.pos,x=>!x.driven),c=nearCyclist(),vOk=v&&v.d<v.item.r+2.2;
+    if(c&&!(vOk&&v.d<d2(c.g.position,P.pos)))return{prompt:`<kbd>E</kbd>Borrow ${c.name}’s bike`,act:()=>borrowBike(c)};
+    if(!vOk)return null;const it=v.item;
+    return{prompt:it.kind==='art'?`<kbd>E</kbd>Climb aboard ${it.name}`:it.kind==='car'?`<kbd>E</kbd>Drive ${it.name}`:'<kbd>E</kbd>Ride this bike',act:()=>enterVehicle(it)};},
+  ()=>{const p=CR.prompt();return p?{prompt:p,act:null}:null;},
+  ()=>crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0?{prompt:'<kbd>E</kbd>High-five',act:highFive}:null,
+];
+function nearAction(){for(const f of ACTIONS){const a=f();if(a)return a;}return null;}
 // ================= sleeping: bed down in Phoenix's tent at night, wake up at 7 AM =================
 const SLEEP={on:false,from:19,to:5.5,wake:7};
 function inHomeTent(){if(P.vehicle||P.flying||P.sky||P.ride||P.hidden)return false;
@@ -1418,13 +1444,13 @@ function wakeUp(from,to){
   state.stats.sleeps=(state.stats.sleeps||0)+1;
   envUpdate(0);saveGame();
   $('#sleepLine').textContent=(to%24)<6?'Beep beep! Your alarm goes off for the Sunrise Bus.':'Good morning, Phoenix!';
-  setTimeout(()=>{const el=$('#sleep');el.classList.remove('on');state.paused=false;SLEEP.on=false;canvas.focus();
+  setTimeout(()=>{const el=$('#sleep');el.classList.remove('on');SLEEP.on=false;syncPause();canvas.focus();
     setTimeout(()=>{el.hidden=true;},900);
     if(!ST.sleepDream||!ST.sleepDream())toast(`Good morning! It’s ${fmtTime(state.time)}. You slept ${Math.round(to-from)} hours.${P.hearts<HEART_MAX?' Hungry? The food places on the Esplanade bring hearts back.':''}`);},1100);
 }
-function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
-  // the big map frees the mouse so you can click places on it; closing it takes the mouse back
-  if(state.mapOpen)releaseLock();else if(!touch.on&&state.started&&!state.paused&&canvas.requestPointerLock){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}}
+function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);document.body.classList.toggle('map',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
+  // the big map frees the mouse so you can click places on it, and the HUD under it steps aside; closing it takes the mouse back
+  if(state.mapOpen){releaseLock();clearKeys();if(wheelOpen)closeWheel(false);}else relock();}
 // section: the heading to scroll to ('Ammo', 'Wraps', 'Playa Motors')
 function openShop(section){phoneTab='shop';if(state.mapOpen)toggleMap();openPhone();const b=$('#phBody');b.scrollTop=0;if(section)for(const h of b.querySelectorAll('h5'))if(h.textContent===section){b.scrollTop+=h.getBoundingClientRect().top-b.getBoundingClientRect().top-8;break;}}
 
@@ -1509,8 +1535,13 @@ function saveGame(){
   if(!state.started)return;
   try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():CIN.active()?CIN.exitXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
 }
-function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
+function loadSave(withBackup){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'),ok=d&&d.v===1?d:null;if(!withBackup)return ok;
+  // "Start a new week" keeps the old week as a backup until Phoenix first lands; quit before that and the old week is offered again
+  const b=JSON.parse(localStorage.getItem(BACKUP_KEY)||'null');if(b&&b.v===1&&(!ok||ok.landed===false)){b.fromBackup=true;return b;}return ok;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
+const BACKUP_KEY=SAVE_KEY+'-backup';
+function backupSave(){try{const d=localStorage.getItem(SAVE_KEY);if(d)localStorage.setItem(BACKUP_KEY,d);}catch(_){}}
+function dropBackup(){try{localStorage.removeItem(BACKUP_KEY);}catch(_){}}
 function applySave(d){state.landed=d.landed!==false;
   // tv 2: time 0 is Thursday (older saves counted from Saturday). qv 3: Friday/Saturday objectives added.
   let q=(d.quest||0)+(d.qv>=2?0:1);if(!(d.qv>=3))q=[0,1,2,5,7,8,9][q]??q;
@@ -1634,22 +1665,22 @@ Object.assign(sfx,{
 let releasingLock=false;
 function releaseLock(){if(document.pointerLockElement){releasingLock=true;document.exitPointerLock();}}
 function uiOpen(){return !$('#pause').hidden||!$('#phone').hidden||!$('#modal').hidden||NB.panelOpen();}
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){if(!releasingLock&&state.started&&!state.paused&&!uiOpen())openPause();releasingLock=false;}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){if(!releasingLock&&state.started&&!state.paused&&!uiOpen())openPause();releasingLock=false;}else if(uiOpen())releaseLock();}); // a re-lock that lands after an overlay opened gives the mouse straight back
 function openPause(){
   if(!state.started||uiOpen())return;
   state.paused=true;releaseLock();saveGame();
   $('#setVol').value=settings.vol;$('#setMusic').value=settings.music;$('#setSens').value=settings.sens;$('#setAim').value=settings.aimSens;$('#setInv').checked=settings.invert;$('#setGfx').value=settings.gfx;
-  $('#pNew').textContent='Start a new week';$('#pause').hidden=false;setTimeout(()=>$('#pResume').focus(),30);
+  $('#pNew').textContent='Start a new week';$('#pause').hidden=false;syncPause();setTimeout(()=>$('#pResume').focus(),30);
 }
-function closePause(){$('#pause').hidden=true;state.paused=false;canvas.focus();}
+function closePause(){$('#pause').hidden=true;syncPause();canvas.focus();relock();}
 $('#pResume').addEventListener('click',closePause);
 $('#pNew').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){clearSave();location.reload();}else{b.dataset.armed='1';b.textContent='Click again to erase progress';setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);}});
 for(const [id,key,num] of [['setVol','vol',1],['setMusic','music',1],['setSens','sens',1],['setAim','aimSens',1],['setInv','invert',0],['setGfx','gfx',0]]){
   $('#'+id).addEventListener('input',e=>{const el=e.currentTarget;settings[key]=el.type==='checkbox'?el.checked:num?parseFloat(el.value):el.value;saveSettings();applySettings();});
 }
 let phoneTab='jobs';
-function openPhone(){if(!state.started||uiOpen())return;state.paused=true;releaseLock();renderPhone();$('#phone').hidden=false;}
-function closePhone(){$('#phone').hidden=true;state.paused=false;canvas.focus();}
+function openPhone(){if(!state.started||uiOpen())return;state.paused=true;releaseLock();renderPhone();$('#phone').hidden=false;syncPause();}
+function closePhone(){$('#phone').hidden=true;syncPause();canvas.focus();relock();}
 $('#phClose').addEventListener('click',closePhone);
 for(const [id,tab] of [['tabJobs','jobs'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).addEventListener('click',()=>{phoneTab=tab;renderPhone();});
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -1721,7 +1752,7 @@ EC.registerJobs(GIVERS,JOB_INFO,{clockPos,stadWorld}); // money jobs (economy.js
 // what story.js may touch
 // what nightburn.js (Sky Scribe + gas-can burn) and crude.js (Crude Awakening) may touch
 function crowdCtx(){return{get n(){return crowdN;},cX,cZ,cTX,cTZ,cH,cWait,setMode:setCrowdMode,active:crowdActive,cheer:crowdCheer};}
-function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},manWood:()=>manWood,
+function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,syncPause,relock,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},manWood:()=>manWood,
   onSkyWrite:t=>EG.onSkyWrite(t),
   questId:()=>QUESTS[state.quest]&&QUESTS[state.quest].id,clockPos,mat,focusPos,toast,stuntText,sfx,burst,makeFire,oneShot,addKarma,releaseLock,clearKeys};}
 function crCtx(){return{state,P,W,scene,camera,renderer,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,sfx,flash:EC.flash};}
@@ -2591,7 +2622,7 @@ function toggleFly(){
   if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
   else if(P.vehicle){if(turboHigh(P.vehicle)){bailOut();return;}exitVehicle();}
   P.flying=true;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
-  if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to land.');}
+  if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to glide down.');}
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,3);}
 }
 const TR_N=700;const trPos=new Float32Array(TR_N*3),trCol=new Float32Array(TR_N*3),trLife=new Float32Array(TR_N),trVel=new Float32Array(TR_N*3);let trCur=0,trGeo=null;
@@ -2955,8 +2986,9 @@ function updateDropPlane(dt){
   if(L.t>40){pl.g.visible=false;drop.leaving=null;}
 }
 function showTitleCard(){
-  const el=$('#titlecard');if(!el)return;el.hidden=false;el.classList.remove('out');void el.offsetWidth;el.classList.add('in');
-  setTimeout(()=>{el.classList.add('out');},3000);setTimeout(()=>{el.hidden=true;el.classList.remove('in','out');},4700);
+  // the card sits at the top of the top-centre column, so the first toasts stack below it instead of under it
+  const el=$('#titlecard');if(!el)return;clearTimeout(el._t1);clearTimeout(el._t2);el.hidden=false;el.classList.remove('in','out');void el.offsetWidth;el.classList.add('in');
+  el._t1=setTimeout(()=>{el.classList.add('out');},3000);el._t2=setTimeout(()=>{el.hidden=true;el.classList.remove('in','out');},4700);
 }
 // landing marker + speed lines
 let landRing=null,slMesh=null;const SL_N=120,slP=new Float32Array(SL_N*6),slW=[];
@@ -3707,7 +3739,7 @@ function useRack(k){
 }
 
 function unlockGlider(){const order=['parachute','phoenix','butterfly','balloon'];state.gliders=state.gliders||['parachute'];const next=order.find(x=>!state.gliders.includes(x));const n=state.stats.skydives||0;if(next&&n>=order.indexOf(next)*2-1){state.gliders.push(next);state.glider=next;const gl=PR&&PR.GLIDERS&&PR.GLIDERS.find(x=>x.id===next);setTimeout(()=>stuntText('New glider: '+(gl?gl.name:next),'Equipped. Change it in the phone wardrobe (Tab).'),2600);}}
-function onDropLanded(first){state.landed=true;
+function onDropLanded(first){state.landed=true;dropBackup();
   RG.grace=first?50:20;for(const r of RG.list){if(d2(r.pos,P.pos)<70&&r.st!=='chase'){r.pos.copy(rangerSpawnPoint(90,170));newPatrol(r);}}
   if(WP&&!state.weapons.includes(WP.START_WEAPON)){setTimeout(()=>giveWeapon(WP.START_WEAPON),3800);}
   if(first)setTimeout(()=>toast('Welcome home, Phoenix. Word is the Rangers are looking for a fiery bird-person. Keep your head down. Want to skydive again? Go to the airport and fly a plane up yourself.'),3200);
@@ -4567,7 +4599,7 @@ function updateHUD(){
   else if(P.ride&&P.ride.big)msg=BC.ridePrompt();
   else if(P.ride)msg=P.ride.pos.y>220?'<kbd>Space</kbd>Jump!':'Climbing to jump altitude…';
   else if(P.sky)msg=P.sky.canopy?'<kbd>W</kbd>Glide where you look · <kbd>A</kbd><kbd>D</kbd>Turn · <kbd>S</kbd>Float':P.sky.vel.y>0?'Rocketing up…':'<kbd>W</kbd>Dive where you look · <kbd>Space</kbd>Open glider · <kbd>V</kbd>Spread your wings';
-  else if(P.flying&&!P.struggle)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Land';
+  else if(P.flying&&!P.struggle)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Glide down';
   else if(P.hidden)msg='Hiding… <kbd>E</kbd>Step out';
   else if(DJ.active())msg='';
   else if(CIN.active())msg='';
@@ -4575,36 +4607,7 @@ function updateHUD(){
   else if(P.dead>0)msg='Phoenix is rising from the ashes…';
   else if(!P.onGround&&P.vy<-8&&P.fallTop-P.pos.y>3&&P.pos.y-groundHeight(P.pos.x,P.pos.z)>2)msg=touch.on?'Tap <kbd>Fly</kbd> to spread your wings!':'<kbd>V</kbd>Spread your wings!';
   else if(P.vehicle){msg=turboHigh(P.vehicle)?(P.vehicle.kind==='bike'?'<kbd>E</kbd>Let go and fly':'<kbd>V</kbd>Spread your wings'):`<kbd>E</kbd>${P.vehicle.kind==='car'?'Get out of':'Hop off'} ${P.vehicle.kind==='bike'?'the bike':P.vehicle.name}`;base=rideKeys(P.vehicle.kind);if(P.vehicle.kind==='car'){msg=FC.prompt(P.vehicle,msg,touch.on);if(P.vehicle.air)base='';}}
-  else{base=footKeys();const n=nearest(npcs,P.pos,x=>x.wants);const v=nearest(vehicles,P.pos,x=>!x.driven);
-    const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);const J=state.job;
-    const lamp=J&&J.id==='lamp'&&lamps.find(l=>!l.lit&&d2(l.pos,P.pos)<3.2);
-    const dp=daliPrompt();
-    const hd=nearHide(),rk=nearRack();
-    if(FR.prompt())msg=FR.prompt();
-    else if(NB.prompt())msg=NB.prompt();
-    else if(CIN.prompt())msg=CIN.prompt();
-    else if(FT.prompt())msg=FT.prompt();
-    else if(!DJ.prompt()&&BC.prompt())msg=BC.prompt();
-    else if(hd)msg='<kbd>E</kbd>Hide in the porta-potty';
-    else if(rk)msg='<kbd>E</kbd>Grab a new costume from the free closet';
-    else if(SHOPS.near())msg=SHOPS.near().prompt();
-    else if(EC.nearShop(P.pos))msg='<kbd>E</kbd>Browse the whole shop';
-    else if(EC.nearFood(P.pos)){const f=EC.nearFood(P.pos);msg=thirsty()?`<kbd>E</kbd>Drink water · free`:P.hearts>=HEART_MAX?`${f.name} · your hearts are full`:EC.foodPrompt(f);}
-    else if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9)msg='<kbd>E</kbd>Fly the plane';
-    else if(lamp)msg='<kbd>E</kbd>Light the lantern';
-    else if(dp)msg=dp;
-    else if(nearPiece()){const mp=nearPiece();msg=`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`;}
-    else if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6)msg=`<kbd>E</kbd>"Follow me, ${J.name}!"`;
-    else if(DJ.prompt())msg=DJ.prompt();
-    else if(EG.prompt())msg=EG.prompt();
-    else if(ST.prompt())msg=ST.prompt();
-    else if(CR.prompt())msg=CR.prompt();
-    else if(inHomeTent())msg=thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent · sleep here after 7 PM';
-    else if(gv)msg=`<kbd>E</kbd>Talk to ${gv.name}`;
-    else if(n&&n.d<3.6)msg=state.gifts.length?`<kbd>E</kbd>Give ${n.item.name} a ${state.gifts[0]}`:`${n.item.name} would love a gift`;
-    else if(nearCyclist()&&!(v&&v.d<v.item.r+2.2&&v.d<d2(nearCyclist().g.position,P.pos)))msg=`<kbd>E</kbd>Borrow ${nearCyclist().name}’s bike`;
-    else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
-  if(!msg&&!P.vehicle&&!DJ.active()&&crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0)msg='<kbd>E</kbd>High-five';
+  else{base=footKeys();const a=nearAction();if(a)msg=a.prompt;}
   if(P.vehicle&&P.vehicle.kind==='bike'&&!msg)msg='';
   // the keys for what you can do right now always show; a nearby action (E…) leads, brighter
   if(base&&!touch.on)msg=msg?`${msg}<span class="pbase">${base}</span>`:`<span class="pbase solo">${base}</span>`;
@@ -4696,8 +4699,11 @@ function startGame(useSave){
   canvas.focus();
   if(!touch.on&&P.ride&&P.ride.drop&&canvas.requestPointerLock){try{const pr=canvas.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{});}catch(_){}}
 }
-$('#go').addEventListener('click',()=>startGame(true));
-$('#go2').addEventListener('click',()=>{clearSave();pendingSave=null;startGame(false);});
+$('#go').addEventListener('click',()=>{if(pendingSave&&pendingSave.fromBackup)dropBackup();startGame(true);});
+// "Start a new week" asks twice (it sits right next to "Continue the week"), and the old week stays in a backup until the first landing
+$('#go2').addEventListener('click',e=>{const b=e.currentTarget;
+  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to start over';clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);return;}
+  clearTimeout(b._t);delete b.dataset.armed;b.textContent='Start a new week';if(!(pendingSave&&pendingSave.fromBackup))backupSave();clearSave();pendingSave=null;startGame(false);});
 function restore(d){
   if(!d||typeof d.time!=='number')return;
   Object.assign(state,{time:d.time,quest:d.quest||0,given:d.given||0,gifts:d.gifts||[],goggles:!!d.goggles});
@@ -4747,7 +4753,9 @@ function inCtx(){if(introCtx)return introCtx;const c=soundCamps[1];
       const t=performance.now()*.001;updateLaserField(t);updateFlares(t);updateSkyFlares(dt);updateLightPool();updatePhoenixLook(dt);beacon.visible=beacon2.visible=false;}};
 }
 function showMenu(){const s=$('#start');s.hidden=false;s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter');}
-function playIntro(){$('#start').hidden=true;initAudio();IN.play(inCtx(),showMenu);}
+const INTRO_KEY='phoenix-dusty-city-intro-seen';
+function introSeen(){try{return !!localStorage.getItem(INTRO_KEY);}catch(_){return false;}}
+function playIntro(){$('#start').hidden=true;initAudio();IN.play(inCtx(),()=>{try{localStorage.setItem(INTRO_KEY,'1');}catch(_){}showMenu();});}
 $('#goIntro').addEventListener('click',e=>{e.currentTarget.blur();if(ready&&!state.started&&!IN.S.on)playIntro();});
 async function boot(data){
   const LS=window.__loading||{set(){return Promise.resolve();},finish(){return Promise.resolve();},fail(){}};
@@ -4756,7 +4764,7 @@ async function boot(data){
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
     EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     restore(data||{});
-    applySettings();pendingSave=loadSave();
+    applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     window.__game={CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.EG=EG;
@@ -4769,7 +4777,8 @@ async function boot(data){
   // browsers keep the sound off until you press something; the Windows app does not
   await LS.finish(()=>{const c=audio.ctx;return !c||c.state==='running';},()=>{if(audio.ctx)audio.ctx.resume().catch(()=>{});});
   ready=true;$('#go').disabled=false;
-  try{playIntro();}catch(e){console.error('intro',e);IN.S.on=false;$('#intro').hidden=true;showMenu();}
+  // the opening film plays on the first launch only; "Watch the intro" on the menu plays it again
+  try{if(introSeen())showMenu();else playIntro();}catch(e){console.error('intro',e);IN.S.on=false;$('#intro').hidden=true;showMenu();}
   requestAnimationFrame(t=>{last=t;frame(t);});
 }
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data?hot.data:{});

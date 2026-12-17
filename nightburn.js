@@ -137,13 +137,15 @@ function buildPanel() {
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') submit(); else if (e.key === 'Escape') closePanel(); });
   inp.addEventListener('keyup', e => e.stopPropagation());
   el.querySelector('#skywGo').onclick = submit; el.querySelector('#skywNo').onclick = () => closePanel();
+  // Esc closes the panel even after the text box loses focus (clicking the panel focuses it, so its keys land here)
+  el.tabIndex = -1; el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePanel(); } });
   sc.upd = upd;
 }
 function openPanel() {
-  sc.open = true; X.state.paused = true; X.releaseLock(); X.clearKeys(); sc.panel.hidden = false;
+  sc.open = true; X.releaseLock(); X.clearKeys(); sc.panel.hidden = false; X.syncPause();
   const inp = sc.panel.querySelector('#skywIn'); inp.value = ''; sc.upd(); setTimeout(() => inp.focus(), 40);
 }
-function closePanel() { sc.open = false; sc.panel.hidden = true; X.state.paused = false; X.clearKeys(); X.canvas.focus(); }
+function closePanel() { if (!sc.open) return; sc.open = false; sc.panel.hidden = true; X.syncPause(); X.clearKeys(); X.canvas.focus(); X.relock(); }
 function submit() {
   const text = sc.panel.querySelector('#skywIn').value.replace(/\s+/g, ' ').trim().slice(0, MAX_LEN);
   if (!text) { closePanel(); return; }
