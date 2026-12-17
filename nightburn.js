@@ -6,8 +6,8 @@
 // 2. The fuel depot: a pallet of red gas cans by the Man (7:30, 30 m out), locked in a cage by day. At night Phoenix can
 //    grab a can, carry it to the Man and press E: a fuse races to the base, the Man goes up in a huge fire, the whole
 //    crowd runs in to dance, and fireworks fill the sky. The party lasts 3 minutes of play, then the fire dies down and
-//    the builders patch the Man up for the next night. It never touches the story's burn (MB): the depot stays shut once
-//    the story burn is set and while the 'man' / 'lightman' missions own the Man.
+//    the builders patch the Man up for the next night. The depot stays shut while the 'man' / 'lightman' missions own the
+//    Man and while a story burn is on; after a story burn (3 game hours on) the builders put him back up for the next party.
 // Hooks in game.js: fire() adds to manFire, party() keeps the burn crowd dancing, spot()/music() steer the crowd.
 // Uses Math.random only, so the seeded world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
@@ -240,7 +240,10 @@ function buildDepot() {
   // a second, taller fire just for the gas-can burn (the story burn has its own)
   fd.extra = X.makeFire(0, 0, 21, 125, 1300);
 }
-const storyOwnsMan = () => isFinite(X.MB) || X.state.manBurnt || /^(man|lightman)$/.test(X.questId() || '');
+// the story owns the Man only during its two Man missions and while its own burn is still going (it used to be forever: REVIEW 13)
+const storyBurning = () => isFinite(X.MB) && X.state.time < X.MB + 3;
+const storyOwnsMan = () => storyBurning() || /^(man|lightman)$/.test(X.questId() || '');
+const manStanding = () => !isFinite(X.MB) || X.state.time < X.MB;   // the story burn hasn't toppled him
 const depotOpen = () => isNight() && !storyOwnsMan() && !fd.burn;
 function attachCan() {
   const pl = X.player; if (!pl) return;
@@ -292,7 +295,7 @@ function updateBurn(dt) {
   const B = fd.burn;
   if (fd.extra) { fd.extra.intensity = B ? burnLevel(B.t) * .85 : 0; fd.extra.update(dt); }
   // the charred wood heals slowly after a burn (only while the story hasn't burnt the Man)
-  if (!B && fd.char > 0) { fd.char = Math.max(0, fd.char - dt / 40); if (!storyOwnsMan()) X.manWood().color.setHex(0xa97c4a).lerp(_c.setHex(0x1a120c), fd.char); }
+  if (!B && fd.char > 0) { fd.char = Math.max(0, fd.char - dt / 40); if (!storyOwnsMan() && manStanding()) X.manWood().color.setHex(0xa97c4a).lerp(_c.setHex(0x1a120c), fd.char); }
   if (!B) return;
   B.t += dt;
   // the fuse: a hot spark races along the ground from Phoenix to the base
@@ -303,7 +306,7 @@ function updateBurn(dt) {
     return;
   }
   const u = B.t - FUSE, lvl = burnLevel(B.t);
-  if (!storyOwnsMan()) { fd.char = Math.max(fd.char, clamp(u / 25, 0, .85)); X.manWood().color.setHex(0xa97c4a).lerp(_c.setHex(0x1a120c), fd.char); }
+  if (!storyOwnsMan() && manStanding()) { fd.char = Math.max(fd.char, clamp(u / 25, 0, .85)); X.manWood().color.setHex(0xa97c4a).lerp(_c.setHex(0x1a120c), fd.char); }
   // fireworks the whole time, a ring volley every 15 s, a barrage for the finale
   const end = PARTY - FUSE;
   B.fw -= dt; if (B.fw <= 0 && u < end - 6) { const fin = u > end - 30; B.fw = fin ? R(.06, .16) : R(.25, .75); X.burst(R(-70, 70), R(fin ? 80 : 70, fin ? 160 : 135), R(-70, 70), pick(FW)); }
@@ -335,7 +338,7 @@ export function prompt() {
   if (nearMan()) return fd.burn ? '' : '<kbd>E</kbd>Pour the fuel and light the Man!';
   if (nearDepot()) {
     if (fd.burn) return 'The Man is already burning!';
-    if (storyOwnsMan()) return 'Burn fuel · closed tonight, the big burn is coming';
+    if (storyOwnsMan()) return manStanding() ? 'Burn fuel · closed tonight, the big burn is coming' : 'Burn fuel · closed while the big burn is on';
     if (!isNight()) return 'Burn fuel · locked until 8 PM';
     return fd.carry ? 'You already have a gas can. Take it to the Man!' : '<kbd>E</kbd>Grab a gas can';
   }
@@ -347,10 +350,12 @@ export function interact() {
   if (nearMan() && !fd.burn) { light(); return true; }
   if (nearDepot()) {
     if (fd.burn) { X.toast('The Man is already burning! Enjoy the party.'); return true; }
-    if (storyOwnsMan()) { X.toast('The fuel is locked up tonight. The big burn is coming!'); return true; }
+    if (storyOwnsMan()) { X.toast(manStanding() ? 'The fuel is locked up tonight. The big burn is coming!' : 'The fuel stays locked while the big burn is on. Come back later tonight!'); return true; }
     if (!isNight()) { X.toast('The fuel cage is locked until 8 PM.'); return true; }
     if (fd.carry) { X.toast('You already have a gas can. Carry it to the Man!'); return true; }
     fd.carry = true; attachCan(); X.oneShot(X.player, 'PickUp', .7); X.sfx.pick();
+    // after a story burn the builders have put the Man back up for tonight's party
+    if (!manStanding() && X.rebuild) { X.rebuild('man'); X.toast('The builders have put the Man back up for tonight. Carry the can to him and press E to light him up!'); return true; }
     X.toast('Phoenix grabs a gas can. Carry it to the Man and press E to light him up!'); return true;
   }
   return false;

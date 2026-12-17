@@ -1726,7 +1726,7 @@ EC.registerJobs(GIVERS,JOB_INFO,{clockPos,stadWorld}); // money jobs (economy.js
 // what story.js may touch
 // what nightburn.js (Sky Scribe + gas-can burn) and crude.js (Crude Awakening) may touch
 function crowdCtx(){return{get n(){return crowdN;},cX,cZ,cTX,cTZ,cH,cWait,setMode:setCrowdMode,active:crowdActive,cheer:crowdCheer};}
-function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},manWood:()=>manWood,
+function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},rebuild,manWood:()=>manWood,
   onSkyWrite:t=>EG.onSkyWrite(t),
   questId:()=>QUESTS[state.quest]&&QUESTS[state.quest].id,clockPos,mat,focusPos,toast,stuntText,sfx,burst,makeFire,oneShot,addKarma,releaseLock,clearKeys};}
 function crCtx(){return{state,P,W,scene,camera,renderer,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,sfx,flash:EC.flash};}
