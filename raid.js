@@ -28,7 +28,7 @@ function tickDust(dt) {
 }
 
 // ================= S30: Moonbeam's bike, at the end of a trail of fairy lights =================
-const trailPt = i => { const k = i / 7; return X().clockPos(9 + k * 1.15 + Math.sin(i * 1.7) * .12, 262 + k * 190); };
+const trailPt = i => { const k = i / 7; return X().clockPos(9 + k * 1.15 + Math.sin(i * 1.7) * .12, 270 + k * 190); };   // starts 8 m out from the 9:00 launch pad
 function layTrail() {
   const s = S(); s.lights = [];
   for (let i = 0; i < 7; i++) { const p = K.free(trailPt(i), 1), g = group(p, cyl(K.ownMat(0x6b4a8a), .05, .05, 1.7, 0, .85, 0, 6)), on = got().includes(i), m = glowy(0xc3a8ff, on ? 1.6 : 0); g.add(ball(m, .28, 0, 1.8, 0)); const gl = glow(0xb48bff, 5, 1.8, on ? .7 : .25); g.add(gl); s.lights.push({ i, pos: p, g, m, gl, on }); }
@@ -118,6 +118,7 @@ function tickMech(dt) {
   if (M.won) { M.body.position.y += (2.6 - M.body.position.y) * Math.min(1, dt * 2); M.body.rotation.z += (.25 - M.body.rotation.z) * Math.min(1, dt * 2); return; }
   solid(M.pos, 2.6);
   if (!M.on) { M.yaw += ang(Math.atan2(f.x - M.pos.x, f.z - M.pos.z), M.yaw) * Math.min(1, dt); M.g.rotation.y = M.yaw;
+    if (d > 44) M.asked = false; else if (d < 34 && P().vehicle) tip('Hop off (E) to face the Snuffer Mech.', 6);
     if (d < 34 && K.canSee() && !P().vehicle && !X().state.paused && !M.asked) { M.asked = true; ask('BOSS: The Snuffer Mech', 'The front of the Dome falls open. Out stomps a huge beige walking machine with a vacuum cleaner for an arm. On its back is a glass tank, and in the tank: the Ember!\n\nOn top sits the Beige Baron, with a clipboard.\n\n"You have painted my Dome," he says. "It is LOUD now. Do you know how long it takes to choose a quiet colour?"\n\nFirst paint his armour. Don’t let the vacuum pull you in!', 'Give it back!', () => { M.on = true; M.t = 0; S().hot = true; }); }
     return; }
   if (d2(M.mid, f) > 95) { M.on = M.asked = false; S().hot = false; M.ph = 1; M.hp = MX.a; M.pos.copy(M.mid); K.showBar(''); X().toast('"Finally, some peace," says the Baron. Go back when you’re ready.'); return; }
@@ -155,7 +156,7 @@ function tickDrab(dt) {
     if (Math.hypot(f.x - e.x, f.y + 1 - e.y, f.z - e.z) < 4.2) { F().st = 3; s.ember.g.visible = false; X().sfx.chime(); } return; }
   if (st() === 3) return;
   const n = got().length, sp = B.on ? 8 + n * 1.6 : 6; B.a += dt * sp / 165; placeBlimp(B);
-  if (!B.on) { if (d < 170 && !X().state.paused && !P().ride && !B.asked) { B.asked = true; ask('BOSS: Captain Drab', 'A shadow slides over the playa. It’s the Rangers’ own blimp, and it has been painted beige!\n\n"This is your captain speaking," booms a voice. "Our flight today will be slow, grey and very, very quiet. The Baron is on board, and so is the Ember. Please do not look out of the windows."\n\nSpread your wings (V) and fly after it. You can’t use a blaster in the air, but your feathers are on fire: fly right through the four glowing hoops on its tail to burn the beige off.', 'Catch that blimp!', () => { B.on = true; F().st = 1; }); } return; }
+  if (!B.on) { if (d > 185) B.asked = false; if (d < 170 && !X().state.paused && !P().ride && !B.asked) { B.asked = true; ask('BOSS: Captain Drab', 'A shadow slides over the playa. It’s the Rangers’ own blimp, and it has been painted beige!\n\n"This is your captain speaking," booms a voice. "Our flight today will be slow, grey and very, very quiet. The Baron is on board, and so is the Ember. Please do not look out of the windows."\n\nSpread your wings (V) and fly after it. You can’t use a blaster in the air, but your feathers are on fire: fly right through the four glowing hoops on its tail to burn the beige off.', 'Catch that blimp!', () => { B.on = true; F().st = 1; }); } return; }
   K.showBar('Captain Drab’s blimp', n / 4); K.calm();
   // beige confetti clouds: flying into one clogs the wings for a moment
   if ((B.pT -= dt) <= 0 && d < 90) { B.pT = 1.15 - n * .12; const q = B.puffs.reduce((a, b) => a.t > b.t ? a : b); q.t = 0; const back = B.g.rotation.y + Math.PI; q.p.set(B.pos.x + Math.sin(back) * 17 + R(-7, 7), B.pos.y + R(-6, 6), B.pos.z + Math.cos(back) * 17 + R(-7, 7)); q.c.visible = true; }

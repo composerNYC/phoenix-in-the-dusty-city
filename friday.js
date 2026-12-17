@@ -251,12 +251,12 @@ function winGun(id) {
 const saveSoon = () => setTimeout(() => X.saveGame(), 60);
 
 // S11: grey water lilies in the fog
-function makeLily(pos) {
+function makeLily(pos, i) {
   const g = new THREE.Group(); g.position.copy(pos); const col = new THREE.Color(pick([0xff8fc8, 0xffffff, 0xffb0e0])), m = ownMat(GREY, { emissive: col, emissiveIntensity: 0, side: THREE.DoubleSide });
   for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + ring * .4, p = mesh(new THREE.SphereGeometry(.5, 8, 6), m, Math.cos(a) * (.62 - ring * .28), .3 + ring * .2, Math.sin(a) * (.62 - ring * .28)); p.scale.set(.9, .35, .45); p.rotation.set(0, -a, .5 + ring * .4, 'YXZ'); g.add(p); }
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowMap, color: 0xffffff, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.y = .8; glow.scale.setScalar(2.4); g.add(glow); keep(g);
-  const L = { g, pos: g.position, hp: 5, done: false, glow };
-  target(L.pos, 1, 1.3, h => { if (L.done) return; L.hp -= paintOf(h); m.color.copy(GREY).lerp(col, clamp(1 - L.hp / 5, 0, 1)); if (L.hp <= 0) { L.done = true; m.color.copy(col); m.emissiveIntensity = .5; glow.material.color.copy(col); X.sfx.chime(); X.floatText(`Water lily ${S.lilies.filter(q => q.done).length} of ${S.lilies.length}`); } }, () => !L.done);
+  const L = { g, pos: g.position, hp: 5, done: false, glow, bloom() { L.done = true; m.color.copy(col); m.emissiveIntensity = .5; glow.material.color.copy(col); if (!F().got.includes(i)) F().got.push(i); } };
+  target(L.pos, 1, 1.3, h => { if (L.done) return; L.hp -= paintOf(h); m.color.copy(GREY).lerp(col, clamp(1 - L.hp / 5, 0, 1)); if (L.hp <= 0) { L.bloom(); X.sfx.chime(); X.floatText(`Water lily ${S.lilies.filter(q => q.done).length} of ${S.lilies.length}`); saveSoon(); } }, () => !L.done);
   return L;
 }
 // S12: pieces of the cubist face
@@ -268,12 +268,12 @@ function makeShard(pos, i) {
   return { g, in1, pos: g.position, i };
 }
 // S13: dark stars on poles
-function makeStar(pos, h) {
+function makeStar(pos, h, i) {
   const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + Math.PI / 2, r = k % 2 ? .38 : .9; sh[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
   const g = new THREE.Group(); g.position.copy(pos); const m = ownMat(0x55565c, { emissive: 0xffd23f, emissiveIntensity: 0, side: THREE.DoubleSide });
   const s = mesh(new THREE.ExtrudeGeometry(sh, { depth: .18, bevelEnabled: false }), m, 0, h, 0); g.add(s, mesh(new THREE.CylinderGeometry(.06, .1, h, 6), ownMat(0x2a2f48), 0, h / 2, 0));
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowMap, color: 0xffd060, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.y = h; glow.scale.setScalar(5); g.add(glow); keep(g);
-  const q = { g, s, pos: g.position, h, hp: 4, lit: false, set(on) { q.lit = on; q.hp = 4; m.color.setHex(on ? 0xffd23f : 0x55565c); m.emissiveIntensity = on ? 2 : 0; glow.material.opacity = on ? .8 : 0; } };
+  const q = { g, s, pos: g.position, h, hp: 4, lit: false, set(on) { q.lit = on; q.hp = 4; const gl = F().got, k = gl.indexOf(i); if (on && k < 0) gl.push(i); else if (!on && k >= 0) gl.splice(k, 1); saveSoon(); m.color.setHex(on ? 0xffd23f : 0x55565c); m.emissiveIntensity = on ? 2 : 0; glow.material.opacity = on ? .8 : 0; } };
   target(V(pos.x, h - .9, pos.z), 1, 1.8, hh => { if (q.lit || !dark()) return; q.hp -= paintOf(hh); if (q.hp <= 0) { q.set(true); X.sfx.tone(1200, .3, 'sine', .12); X.floatText(`Star ${S.stars.filter(z => z.lit).length} of ${S.stars.length}`); } }, () => !q.lit && dark());
   return q;
 }
@@ -379,6 +379,7 @@ function updateMute(dt) {
   g.visible = d < 220;
   if (!e.on) { // frozen silence until Phoenix walks onto the dance floor
     face(e, f, dt, 3); X.animPerson(e.c, 'idle', dt, 0);
+    if (d2(e.mid, f) > 32) S.intro = false; else if (d2(e.mid, f) < 22 && X.P.vehicle && !(performance.now() < S.hopT)) { S.hopT = performance.now() + 6000; X.floatText('Hop off (E) to face Mr. Mute.'); }
     if (d2(e.mid, f) < 22 && !X.P.vehicle && canSee() && !X.state.paused && !S.intro) { S.intro = true;
       X.modal('Mr. Mute', 'The speakers are pumping, but there is no sound. The dancers stand frozen. In the middle of the floor a mime in white gloves puts one finger to his lips.\n\nHe pulls on an invisible rope, and the last bit of music slides out of the speakers and into his pocket.\n\nHe builds walls you can’t see. Paint them to break them. He drops his guard while he pulls his rope: that’s when paint works best.', 'Bring the bass back', () => { e.on = true; e.t = 0; e.mode = 'walk'; }); }
     return;
@@ -427,7 +428,8 @@ const M = {
   lilies: {
     title: 'Find the lilies in the fog', setup() {
       const m = piece('monet_pond'); S.c = m ? m.pos : free(X.clockPos(3, 160), 20); S.lilies = []; S.fog = [];
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .5, r = i % 2 ? 10.5 : 7; S.lilies.push(makeLily(V(S.c.x + Math.sin(a) * r, .25, S.c.z + Math.cos(a) * r))); }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .5, r = i % 2 ? 10.5 : 7; S.lilies.push(makeLily(V(S.c.x + Math.sin(a) * r, .25, S.c.z + Math.cos(a) * r), i)); }
+      for (const L of S.lilies) if (F().got.includes(S.lilies.indexOf(L))) L.bloom();   // painted before a reload
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = i % 2 ? 17 : 8, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowMap, color: 0xa9a8a3, transparent: true, opacity: .8, depthWrite: false })); s.userData.own = true; s.position.set(S.c.x + Math.sin(a) * r, 3.3, S.c.z + Math.cos(a) * r); s.scale.set(15, 6.8, 1); s.renderOrder = 4; keep(s); S.fog.push({ s, a, r }); }
       for (let i = 0; i < 2; i++) { const e = makeGrey(free(V(S.c.x + (i ? 21 : -21), 0, S.c.z + 8), 1.5)); e.face = S.c; }
     },
@@ -451,7 +453,8 @@ const M = {
   stars: {
     title: 'Light the Starry Night', setup() {
       const m = piece('vg_starry'); S.c = m ? m.pos : free(X.clockPos(9, 160), 20); const r = (m ? m.r : 12); S.stars = []; S.look = [];
-      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .2; S.stars.push(makeStar(free(V(S.c.x + Math.sin(a) * (r + 1), 0, S.c.z + Math.cos(a) * (r + 1)), .6), 3.2 + (i % 3) * .9)); }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .2; S.stars.push(makeStar(free(V(S.c.x + Math.sin(a) * (r + 1), 0, S.c.z + Math.cos(a) * (r + 1)), .6), 3.2 + (i % 3) * .9, i)); }
+      S.stars.forEach((q, i) => { if (F().got.includes(i)) q.set(true); });   // lit before a reload
       for (let i = 0; i < 2; i++) { const a = i * Math.PI; const e = makeGrey(V(S.c.x + Math.sin(a) * (r + 7), 0, S.c.z + Math.cos(a) * (r + 7)), { look: { c: S.c, r: r + 7, a, sp: .11, cool: 0, spot() { const l = S.stars.filter(s => s.lit); if (l.length) { pick(l).set(false); X.toast('A lookout caught you in the flashlight and switched a star off again!'); } else X.toast('A lookout saw you! Stay out of the flashlights.'); } } }); e.cone = makeCone(13, .42); e.cone.m.scale.setScalar(1 / e.c.g.scale.x); e.c.g.add(e.cone.m); S.look.push(e); }
     },
     tick() { for (const s of S.stars) s.s.rotation.y = Math.atan2(X.camera.position.x - s.pos.x, X.camera.position.z - s.pos.z); },

@@ -176,6 +176,7 @@ function updateFinal(dt) {
   if (!B.on) {
     if (C.inPitch(l.x, l.z, 1) && !P.vehicle && !P.flying && !P.ride && !P.sky && P.pos.y < 2 && !X().state.paused && !B.asked) { B.asked = true;
       X().modal('The Stone Cup Final', 'Pebble rolls onto the pitch with a megaphone. "The FINAL! The Lava Rocks, with Phoenix… against the Granite Giants, with their new keeper: BIG BOULDER!"\n\nThe ground shakes. Big Boulder is twice as big as any stone you have ever seen.\n\nScore 3 goals in the goal he guards, at the blue light. Run into the ball to kick it. He grows a stone wall in front of the goal: paint cracks it. And if you paint HIM, he gets the giggles and leaves his line.', 'Kick off', () => { B.on = true; C.score[0] = C.score[1] = 0; growWall(B); }); }
+    if (C.inPitch(l.x, l.z, 1) && P.vehicle && !B.asked) tip('Hop off (E) to play the Final.', 6);
     if (d2(P.pos, X().STADIUM.pos) > 60) B.asked = false; return;
   }
   if (d2(P.pos, X().STADIUM.pos) > 110) { B.on = B.asked = false; K.showBar(''); X().toast('You left the Final. Your goals still count: go back to the pitch when you’re ready.'); return; }
@@ -227,6 +228,7 @@ function updateTwins(dt) {
   if (T.won) return;
   if (!T.on) {
     for (const e of T.list) { K.face(e, f, dt, 3); X().animPerson(e.c, 'idle', dt, 0); e.sh.visible = false; }
+    if (d > 34) T.asked = false; else if (d < 24 && P.vehicle) tip('Hop off (E) to face the Clipboard Twins.', 6);
     if (d < 24 && !P.vehicle && K.canSee() && !X().state.paused && !T.asked) { T.asked = true;
       X().modal('BOSS: The Clipboard Twins', 'The Ice Depot is one solid block of ice, with a red stamp on it: DENIED.\n\n"No cold drinks without Form 12-B," says one twin.\n"And Form 12-B is out of stock," says the other.\n\nOne twin stamps DENIED and freezes the ground: when you see a blue ring, get out of it! The other stamps APPROVED and throws beige.\n\nThey take turns, and an ice shield protects them. The one who just stamped has no shield. Paint that one!', 'Stamp this!', () => { T.on = true; T.t = 0; T.open = -1; for (const e of T.list) if (!e.down) e.hp = e.max; }); }
     return;
