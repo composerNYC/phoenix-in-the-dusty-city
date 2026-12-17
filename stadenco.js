@@ -212,10 +212,12 @@ function say(line) {
 }
 
 // ================= placing it =================
+// in line with the stadium's corner gate on the Man's side (stadium-local; +z faces the Man), 66 m from the centre and
+// 99 m from the Man: from the pitch centre a straight run goes out through the gate to the bus (4 m clear), nothing is
+// within 14 m of the spot, and the straight road to the Man is 7.8 m clear (scanned; the city is seeded, so it never moves)
+export const PARK_LOCAL = [-57.9, 31.6];
 function pickParking() {
-  // beside the stadium on the 10 o'clock side, 127 m from the Man: nothing within 12 m and the widest straight road to the
-  // Man of any spot around the stadium (scanned against art, camps and the stadium; the city is seeded, so it never moves)
-  const w = X.stadWorld(-75, 10); return new THREE.Vector3(w.x, 0, w.z);
+  const w = X.stadWorld(PARK_LOCAL[0], PARK_LOCAL[1]); return new THREE.Vector3(w.x, 0, w.z);
 }
 
 export function initBus(ctx) {
@@ -223,11 +225,18 @@ export function initBus(ctx) {
   park = pickParking();
   const v = X.addModuleArtCar({ name: 'the DJ Stadenco Bus', artist: 'DJ Stadenco', type: 'stadenco', build: buildBus }, park.x, park.z);
   if (!v) return;
-  bus = v; v.r = 8; v.station = 0; v.flareCol = 0xff4fa8; v.camMin = 22; v.stadenco = true;
+  bus = v; v.r = 8; v.station = 0; v.flareCol = 0xff4fa8; v.camMin = 22; v.stadenco = true; v.length = LEN;   // game.js treats a long car as a row of solid circles
+  v.parked = true;   // updateArtCars leaves a parked car alone, so it waits here even on the title screen (update() runs only in play)
   v.heading = Math.atan2(X.MAN.x - park.x, X.MAN.z - park.z); v.g.rotation.y = v.heading;
   dj = buildDJ(); dj.g.position.set(0, DECK + .35, -6.45); v.g.add(dj.g);
 }
 export function busRef() { return bus; }
+// startGame: until the mission is done the bus waits at its spot, nose to the Man, whatever happened before Start
+export function parkBus() {
+  if (!bus || stage() >= 2 || bus.driven) return;
+  bus.parked = true; bus.speed = 0; bus.target = null; bus.turbo = null; bus.ghost = false;
+  bus.pos.set(park.x, 0, park.z); bus.heading = Math.atan2(X.MAN.x - park.x, X.MAN.z - park.z); bus.g.rotation.set(0, bus.heading, 0);
+}
 
 // ================= the mission =================
 export function quest() {
@@ -235,7 +244,7 @@ export function quest() {
     text: () => drop.on ? 'DJ Stadenco is dropping the beat!'
       : onBus() ? 'You’re driving the biggest art car on the playa! Take the party to the Man, the giant statue. Go slowly: art cars crawl at 5 mph.'
         : stage() >= 1 ? 'Get back on the DJ Stadenco bus (press E next to it) and drive the party to the Man.'
-          : 'Hear that bass? DJ Stadenco’s giant party bus is parked outside the stadium. Walk up to it and press E to climb aboard.',
+          : 'Hear that bass? DJ Stadenco’s giant party bus is parked outside the stadium. Leave through a corner gate, walk up to the bus and press E to climb aboard.',
     target: () => !bus ? null : onBus() ? X.MAN : bus.pos,
     done: () => stage() >= 2,
     reward() {
@@ -278,10 +287,11 @@ export function update(dt) {
   if (bubble && (bubbleT -= dt) <= 0) { dj.g.remove(bubble); bubble.material.map && bubble.material.map.dispose(); bubble.material.dispose(); bubble = null; }
   if (stage() < 2 && X.state.quest > X.questIdx('bus')) S().bus = 2;   // a save from before the bus existed: already past it
   if (stage() < 2) {
-    if (!bus.driven) bus.wait = Math.max(bus.wait || 0, 1);   // stays parked until Phoenix is done with the mission
+    bus.parked = true;   // stays parked (wherever Phoenix leaves it) until he is done with the mission
     if (onBus() && stage() < 1) { S().bus = 1; setTimeout(() => say('Phoenix! Take the wheel. To the Man!'), 600); }
     if (inMission() && !drop.on && onBus() && d2(bus.pos, X.MAN) < ARRIVE) startDrop();
   }
+  else bus.parked = false;   // after the party DJ Stadenco cruises the playa like any art car
   if (drop.on) updateDrop(dt);
 }
 export function _dbg() { return { bus, dj, park, drop, stage: stage() }; }

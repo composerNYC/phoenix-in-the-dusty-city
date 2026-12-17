@@ -2792,7 +2792,7 @@ function landSkydive(){
   state.stats.skydives=(state.stats.skydives||0)+1;
   if(S.drop)onDropLanded(S.first);
   unlockGlider();
-  if(STADIUM.S){const l=stadLocal(P.pos.x,P.pos.z);if(STADIUM.S.inBowl(l.x,l.z)){state.stadiumLanded=true;STADIUM.S.excitePhoenix();const onPitch=STADIUM.S.inPitch(l.x,l.z);stuntText(onPitch?'Pitch landing!':'Stadium landing!',onPitch?'The stones go wild. Run into the ball to play.':'You made it into the Stone Cup.');addKarma(onPitch?20:10,'stadium landing');for(let i=0;i<4;i++)setTimeout(()=>sfx.tone(520+i*130,.25,'triangle',.1),i*110);for(let i=0;i<10;i++)emitPuff(P.pos.x+R(-1.5,1.5),P.pos.z+R(-1.5,1.5),1.2,.35);return;}}
+  if(STADIUM.S){const l=stadLocal(P.pos.x,P.pos.z);if(STADIUM.S.inBowl(l.x,l.z)){state.stadiumLanded=true;STADIUM.S.excitePhoenix();const onPitch=STADIUM.S.inPitch(l.x,l.z);const busNext=(state.story.bus||0)<2;stuntText(onPitch?'Pitch landing!':'Stadium landing!',busNext?'DJ Stadenco’s bus is waiting outside. Leave through a corner gate!':onPitch?'The stones go wild. Run into the ball to play.':'You made it into the Stone Cup.');addKarma(onPitch?20:10,'stadium landing');for(let i=0;i<4;i++)setTimeout(()=>sfx.tone(520+i*130,.25,'triangle',.1),i*110);for(let i=0;i<10;i++)emitPuff(P.pos.x+R(-1.5,1.5),P.pos.z+R(-1.5,1.5),1.2,.35);return;}}
   if(!S.canopy){stuntText('Phoenix rises','No parachute? No problem. Ashes to wings.');for(let k=0;k<3;k++)setTimeout(()=>{for(const pv of[P.pos])for(let i=0;i<40;i++)emitTrail(pv.x+R(-2,2),pv.y+R(0,3),pv.z+R(-2,2),2);},k*120);addKarma(5,'skydive');return;}
   if(dMan<45){stuntText('Bullseye on the Man',`${ff}s of freefall from ${Math.round(S.top)} m`);addKarma(30,'bullseye landing');}
   else if(dCamp<25){stuntText('Landed at camp',`${ff}s of freefall. Your campmates applaud.`);addKarma(20,'home landing');}
@@ -4051,7 +4051,7 @@ function update(dt,rdt){rdt=rdt||dt;
     else{P.pos.set(v.pos.x+s[0]*c+s[2]*sn,v.pos.y+s[1],v.pos.z-s[0]*sn+s[2]*c);player.g.rotation.order='YXZ';player.g.rotation.set(v.kind==='bike'?v.g.rotation.x:0,v.heading,v.kind==='bike'?v.g.rotation.z:0);}
     animPerson(player,v.kind==='bike'?'ride':(night>.4?'dance':'idle'),dt,Math.abs(v.speed));
     mphShown=Math.abs(v.kind==='car'?FC.speed(v):v.speed)*.6;
-    if(v.kind==='art'&&mphShown>5.6&&!v.turbo)speeding=true; // a turbo flight is a stunt, not speeding: no stars for it
+    if(v.kind==='art'&&mphShown>5.6&&!v.turbo&&!(v.stadenco&&(state.story.bus||0)<2))speeding=true; // a turbo flight is a stunt, not speeding: no stars for it (nor for DJ Stadenco's first ride)
     if(v.kind==='bike'&&v.air&&performance.now()-lastLook>1400){}
     if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,v.heading+Math.PI,dt*2.2);
   }else{
@@ -4680,7 +4680,7 @@ function startGame(useSave){
   $('#start').hidden=true;['#tl','#tr','#mm'].forEach(s=>$(s).hidden=false);if(isTouch)setupTouch();
   sizeMinimap();
   state.paused=false;
-  if(!state.started){state.started=true;camera.position.set(P.pos.x+20,12,P.pos.z+30);
+  if(!state.started){state.started=true;camera.position.set(P.pos.x+20,12,P.pos.z+30);SB.parkBus();
     if(resumed&&state.landed===false){startDrop(true);}
     else if(resumed){toast(`Welcome back, Phoenix. It’s ${fmtTime(state.time)}.`);if(state.weapon&&WP)equip(state.weapon,true);renderHotbar();if(WP&&!state.weapons.includes(WP.START_WEAPON))setTimeout(()=>giveWeapon(WP.START_WEAPON),1500);}
     else startDrop(true);
