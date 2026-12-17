@@ -180,6 +180,7 @@ function places() {
   if (X.SHOP) add('shop', 'shop', 'Blaster Shop', '🔫', '#ff4fa8', X.SHOP.front, { major: 1, r: 6, sub: 'blasters · wraps · lemonade' });
   for (const s of (X.SHOP_BRANCHES || [])) add('shop', 'shop:' + s.id, s.name, '🔫', '#ff4fa8', s.front, { major: 1, r: 6, sub: 'blasters · wraps · lemonade' });
   for (const f of (X.FOOD || [])) add('food', 'food:' + f.id, f.name, f.icon, f.fg, f.front, { major: 1, r: 6, sub: `${f.dish} · ${f.heal >= 3 ? 'all hearts' : '+' + f.heal + ' ♥'} · $${f.price} · free water` });
+  for (const q of (X.extra ? X.extra() : [])) add('main', q.id, q.name, q.icon, q.col, q.pos, { major: 1, r: 10, sub: q.sub }); // nightburn.js + crude.js
   if (X.airport.park) add('main', 'airport', 'Airport', '✈️', '#46f1ff', X.airport.park, { major: 1, r: 14, sub: 'fly the plane yourself' });
   add('main', 'bikepark', 'Bike Park', '🚲', '#ffd23f', X.clockPos(4.5, 170), { r: 22, sub: 'Gravity Optional ramps' });
   add('main', 'walkin', 'Walk-in Camping', '⛺', '#d8c9a8', X.clockPos(6.25, X.WALKIN.lanes[0]), { r: 20, sub: 'tents open · please knock' });
