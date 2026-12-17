@@ -24,6 +24,7 @@ import * as IN from './intro.js?v=1';
 import * as NB from './nightburn.js?v=1';
 import * as CR from './crude.js?v=1';
 import * as SB from './stadenco.js?v=1';
+import * as CIN from './cinema.js?v=1';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -1233,6 +1234,7 @@ function handleKey(code){const e={code};
   if(!$('#phone').hidden){if(e.code==='Escape'||e.code==='Tab')closePhone();return;}
   if(!state.started||state.paused)return;
   if(state.mapOpen&&(e.code==='Escape'||e.code==='KeyM')){toggleMap();return;}
+  if(CIN.active()&&CIN.key(e.code))return;
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
   if(e.code==='Tab'){openPhone();return;}
@@ -1339,6 +1341,7 @@ function interact(){
   if(P.vehicle){if(P.vehicle.turbo&&P.vehicle.pos.y-groundHeight(P.vehicle.pos.x,P.vehicle.pos.z)>1.5){toast('Too high to hop off! Wait until the art car lands.');return;}exitVehicle();return;}
   if(FR.interact())return;
   if(DJ.interact())return;
+  if(CIN.interact())return;
   if(BC.interact())return;
   if(NB.interact())return;
   {const h=nearHide();if(h&&!h.occ){enterHide(h);return;}}
@@ -1496,7 +1499,7 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():CIN.active()?CIN.exitXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
 }
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
@@ -1713,6 +1716,8 @@ function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){ret
   ballPos(){const S=STADIUM.S;if(!S||!S.ball)return STADIUM.pos;const w=stadWorld(S.ball.p.x,S.ball.p.z);return new THREE.Vector3(w.x,0,w.z);}};}
 // what stadenco.js may touch (DJ Stadenco's bus)
 function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addModuleArtCar,makeLasers,poof,burst,saveGame});}
+// what cinema.js may touch (the Phoenix Picture Palace)
+function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,clearKeys,focusPos};}
 // what friday.js may touch
 // the story rebuilds the Man (S35) and the Temple (S36), and lights them when Phoenix does
 function rebuild(which){
@@ -1727,7 +1732,7 @@ function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,o
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places(),...CIN.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
@@ -2741,6 +2746,7 @@ const WATER={max:100,drain:420,tick:30,low:25,thirsty:90};
 const thirsty=()=>P.water<WATER.thirsty;
 function drink(){P.water=WATER.max;P.dryT=0;oneShot(player,'Interact',.9);sfx.chime();floatText('Glug glug! Phoenix is fully hydrated.');saveGame();}
 function updateWater(dt){
+  if(CIN.active())return;
   // no thirst where there's no way to get a drink: the plane, skydives, the Ranger pen, or while being grabbed
   if(P.dead>0||P.ride||P.sky||caughtLock||jailed())return;
   if(P.water>0){
@@ -3998,6 +4004,7 @@ function update(dt,rdt){rdt=rdt||dt;
   if(P.dropPending&&P.onGround&&!P.ride&&!P.sky&&!P.flying){const f=P.dropPending.first;P.dropPending=null;onDropLanded(f);}
   if(P.ride||P.sky||P.flying){touch.jump=false;airUpdate(dt,{fwd,back,left,right,boost,jumpEdge});mphShown=0;}
   else if(DJ.active()){touch.jump=false;DJ.hold(dt);mphShown=0;if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,P.heading+Math.PI,dt*2.2);}
+  else if(CIN.active()){touch.jump=false;CIN.hold(dt);mphShown=0;}
   else if(P.vehicle){if(!FC.S.on)touch.jump=false;
     const v=P.vehicle;const thr=clamp((fwd?1:0)-(back?1:0)-touch.jy,-1,1),steer=clamp((left?1:0)-(right?1:0)-touch.jx,-1,1);
     if(v.kind==='bike'){bikePhysics(v,dt,thr,steer,boost,jumpEdge);}
@@ -4057,6 +4064,7 @@ function update(dt,rdt){rdt=rdt||dt;
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
   updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
+  CIN.update(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
   beacon.visible=!!tgt;if(tgt){beacon.position.x=tgt.x;beacon.position.z=tgt.z;}
@@ -4068,6 +4076,7 @@ function update(dt,rdt){rdt=rdt||dt;
   if(audio.ctx){
     let lvl=0,st=-1;if(DJ.active()){lvl=1;st=audio.station;}else if(P.vehicle&&P.vehicle.kind==='art'){lvl=1;st=P.vehicle.station;}else{const f=focusPos();for(const v of artCars){if(v.station<0)continue;const l=Math.pow(clamp(1-d2(v.pos,f)/110,0,1),1.6);if(l>lvl){lvl=l;st=v.station;}}for(const c of soundCamps){if(!c.on)continue;const l=c.club?CLUBS.level(c,f):Math.pow(clamp(1-d2(c.pos,f)/190,0,1),1.3);if(l>lvl){lvl=l;st=c.station;}}}
     if(st<0)lvl=0;else audio.station=st;
+    lvl*=CIN.duck();
     audio.musicLevel=lvl;const t=audio.ctx.currentTime;
     audio.music.gain.setTargetAtTime(lvl*.55,t,.15);audio.lp.frequency.setTargetAtTime(DJ.active()?DJ.cutoff():350+lvl*lvl*14000,t,DJ.active()?.06:.2);
     {const fs=P.sky?P.sky.vel.length():P.flying?P.fv.length():P.ride&&P.ride.drop?40:0;audio.wind.gain.setTargetAtTime(.035+state.dust*.32+clamp(fs/70,0,1)*.4,t,.3);}audio.crowdG.gain.setTargetAtTime(Math.min(.07,crowdNear*.0018),t,.5);
@@ -4314,6 +4323,7 @@ function roofClamp(x,z,y,eye){
   return y;
 }
 function updateCamera(dt,cinematic){
+  if(!cinematic&&CIN.active()){CIN.camera(camera,dt);return;}
   if(cinematic){const a=performance.now()*.00004+2.25;camera.position.set(Math.sin(a)*150,28,Math.cos(a)*150+20);camera.lookAt(0,20,-30);camera.fov=55;camera.updateProjectionMatrix();return;}
   const f=focusPos();const v=P.vehicle;
   const dist=P.ride?(P.ride.drop?24:P.ride.big?Math.max(camDist,P.ride.dist):26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,v.turbo&&v.turbo.ph!=='charge'?(v.camMin||16)+8:v.camMin||16):Math.max(camDist,6.5)):DJ.active()?Math.max(camDist,11):camDist;
@@ -4402,6 +4412,7 @@ function updateHUD(){
   else if(P.flying&&!P.struggle)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Land';
   else if(P.hidden)msg='Hiding… <kbd>E</kbd>Step out';
   else if(DJ.active())msg='';
+  else if(CIN.active())msg='';
   else if(P.struggle)msg=touch.on?'Tap <kbd>Jump</kbd> as fast as you can!':'<kbd>Space</kbd>Mash to break free!';
   else if(P.dead>0)msg='Phoenix is rising from the ashes…';
   else if(!P.onGround&&P.vy<-8&&P.fallTop-P.pos.y>3&&P.pos.y-groundHeight(P.pos.x,P.pos.z)>2)msg=touch.on?'Tap <kbd>Fly</kbd> to spread your wings!':'<kbd>V</kbd>Spread your wings!';
@@ -4413,6 +4424,7 @@ function updateHUD(){
     const hd=nearHide(),rk=nearRack();
     if(FR.prompt())msg=FR.prompt();
     else if(NB.prompt())msg=NB.prompt();
+    else if(CIN.prompt())msg=CIN.prompt();
     else if(!DJ.prompt()&&BC.prompt())msg=BC.prompt();
     else if(hd)msg='<kbd>E</kbd>Hide in the porta-potty';
     else if(rk)msg='<kbd>E</kbd>Grab a new costume from the free closet';
@@ -4544,6 +4556,7 @@ function adapt(ms){if(window.__fixedPR)return; // tests pin the resolution to co
   if(Math.abs(n-pr)>.01){pr=n;renderer.setPixelRatio(pr);composer.setPixelRatio(pr);resize();}}
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);last=now;
+  if(state.started&&!state.paused&&CIN.big()){CIN.tick(dt);requestAnimationFrame(frame);return;}
   if(IN.S.on)IN.update(dt);
   else if(state.started&&!state.paused){updateMelt(dt);update(dt*melt.scale,dt);updateCamera(dt,false);}
   else if(HS&&audio.ctx)HS.out.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);
@@ -4579,11 +4592,11 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());CIN.initCinema(cinCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
     restore(data||{});
     applySettings();pendingSave=loadSave();
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={CIN,NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
