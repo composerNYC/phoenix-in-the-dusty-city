@@ -2,7 +2,7 @@
 // friday.js runs them (see missionkit.js). The last three allies, the raid on the Beige Dome, the Snuffer Mech, the blimp, and lighting the Man.
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, person, act, look, GRAYSON,
   flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=1';
-import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=2';
+import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=3';
 
 export const IDS = ['guardians', 'moonbeam', 'funk', 'raid', 'mech', 'drab', 'lightman'];
 const giver = id => X().GIVERS[id].pos;
@@ -32,7 +32,7 @@ const trailPt = i => { const k = i / 7; return X().clockPos(9 + k * 1.15 + Math.
 function layTrail() {
   const s = S(); s.lights = [];
   for (let i = 0; i < 7; i++) { const p = K.free(trailPt(i), 1), g = group(p, cyl(K.ownMat(0x6b4a8a), .05, .05, 1.7, 0, .85, 0, 6)), on = got().includes(i), m = glowy(0xc3a8ff, on ? 1.6 : 0); g.add(ball(m, .28, 0, 1.8, 0)); const gl = glow(0xb48bff, 5, 1.8, on ? .7 : .25); g.add(gl); s.lights.push({ i, pos: p, g, m, gl, on }); }
-  s.end = K.free(trailPt(7.6), 3); const v = K.nearestOf(X().vehicles.filter(q => q.kind === 'bike' && !q.lost && q !== P().vehicle), () => true); s.bike = v;
+  s.end = K.free(trailPt(7.6), 3); const v = K.nearestOf(X().vehicles.filter(q => q.kind === 'bike' && !q.lost && !q.cyc && q !== P().vehicle), () => true); s.bike = v;
   if (v) { v.pos.set(s.end.x, 0, s.end.z); v.speed = 0; s.deco = new THREE.Group(); for (let i = 0; i < 7; i++) { const c = ball(glowy(pick(PAINT), 1.4), .07, Math.sin(i / 7 * TAU) * .35, .55 + (i % 3) * .25, -.7 + i * .22); s.deco.add(c); } s.deco.add(glow(0xb48bff, 3.4, .8, .5)); s.deco.visible = st() >= 3; v.g.add(s.deco);
     s.grey = new THREE.Group(); for (let i = 0; i < 6; i++) s.grey.add(ball(K.ownMat(0x9a9890, { transparent: true, opacity: .85, roughness: 1 }), .34, R(-.12, .12), .35 + R(0, .5), -.8 + i * .32)); s.grey.visible = st() < 3; v.g.add(s.grey); s.bhp = 12;
     K.target(v.pos, .9, 1.6, h => { s.bhp -= K.paintOf(h); if (Math.random() < .4) K.splash(v.pos, 1, 1); s.grey.scale.setScalar(clamp(s.bhp / 12, .05, 1)); if (s.bhp <= 0 && st() === 2) { F().st = 3; s.grey.visible = false; s.deco.visible = true; K.splash(v.pos, 8, 2); X().sfx.chime(); X().stuntText('Purple again!', 'Hop on and ride it back to Moonbeam.'); K.saveSoon(); } }, () => st() === 2 && !v.driven);

@@ -362,7 +362,7 @@ export function missions(kit) {
     },
     derby: {
       day: 'Saturday', title: 'Win the Dust Derby', setup() {
-        if (F().jobs0 < 0) F().jobs0 = jobs('race'); const at = X().GIVERS.race.pos, bikes = X().vehicles.filter(v => v.kind === 'bike' && !v.driven && !v.lost);
+        if (F().jobs0 < 0) F().jobs0 = jobs('race'); const at = X().GIVERS.race.pos, bikes = X().vehicles.filter(v => v.kind === 'bike' && !v.driven && !v.lost && !v.cyc);
         if (bikes.length && !bikes.some(v => d2(v.pos, at) < 20)) { const v = K.nearestOf(bikes, () => true), p = K.free(V(at.x + 4, 0, at.z + 3), 1); v.pos.set(p.x, 0, p.z); }
       },
       text: () => { const J = X().state.job; return J && J.id === 'race' ? 'Get on a bike and ride through all ten gates in order before the time runs out.' : J ? 'Finish your side job first. Then talk to the Gravity Optional crew at the bike park.' : 'Win the Dust Derby! Talk to the Gravity Optional crew at the bike park (press E). If you run out of time, just try again.'; },

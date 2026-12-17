@@ -878,6 +878,7 @@ function stand(msg) {
   P.pos.set(e.x, X.groundHeight(e.x, e.z), e.z); P.vel.set(0, 0, 0); P.vy = 0; P.onGround = true; P.heading = ROT;
   X.player.g.rotation.set(0, ROT, 0);
   $('#cin').hidden = true; document.body.classList.remove('cin-seated');
+  if (S.wingsOff) { S.wingsOff.visible = true; S.wingsOff = null; }
   for (const a of parts.aud) if (a.seat) a.c.g.visible = S.audOn;
   if (msg) X.toast(msg);
 }
@@ -886,6 +887,7 @@ export function hold(dt) {
   const s = S.seat, P = X.P, pl = X.player; if (!s) return;
   P.pos.copy(W3(s.x, HIP[s.kind], s.z - .05)); P.vel.set(0, 0, 0); P.vy = 0; P.onGround = true; P.heading = ROT;
   pl.g.rotation.set(0, ROT, 0); pl.emberT = 1;           // seated, his embers settle (they would drift right across the picture)
+  if (pl.wings && pl.wings.visible) { pl.wings.visible = false; S.wingsOff = pl.wings; }   // his own big wings would fill the bottom of the picture from the seat camera
   X.animPerson(pl, S.cheer > 0 ? 'dance' : 'ride', dt, 0);
 }
 export function camera(cam, dt) {
@@ -944,7 +946,8 @@ let input = null;
 function pickFiles() {
   if (!input) {
     input = document.createElement('input'); input.type = 'file'; input.accept = 'video/*'; input.multiple = true; input.style.display = 'none'; document.body.appendChild(input);
-    input.addEventListener('change', () => { const fs = [...(input.files || [])]; input.value = ''; if (fs.length) playFiles(fs); });
+    input.addEventListener('change', () => { const fs = [...(input.files || [])]; input.value = ''; if (fs.length) playFiles(fs); if (X.relock) X.relock(); });
+    input.addEventListener('cancel', () => { if (X.relock) X.relock(); });   // the mouse comes back to the game either way
   }
   if (X.releaseLock) X.releaseLock(); if (X.clearKeys) X.clearKeys();
   try { input.click(); } catch (e) { word('The projector cannot open files here.'); }
@@ -993,12 +996,18 @@ function video(d) {
   else if (d <= 150 && S.vFar && !S.vPaused) { S.vFar = false; playV(); }
 }
 
+export function gamePause(on) { // game.js syncPause: the pause menu, the phone or a card stops your own movie too, and it plays on after
+  const v = S.vEl; if (!v || S.mode !== 'video') { S.vHeld = false; return; }
+  if (on) { if (!v.paused) { v.pause(); S.vHeld = true; } }
+  else if (S.vHeld) { S.vHeld = false; if (!S.vPaused && !S.vFar) playV(); }
+}
+
 // ================= full screen: the film alone, the world frozen =================
 export const big = () => S.big && !!S.seat;
 function setBig(on) {
   S.big = on; const el = $('#cinBig'); el.hidden = !on;
   if (on) { bigShow(); bigHint(0, true); if (X.releaseLock) X.releaseLock(); }
-  else { const h = $('#cinHold'); if (parts.canvas.parentNode !== h) h.appendChild(parts.canvas); if (S.vEl && S.vEl.parentNode !== h) h.appendChild(S.vEl); S.camSnap = true; }
+  else { const h = $('#cinHold'); if (parts.canvas.parentNode !== h) h.appendChild(parts.canvas); if (S.vEl && S.vEl.parentNode !== h) h.appendChild(S.vEl); S.camSnap = true; if (X.relock) X.relock(); }
 }
 function bigShow() { const el = $('#cinBig'), m = el.querySelector('.cbm'); const want = S.mode === 'video' && S.vEl ? S.vEl : parts.canvas; if (want.parentNode !== m) { m.textContent = ''; m.appendChild(want); } const other = want === parts.canvas ? S.vEl : parts.canvas; if (other && other.parentNode === m) $('#cinHold').appendChild(other); }
 function bigHint(dt, show) { S.hintT = show ? 3 : S.hintT - dt; const h = $('#cinBig .cbh'); if (h) h.style.opacity = S.hintT > 0 ? 1 : 0; }
@@ -1015,10 +1024,13 @@ const CSS = `
 #cin .cih{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dust-dim);white-space:nowrap;overflow:hidden}
 #cin .cih b{font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:.02em;text-transform:none;color:var(--dust)}
 #cin .cih .ciw{margin-left:auto;color:#ffd23f;letter-spacing:.06em;overflow:hidden;text-overflow:ellipsis}
-#cin .cif{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0}
-#cin .cif button{min-width:0;font:inherit;font-size:11.5px;color:var(--dust);background:rgba(234,220,192,.06);border:1px solid rgba(234,220,192,.22);border-radius:7px;padding:5px 6px 4px;cursor:pointer;text-align:left;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cin .cif button kbd{margin-right:4px}
-#cin .cif button small{display:block;font-size:9.5px;color:var(--dust-dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+#cin .cif{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0}
+#cin .cif button{min-width:0;font:inherit;font-size:11.5px;color:var(--dust);background:rgba(234,220,192,.06);border:1px solid rgba(234,220,192,.22);border-radius:7px;padding:5px 6px 4px;cursor:pointer;text-align:left;line-height:1.15;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:5px;align-items:start;align-content:start;overflow:hidden}
+#cin .cif button kbd{margin:0;grid-row:1/span 2}
+#cin .cif button[hidden]{display:none}
+#cin .cif button:nth-child(10){grid-column:1/-1}
+#cin .cif button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#cin .cif button small{display:block;font-size:9.5px;color:var(--dust-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cin .cif button.on{border-color:var(--cc,#ffd23f);background:color-mix(in srgb,var(--cc,#ffd23f) 22%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--cc,#ffd23f) 45%,transparent)}
 #cin .cif button.lock{opacity:.45}
 #cin .cim{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:11px;letter-spacing:.06em}
@@ -1067,6 +1079,7 @@ function render(force) {
     $('#cinkeys').innerHTML = vid ? KEYS_VID : KEYS_FILM;
     document.querySelectorAll('#cinf button').forEach((b, i) => {
       const F = FILMS[i], ok = unlocked(F); b.classList.toggle('on', !vid && i === S.film); b.classList.toggle('lock', !ok); b.style.setProperty('--cc', F.col || '#ffd23f');
+      b.hidden = !ok;   // nine films, three by three like the number keys; the secret reel joins them (full width) once it is found
       b.querySelector('span').textContent = ok ? F.title : '???'; b.querySelector('small').textContent = ok ? F.sub : 'a secret reel'; b.title = ok ? F.title : 'Locked';
     });
   }

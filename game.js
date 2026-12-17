@@ -12,22 +12,22 @@ import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=10';
 import * as EC from './economy.js?v=15';
 import * as ST from './story.js?v=5';
-import * as FR from './friday.js?v=3';
-import * as FC from './flycar.js?v=1';
+import * as FR from './friday.js?v=4';
+import * as FC from './flycar.js?v=2';
 import * as GPS from './gps.js?v=8';
-import * as DJ from './dj.js?v=2';
+import * as DJ from './dj.js?v=3';
 import * as CLUBS from './clubs.js?v=3';
-import * as SHOPS from './shops.js?v=2';
-import * as FU from './fuse.js?v=2';
+import * as SHOPS from './shops.js?v=3';
+import * as FU from './fuse.js?v=3';
 import * as BC from './bigcity.js?v=4';
 import * as IN from './intro.js?v=1';
 import * as NB from './nightburn.js?v=2';
-import * as CR from './crude.js?v=1';
-import * as SB from './stadenco.js?v=1';
+import * as CR from './crude.js?v=2';
+import * as SB from './stadenco.js?v=2';
 import * as EG from './eggs.js?v=2';
-import * as CIN from './cinema.js?v=1';
+import * as CIN from './cinema.js?v=2';
 import * as FT from './fort.js?v=1';
-import * as WN from './whatsnew.js?v=1';
+import * as WN from './whatsnew.js?v=2';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -1374,7 +1374,7 @@ function closeModal(which){if($('#modal').hidden)return;$('#modal').hidden=true;
 // the Tab key moves between a modal's two buttons (the browser's own Tab is switched off while playing)
 function modalTab(){const b=[$('#mbtn'),$('#mbtn2')].filter(x=>!x.hidden);b[(b.indexOf(document.activeElement)+1)%b.length].focus();}
 // the game runs only while nothing is open on top of it: every overlay opens and closes through this one rule
-function syncPause(){state.paused=!state.started||uiOpen()||SLEEP.on;}
+function syncPause(){state.paused=!state.started||uiOpen()||SLEEP.on;CIN.gamePause(state.paused);}
 // after an overlay closes, take the mouse back (as closing the big map does)
 function relock(){if(touch.on||!state.started||state.paused||state.mapOpen||document.pointerLockElement===canvas||!canvas.requestPointerLock)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 $('#mbtn').addEventListener('click',()=>closeModal(1));$('#mbtn2').addEventListener('click',()=>closeModal(2));
@@ -1799,10 +1799,10 @@ function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addMo
 function egCtx(){const c=Object.assign(stCtx(),{MAN,OUTFITS,NB,CR,SB,GPS,audio,obstacles,burst,emitTrail,launch:launchUp,manFig:()=>man.userData.fig,npcs,saveGame});
   return Object.defineProperties(c,{CIN:{get(){return typeof CIN!=='undefined'?CIN:null;}},FT:{get(){return typeof FT!=='undefined'?FT:null;}}});}
 // what whatsnew.js may touch (REVIEW 67: the What's New card, three road signs, the first flyby)
-function wnCtx(){return{state,scene,obstacles,CAMP,CIN,FT,modal,busy:()=>uiOpen()||DJ.active()||CIN.active()||!!P.ride,
+function wnCtx(){return{state,scene,obstacles,CAMP,CIN,FT,modal,busy:()=>uiOpen()||DJ.active()||CIN.active()||!!P.ride||!!P.sky||!!P.struggle||jailed()||FR.fighting()||/^(stadium|bus)$/.test((QUESTS[state.quest]||{}).id), // the card waits for a calm moment after the opening mission
   SIGNS:[{at:{x:-207,z:269.7},to:['cin','fort','man']},{h:7,r:252,to:['cin','fort','camp']},{at:{x:-478.5,z:828.9},to:['fort','cin','man']}]};}
 // what cinema.js may touch (the Phoenix Picture Palace)
-function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,clearKeys,focusPos};}
+function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,relock,clearKeys,focusPos};}
 // what fort.js may touch (Fort Confetti, REVIEW 57-62 and 65): live getters for the camera and the things that get reassigned
 function ftCtx(){const c=sbCtx();Object.defineProperties(c,Object.getOwnPropertyDescriptors({RG,npcs,keys,mouse,obstacles,crowd:crowdCtx(),FOOD:EC.FOOD,FENCE_IN,renderer,camera,groundHeight,carFloor,collide,fenceMsg,jailed,holster,rangerHit,heal,flash:EC.flash,go:GPS.go,unlock(id){state.unlocks[id]=true;},
   get camYaw(){return camYaw;},setCam(y,p){if(y!=null)camYaw=y;if(p!=null)camPitch=p;}}));return c;}
@@ -2685,6 +2685,7 @@ function updateFlight(dt,inp){
   if(P.landing){if(keys.Space||touch.jump)P.landing=false;else iy=-1.2;} // gliding down to land: steer with WASD, Space flies on
   const len=Math.hypot(ix,iy,iz);const top=P.landing?9:(inp.boost?46:19)*(dry()?WATER.slow:1);
   if(len>.05)_fv.set(ix/len,iy/len,iz/len).multiplyScalar(top*Math.min(1,len));else _fv.set(0,Math.sin(performance.now()*.002)*.4,0);
+  if(P.landing){const hh=P.pos.y-groundHeight(P.pos.x,P.pos.z);_fv.y-=9*(clamp((hh/60)**2,1,40)-1);}   // a glide sinks faster the higher it starts: about 7 s from 60 m, 11 s from the cloud couch
   P.fv.lerp(_fv,Math.min(1,dt*(inp.boost?1.6:2.4)));
   P.pos.addScaledVector(P.fv,dt);P.pos.y=Math.min(P.pos.y,2600);
   if(P.pos.y<4)collide(P.pos,.45,true);else if(fenceClamp(P.pos,.45,60*dt,P.fv))fenceMsg(); // the fence goes all the way up
@@ -4240,7 +4241,7 @@ const TRICKS=[['Barrel roll','z'],['Backflip','x'],['Tail whip','y']];
 const _tb=new THREE.Vector3();
 // rainbow ribbon behind a flying turbo: six stacked colours that hang in the sky for 20 s (REVIEW item 66)
 const RB_N=9000,RB_COL=[0xff3b3b,0xff9a1f,0xffe23f,0x46e85a,0x3fa9ff,0xa45cff].map(c=>new THREE.Color(c));
-let rbGeo=null,rbPos,rbCol,rbLife,rbBase,rbCur=0,rbAcc=0,rbAlive=0;
+let rbGeo=null,rbMat=null,rbPos,rbCol,rbLife,rbBase,rbCur=0,rbAlive=0;
 // a rainbow after daytime rain, opposite the sun, fading in and out over about two minutes (REVIEW item 68)
 const skyBow={t:0,mesh:null};
 function updateSkyRainbow(dt){
@@ -4249,24 +4250,25 @@ function updateSkyRainbow(dt){
       vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:'uniform float op;varying vec2 vP;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}void main(){float t=(length(vP)-820.)/90.;if(t<0.||t>1.)discard;float a=sin(t*3.1416)*op;gl_FragColor=vec4(hue(.78*(1.-t))*a,a);}'});
     skyBow.mesh=new THREE.Mesh(new THREE.RingGeometry(820,910,96,1,0,Math.PI),m);skyBow.mesh.frustumCulled=false;skyBow.mesh.renderOrder=-1;scene.add(skyBow.mesh);}
-  const k=Math.min(1,(150-skyBow.t)/12,skyBow.t/20),f=focusPos();skyBow.mesh.visible=true;skyBow.mesh.material.uniforms.op.value=.6*k*(1-state.rain);
+  const k=Math.min(1,(150-skyBow.t)/12,skyBow.t/20),f=focusPos();skyBow.mesh.visible=true;skyBow.mesh.material.uniforms.op.value=.6*k*(1-state.rain)*(1-night)*(1-clamp(state.dust*1.5,0,1));   // gone by night and in a dust storm
   // straight away from the sun, far out, its feet just below the horizon
   const dx=-sunDir.x,dz=-sunDir.z,dl=Math.hypot(dx,dz)||1;skyBow.mesh.position.set(f.x+dx/dl*1500,-260,f.z+dz/dl*1500);skyBow.mesh.lookAt(f.x,-260,f.z);}
 function initRainbowTrail(){rbGeo=new THREE.BufferGeometry();rbPos=new Float32Array(RB_N*3);rbCol=new Float32Array(RB_N*3);rbLife=new Float32Array(RB_N);rbBase=new Float32Array(RB_N*3);
   for(let i=0;i<RB_N;i++)rbPos[i*3+1]=-999;
   rbGeo.setAttribute('position',new THREE.BufferAttribute(rbPos,3));rbGeo.setAttribute('color',new THREE.BufferAttribute(rbCol,3));
   const m=new THREE.PointsMaterial({size:.85,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,map:glowMap,sizeAttenuation:true,fog:false});
-  const p=new THREE.Points(rbGeo,m);p.frustumCulled=false;scene.add(p);}
+  rbMat=m;const p=new THREE.Points(rbGeo,m);p.frustumCulled=false;scene.add(p);}
 function emitRainbow(v,dt){if(!rbGeo)initRainbowTrail();
   // 8 secrets found (eggs.js tier) = SUPER rainbow: twice as wide, glows twice as long
   const sup=!!(state.unlocks&&state.unlocks.rainbowTrail),life=sup?40:20;
   const s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9+.6,big=(v.kind==='bike'?.32:.9)*(sup?2:1),y0=v.pos.y+(v.kind==='bike'?.9:Math.max(1.5,(v.deck||2)*.6));
-  const x1=v.pos.x-s*back,z1=v.pos.z-c*back,L=v._rb&&performance.now()-v._rb.t<300?v._rb:{x:x1,y:y0,z:z1};
-  // fill the gap since the last frame so the ribbon is continuous at any frame rate
-  const n=Math.min(12,Math.max(1,Math.ceil(Math.hypot(x1-L.x,y0-L.y,z1-L.z)/.35)));
-  for(let j=1;j<=n;j++){const q=j/n,x=L.x+(x1-L.x)*q,y=L.y+(y0-L.y)*q,z=L.z+(z1-L.z)*q;
+  const x1=v.pos.x-s*back,z1=v.pos.z-c*back,L=v._rb&&performance.now()-v._rb.t<300?v._rb:{x:x1,y:y0,z:z1,acc:1e9};
+  // a column of six colours every `gap` metres along the path since the last frame (continuous at any frame rate); the gap
+  // widens with speed so the 9,000 points cover the whole glow time (20 s, 40 s super) and a column has faded before it is reused
+  const sp=Math.hypot(x1-L.x,y0-L.y,z1-L.z),gap=Math.max(.35,sp/Math.max(dt,1e-3)*life/(RB_N/6)*1.05);let next=gap-Math.min(L.acc||0,gap),n=0;
+  for(;next<=sp+1e-6&&n<12;next+=gap,n++){const q=sp>0?next/sp:1,x=L.x+(x1-L.x)*q,y=L.y+(y0-L.y)*q,z=L.z+(z1-L.z)*q;
     for(let k=0;k<6;k++){const i=rbCur;rbCur=(rbCur+1)%RB_N;rbPos[i*3]=x;rbPos[i*3+1]=y+(2.5-k)*big;rbPos[i*3+2]=z;rbLife[i]=life;const C=RB_COL[k];rbBase[i*3]=C.r;rbBase[i*3+1]=C.g;rbBase[i*3+2]=C.b;}}
-  v._rb={x:x1,y:y0,z:z1,t:performance.now()};rbAlive=life;}
+  rbMat.size=sup?1.3:.85;v._rb={x:x1,y:y0,z:z1,t:performance.now(),acc:Math.min(gap,sp-(next-gap))};rbAlive=life;}
 function updateRainbowTrail(dt){if(!rbGeo||rbAlive<=0)return;rbAlive-=dt;
   for(let i=0;i<RB_N;i++){if(rbLife[i]<=0)continue;rbLife[i]-=dt;const k=rbLife[i]<=0?0:Math.min(1,rbLife[i]/6)*.6;rbCol[i*3]=rbBase[i*3]*k;rbCol[i*3+1]=rbBase[i*3+1]*k;rbCol[i*3+2]=rbBase[i*3+2]*k;if(rbLife[i]<=0)rbPos[i*3+1]=-999;}
   rbGeo.attributes.position.needsUpdate=true;rbGeo.attributes.color.needsUpdate=true;}
@@ -4499,8 +4501,9 @@ function updateParader(c,dt,f){
   if(c.pT<=0||!v||v.kind!=='bike'){paradeEnd(c,false);return;}
   if(v.turbo){paradeEnd(c,true);if(!paradeOff){paradeOff=1;floatText('The parade cheers as you take off!');}return;}
   paradeOff=0;
-  const i=Math.max(0,crumbs.length-1-(c.slot+1)*6),t=crumbs[i];if(!t)return;
-  const dx=t.x-g.position.x,dz=t.z-g.position.z,d=Math.hypot(dx,dz);
+  const want=crumbs.length-1-(c.slot+1)*6,t=crumbs[Math.max(0,want)];if(!t)return;let tx=t.x,tz=t.z;
+  if(want<0){const a=crumbs[1];let ux=a?t.x-a.x:-Math.sin(v.heading),uz=a?t.z-a.z:-Math.cos(v.heading);const ul=Math.hypot(ux,uz)||1,b=-want*.5,sd=(c.slot%2?1:-1)*1.1;ux/=ul;uz/=ul;tx+=ux*b-uz*sd;tz+=uz*b+ux*sd;}   // not enough trail yet (Phoenix stood still): line up behind him, staggered, never on one spot
+  const dx=tx-g.position.x,dz=tz-g.position.z,d=Math.hypot(dx,dz);
   if(d>.2){const sp=Math.min(d*3,16);g.position.x+=dx/d*sp*dt;g.position.z+=dz/d*sp*dt;g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*6));}
   g.position.y=0;animPerson(c.rider,'ride',dt,Math.min(d*3,16));
 }
@@ -4569,7 +4572,7 @@ function updateBurns(dt){
   if(t>=MB+.42&&t<MB+.6&&!state.manFell){state.manFell=true;for(let k=0;k<8;k++)setTimeout(()=>burst(R(-50,50),R(60,110),R(-50,50),pick([0xff4fa8,0x46f1ff,0xffd23f,0xffffff,0xff6b35])),k*180);
     for(let i=0;i<crowdN;i++)if(cX[i]*cX[i]+cZ[i]*cZ[i]<200*200)crowdCheer(i,6);if(d2(focusPos(),MAN)<250){toast('The Man falls! Seventy thousand people roar.');if(sfx.boom)sfx.boom();}}
   // the heat pushes walkers back; high above the fire nothing pushes, and lower down wings are only pushed sideways
-  if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')&&!(fp.y>25)){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
+  if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')&&!(fp.y>25)){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)&&!(P.vehicle&&P.vehicle.turbo)){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
   templeFire.intensity=t<TB?0:t<TB+.3?(t-TB)/.3:t<TB+1.6?1:Math.max(.1,lerp(1,.1,(t-TB-1.6)/2));
   if(t>=TB&&!state.templeBurnt){state.templeBurnt=true;toast('The Temple is burning. The crowd is silent.');}
   if(t>=TB&&t<TB+.4&&d2(f,TEMPLE)<160)state.sawTemple=true;
