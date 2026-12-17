@@ -1505,7 +1505,8 @@ function weekSummary(){
   const st=state.stats;const jobs=Object.values(state.jobsDone).reduce((a,b)=>a+b,0);
   const lines=[`Good vibes: ${state.karma}`,`Gifts given: ${state.given}`,`Side jobs finished: ${jobs}`,`Shuttle fares: ${st.fares}`,`Flame cannon blasts: ${st.poofs}`,`Distance: ${((st.walked+st.driven)/1000).toFixed(1)} km`,`Ranger chats: ${st.rangers}`,`Ranger jail: ${st.jailed||0}`,`Broke free from Rangers: ${st.breakouts||0}`,`Tents explored: ${(st.tentIds||[]).length}`,`The Man burn: ${state.sawMan?'there':'missed'} · The Temple burn: ${state.sawTemple?'there':'missed'}`];
   const title=state.karma>=320?'Legend of the playa':state.karma>=150?'Welcome home, for real':'First-timer, no more';
-  modal(`Your week: ${title}`,lines.join('\n')+'\n\nBut the story isn’t over: the Ember is still missing. Tinker is waiting for you next to your camp.','Keep exploring',()=>saveGame());
+  const more=state.quest<=questIdx('temple')+1?'But the story isn’t over: the Ember is still missing. Tinker is waiting for you next to your camp.':'The Ember is home, the city is bright again, and your whole family is in the picture. The playa is yours: keep exploring!'; // +1: the Temple's reward has already moved the quest on when this runs
+  modal(`Your week: ${title}`,lines.join('\n')+'\n\n'+more,'Keep exploring',()=>saveGame());
 }
 const MAIN_QUESTS=QUESTS.length-1;
 function questIdx(id){return QUESTS.findIndex(q=>q.id===id);}
@@ -1769,7 +1770,7 @@ function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,syncPause,relock,obsta
   questId:()=>QUESTS[state.quest]&&QUESTS[state.quest].id,clockPos,mat,focusPos,toast,stuntText,sfx,burst,makeFire,oneShot,addKarma,releaseLock,clearKeys};}
 function crCtx(){return{state,P,W,scene,camera,renderer,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,sfx,flash:EC.flash};}
 function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){return player;},get night(){return night;},
-  collide,groundHeight,eggNear:(p,r)=>EG.nearUnfound(p,r),
+  collide,groundHeight,eggNear:(p,r)=>EG.nearUnfound(p,r),get PR(){return PR;},compactProp,obstacles,
   makeCharacter,makeBubble,mat,neon,clockPos,focusPos,questIdx,skipHint,toast,floatText,modal,stuntText,sfx,emitPuff,setWanted,wantedStars,addKarma,giveWeapon,ensureAmmo,animPerson,oneShot,earn:EC.earn,
   ballPos(){const S=STADIUM.S;if(!S||!S.ball)return STADIUM.pos;const w=stadWorld(S.ball.p.x,S.ball.p.z);return new THREE.Vector3(w.x,0,w.z);}};}
 // what stadenco.js may touch (DJ Stadenco's bus)
@@ -3450,6 +3451,7 @@ function rangerHit(r,h){
 // (Rangers add theirs in rangerHit.)
 const ALARM_R=170,ALARM_RUN=12;
 function blastAlarm(ref){
+  if(!ref.isRanger&&ST.practising())return; // Tinker's range: stray paint on a burner is part of practice
   if(jailed()||FR.friends()&&!ref.isRanger&&wantedStars()<1)return;const was=wantedStars();let add=0;
   if(!ref.isRanger&&W.clock-(RG.crimeT??-99)>1&&W.clock-(ref._crimeT??-99)>4){RG.crimeT=ref._crimeT=W.clock;add=.25;}
   if(add)addHeat(add);if(wantedStars()<1)setWanted(1);

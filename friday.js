@@ -6,6 +6,7 @@
 // Saved in state.fri: m = the mission st/got belong to, st = its stage, got = things found, plus lasting bits
 // (compass, hunts painted, dome found). Fights start over after a reload; stages and found pieces are kept.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import * as SAT from './saturday.js?v=2';
 import { setKit } from './missionkit.js?v=1';
 import * as RAID from './raid.js?v=1';
@@ -104,9 +105,10 @@ function makePatch(pos, hp, onDone, lasting) {
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * TAU + .4, r = i ? 1.5 : 0, h = i ? R(.9, 1.5) : 2.1, col = new THREE.Color(PAINT[i % PAINT.length]);
     const m = ownMat(GREY, { emissive: col, emissiveIntensity: 0 }); tint.push({ m, col });
-    g.add(mesh(new THREE.CylinderGeometry(.05, .07, h, 6), m, Math.cos(a) * r, h / 2, Math.sin(a) * r));
-    for (let k = 0; k < 6; k++) { const b = k / 6 * TAU, s = mesh(new THREE.SphereGeometry(.2, 8, 6), m, Math.cos(a) * r + Math.cos(b) * .27, h + Math.sin(b) * .27, Math.sin(a) * r); s.scale.z = .5; g.add(s); }
-    g.add(mesh(new THREE.SphereGeometry(.16, 8, 6), m, Math.cos(a) * r, h, Math.sin(a) * r + .06));
+    // stem, six petals and the middle as one mesh per flower (was 8), no shadows
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, parts = [new THREE.CylinderGeometry(.05, .07, h, 6).translate(x, h / 2, z), new THREE.SphereGeometry(.16, 8, 6).translate(x, h, z + .06)];
+    for (let k = 0; k < 6; k++) { const b = k / 6 * TAU; parts.push(new THREE.SphereGeometry(.2, 8, 6).scale(1, 1, .5).translate(x + Math.cos(b) * .27, h + Math.sin(b) * .27, z)); }
+    g.add(mesh(mergeGeometries(parts), m, 0, 0, 0, false)); for (const q of parts) q.dispose();
   }
   if (lasting) X.scene.add(g); else keep(g);
   const p = { g, pos: g.position, hp, max: hp, done: false, set(k) { dm.opacity = 1 - k; disc.visible = k < .99; for (const t of tint) { t.m.color.copy(GREY).lerp(t.col, k); t.m.emissiveIntensity = k * .35; } } };
@@ -119,7 +121,7 @@ function makePatch(pos, hp, onDone, lasting) {
 }
 // extra patches around the city, for anyone with the Colour Compass
 const HUNT_AT = [[2.7, 250], [3.6, 246], [4.9, 246], [6.7, 246], [7.8, 246], [8.6, 246], [9.4, 250], [10.6, 235], [1.0, 225], [11.4, 215]];
-const hunts = [];
+const hunts = []; let huntT = 0;
 function buildHunts() {
   if (hunts.length) return;
   HUNT_AT.forEach(([h, r], i) => {
@@ -151,6 +153,8 @@ function greyHit(e, h) {
   // the jumpsuit fills with colour; they sit down dizzy, then run for it
   const n = recolour(e); splash(e.pos, 6); X.sfx.chime(); X.earn(20, 'splashed a Greyscale'); e.st = 'down'; e.t = 0; say(n, pick(['I… I like it?', 'Oh. Purple.', 'My mum will notice.', 'So THAT is fun.']));
 }
+// take a Greyscale out of the mission for good (a reused wave clears its painted runners)
+function retire(e) { hush(e); const i = people.indexOf(e); if (i >= 0) people.splice(i, 1); live = live.filter(t => t !== e.target); const j = built.indexOf(e.c.g); if (j >= 0) built.splice(j, 1); dropObj(e.c.g); }
 function recolour(e, look) {
   hush(e); const old = e.c, a = pick(PAINT), b = pick(PAINT.filter(x => x !== a));
   const c = X.makeCharacter(Object.assign({ mask: false, cull: false, flat: true, kind: 'rogue', body: a, cape: b, hat: pick(PAINT), skin: 0xe0d8cc, neon: b }, look || {}));
@@ -230,11 +234,12 @@ function updateGlobs(dt) {
   }
   if (greyT > 0) { greyT -= dt; if (greyT <= 0) X.canvas.style.filter = ''; }
 }
+function unbeige() { greyT = 0; if (X.canvas.style.filter) X.canvas.style.filter = ''; }
 // nobody gets hurt: the world just goes beige for a moment, and a boss gets some grey back
 function beiged(v) {
   if (shield > 0 || X.P.roll) return; shield = 1.6; greyT = 1.8; X.canvas.style.filter = 'grayscale(.92)';
   X.P.vel.x += v.x * .2; X.P.vel.z += v.z * .2; X.sfx.tone(140, .25, 'sawtooth', .07); X.floatText('Splat! You’ve been beiged.');
-  if (mute && mute.on) mute.hp = Math.min(mute.max, mute.hp + 1.5);
+  if (mute && mute.on) mute.hp = Math.min(mute.max, mute.hp + .5);
 }
 
 // ================= mission pieces =================
@@ -251,12 +256,12 @@ function winGun(id) {
 const saveSoon = () => setTimeout(() => X.saveGame(), 60);
 
 // S11: grey water lilies in the fog
-function makeLily(pos) {
+function makeLily(pos, i) {
   const g = new THREE.Group(); g.position.copy(pos); const col = new THREE.Color(pick([0xff8fc8, 0xffffff, 0xffb0e0])), m = ownMat(GREY, { emissive: col, emissiveIntensity: 0, side: THREE.DoubleSide });
   for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + ring * .4, p = mesh(new THREE.SphereGeometry(.5, 8, 6), m, Math.cos(a) * (.62 - ring * .28), .3 + ring * .2, Math.sin(a) * (.62 - ring * .28)); p.scale.set(.9, .35, .45); p.rotation.set(0, -a, .5 + ring * .4, 'YXZ'); g.add(p); }
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowMap, color: 0xffffff, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.y = .8; glow.scale.setScalar(2.4); g.add(glow); keep(g);
-  const L = { g, pos: g.position, hp: 5, done: false, glow };
-  target(L.pos, 1, 1.3, h => { if (L.done) return; L.hp -= paintOf(h); m.color.copy(GREY).lerp(col, clamp(1 - L.hp / 5, 0, 1)); if (L.hp <= 0) { L.done = true; m.color.copy(col); m.emissiveIntensity = .5; glow.material.color.copy(col); X.sfx.chime(); X.floatText(`Water lily ${S.lilies.filter(q => q.done).length} of ${S.lilies.length}`); } }, () => !L.done);
+  const L = { g, pos: g.position, hp: 5, done: false, glow, bloom() { L.done = true; m.color.copy(col); m.emissiveIntensity = .5; glow.material.color.copy(col); if (!F().got.includes(i)) F().got.push(i); } };
+  target(L.pos, 1, 1.3, h => { if (L.done) return; L.hp -= paintOf(h); m.color.copy(GREY).lerp(col, clamp(1 - L.hp / 5, 0, 1)); if (L.hp <= 0) { L.bloom(); X.sfx.chime(); X.floatText(`Water lily ${S.lilies.filter(q => q.done).length} of ${S.lilies.length}`); saveSoon(); } }, () => !L.done);
   return L;
 }
 // S12: pieces of the cubist face
@@ -268,12 +273,12 @@ function makeShard(pos, i) {
   return { g, in1, pos: g.position, i };
 }
 // S13: dark stars on poles
-function makeStar(pos, h) {
+function makeStar(pos, h, i) {
   const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + Math.PI / 2, r = k % 2 ? .38 : .9; sh[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
   const g = new THREE.Group(); g.position.copy(pos); const m = ownMat(0x55565c, { emissive: 0xffd23f, emissiveIntensity: 0, side: THREE.DoubleSide });
   const s = mesh(new THREE.ExtrudeGeometry(sh, { depth: .18, bevelEnabled: false }), m, 0, h, 0); g.add(s, mesh(new THREE.CylinderGeometry(.06, .1, h, 6), ownMat(0x2a2f48), 0, h / 2, 0));
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowMap, color: 0xffd060, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.y = h; glow.scale.setScalar(5); g.add(glow); keep(g);
-  const q = { g, s, pos: g.position, h, hp: 4, lit: false, set(on) { q.lit = on; q.hp = 4; m.color.setHex(on ? 0xffd23f : 0x55565c); m.emissiveIntensity = on ? 2 : 0; glow.material.opacity = on ? .8 : 0; } };
+  const q = { g, s, pos: g.position, h, hp: 4, lit: false, set(on) { q.lit = on; q.hp = 4; const gl = F().got, k = gl.indexOf(i); if (on && k < 0) gl.push(i); else if (!on && k >= 0) gl.splice(k, 1); saveSoon(); m.color.setHex(on ? 0xffd23f : 0x55565c); m.emissiveIntensity = on ? 2 : 0; glow.material.opacity = on ? .8 : 0; } };
   target(V(pos.x, h - .9, pos.z), 1, 1.8, hh => { if (q.lit || !dark()) return; q.hp -= paintOf(hh); if (q.hp <= 0) { q.set(true); X.sfx.tone(1200, .3, 'sine', .12); X.floatText(`Star ${S.stars.filter(z => z.lit).length} of ${S.stars.length}`); } }, () => !q.lit && dark());
   return q;
 }
@@ -354,7 +359,7 @@ function beret(c, col = 0x111111) {
 function buildMute() {
   const camp = X.soundCamps.find(c => c.name === 'Subsonic Dust') || X.soundCamps[0], fw = camp.rot, at = k => V(camp.pos.x + Math.sin(fw) * k, 0, camp.pos.z + Math.cos(fw) * k);
   const c = X.makeCharacter({ mask: false, cull: false, flat: true, legs: 0x1a1a1a, kind: 'mage', body: 0xf4f4f0, cape: 0x111111, hat: 0x111111, skin: 0xffffff, neon: 0xffffff }); c.g.scale.setScalar(1.35); beret(c); const p = at(14); c.g.position.copy(p); keep(c.g);
-  const e = { c, pos: c.g.position, camp, mid: at(17), hp: 80, max: 80, on: false, won: false, t: 0, mode: 'walk', dir: 1, throwT: 2, sayT: 0, walls: [], spd: 0 };
+  const e = { c, pos: c.g.position, camp, mid: at(17), hp: 50, max: 50, on: false, won: false, t: 0, mode: 'walk', dir: 1, throwT: 2, sayT: 0, walls: [], spd: 0 };
   e.target = target(e.pos, 1, 2.7, h => {
     if (!e.on) return; e.hp -= paintOf(h) * (e.mode === 'rope' ? 1.5 : 1); if (Math.random() < .25) splash(e.pos, 1, 1.2);
     if (e.hp <= 0) beatMute(e);
@@ -379,6 +384,7 @@ function updateMute(dt) {
   g.visible = d < 220;
   if (!e.on) { // frozen silence until Phoenix walks onto the dance floor
     face(e, f, dt, 3); X.animPerson(e.c, 'idle', dt, 0);
+    if (d2(e.mid, f) > 32) S.intro = false; else if (d2(e.mid, f) < 22 && X.P.vehicle && !(performance.now() < S.hopT)) { S.hopT = performance.now() + 6000; X.floatText('Hop off (E) to face Mr. Mute.'); }
     if (d2(e.mid, f) < 22 && !X.P.vehicle && canSee() && !X.state.paused && !S.intro) { S.intro = true;
       X.modal('Mr. Mute', 'The speakers are pumping, but there is no sound. The dancers stand frozen. In the middle of the floor a mime in white gloves puts one finger to his lips.\n\nHe pulls on an invisible rope, and the last bit of music slides out of the speakers and into his pocket.\n\nHe builds walls you can’t see. Paint them to break them. He drops his guard while he pulls his rope: that’s when paint works best.', 'Bring the bass back', () => { e.on = true; e.t = 0; e.mode = 'walk'; }); }
     return;
@@ -387,7 +393,7 @@ function updateMute(dt) {
   showBar('Mr. Mute', 1 - e.hp / e.max);
   // it's so quiet that the Rangers' radios are dead too: nobody arrests Phoenix in the middle of the fight
   X.state.wanted = 0; X.RG.grace = Math.max(X.RG.grace || 0, 5); for (const r of X.RG.list) if (d2(r.pos, f) < 120) { r.sus = 0; if (r.st !== 'patrol') { r.st = 'search'; r.target.copy(r.pos); } }
-  for (const w of e.walls) if (!w.dead && (w.t += dt) > 9) breakWall(w);
+  for (const w of e.walls) if (!w.dead && (w.t += dt) > 5) breakWall(w);
   face(e, f, dt);
   if (e.mode === 'walk') {
     const a = Math.atan2(e.pos.x - e.mid.x, e.pos.z - e.mid.z) + e.dir * .5; walk(e, e.mid.x + Math.sin(a) * 8, e.mid.z + Math.cos(a) * 8, e.hp < e.max / 2 ? 5.5 : 4, dt);
@@ -427,7 +433,8 @@ const M = {
   lilies: {
     title: 'Find the lilies in the fog', setup() {
       const m = piece('monet_pond'); S.c = m ? m.pos : free(X.clockPos(3, 160), 20); S.lilies = []; S.fog = [];
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .5, r = i % 2 ? 10.5 : 7; S.lilies.push(makeLily(V(S.c.x + Math.sin(a) * r, .25, S.c.z + Math.cos(a) * r))); }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .5, r = i % 2 ? 10.5 : 7; S.lilies.push(makeLily(V(S.c.x + Math.sin(a) * r, .25, S.c.z + Math.cos(a) * r), i)); }
+      for (const L of S.lilies) if (F().got.includes(S.lilies.indexOf(L))) L.bloom();   // painted before a reload
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = i % 2 ? 17 : 8, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowMap, color: 0xa9a8a3, transparent: true, opacity: .8, depthWrite: false })); s.userData.own = true; s.position.set(S.c.x + Math.sin(a) * r, 3.3, S.c.z + Math.cos(a) * r); s.scale.set(15, 6.8, 1); s.renderOrder = 4; keep(s); S.fog.push({ s, a, r }); }
       for (let i = 0; i < 2; i++) { const e = makeGrey(free(V(S.c.x + (i ? 21 : -21), 0, S.c.z + 8), 1.5)); e.face = S.c; }
     },
@@ -451,7 +458,8 @@ const M = {
   stars: {
     title: 'Light the Starry Night', setup() {
       const m = piece('vg_starry'); S.c = m ? m.pos : free(X.clockPos(9, 160), 20); const r = (m ? m.r : 12); S.stars = []; S.look = [];
-      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .2; S.stars.push(makeStar(free(V(S.c.x + Math.sin(a) * (r + 1), 0, S.c.z + Math.cos(a) * (r + 1)), .6), 3.2 + (i % 3) * .9)); }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .2; S.stars.push(makeStar(free(V(S.c.x + Math.sin(a) * (r + 1), 0, S.c.z + Math.cos(a) * (r + 1)), .6), 3.2 + (i % 3) * .9, i)); }
+      S.stars.forEach((q, i) => { if (F().got.includes(i)) q.set(true); });   // lit before a reload
       for (let i = 0; i < 2; i++) { const a = i * Math.PI; const e = makeGrey(V(S.c.x + Math.sin(a) * (r + 7), 0, S.c.z + Math.cos(a) * (r + 7)), { look: { c: S.c, r: r + 7, a, sp: .11, cool: 0, spot() { const l = S.stars.filter(s => s.lit); if (l.length) { pick(l).set(false); X.toast('A lookout caught you in the flashlight and switched a star off again!'); } else X.toast('A lookout saw you! Stay out of the flashlights.'); } } }); e.cone = makeCone(13, .42); e.cone.m.scale.setScalar(1 / e.c.g.scale.x); e.c.g.add(e.cone.m); S.look.push(e); }
     },
     tick() { for (const s of S.stars) s.s.rotation.y = Math.atan2(X.camera.position.x - s.pos.x, X.camera.position.z - s.pos.z); },
@@ -506,13 +514,13 @@ const jobsDone = () => Object.values(X.state.jobsDone).reduce((a, b) => a + b, 0
 const running = () => { const id = curId(); return S.id === id ? M[id] : null; };   // only once setup has run
 
 // what saturday.js may use
-const K = { get X() { return X; }, get S() { return S; }, get M() { return M; }, F, hour, dark, keep, ownMat, mesh, free, target, paintOf, splash, puffs, showBar, makePatch, blotchTex, makeGrey, greyLook, recolour, say, hush, face, walk, canSee, throwGlob, nearestOf, standing, winGun, saveSoon, board, near, far, calm, beiged, greyHit, get dome() { return dome; }, DOME_R, GLINES };
+const K = { get X() { return X; }, get S() { return S; }, get M() { return M; }, F, hour, dark, keep, ownMat, mesh, free, target, paintOf, splash, puffs, showBar, makePatch, blotchTex, makeGrey, retire, greyLook, recolour, say, hush, face, walk, canSee, throwGlob, nearestOf, standing, winGun, saveSoon, board, near, far, calm, beiged, greyHit, get dome() { return dome; }, DOME_R, GLINES };
 setKit(K); Object.assign(M, SAT.missions(K), RAID.missions(), SUN.missions(), SIDE.missions());
 
 export function quests() {
   return IDS.map(id => { const m = M[id]; return { id, day: m.day || 'Friday', title: m.title, text: m.text,
     target: () => S.id === id ? m.target() || null : null, way: m.way, done: () => S.id === id && !!m.done(),
-    reward() { m.reward(); saveSoon(); } }; });
+    reward() { unbeige(); m.reward(); saveSoon(); } }; });
 }
 
 function start(id) {
@@ -527,7 +535,8 @@ function start(id) {
 }
 
 // ================= hooks =================
-export function initFriday(ctx) { X = ctx; if (!X.state.fri) X.state.fri = defaults(); buildHud(); placeDome(); }
+export function initFriday(ctx) { X = ctx; const modal = X.modal; X.modal = (...a) => { unbeige(); return modal(...a); };   // a modal pauses the world: don't leave it grey underneath
+  if (!X.state.fri) X.state.fri = defaults(); buildHud(); placeDome(); }
 // after the collision grid is built: the Dome isn't there yet
 export function hideDome() { if (!dome.g) dome.ob.r = -10; }
 let ammoT = 0;
@@ -535,6 +544,7 @@ export function update(dt) {
   if (!X) return; const id = curId();
   if (S.id !== id) start(id);
   if (F().compass && !hunts.length) buildHunts();
+  if (hunts.length && (huntT -= dt) <= 0) { huntT = .5; const f = X.focusPos(); for (const h of hunts) h.g.visible = d2(h.pos, f) < 150; }   // far patches aren't drawn
   if (F().dome && !dome.g) showDome();
   const m = running(); if (m && m.tick) m.tick(dt);
   for (const e of people) updateGrey(e, dt);
