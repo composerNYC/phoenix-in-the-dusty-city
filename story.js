@@ -171,7 +171,7 @@ function buildRange() {
   const line = new THREE.Mesh(new THREE.BoxGeometry(5, .05, .25), paintM); line.position.copy(range.line).setY(.03);
   line.rotation.y = Math.atan2(along.x, along.z) + Math.PI / 2; X.scene.add(line);
   // [hour, kind]: still (stage 1), far (stage 2), slide (stage 3); 1 hour ≈ 199 m along Dune at this radius
-  const plan = [[7.30, 1], [7.315, 1], [7.33, 1], [7.345, 1], [7.36, 1], [7.45, 2], [7.5, 2], [7.38, 3], [7.4, 3], [7.42, 3]];
+  const plan = [[7.30, 1], [7.315, 1], [7.33, 1], [7.345, 1], [7.36, 1], [7.40, 2], [7.43, 2], [7.38, 3], [7.4, 3], [7.42, 3]];
   plan.forEach(([h, stage], i) => {
     const off = (i % 2 ? 1 : -1) * (stage === 2 ? 0 : 1.6);
     const p = X.clockPos(h, RANGE_R + off);
@@ -193,7 +193,7 @@ function startRangeStage(st) {
   if (X.state.weapons.includes('splatter')) X.ensureAmmo('splatter', 90); // Tinker keeps your blaster topped up
   for (const t of range.targets) { t.up = t.stage === st; if (t.up) t.k = 0; }
   const msg = st === 1 ? 'Five cardboard Rangers. Splash them all. Left mouse fires, R reloads. Paint’s on me today.'
-    : st === 2 ? 'Long shots! Stay behind the pink line and hold the right mouse button to aim. The far ones only count from the line.'
+    : st === 2 ? 'Long shots! Stay behind the pink line and hold the right mouse button to aim. Paint drops on the way, so aim a little above them. The far ones only count from the line.'
       : 'Moving targets. Lead them a little: aim where they’re going, not where they are.';
   say('tinker', st === 1 ? 'Show me what you got!' : st === 2 ? 'Now the far ones!' : 'Last round: movers!');
   X.toast(`Tinker: "${msg}"`);
@@ -205,13 +205,24 @@ function rangeHit(t, h) {
   const need = rangeNeed(t.stage);
   X.floatText(`Target ${S().hits} of ${need}`);
   if (S().hits >= need) {
-    if (t.stage < 3) setTimeout(() => { if (X.state.quest === X.questIdx('range')) startRangeStage(t.stage + 1); }, 1200);
+    if (t.stage < 3) { range.next = t.stage + 1; setTimeout(() => { if (range.next === t.stage + 1 && S().range === t.stage && X.state.quest === X.questIdx('range')) startRangeStage(t.stage + 1); range.next = 0; }, 1200); }
     else { S().range = 4; for (const q of range.targets) q.up = false; }
   }
 }
+// after a reload (or a new game) the cardboard targets are module state: put up the ones this stage still needs
+function syncRange() {
+  const st = rangeStage(), need = rangeNeed(st);
+  for (const t of range.targets) if (t.up && t.stage !== st) t.up = false;
+  if (!need || range.next) return;
+  if (S().hits >= need) { if (st < 3) startRangeStage(st + 1); else { S().range = 4; } return; }
+  let up = range.targets.filter(t => t.up).length;
+  for (const t of range.targets) if (t.stage === st && !t.up && up < need - S().hits) { t.up = true; t.k = 0; up++; }
+}
+export function practising() { return !!X && X.state.quest === X.questIdx('range') && rangeStage() >= 1 && rangeStage() <= 3 && !!range.line && d2(X.P.pos, range.line) < 160; }
 function updateRange(dt) {
   if (!range.built) return;
   const on = X.state.quest === X.questIdx('range'), near = d2(X.P.pos, range.line) < 160;
+  if (on) syncRange();
   range.clock = (range.clock || 0) + dt; const t0 = range.clock;
   for (const t of range.targets) {
     t.g.visible = on && near && (t.up || t.k > .02);
@@ -237,6 +248,12 @@ function buildEmber(at) {
   const light = new THREE.PointLight(0xff8a3a, 0, 14, 1.6); light.position.y = 1.7; g.add(light);
   X.scene.add(g);
   return { g, core, halo, light, pos: g.position, flare: 0, gone: false };
+}
+function potty(p) {
+  const PR = X.PR; if (!PR || !PR.buildPorta || !X.compactProp) return;
+  const rot = Math.atan2(-p.x, -p.z), b0 = PR.buildPorta(), b = X.compactProp(b0, [b0.door]);   // door faces the Man
+  b.g.position.set(p.x, 0, p.z); b.g.rotation.y = rot; X.scene.add(b.g); X.obstacles.push({ x: p.x, z: p.z, r: .9 });
+  X.RG.hides.push({ b, pos: new THREE.Vector3(p.x, 0, p.z), front: new THREE.Vector3(p.x + Math.sin(rot) * 1.4, 0, p.z + Math.cos(rot) * 1.4), door: 0, want: 0, occ: false });
 }
 function updateEmber(dt) {
   if (!ember) return; ember.clock = (ember.clock || 0) + dt; const t = ember.clock;
@@ -277,7 +294,7 @@ function updateCeremony(dt) {
       X.setWanted(2.3);
       // three Rangers come running from 25–35 m out
       const list = RG.list.filter(r => r.g && !r.fx).sort((a, b) => d2(a.pos, X.P.pos) - d2(b.pos, X.P.pos)).slice(0, 3);
-      list.forEach((r, i) => { const a = X.P.heading + Math.PI + (i - 1) * 1.1; r.pos.set(X.P.pos.x + Math.sin(a) * R(25, 35), 0, X.P.pos.z + Math.cos(a) * R(25, 35)); r.st = 'chase'; r.sus = 1; r.stT = 0; r.g.visible = true; });
+      list.forEach((r, i) => { const a = X.P.heading + Math.PI + (i - 1) * 1.1, d = R(25, 35); r.pos.set(X.P.pos.x + Math.sin(a) * d, 0, X.P.pos.z + Math.cos(a) * d); X.collide(r.pos, .5); r.st = 'chase'; r.sus = 1; r.stT = 0; r.g.visible = true; });
       X.toast('Ranger radio: "Bird-person spotted! Moving in."');
     });
   }
@@ -304,12 +321,12 @@ export function chatLine() {
 export function quests() {
   return {
     match: { id: 'match', day: 'Thursday', title: 'Score a goal',
-      text: () => 'Run into the giant stone ball to push it. Get it into either goal.',
+      text: () => 'Run into the stone ball to push it. Get it into either goal.',
       target: () => X.ballPos ? X.ballPos() : X.STADIUM.pos, done: () => S().goal,
       reward() { X.addKarma(15); X.toast('Pebble, the stone bookie, rolls up the touchline: "Not bad, kid. Come back Saturday. Big money match." Now go find your camp.'); } },
     range: { id: 'range', day: 'Thursday', title: 'Target practice with Tinker',
       text: () => { const st = rangeStage(); if (!st) return 'Go to Tinker, next to your camp, and press E to talk.'; const n = rangeNeed(st);
-        return st === 1 ? `Shoot the cardboard Rangers with the left mouse button. Hit: ${S().hits} of ${n}.` : st === 2 ? `Stand behind the pink line and shoot the 2 far targets. Hold the right mouse button to aim. Hit: ${S().hits} of ${n}.` : `Shoot the moving targets. Aim a little ahead of them. Hit: ${S().hits} of ${n}.`; },
+        return st === 1 ? `Shoot the cardboard Rangers with the left mouse button. Hit: ${S().hits} of ${n}.` : st === 2 ? `Stand behind the pink line and shoot the 2 far targets. Hold the right mouse button and aim a little above them. Hit: ${S().hits} of ${n}.` : `Shoot the moving targets. Aim a little ahead of them. Hit: ${S().hits} of ${n}.`; },
       target: () => { const st = rangeStage(); if (!st || !range.built) return cast.tinker && cast.tinker.pos; const t = range.targets.find(q => q.up); return t ? t.pos : range.line; },
       way: () => !rangeStage() || d2(X.P.pos, range.line) > 90, // at the range, stay put: don't send Phoenix to the targets
       done: () => S().range >= 4,
@@ -350,6 +367,8 @@ export function initStory(ctx) {
   const cAt = X.clockPos(6.42, 22.5);
   person('cinder', 'Old Cinder', cAt, { kind: 'mage', body: 0xb0482a, cape: 0xff6a2a, hat: 0xffb020, neon: 0xff7a1f }, X.clockPos(6.42, 60));
   ember = buildEmber(X.clockPos(6.62, 20.5));
+  // two porta-potties out on the playa between the Man and camp, so the getaway's first blue light is a short run (the city's nearest are 258 m out)
+  for (const h of [6.9, 6.96]) potty(X.clockPos(h, 70));
   dog = buildDog(camp.clone().add(new THREE.Vector3(-1.5, 0, 1.5)));
   buildRange();
 }
