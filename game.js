@@ -77,6 +77,7 @@ function address(x,z){
   if(inArc&&r<ESP)return 'Inner playa · '+fmtClock(h);
   if(inArc&&r>=WALKIN.road-6&&r<=WALKIN.r1+20)return 'Walk-in Camping · '+fmtClock(h);
   if(inArc)return 'Outer playa · '+fmtClock(h);
+  if(r<ESP)return (r<120?'Near the Man · ':'Open playa · ')+fmtClock(h);
   return 'Deep playa · '+fmtClock(h);
 }
 
@@ -4737,7 +4738,9 @@ function inCtx(){if(introCtx)return introCtx;const c=soundCamps[1];
       const t=performance.now()*.001;updateLaserField(t);updateFlares(t);updateSkyFlares(dt);updateLightPool();updatePhoenixLook(dt);beacon.visible=beacon2.visible=false;}};
 }
 function showMenu(){const s=$('#start');s.hidden=false;s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter');}
-function playIntro(){$('#start').hidden=true;initAudio();IN.play(inCtx(),showMenu);}
+const INTRO_KEY='phoenix-dusty-city-intro-seen';
+function introSeen(){try{return !!localStorage.getItem(INTRO_KEY);}catch(_){return false;}}
+function playIntro(){$('#start').hidden=true;initAudio();IN.play(inCtx(),()=>{try{localStorage.setItem(INTRO_KEY,'1');}catch(_){}showMenu();});}
 $('#goIntro').addEventListener('click',e=>{e.currentTarget.blur();if(ready&&!state.started&&!IN.S.on)playIntro();});
 async function boot(data){
   const LS=window.__loading||{set(){return Promise.resolve();},finish(){return Promise.resolve();},fail(){}};
@@ -4759,7 +4762,8 @@ async function boot(data){
   // browsers keep the sound off until you press something; the Windows app does not
   await LS.finish(()=>{const c=audio.ctx;return !c||c.state==='running';},()=>{if(audio.ctx)audio.ctx.resume().catch(()=>{});});
   ready=true;$('#go').disabled=false;
-  try{playIntro();}catch(e){console.error('intro',e);IN.S.on=false;$('#intro').hidden=true;showMenu();}
+  // the opening film plays on the first launch only; "Watch the intro" on the menu plays it again
+  try{if(introSeen())showMenu();else playIntro();}catch(e){console.error('intro',e);IN.S.on=false;$('#intro').hidden=true;showMenu();}
   requestAnimationFrame(t=>{last=t;frame(t);});
 }
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data?hot.data:{});
