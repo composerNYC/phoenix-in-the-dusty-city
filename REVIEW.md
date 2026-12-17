@@ -204,4 +204,4 @@ One choice first: earlier the owner wanted the **Fortnite look**, then said the 
 
 PLAN.md item 4 said "No more hydration", and the water meter came back in a6ae0ac without a note here. The co-owner wants it, so it stays, made gentle: water still runs down over about 7 minutes of play (not on the plane, in a skydive, in the Ranger pen, while grabbed, at the cinema, **or during a boss fight**). When it is empty the meter says **Thirsty** and Phoenix walks and flies at about 70% speed, with a friendly "Thirsty… a drink at any food place or your tent" every 45 s. **Thirst never takes a heart** any more (it used to take one every 30 s and could burn Phoenix up). A free drink at any food stand or in Phoenix's tent fills it again.
 
-**Checked by:** an offscreen scripted run: 70 s with an empty bottle keeps 3 hearts (it was 3 → 1 before); walking speed 6.2 → 4.5 m/s while thirsty, back to 6.2 after a drink.
+**Checked by:** an offscreen scripted run: 70 s with an empty bottle keeps 3 hearts (it was 3 → 1 before); walking speed 6.1 → 4.3 m/s while thirsty, back to 6.1 after a drink. No page errors.
