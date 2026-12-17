@@ -27,6 +27,7 @@ import * as SB from './stadenco.js?v=1';
 import * as EG from './eggs.js?v=2';
 import * as CIN from './cinema.js?v=1';
 import * as FT from './fort.js?v=1';
+import * as WN from './whatsnew.js?v=1';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -1733,6 +1734,9 @@ function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addMo
 // what eggs.js may touch (REVIEW 63: the secrets, the Owl, the golden ducks). CIN / FT are optional: null until cinema.js / fort.js are imported.
 function egCtx(){const c=Object.assign(stCtx(),{MAN,OUTFITS,NB,CR,SB,GPS,audio,obstacles,burst,emitTrail,launch:launchUp,manFig:()=>man.userData.fig,npcs,saveGame});
   return Object.defineProperties(c,{CIN:{get(){return typeof CIN!=='undefined'?CIN:null;}},FT:{get(){return typeof FT!=='undefined'?FT:null;}}});}
+// what whatsnew.js may touch (REVIEW 67: the What's New card, three road signs, the first flyby)
+function wnCtx(){return{state,scene,obstacles,CAMP,CIN,FT,modal,busy:()=>uiOpen()||DJ.active()||CIN.active()||!!P.ride,
+  SIGNS:[{at:{x:-207,z:269.7},to:['cin','fort','man']},{h:7,r:252,to:['cin','fort','camp']},{at:{x:-478.5,z:828.9},to:['fort','cin','man']}]};}
 // what cinema.js may touch (the Phoenix Picture Palace)
 function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,clearKeys,focusPos};}
 // what fort.js may touch (Fort Confetti, REVIEW 57-62 and 65): live getters for the camera and the things that get reassigned
@@ -4091,7 +4095,7 @@ function update(dt,rdt){rdt=rdt||dt;
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
   updateArtCars(dt);updateGhosts(dt);updateRainbowTrail(dt);updateSkyRainbow(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FT.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
-  EG.update(dt);
+  EG.update(dt);WN.update(dt);
   CIN.update(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
@@ -4750,11 +4754,11 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     restore(data||{});
     applySettings();pendingSave=loadSave();
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={CIN,NB,CR,SB,FT,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.EG=EG;
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
