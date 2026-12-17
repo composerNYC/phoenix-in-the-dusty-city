@@ -1585,7 +1585,7 @@ function sleepTip(){if(state.stats.sleepTip||state.paused||!sleepyHour()||state.
 
 // ================= settings & saving =================
 const SETTINGS_KEY='phoenix-dusty-city-settings-v1',SAVE_KEY='phoenix-dusty-city-save-v1';
-const settings={vol:.8,music:.8,sens:1,aimSens:.55,invert:false,gfx:'high'};
+const settings={vol:.8,music:.8,sens:1,aimSens:.55,invert:false,gfx:'high',fps:60}; // fps: 60 (default) or 30 for slower computers; fpsAsked: the stutter question was asked once
 try{Object.assign(settings,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'));}catch(_){}
 let VIEW=200,prCap=1.5;
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch(_){}}
@@ -1742,13 +1742,13 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 function openPause(){
   if(!state.started||uiOpen())return;
   state.paused=true;releaseLock();saveGame();
-  $('#setVol').value=settings.vol;$('#setMusic').value=settings.music;$('#setSens').value=settings.sens;$('#setAim').value=settings.aimSens;$('#setInv').checked=settings.invert;$('#setGfx').value=settings.gfx;
+  $('#setVol').value=settings.vol;$('#setMusic').value=settings.music;$('#setSens').value=settings.sens;$('#setAim').value=settings.aimSens;$('#setInv').checked=settings.invert;$('#setGfx').value=settings.gfx;$('#setFps').value=String(fpsCap());
   $('#pNew').textContent='Start a new week';$('#pause').hidden=false;syncPause();setTimeout(()=>$('#pResume').focus(),30);
 }
 function closePause(){$('#pause').hidden=true;syncPause();canvas.focus();relock();}
 $('#pResume').addEventListener('click',closePause);
 $('#pNew').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){clearSave();location.reload();}else{b.dataset.armed='1';b.textContent='Click again to erase progress';setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);}});
-for(const [id,key,num] of [['setVol','vol',1],['setMusic','music',1],['setSens','sens',1],['setAim','aimSens',1],['setInv','invert',0],['setGfx','gfx',0]]){
+for(const [id,key,num] of [['setVol','vol',1],['setMusic','music',1],['setSens','sens',1],['setAim','aimSens',1],['setInv','invert',0],['setGfx','gfx',0],['setFps','fps',1]]){
   $('#'+id).addEventListener('input',e=>{const el=e.currentTarget;settings[key]=el.type==='checkbox'?el.checked:num?parseFloat(el.value):el.value;saveSettings();applySettings();});
 }
 let phoneTab='jobs';
@@ -5040,11 +5040,32 @@ function adapt(ms){if(window.__fixedPR)return; // tests pin the resolution to co
   if(ms>250){ftAcc=ftN=0;return;} // a gap (app switched away, window hidden) is not a slow frame: don't drop resolution for it
   ftAcc+=ms;ftN++;if(ftN<90)return;const avg=ftAcc/ftN;ftAcc=ftN=0;
   const max=Math.min(window.devicePixelRatio||1,prCap);let n=pr;const now=performance.now();
-  // a 60 Hz screen never shows a frame faster than 16.7 ms, so "fast enough" is 17.5. If going sharper proves too slow, wait a minute before trying again.
-  if(avg>22){n=Math.max(.6,pr-.15);if(now-prUp<15000)prHold=now+60000;}else if(avg<17.5&&now>prHold&&pr<max){n=Math.min(max,pr+.1);prUp=now;}
+  // a 60 Hz screen never shows a frame faster than 16.7 ms, so "fast enough" is just over the frame budget (17.7 ms at 60 fps, 35 at 30). If going sharper proves too slow, wait a minute before trying again.
+  const tgt=1000/fpsCap();
+  if(avg>tgt*1.32){n=Math.max(.6,pr-.15);if(now-prUp<15000)prHold=now+60000;}else if(avg<tgt*1.06&&now>prHold&&pr<max){n=Math.min(max,pr+.1);prUp=now;}
   if(Math.abs(n-pr)>.01){pr=n;renderer.setPixelRatio(pr);composer.setPixelRatio(pr);resize();}}
+// frame rate: the screen calls frame() at its own rate (60, 120, 144 Hz); a frame that comes too early for the chosen rate is skipped.
+// 3 ms slack, so a 60 Hz screen shows every frame at 60 fps and every second one at 30.
+function fpsCap(){return settings.fps===30?30:60;}
+// stutter watch: at 60 fps, a long slow stretch of real play (after the resolution has already dropped as far as it can help)
+// asks once, at a calm moment, whether to switch to 30 fps. Either answer is remembered; the pause menu changes it any time.
+const fpsMon={on:true,play:0,n:0,sum:0,spikes:0,bad:0,pending:false};
+function watchFps(ms){const m=fpsMon;if(!m.on||settings.fpsAsked||fpsCap()===30)return;
+  if(m.pending){if(fpsCalm())askFps();return;}
+  if(!state.started||state.paused||IN.S.on||MOON.S.on||ms>250)return; // menus, loading, the Moon and gaps (window hidden) are not play
+  m.play+=ms;if(m.play<20000)return; // the first 20 s of play warm up shaders and textures: hitches there are normal
+  m.n++;m.sum+=ms;if(ms>25)m.spikes++;if(m.sum<10000)return;
+  // a 10 s stretch is slow below about 48 fps on average, or when more than 1 frame in 7 misses the screen's beat
+  const slow=m.sum/m.n>21||m.spikes/m.n>.15;m.bad=slow?m.bad+1:0;m.n=m.sum=m.spikes=0;
+  if(m.bad>=4)m.pending=true;} // 40 s in a row
+function fpsCalm(){return state.started&&!state.paused&&!IN.S.on&&!SLEEP.on&&!state.mapOpen&&!uiOpen()&&!MOON.S.on&&!DJ.active()&&!CIN.active()&&!P.vehicle&&!P.ride&&!P.sky&&!P.flying&&!P.struggle&&!jailed()&&!FR.fighting();} // not mid-fight, mid-air or driving (any mission is fine: the question pauses the game)
+function askFps(){fpsMon.pending=false;settings.fpsAsked=true;saveSettings();
+  modal('The game is stuttering','Your computer is having a hard time keeping the game at 60 frames a second, so it stutters.\n\nAt 30 frames a second it runs steady and smooth instead. You can change this any time in the pause menu (P) under Frame rate. Lower Graphics there helps too.',
+    'Switch to 30 fps',()=>{settings.fps=30;saveSettings();toast('Frame rate: 30 fps. Change it any time in the pause menu (P).');},
+    'Keep 60 fps',()=>toast('Staying at 60 fps. The pause menu (P) has Frame rate if you change your mind.'));}
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);last=now;
+  if(now-last<1000/fpsCap()-3){requestAnimationFrame(frame);return;}
+  const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);watchFps(now-last);last=now;
   if(state.started&&!state.paused&&CIN.big()){CIN.tick(dt);requestAnimationFrame(frame);return;}
   if(IN.S.on)IN.update(dt);
   else if(MOON.S.on){if(!state.paused)MOON.update(dt);}
@@ -5108,7 +5129,7 @@ async function boot(data){
     restore(data||{});
     applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={fpsMon,fpsCap,settings,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.EG=EG;
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
