@@ -2,7 +2,7 @@
 // friday.js runs them (see missionkit.js). The last three allies, the raid on the Beige Dome, the Snuffer Mech, the blimp, and lighting the Man.
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, person, act, look, GRAYSON,
   flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=1';
-import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=2';
+import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=3';
 
 export const IDS = ['guardians', 'moonbeam', 'funk', 'raid', 'mech', 'drab', 'lightman'];
 const giver = id => X().GIVERS[id].pos;
@@ -28,11 +28,11 @@ function tickDust(dt) {
 }
 
 // ================= S30: Moonbeam's bike, at the end of a trail of fairy lights =================
-const trailPt = i => { const k = i / 7; return X().clockPos(9 + k * 1.15 + Math.sin(i * 1.7) * .12, 262 + k * 190); };
+const trailPt = i => { const k = i / 7; return X().clockPos(9 + k * 1.15 + Math.sin(i * 1.7) * .12, 270 + k * 190); };   // starts 8 m out from the 9:00 launch pad
 function layTrail() {
   const s = S(); s.lights = [];
   for (let i = 0; i < 7; i++) { const p = K.free(trailPt(i), 1), g = group(p, cyl(K.ownMat(0x6b4a8a), .05, .05, 1.7, 0, .85, 0, 6)), on = got().includes(i), m = glowy(0xc3a8ff, on ? 1.6 : 0); g.add(ball(m, .28, 0, 1.8, 0)); const gl = glow(0xb48bff, 5, 1.8, on ? .7 : .25); g.add(gl); s.lights.push({ i, pos: p, g, m, gl, on }); }
-  s.end = K.free(trailPt(7.6), 3); const v = K.nearestOf(X().vehicles.filter(q => q.kind === 'bike' && !q.lost && q !== P().vehicle), () => true); s.bike = v;
+  s.end = K.free(trailPt(7.6), 3); const v = K.nearestOf(X().vehicles.filter(q => q.kind === 'bike' && !q.lost && !q.cyc && q !== P().vehicle), () => true); s.bike = v;
   if (v) { v.pos.set(s.end.x, 0, s.end.z); v.speed = 0; s.deco = new THREE.Group(); for (let i = 0; i < 7; i++) { const c = ball(glowy(pick(PAINT), 1.4), .07, Math.sin(i / 7 * TAU) * .35, .55 + (i % 3) * .25, -.7 + i * .22); s.deco.add(c); } s.deco.add(glow(0xb48bff, 3.4, .8, .5)); s.deco.visible = st() >= 3; v.g.add(s.deco);
     s.grey = new THREE.Group(); for (let i = 0; i < 6; i++) s.grey.add(ball(K.ownMat(0x9a9890, { transparent: true, opacity: .85, roughness: 1 }), .34, R(-.12, .12), .35 + R(0, .5), -.8 + i * .32)); s.grey.visible = st() < 3; v.g.add(s.grey); s.bhp = 12;
     K.target(v.pos, .9, 1.6, h => { s.bhp -= K.paintOf(h); if (Math.random() < .4) K.splash(v.pos, 1, 1); s.grey.scale.setScalar(clamp(s.bhp / 12, .05, 1)); if (s.bhp <= 0 && st() === 2) { F().st = 3; s.grey.visible = false; s.deco.visible = true; K.splash(v.pos, 8, 2); X().sfx.chime(); X().stuntText('Purple again!', 'Hop on and ride it back to Moonbeam.'); K.saveSoon(); } }, () => st() === 2 && !v.driven);
@@ -41,17 +41,23 @@ function layTrail() {
 
 // ================= S31: three songs at Funk Camp =================
 const SONGS = ['“Dust in Your Disco”', '“Boogie Till the Burn”', '“Please Remain Sparkly”'];
+// the Disco Oasis plays all day while Funk Camp needs its three songs (its hours come back when the mission ends)
+let funkHours = null;
+function funkOn(on) { const c = floor().c; if (on && !funkHours) { funkHours = c.hours; c.hours = [0, 24]; } else if (!on && funkHours) { c.hours = funkHours; funkHours = null; } }
 function floor() { const c = X().soundCamps.find(q => q.name === 'Disco Oasis') || X().soundCamps[0], f = c.rot; return { c, mid: V(c.pos.x + Math.sin(f) * 17, 0, c.pos.z + Math.cos(f) * 17), f }; }
 function wave() {
-  const s = S(), n = got().length, N = 4 + n; s.music = 1; s.rest = 0; s.wave = [];
-  for (let i = 0; i < N; i++) { const a = s.fl.f + (i / (N - 1) - .5) * 2.4, e = K.makeGrey(K.free(V(s.fl.mid.x + Math.sin(a) * 42, 0, s.fl.mid.z + Math.cos(a) * 42), 1)); e.home.set(s.fl.mid.x + Math.sin(a) * 4, 0, s.fl.mid.z + Math.cos(a) * 4); e.face = s.fl.c.pos; s.wave.push(e); }
+  const s = S(), n = got().length, N = 4 + n; s.music = 1; s.rest = 0;
+  // a retry sends the same grey suits back in; painted ones that have run off are cleared away
+  const pool = (s.wave || []).filter(e => e.again); s.old = (s.old || []).concat((s.wave || []).filter(e => !e.again)).filter(e => e.st === 'gone' ? (K.retire(e), false) : true); s.wave = [];
+  for (let i = 0; i < N; i++) { const a = s.fl.f + (i / (N - 1) - .5) * 2.4, p = K.free(V(s.fl.mid.x + Math.sin(a) * 42, 0, s.fl.mid.z + Math.cos(a) * 42), 1), e = pool.length ? pool.pop() : K.makeGrey(p);
+    if (e.again) { e.again = false; e.pos.copy(p); e.st = 'work'; e.hp = 5; e.t = 0; e.c.g.visible = true; } e.home.set(s.fl.mid.x + Math.sin(a) * 4, 0, s.fl.mid.z + Math.cos(a) * 4); e.face = s.fl.c.pos; s.wave.push(e); }
   X().toast(`Song ${n + 1} of 3: ${SONGS[n]}. ${N} Greyscales are marching on the speakers!`);
 }
 function tickFunk(dt) {
   const s = S(); if (s.dj) { look(s.dj, dt); act(s.dj, dt, st() ? 'dance' : 'idle'); } if (!s.wave) return; if (s.rest > 0) { if ((s.rest -= dt) <= 0) wave(); return; }
   if (d2(s.fl.mid, P().pos) > 150) { K.showBar(''); return; }
   const at = s.wave.filter(e => K.standing(e) && d2(e.pos, s.fl.mid) < 9).length; s.music = clamp(s.music - at * dt * .028 + (at ? 0 : dt * .02), 0, 1); K.showBar(`${SONGS[got().length] || ''} · volume`, s.music, s.music < .35); K.calm();
-  if (s.music <= 0) { s.rest = 3; for (const e of s.wave) if (K.standing(e)) { e.st = 'run'; e.t = 0; } X().toast('They turned the music off! The DJ puts the record back on. Here they come again…'); return; }
+  if (s.music <= 0) { s.rest = 3; for (const e of s.wave) if (K.standing(e)) { e.st = 'run'; e.t = 0; e.again = true; } X().toast('They turned the music off! The DJ puts the record back on. Here they come again…'); return; }
   if (s.wave.every(e => !K.standing(e))) { got().push(got().length); K.saveSoon(); X().sfx.chime(); cheer(s.fl.mid, 4); if (got().length >= 3) { s.wave = null; K.showBar(''); F().st = 2; } else { s.rest = 5; X().stuntText('What a song!', `${got().length} of 3. Catch your breath.`); } }
 }
 
@@ -118,6 +124,7 @@ function tickMech(dt) {
   if (M.won) { M.body.position.y += (2.6 - M.body.position.y) * Math.min(1, dt * 2); M.body.rotation.z += (.25 - M.body.rotation.z) * Math.min(1, dt * 2); return; }
   solid(M.pos, 2.6);
   if (!M.on) { M.yaw += ang(Math.atan2(f.x - M.pos.x, f.z - M.pos.z), M.yaw) * Math.min(1, dt); M.g.rotation.y = M.yaw;
+    if (d > 44) M.asked = false; else if (d < 34 && P().vehicle) tip('Hop off (E) to face the Snuffer Mech.', 6);
     if (d < 34 && K.canSee() && !P().vehicle && !X().state.paused && !M.asked) { M.asked = true; ask('BOSS: The Snuffer Mech', 'The front of the Dome falls open. Out stomps a huge beige walking machine with a vacuum cleaner for an arm. On its back is a glass tank, and in the tank: the Ember!\n\nOn top sits the Beige Baron, with a clipboard.\n\n"You have painted my Dome," he says. "It is LOUD now. Do you know how long it takes to choose a quiet colour?"\n\nFirst paint his armour. Don’t let the vacuum pull you in!', 'Give it back!', () => { M.on = true; M.t = 0; S().hot = true; }); }
     return; }
   if (d2(M.mid, f) > 95) { M.on = M.asked = false; S().hot = false; M.ph = 1; M.hp = MX.a; M.pos.copy(M.mid); K.showBar(''); X().toast('"Finally, some peace," says the Baron. Go back when you’re ready.'); return; }
@@ -155,7 +162,7 @@ function tickDrab(dt) {
     if (Math.hypot(f.x - e.x, f.y + 1 - e.y, f.z - e.z) < 4.2) { F().st = 3; s.ember.g.visible = false; X().sfx.chime(); } return; }
   if (st() === 3) return;
   const n = got().length, sp = B.on ? 8 + n * 1.6 : 6; B.a += dt * sp / 165; placeBlimp(B);
-  if (!B.on) { if (d < 170 && !X().state.paused && !P().ride && !B.asked) { B.asked = true; ask('BOSS: Captain Drab', 'A shadow slides over the playa. It’s the Rangers’ own blimp, and it has been painted beige!\n\n"This is your captain speaking," booms a voice. "Our flight today will be slow, grey and very, very quiet. The Baron is on board, and so is the Ember. Please do not look out of the windows."\n\nSpread your wings (V) and fly after it. You can’t use a blaster in the air, but your feathers are on fire: fly right through the four glowing hoops on its tail to burn the beige off.', 'Catch that blimp!', () => { B.on = true; F().st = 1; }); } return; }
+  if (!B.on) { if (d > 185) B.asked = false; if (d < 170 && !X().state.paused && !P().ride && !B.asked) { B.asked = true; ask('BOSS: Captain Drab', 'A shadow slides over the playa. It’s the Rangers’ own blimp, and it has been painted beige!\n\n"This is your captain speaking," booms a voice. "Our flight today will be slow, grey and very, very quiet. The Baron is on board, and so is the Ember. Please do not look out of the windows."\n\nSpread your wings (V) and fly after it. You can’t use a blaster in the air, but your feathers are on fire: fly right through the four glowing hoops on its tail to burn the beige off.', 'Catch that blimp!', () => { B.on = true; F().st = 1; }); } return; }
   K.showBar('Captain Drab’s blimp', n / 4); K.calm();
   // beige confetti clouds: flying into one clogs the wings for a moment
   if ((B.pT -= dt) <= 0 && d < 90) { B.pT = 1.15 - n * .12; const q = B.puffs.reduce((a, b) => a.t > b.t ? a : b); q.t = 0; const back = B.g.rotation.y + Math.PI; q.p.set(B.pos.x + Math.sin(back) * 17 + R(-7, 7), B.pos.y + R(-6, 6), B.pos.z + Math.cos(back) * 17 + R(-7, 7)); q.c.visible = true; }
@@ -186,7 +193,7 @@ export function missions() {
       reward() { ally('moon'); prize(30, 'Moonbeam joins you', 200, 'one purple bike', 'crown'); later(() => ask('A distraction', '"You found it! AGAIN!" Moonbeam hugs the bike, then you, then the bike.\n\n"When you go into that Dome, I’ll ride around it with every fairy light I own. Nobody can look away from fairy lights."\n\nThen you both hear it: the music at Funk Camp stops, starts, and stops again.', 'To Funk Camp', null)); },
     },
     funk: {
-      day: 'Saturday', title: 'Save the dance floor', setup() { onMap(); const s = S(); s.fl = floor(); const a = s.fl.f; s.dj = person(V(s.fl.mid.x + Math.cos(a) * 5, 0, s.fl.mid.z - Math.sin(a) * 5), null, { kind: 'mage', body: 0xff4fa8, cape: 0xffd23f, hat: 0xff6b35 }); if (st() === 1) s.rest = 2, s.wave = []; }, tick(dt) { tickFunk(dt); }, end() { K.showBar(''); },
+      day: 'Saturday', title: 'Save the dance floor', setup() { onMap(); funkOn(true); const s = S(); s.fl = floor(); const a = s.fl.f; s.dj = person(V(s.fl.mid.x + Math.cos(a) * 5, 0, s.fl.mid.z - Math.sin(a) * 5), null, { kind: 'mage', body: 0xff4fa8, cape: 0xffd23f, hat: 0xff6b35 }); if (st() === 1) s.rest = 2, s.wave = []; }, tick(dt) { tickFunk(dt); }, end() { K.showBar(''); funkOn(false); },
       text: () => st() === 0 ? 'Funk Camp is playing at the Disco Oasis. Go to the dance floor and press E to talk to the DJ.' : S().rest > 0 ? 'Get ready. The next ones are on their way!' : `Greyscales want to turn the music off. Splash them before they reach the speakers! Songs finished: ${got().length} of 3.`,
       target: () => { const s = S(); if (!s.fl) return null; if (st() === 0) return s.dj.pos; const e = s.wave && K.nearestOf(s.wave, K.standing); return e ? K.far(e.pos, 16) : K.far(s.fl.mid, 25); }, done: () => st() === 2,
       prompt: () => st() === 0 && S().dj && K.near(S().dj.pos, 4) ? 'Talk to the DJ' : null,

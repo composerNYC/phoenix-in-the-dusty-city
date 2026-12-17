@@ -11,19 +11,23 @@ import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/exam
 import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=8';
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=10';
 import * as EC from './economy.js?v=15';
-import * as ST from './story.js?v=4';
-import * as FR from './friday.js?v=3';
-import * as FC from './flycar.js?v=1';
+import * as ST from './story.js?v=5';
+import * as FR from './friday.js?v=4';
+import * as FC from './flycar.js?v=2';
 import * as GPS from './gps.js?v=8';
-import * as DJ from './dj.js?v=2';
+import * as DJ from './dj.js?v=3';
 import * as CLUBS from './clubs.js?v=3';
-import * as SHOPS from './shops.js?v=2';
-import * as FU from './fuse.js?v=2';
+import * as SHOPS from './shops.js?v=3';
+import * as FU from './fuse.js?v=3';
 import * as BC from './bigcity.js?v=4';
 import * as IN from './intro.js?v=1';
-import * as NB from './nightburn.js?v=1';
-import * as CR from './crude.js?v=1';
-import * as SB from './stadenco.js?v=1';
+import * as NB from './nightburn.js?v=2';
+import * as CR from './crude.js?v=2';
+import * as SB from './stadenco.js?v=2';
+import * as EG from './eggs.js?v=3';
+import * as CIN from './cinema.js?v=2';
+import * as FT from './fort.js?v=2';
+import * as WN from './whatsnew.js?v=2';
 import * as MOON from './moon.js?v=2';
 import * as MN from './mansion.js?v=1';
 installFX();
@@ -78,6 +82,7 @@ function address(x,z){
   if(inArc&&r<ESP)return 'Inner playa · '+fmtClock(h);
   if(inArc&&r>=WALKIN.road-6&&r<=WALKIN.r1+20)return 'Walk-in Camping · '+fmtClock(h);
   if(inArc)return 'Outer playa · '+fmtClock(h);
+  if(r<ESP)return (r<120?'Near the Man · ':'Open playa · ')+fmtClock(h);
   return 'Deep playa · '+fmtClock(h);
 }
 
@@ -191,9 +196,12 @@ function collide(p,r,ignoreRamps){
   let hit=false;const list=ogReady?obstaclesNear(p.x,p.z):obstacles;
   for(let i=0;i<list.length;i++){const o=list[i];if(ignoreRamps&&o.ramp||o.top&&p.y>o.top-.5||o.bot&&p.y<o.bot-.5)continue;const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
   for(let i=0;i<dynObs.length;i++){const o=dynObs[i];const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
-  for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU;const nx=Math.sin(m),nz=-Math.cos(m);const d=p.x*nx+p.z*nz;const lim=FENCE_IN-4-r;if(d>lim){p.x-=nx*(d-lim);p.z-=nz*(d-lim);hit='fence';}}
+  if(fenceClamp(p,r))hit='fence';
   return hit;
 }
+// the trash fence, one pentagon for everything (walking, cars, flying cars, turbos, wings, skydives: REVIEW 10).
+// max limits the push per call so nothing ever teleports; vel (optional) loses its outward part.
+function fenceClamp(p,r,max,vel){let hit=false;for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU;const nx=Math.sin(m),nz=-Math.cos(m);const d=p.x*nx+p.z*nz;const lim=FENCE_IN-4-r;if(d>lim){const k=max===undefined?d-lim:Math.min(d-lim,max);p.x-=nx*k;p.z-=nz*k;hit=true;if(vel){const vn=vel.x*nx+vel.z*nz;if(vn>0){vel.x-=nx*vn;vel.z-=nz*vn;}}}}return hit;}
 
 // static objects are merged into one mesh per material to keep draw calls low
 const staticRoot=new THREE.Group();
@@ -866,7 +874,7 @@ float gfbm(vec2 p){return gn(p)*.5+gn(p*2.1)*.3+gn(p*4.3)*.2;}`)
   stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));stars.renderOrder=2;scene.add(stars);
 
   // mountain ridge: one continuous silhouette around the basin
-  {const N=360,pos=[],col=[],idx=[];const hs=[];for(let i=0;i<=N;i++){const a=i/N*TAU;let h=0;for(let o=1;o<=5;o++)h+=Math.sin(a*o*3.1+o*1.7)*Math.cos(a*o*1.3+o)*(1/o);hs.push(150+Math.abs(h)*260+Math.sin(a*23)*18);}
+  {const N=360,pos=[],col=[],idx=[];const hs=[];for(let i=0;i<=N;i++){const a=i/N*TAU;const f=q=>{let h=0;for(let o=1;o<=5;o++)h+=Math.sin(q*o*3.1+o*1.7)*Math.cos(q*o*1.3+o)*(1/o);return Math.abs(h);};const w=clamp((a-TAU*35/36)/(TAU/36),0,1),bw=w*w*(3-2*w);hs.push(150+lerp(f(a),f(a-TAU),bw)*260+Math.sin(a*23)*18);} // the last 10 degrees blend into the first, so there is no cliff due east
     for(let i=0;i<=N;i++){const a=i/N*TAU,h=hs[i];const r1=3000,r2=3300+Math.sin(a*7)*150;
       pos.push(Math.cos(a)*r1,-20,Math.sin(a)*r1, Math.cos(a)*r2,h,Math.sin(a)*r2, Math.cos(a)*(r2+400),-20,Math.sin(a)*(r2+400));
       col.push(.62,.62,.62, 1,1,1, .8,.8,.8);}
@@ -974,13 +982,33 @@ function buildTemple(){
 }
 
 // ================= vehicles =================
+// A bike is two meshes: the painted frame (its own material, so the Moonbeam job can repaint it) and everything else in one
+// mesh whose paint, roughness, metal and neon glow ride along per vertex (fuse.js's format, so from afar fuse.js still makes the
+// whole bike one mesh). The shapes are shared by every bike.
+const BIKE={mat:null,frame:null,base:{},rest:new Map(),fm:new Map()};
+function bikeShape(parts){const geos=parts.map(([geo,sx,sy,sz,x,y,z,rx,ry,rz])=>{const o=M(geo,null,sx,sy,sz,x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.updateMatrix();const g=new THREE.BufferGeometry();g.setAttribute('position',geo.attributes.position.clone());g.setAttribute('normal',geo.attributes.normal.clone());g.setIndex(geo.index.clone());g.applyMatrix4(o.matrix);return g;});
+  const n=geos.map(g=>g.attributes.position.count),mg=mergeGeometries(geos,false);mg.computeBoundingSphere();return{g:mg,n};}
+function bikeRest(n1,n2,basket){
+  const key=n1+'|'+n2+'|'+basket;let geo=BIKE.rest.get(key);if(geo)return geo;
+  let b=BIKE.base[basket];
+  if(!b){const tyre=new THREE.TorusGeometry(.33,.045,8,24),ring=new THREE.TorusGeometry(.25,.018,6,24),H=Math.PI/2;
+    const parts=[[tyre,1,1,1,0,.36,-.55,0,H],[ring,1,1,1,0,.36,-.55,0,H],[tyre,1,1,1,0,.36,.55,0,H],[ring,1,1,1,0,.36,.55,0,H],[G.box,.22,.06,.32,0,.86,-.1],[G.cyl,.025,.62,.025,0,1.0,.45,0,0,H]];
+    if(basket)parts.push([G.box,.36,.25,.28,0,.75,.62]);
+    b=BIKE.base[basket]=bikeShape(parts);tyre.dispose();ring.dispose();}
+  // tyre, neon ring, tyre, neon ring, seat, chrome handlebar, basket: the old materials' color, roughness, metal and glow
+  const tyre={color:new THREE.Color(0x1b1b1b),roughness:.9,metalness:0},ring=c=>({color:new THREE.Color(c).multiplyScalar(.25),roughness:.35,metalness:0,neon:new THREE.Color(c)});
+  const L=[tyre,ring(n1),tyre,ring(n2),tyre,{color:new THREE.Color(0xdddddd),roughness:.15,metalness:1},{color:new THREE.Color(0x6b4f3a),roughness:.85,metalness:0}];
+  geo=new THREE.BufferGeometry();geo.setIndex(b.g.index);for(const k of['position','normal'])geo.setAttribute(k,b.g.attributes[k]);geo.boundingSphere=b.g.boundingSphere;
+  BIKE.mat=FU.finish(geo,b.n.map((n,i)=>Object.assign({n},L[i])));
+  BIKE.rest.set(key,geo);return geo;
+}
 function buildBike(color){
-  const g=new THREE.Group();const fm=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.35});const tm=mat(0x1b1b1b,{roughness:.9});
-  for(const z of[-.55,.55]){const w=new THREE.Mesh(new THREE.TorusGeometry(.33,.045,8,24),tm);w.rotation.y=Math.PI/2;w.position.set(0,.36,z);g.add(w);const el=new THREE.Mesh(new THREE.TorusGeometry(.25,.018,6,24),neon(pick(NEONS)));el.rotation.y=Math.PI/2;el.position.set(0,.36,z);g.add(el);}
-  const bar=(y0,z0,y1,z1)=>{const len=Math.hypot(y1-y0,z1-z0);const b=M(G.cyl,fm,.03,len,.03,0,(y0+y1)/2,(z0+z1)/2);b.rotation.x=Math.atan2(z1-z0,y1-y0);g.add(b);};
-  bar(.36,-.55,.8,-.05);bar(.36,.55,.95,.45);bar(.8,-.05,.95,.45);bar(.36,-.05,.8,-.05);bar(.36,-.05,.36,-.55);
-  g.add(M(G.box,tm,.22,.06,.32,0,.86,-.1),M(G.cyl,chromeMat,.025,.62,.025,0,1.0,.45));g.children[g.children.length-1].rotation.z=Math.PI/2;
-  if(rnd()<.6)g.add(M(G.box,mat(0x6b4f3a),.36,.25,.28,0,.75,.62));
+  // the same random draws in the same order as the old twelve-mesh bike (two neon wheel colors, then the basket), so the city is unchanged
+  const n1=pick(NEONS),n2=pick(NEONS),basket=rnd()<.6;
+  if(!BIKE.frame){const bar=(y0,z0,y1,z1)=>{const len=Math.hypot(y1-y0,z1-z0);return[G.cyl,.03,len,.03,0,(y0+y1)/2,(z0+z1)/2,Math.atan2(z1-z0,y1-y0)];};
+    BIKE.frame=bikeShape([bar(.36,-.55,.8,-.05),bar(.36,.55,.95,.45),bar(.8,-.05,.95,.45),bar(.36,-.05,.8,-.05),bar(.36,-.05,.36,-.55)]).g;}
+  let fm=BIKE.fm.get(color);if(!fm)BIKE.fm.set(color,fm=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.35}));
+  const g=new THREE.Group();g.add(new THREE.Mesh(BIKE.frame,fm),new THREE.Mesh(bikeRest(n1,n2,basket?1:0),BIKE.mat));
   shadowAll(g);return g;
 }
 function chassis(g,len,wid){g.add(M(G.box,mat(0x26221f,{roughness:.6,metalness:.4}),wid,.9,len,0,1.15,0));for(const z of[-len*.35,len*.35])for(const x of[-wid/2-.1,wid/2+.1]){const w=M(G.cyl,mat(0x161616,{roughness:.9}),.75,.5,.75,x,.75,z);w.rotation.z=Math.PI/2;g.add(w);}}
@@ -1030,8 +1058,17 @@ function buildArtCar(type){
   shadowAll(g);
   return{g,deck,seat,dancers,spot,poofers,anims,lasers};
 }
-function addBike(x,z,h){const b=buildBike(pick(COSTUME));b.position.set(x,0,z);b.rotation.y=h;scene.add(b);const v={kind:'bike',name:'bike',g:b,pos:b.position,heading:h,speed:0,max:14,boostMax:20,acc:10,turn:2.6,r:.6,seat:[0,.18,-.18]};vehicles.push(v);return v;}
-function addArt(type,x,z){let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%STATIONS.length,nextPoof:R(4,12),lod};
+function addBike(x,z,h){[x,z]=freeSpot(x,z,.6);const b=buildBike(pick(COSTUME));b.position.set(x,0,z);b.rotation.y=h;scene.add(b);const v={kind:'bike',name:'bike',g:b,pos:b.position,heading:h,speed:0,max:14,boostMax:20,acc:10,turn:2.6,r:.6,seat:[0,.18,-.18]};vehicles.push(v);return v;}
+// nothing is set down inside a club or shop, a wall, the Temple, or on a ramp or the Man's base (REVIEW 41).
+// A bad spot is nudged a few metres with Math.random, so the seeded world around it stays the same.
+const _sp=new THREE.Vector3();
+function spotBad(x,z,r){
+  if(CLUBS.at(x,z,-2)||(SHOPS.at&&SHOPS.at(x,z,-2))||Math.hypot(x-TEMPLE.x,z-TEMPLE.z)<16)return true;
+  if(groundHeight(x,z)>Math.max(0,BC.ground(x,z))+.2)return true;
+  _sp.set(x,0,z);collide(_sp,r);return Math.hypot(_sp.x-x,_sp.z-z)>.5;
+}
+function freeSpot(x,z,r){if(!spotBad(x,z,r))return[x,z];for(let t=0;t<48;t++){const a=Math.random()*TAU,d=2+t*.5,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;if(!spotBad(nx,nz,r))return[nx,nz];}return[x,z];}
+function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%STATIONS.length,nextPoof:R(4,12),lod};
   for(const d of a.dancers){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
   vehicles.push(v);artCars.push(v);return v;}
 function buildRangerTruck(){
@@ -1064,7 +1101,7 @@ function buildPeople(){
   }
   npcs.slice(0,4).forEach((n,i)=>{const p=clockPos(6.6+i*.25,R(445,455));n.home.copy(p);n.target.copy(p);n.p.g.position.copy(p);});
   for(let i=0;i<14;i++)setWant(npcs[i<4?i:4+Math.floor(rnd()*(npcs.length-4))],true);
-  for(let i=0;i<14;i++){const b=buildBike(pick(COSTUME));const rider=makeCharacter({});rider.g.position.set(0,.18,-.18);b.add(rider.g);scene.add(b);cyclists.push({g:b,rider,r:pick(STREETS)[1]+R(-2,2),h:R(2.2,9.8),dir:rnd()<.5?1:-1,speed:R(4,7)});}
+  for(let i=0;i<14;i++){const b=buildBike(pick(COSTUME));const rider=makeCharacter({});rider.g.position.set(0,.18,-.18);b.add(rider.g);scene.add(b);cyclists.push({g:b,rider,r:pick(STREETS)[1]+R(-2,2),h:R(2.2,9.8),dir:rnd()<.5?1:-1,speed:R(4,7),name:NAMES[(i*5+3)%NAMES.length],st:'ride'});}
   crowd=new THREE.Group();
   for(let i=0;i<50;i++){const p=makeCharacter({});const a=R(0,TAU),r=R(44,64);p.g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);p.g.rotation.y=Math.atan2(-p.g.position.x,-p.g.position.z);crowd.add(p.g);crowdPeople.push(p);}
   crowd.visible=false;scene.add(crowd);
@@ -1228,18 +1265,23 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Tab'&&state.started)e.preventDefault();
   if(e.metaKey&&!isMeta(e.code)){clearKeys();return;}
   if(!e.metaKey)keys.MetaLeft=keys.MetaRight=false;
+  if(state.mapOpen&&state.started){keys[e.code]=false;if(!e.repeat)handleKey(e.code);return;} // the big map swallows movement and action keys
   keys[e.code]=true;if(e.repeat)return; // a repeat re-arms a key held across an app switch, but fires no one-shot action
   if(e.code==='Space'){jumpLatch=true;if(P.struggle&&!state.paused)struggleTap();}handleKey(e.code);
 });
 function handleKey(code){const e={code};
   if(!$('#pause').hidden){if(e.code==='Escape'||e.code==='KeyP')closePause();return;}
   if(!$('#phone').hidden){if(e.code==='Escape'||e.code==='Tab')closePhone();return;}
+  if(!$('#modal').hidden){if(e.code==='Tab')modalTab();return;}
   if(!state.started||state.paused)return;
   if(MOON.S.on){if(!MOON.key(e.code)&&(e.code==='Escape'||e.code==='KeyP'))openPause();return;}
-  if(state.mapOpen&&(e.code==='Escape'||e.code==='KeyM')){toggleMap();return;}
+  if(state.mapOpen){if(e.code==='Escape'||e.code==='KeyM')toggleMap();return;} // only Esc and M work while the big map is open
+  if(CIN.active()&&CIN.key(e.code))return;
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
   if(e.code==='Tab'){openPhone();return;}
+  EG.onKey(e.code);
+  if(FT.key(e.code))return; // Fort Confetti vehicles take F Q R Z X C G H and digits while Phoenix rides one
   if(DJ.active()&&DJ.key(e.code))return;
   if(e.code==='KeyQ'){if(P.vehicle&&P.vehicle.kind==='art')cycleRadio();else{clearTimeout(qTimer);qTimer=setTimeout(openWheel,220);}}
   if(/^Digit[0-9]$/.test(e.code)){const n=(+e.code.slice(5)+9)%10;slotWeapon(n);}
@@ -1278,14 +1320,22 @@ function dodgeRoll(){
 // weapon wheel: tap Q to put the gun away or take it out, hold Q to open the wheel, move the mouse to pick, let go to equip
 let qTimer=null,wheelOpen=false,wheelSel=-1;const wheelV={x:0,y:0};
 function quickHolster(){if(state.weapon)holster();else if(state.weapons&&state.weapons.length)equip(state.lastWeapon&&state.weapons.includes(state.lastWeapon)?state.lastWeapon:state.weapons[0]);}
-function openWheel(){qTimer=null;if(!WP||!state.started||state.paused||P.vehicle)return;if(!state.weapons||!state.weapons.length){floatText('No guns yet. Buy blasters in the phone’s Shop tab (Tab).');return;}
-  wheelOpen=true;wheelSel=-1;wheelV.x=wheelV.y=0;const el=$('#wheel');const N=WP.WEAPONS.length;
-  el.innerHTML='<div id="wname">Pick a gun</div>'+WP.WEAPONS.map((w,i)=>{const a=i/N*TAU,own=state.weapons.includes(w.id);return `<div class="wi${own?'':' empty'}${state.weapon===w.id?' sel':''}" data-i="${i}" style="left:${190+Math.sin(a)*145}px;top:${190-Math.cos(a)*145}px;--wc:#${w.color.toString(16).padStart(6,'0')}">${own?esc(w.name):'?'}</div>`;}).join('');
-  el.hidden=false;}
-function wheelMove(dx,dy){wheelV.x+=dx;wheelV.y+=dy;const l=Math.hypot(wheelV.x,wheelV.y);if(l>120){wheelV.x*=120/l;wheelV.y*=120/l;}if(l<25)return;
-  const N=WP.WEAPONS.length;const a=(Math.atan2(wheelV.x,-wheelV.y)+TAU)%TAU;const i=Math.round(a/TAU*N)%N;if(i===wheelSel)return;wheelSel=i;
-  for(const d of $('#wheel').children)if(d.dataset.i!=null)d.classList.toggle('sel',+d.dataset.i===i);const w=WP.WEAPONS[i];$('#wname').textContent=state.weapons.includes(w.id)?w.artist:'Not found yet';}
-function closeWheel(apply){wheelOpen=false;$('#wheel').hidden=true;if(apply&&wheelSel>=0){const w=WP.WEAPONS[wheelSel];if(state.weapons.includes(w.id))equip(w.id);}}
+// The wheel shows only the blasters Phoenix owns, on one ring (up to 10) or two (inner + outer), sized to the count,
+// so every owned blaster can be picked even when the hotbar (1–0) only holds the first ten.
+let wheelGuns=[],wheelRings=[];
+function wheelLayout(n){const ringR=k=>92/(2*Math.sin(Math.PI/Math.max(k,2))); // radius where k chips sit clear of each other
+  if(n<=10)return[{from:0,n,r:Math.max(95,ringR(n))}];
+  const inner=Math.min(10,Math.ceil(n*.375));return[{from:0,n:inner,r:150},{from:inner,n:n-inner,r:Math.max(250,ringR(n-inner))}];}
+function openWheel(){qTimer=null;if(!WP||!state.started||state.paused||P.vehicle||state.mapOpen)return;if(!state.weapons||!state.weapons.length){floatText('No guns yet. Buy blasters in the phone’s Shop tab (Tab).');return;}
+  wheelOpen=true;wheelSel=-1;wheelV.x=wheelV.y=0;const el=$('#wheel');wheelGuns=ownedGuns();wheelRings=wheelLayout(wheelGuns.length);
+  const R=wheelRings[wheelRings.length-1].r,half=Math.round(R+50),size=half*2;el.style.width=el.style.height=size+'px';el.style.margin=`${-half}px 0 0 ${-half}px`;
+  el.innerHTML='<div id="wname">Pick a gun</div>'+wheelRings.map(g=>wheelGuns.slice(g.from,g.from+g.n).map((w,j)=>{const a=j/g.n*TAU,i=g.from+j;return `<div class="wi${state.weapon===w.id?' sel':''}" data-i="${i}" style="left:${half+Math.sin(a)*g.r}px;top:${half-Math.cos(a)*g.r}px;--wc:#${w.color.toString(16).padStart(6,'0')}">${esc(w.name)}</div>`;}).join('')).join('');
+  el.hidden=false;document.body.classList.add('wheel');}
+// the mouse pushes a pointer out from the middle: a short push picks on the inner ring, a long one on the outer ring
+function wheelMove(dx,dy){const two=wheelRings.length>1,lim=two?170:120;wheelV.x+=dx;wheelV.y+=dy;const l=Math.hypot(wheelV.x,wheelV.y);if(l>lim){wheelV.x*=lim/l;wheelV.y*=lim/l;}if(l<25)return;
+  const g=wheelRings[two&&l>95?1:0];const a=(Math.atan2(wheelV.x,-wheelV.y)+TAU)%TAU;const i=g.from+Math.round(a/TAU*g.n)%g.n;if(i===wheelSel)return;wheelSel=i;
+  for(const d of $('#wheel').children)if(d.dataset.i!=null)d.classList.toggle('sel',+d.dataset.i===i);const w=wheelGuns[i];$('#wname').textContent=w?w.artist:'';}
+function closeWheel(apply){wheelOpen=false;$('#wheel').hidden=true;document.body.classList.remove('wheel');if(apply&&wheelSel>=0){const w=wheelGuns[wheelSel];if(w&&state.weapons.includes(w.id))equip(w.id);}}
 function qRelease(){if(wheelOpen){closeWheel(true);return;}if(qTimer){clearTimeout(qTimer);qTimer=null;if(state.started&&!state.paused)quickHolster();}}
 window.addEventListener('keyup',e=>{keys[e.code]=false;if(isMeta(e.code))clearKeys();if(e.code==='KeyQ')qRelease();});
 window.addEventListener('blur',clearKeys);window.addEventListener('focus',clearKeys);
@@ -1317,8 +1367,20 @@ const state={story:ST.defaults(),fri:FR.defaults(),gallery:{admired:{},done:fals
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;const box=$('#toasts');box.appendChild(el);while(box.children.length>3)box.removeChild(box.firstChild);setTimeout(()=>el.remove(),4200);}
 let modalCb=null;
 let modalCb2=null;
-function modal(title,body,btn,cb,btn2,cb2){state.paused=true;$('#mtitle').textContent=title;$('#mbody').textContent=body;$('#mbtn').textContent=btn;$('#mbtn2').hidden=!btn2;if(btn2)$('#mbtn2').textContent=btn2;$('#modal').hidden=false;modalCb=cb;modalCb2=cb2||null;releaseLock();setTimeout(()=>$('#mbtn').focus(),50);}
-function closeModal(which){$('#modal').hidden=true;state.paused=false;const cb=which===2?modalCb2:modalCb;modalCb=modalCb2=null;if(cb)cb();canvas.focus();}
+// a modal that arrives while another is up (or while one's button is running) waits its turn, so no callback is ever dropped
+const modalQ=[];let modalBusy=false;
+function modal(...a){if(!$('#modal').hidden||modalBusy){modalQ.push(a);return;}showModal(...a);}
+function showModal(title,body,btn,cb,btn2,cb2){$('#mtitle').textContent=title;$('#mbody').textContent=body;$('#mbtn').textContent=btn;$('#mbtn2').hidden=!btn2;if(btn2)$('#mbtn2').textContent=btn2;$('#modal').hidden=false;modalCb=cb;modalCb2=cb2||null;syncPause();releaseLock();setTimeout(()=>$('#mbtn').focus(),50);}
+function closeModal(which){if($('#modal').hidden)return;$('#modal').hidden=true;const cb=which===2?modalCb2:modalCb;modalCb=modalCb2=null;
+  modalBusy=true;try{if(cb)cb();}catch(e){console.error(e);}modalBusy=false;
+  if(modalQ.length){showModal(...modalQ.shift());return;}
+  syncPause();canvas.focus();relock();}
+// the Tab key moves between a modal's two buttons (the browser's own Tab is switched off while playing)
+function modalTab(){const b=[$('#mbtn'),$('#mbtn2')].filter(x=>!x.hidden);b[(b.indexOf(document.activeElement)+1)%b.length].focus();}
+// the game runs only while nothing is open on top of it: every overlay opens and closes through this one rule
+function syncPause(){state.paused=!state.started||uiOpen()||SLEEP.on;CIN.gamePause(state.paused);}
+// after an overlay closes, take the mouse back (as closing the big map does)
+function relock(){if(touch.on||!state.started||state.paused||state.mapOpen||document.pointerLockElement===canvas||!canvas.requestPointerLock)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 $('#mbtn').addEventListener('click',()=>closeModal(1));$('#mbtn2').addEventListener('click',()=>closeModal(2));
 
 function focusPos(){return P.vehicle?P.vehicle.pos:P.pos;}
@@ -1328,7 +1390,7 @@ function enterVehicle(v){if(jailed())return;
   P.vehicle=v;P.sitting=false;v.driven=true;v.wait=0;
   if(v.kind==='art')toast(`The driver of ${v.name} waves Phoenix up and hands over the wheel. Art cars crawl at 5 mph. Space lights the turbo rockets.`);
   else if(v.kind==='car')toast(`Phoenix slides behind the wheel of ${v.name}. Shift floors it.`);
-  else toast('Phoenix hops on a bike. Hold Shift to pedal hard.');
+  else toast('Phoenix hops on a bike. Shift pedals hard. Space lights the rockets.');
   camYaw=v.heading+Math.PI;
 }
 function exitVehicle(){
@@ -1340,38 +1402,45 @@ function exitVehicle(){
 function interact(){
   if(P.ride&&P.ride.big){BC.exit();return;}
   if(P.flying||P.sky||P.ride)return;
-  if(P.vehicle){if(P.vehicle.turbo&&P.vehicle.pos.y-groundHeight(P.vehicle.pos.x,P.vehicle.pos.z)>1.5){toast('Too high to hop off! Wait until the art car lands.');return;}exitVehicle();return;}
-  if(FR.interact())return;
-  if(DJ.interact())return;
-  if(BC.interact())return;
-  if(NB.interact())return;
-  {const h=nearHide();if(h&&!h.occ){enterHide(h);return;}}
-  {const k=nearRack();if(k){useRack(k);return;}}
-  {const s=SHOPS.near();if(s){s.act();return;}}
-  if(EC.nearShop(P.pos)){openShop();return;}
-  {const f=EC.nearFood(P.pos);if(f&&thirsty()){drink();return;}if(f&&EC.eatAt(f))return;}
-  if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9){boardPlane();return;}
-  if(lightLamp())return;
-  if(interactDali())return;
-  if(ST.interact())return;
-  {const mp=nearPiece();if(mp){admire(mp);return;}}
-  if(inHomeTent()){if(thirsty())drink();else trySleep();return;}
-  const J=state.job;
-  if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();return;}
-  for(const k in GIVERS){const gv=GIVERS[k];if(d2(gv.pos,P.pos)<3.6){talkTo(gv);return;}}
-  const near=nearest(npcs,P.pos,n=>n.wants);
-  if(near&&near.d<3.6){
-    if(state.gifts.length){const item=state.gifts.shift();state.given++;setWant(near.item,false);near.item.happy=4;oneShot(player,'Interact',1.1);
-      player.g.rotation.y=P.heading=Math.atan2(near.item.pos.x-P.pos.x,near.item.pos.z-P.pos.z);
-      toast(`Phoenix gives ${near.item.name} a ${item}. No strings attached.`);sfx.chime();addKarma(10,'gift');
-      setTimeout(()=>{const c=npcs.filter(n=>!n.wants&&!n.sitter);if(wantCount()<12&&c.length)setWant(pick(c),true);},40000);}
-    else toast(`${near.item.name} would love a gift. Find a glowing box first.`);
-    return;
-  }
-  const v=nearest(vehicles,P.pos,x=>!x.driven);
-  if(v&&v.d<v.item.r+2.2){enterVehicle(v.item);return;}
-  highFive();
+  if(P.vehicle){if(turboHigh(P.vehicle)){if(P.vehicle.kind==='bike'){bailOut();return;}toast('Too high to hop off! Wait until the art car lands. (V spreads your wings.)');return;}
+    if(FC.isUp(P.vehicle)){toast('Too high to hop off! Press V to bring the car down first.');return;}exitVehicle();return;}
+  const a=nearAction();if(a&&a.act)a.act();
 }
+// What E does right here, on foot: one list read by both the prompt (updateHUD) and the key (interact), so E always does
+// what the prompt says. The first entry that answers wins. Each entry returns null or {prompt, act} (act null = just a sign).
+// A module with prompt() and interact() is one line: modAct(FT) (Fort Confetti slots in right after modAct(FR)).
+const modAct=M=>()=>{const p=M.prompt();return p?{prompt:p,act:()=>M.interact()}:null;};
+const ACTIONS=[
+  modAct(FR),modAct(FT),modAct(NB),modAct(CIN),modAct(DJ),modAct(BC),
+  ()=>{const h=nearHide();return h&&!h.occ?{prompt:'<kbd>E</kbd>Hide in the porta-potty',act:()=>enterHide(h)}:null;},
+  ()=>{const k=nearRack();return k?{prompt:'<kbd>E</kbd>Grab a new costume from the free closet',act:()=>useRack(k)}:null;},
+  ()=>{const s=SHOPS.near();return s?{prompt:s.prompt(),act:()=>s.act()}:null;},
+  ()=>EC.nearShop(P.pos)?{prompt:'<kbd>E</kbd>Browse the whole shop',act:()=>openShop()}:null,
+  ()=>{const f=EC.nearFood(P.pos);if(!f)return null;if(thirsty())return{prompt:'<kbd>E</kbd>Drink water · free',act:drink};
+    return P.hearts>=HEART_MAX?{prompt:`${f.name} · your hearts are full`,act:null}:{prompt:EC.foodPrompt(f),act:()=>EC.eatAt(f)};},
+  ()=>airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9?{prompt:'<kbd>E</kbd>Fly the plane',act:boardPlane}:null,
+  ()=>{const J=state.job;return J&&J.id==='lamp'&&lamps.some(l=>!l.lit&&d2(l.pos,P.pos)<3.2)?{prompt:'<kbd>E</kbd>Light the lantern',act:lightLamp}:null;},
+  ()=>{const J=state.job;if(!(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6))return null;
+    return{prompt:`<kbd>E</kbd>"Follow me, ${J.name}!"`,act(){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();}};},
+  ()=>{const dp=daliPrompt();return dp?{prompt:dp,act:interactDali}:null;},
+  modAct(EG),modAct(ST),
+  ()=>{const mp=nearPiece();return mp?{prompt:`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`,act:()=>admire(mp)}:null;},
+  ()=>inHomeTent()?{prompt:thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent mansion · sleep here after 7 PM',act:()=>{if(thirsty())drink();else trySleep();}}:null,
+  ()=>{const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);return gv?{prompt:`<kbd>E</kbd>Talk to ${gv.name}`,act:()=>talkTo(gv)}:null;},
+  ()=>{const near=nearest(npcs,P.pos,n=>n.wants);if(!(near&&near.d<3.6))return null;const n=near.item;
+    if(!state.gifts.length)return{prompt:`${n.name} would love a gift`,act:()=>toast(`${n.name} would love a gift. Find a glowing box first.`)};
+    return{prompt:`<kbd>E</kbd>Give ${n.name} a ${state.gifts[0]}`,act(){const item=state.gifts.shift();state.given++;setWant(n,false);n.happy=4;oneShot(player,'Interact',1.1);
+      player.g.rotation.y=P.heading=Math.atan2(n.pos.x-P.pos.x,n.pos.z-P.pos.z);
+      toast(`Phoenix gives ${n.name} a ${item}. No strings attached.`);sfx.chime();addKarma(10,'gift');
+      setTimeout(()=>{const c=npcs.filter(x=>!x.wants&&!x.sitter);if(wantCount()<12&&c.length)setWant(pick(c),true);},40000);}};},
+  ()=>{const v=nearest(vehicles,P.pos,x=>!x.driven),c=nearCyclist(),vOk=v&&v.d<v.item.r+2.2;
+    if(c&&!(vOk&&v.d<d2(c.g.position,P.pos)))return{prompt:`<kbd>E</kbd>Borrow ${c.name}’s bike`,act:()=>borrowBike(c)};
+    if(!vOk)return null;const it=v.item;
+    return{prompt:it.kind==='art'?`<kbd>E</kbd>Climb aboard ${it.name}`:it.kind==='car'?`<kbd>E</kbd>Drive ${it.name}`:'<kbd>E</kbd>Ride this bike',act:()=>enterVehicle(it)};},
+  ()=>{const p=CR.prompt();return p?{prompt:p,act:null}:null;},
+  ()=>crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0?{prompt:'<kbd>E</kbd>High-five',act:highFive}:null,
+];
+function nearAction(){for(const f of ACTIONS){const a=f();if(a)return a;}return null;}
 // ================= sleeping: bed down in Phoenix's tent at night, wake up at 7 AM =================
 const SLEEP={on:false,from:19,to:5.5,wake:7};
 function inHomeTent(){if(P.vehicle||P.flying||P.sky||P.ride||P.hidden)return false;
@@ -1411,13 +1480,13 @@ function wakeUp(from,to){
   state.stats.sleeps=(state.stats.sleeps||0)+1;
   envUpdate(0);saveGame();
   $('#sleepLine').textContent=(to%24)<6?'Beep beep! Your alarm goes off for the Sunrise Bus.':'Good morning, Phoenix!';
-  setTimeout(()=>{const el=$('#sleep');el.classList.remove('on');state.paused=false;SLEEP.on=false;canvas.focus();
+  setTimeout(()=>{const el=$('#sleep');el.classList.remove('on');SLEEP.on=false;syncPause();canvas.focus();
     setTimeout(()=>{el.hidden=true;},900);
     if(!ST.sleepDream||!ST.sleepDream())toast(`Good morning! It’s ${fmtTime(state.time)}. You slept ${Math.round(to-from)} hours.${P.hearts<HEART_MAX?' Hungry? The food places on the Esplanade bring hearts back.':''}`);},1100);
 }
-function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
-  // the big map frees the mouse so you can click places on it; closing it takes the mouse back
-  if(state.mapOpen)releaseLock();else if(!touch.on&&state.started&&!state.paused&&canvas.requestPointerLock){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}}
+function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);document.body.classList.toggle('map',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
+  // the big map frees the mouse so you can click places on it, and the HUD under it steps aside; closing it takes the mouse back
+  if(state.mapOpen){releaseLock();clearKeys();if(wheelOpen)closeWheel(false);}else relock();}
 // section: the heading to scroll to ('Ammo', 'Wraps', 'Playa Motors')
 function openShop(section){phoneTab='shop';if(state.mapOpen)toggleMap();openPhone();const b=$('#phBody');b.scrollTop=0;if(section)for(const h of b.querySelectorAll('h5'))if(h.textContent===section){b.scrollTop+=h.getBoundingClientRect().top-b.getBoundingClientRect().top-8;break;}}
 
@@ -1460,7 +1529,8 @@ function weekSummary(){
   const st=state.stats;const jobs=Object.values(state.jobsDone).reduce((a,b)=>a+b,0);
   const lines=[`Good vibes: ${state.karma}`,`Gifts given: ${state.given}`,`Side jobs finished: ${jobs}`,`Shuttle fares: ${st.fares}`,`Flame cannon blasts: ${st.poofs}`,`Distance: ${((st.walked+st.driven)/1000).toFixed(1)} km`,`Ranger chats: ${st.rangers}`,`Ranger jail: ${st.jailed||0}`,`Broke free from Rangers: ${st.breakouts||0}`,`Tents explored: ${(st.tentIds||[]).length}`,`The Man burn: ${state.sawMan?'there':'missed'} · The Temple burn: ${state.sawTemple?'there':'missed'}`];
   const title=state.karma>=320?'Legend of the playa':state.karma>=150?'Welcome home, for real':'First-timer, no more';
-  modal(`Your week: ${title}`,lines.join('\n')+'\n\nBut the story isn’t over: the Ember is still missing. Tinker is waiting for you next to your camp.','Keep exploring',()=>saveGame());
+  const more=state.quest<=questIdx('temple')+1?'But the story isn’t over: the Ember is still missing. Tinker is waiting for you next to your camp.':'The Ember is home, the city is bright again, and your whole family is in the picture. The playa is yours: keep exploring!'; // +1: the Temple's reward has already moved the quest on when this runs
+  modal(`Your week: ${title}`,lines.join('\n')+'\n\n'+more,'Keep exploring',()=>saveGame());
 }
 const MAIN_QUESTS=QUESTS.length-1;
 function questIdx(id){return QUESTS.findIndex(q=>q.id===id);}
@@ -1500,10 +1570,15 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():MOON.S.on?MOON.cityXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():CIN.active()?CIN.exitXZ():MOON.S.on?MOON.cityXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
 }
-function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
+function loadSave(withBackup){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'),ok=d&&d.v===1?d:null;if(!withBackup)return ok;
+  // "Start a new week" keeps the old week as a backup until Phoenix first lands; quit before that and the old week is offered again
+  const b=JSON.parse(localStorage.getItem(BACKUP_KEY)||'null');if(b&&b.v===1&&(!ok||ok.landed===false)){b.fromBackup=true;return b;}return ok;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
+const BACKUP_KEY=SAVE_KEY+'-backup';
+function backupSave(){try{const d=localStorage.getItem(SAVE_KEY);if(d)localStorage.setItem(BACKUP_KEY,d);}catch(_){}}
+function dropBackup(){try{localStorage.removeItem(BACKUP_KEY);}catch(_){}}
 function applySave(d){state.landed=d.landed!==false;
   // tv 2: time 0 is Thursday (older saves counted from Saturday). qv 3: Friday/Saturday objectives added.
   let q=(d.quest||0)+(d.qv>=2?0:1);if(!(d.qv>=3))q=[0,1,2,5,7,8,9][q]??q;
@@ -1539,6 +1614,7 @@ const OUTFITS=[
   {id:'greysuit',name:'Greyscale Jumpsuit',need:0,unlock:'greysuit',how:'Follow the grey trucks',o:{flat:true,kind:'rogue',body:0x9a9994,cape:0x74736f,hat:0x82817c,neon:0xc9c7bd}},
 {id:'ember',name:'Ember Keeper',need:0,unlock:'ember',how:'Light the Man yourself',crest:true,o:{kind:'mage',body:0xfff2c0,cape:0xff8a1f,hat:0xffe08a,neon:0xff6b35}},
 {id:'rainbow',name:'Rainbow Phoenix',need:0,unlock:'rainbow',how:'Finish the story',crest:true,o:{kind:'mage',body:0xff4fa8,cape:0x46f1ff,hat:0xffd23f,neon:0xb4ff39}},
+FT.OUTFIT,
 ];
 function wearOutfit(id,quiet){
   const o=OUTFITS.find(x=>x.id===id);if(!o)return;
@@ -1598,10 +1674,11 @@ function updatePoofs(dt){
 function horn(){
   const v=P.vehicle;
   if(v&&v.kind==='art'){sfx.horn();}
-  else if(v){sfx.bell();}
+  else if(v){sfx.bell();if(v.kind==='bike')paradeJoin();}
   else{sfx.woo();oneShot(player,'Cheer',1.4);}
   const f=focusPos();for(const n of npcs)if(n.p.g.visible&&d2(n.pos,f)<18){n.happy=Math.max(n.happy,2);}
   for(let i=0;i<crowdN;i++){if((cX[i]-f.x)**2+(cZ[i]-f.z)**2<324)crowdCheer(i,2.5);}
+  EG.onHorn();
 }
 Object.assign(sfx,{
   flare(dist){const a=audio;if(!a.ctx)return;const vol=clamp(1-dist/350,0,1)*.08;if(vol<=0)return;const t=a.ctx.currentTime;const s2=a.ctx.createBufferSource();s2.buffer=a.noise;const f=a.ctx.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(3500,t+.6);const g=a.ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.8);s2.connect(f);f.connect(g);g.connect(a.sfx);s2.start(t,R(0,1),.85);},
@@ -1625,33 +1702,34 @@ Object.assign(sfx,{
 let releasingLock=false;
 function releaseLock(){if(document.pointerLockElement){releasingLock=true;document.exitPointerLock();}}
 function uiOpen(){return !$('#pause').hidden||!$('#phone').hidden||!$('#modal').hidden||NB.panelOpen();}
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){if(!releasingLock&&state.started&&!state.paused&&!uiOpen())openPause();releasingLock=false;}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){if(!releasingLock&&state.started&&!state.paused&&!uiOpen())openPause();releasingLock=false;}else if(uiOpen())releaseLock();}); // a re-lock that lands after an overlay opened gives the mouse straight back
 function openPause(){
   if(!state.started||uiOpen())return;
   state.paused=true;releaseLock();saveGame();
   $('#setVol').value=settings.vol;$('#setMusic').value=settings.music;$('#setSens').value=settings.sens;$('#setAim').value=settings.aimSens;$('#setInv').checked=settings.invert;$('#setGfx').value=settings.gfx;
-  $('#pNew').textContent='Start a new week';$('#pause').hidden=false;setTimeout(()=>$('#pResume').focus(),30);
+  $('#pNew').textContent='Start a new week';$('#pause').hidden=false;syncPause();setTimeout(()=>$('#pResume').focus(),30);
 }
-function closePause(){$('#pause').hidden=true;state.paused=false;canvas.focus();}
+function closePause(){$('#pause').hidden=true;syncPause();canvas.focus();relock();}
 $('#pResume').addEventListener('click',closePause);
 $('#pNew').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){clearSave();location.reload();}else{b.dataset.armed='1';b.textContent='Click again to erase progress';setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);}});
 for(const [id,key,num] of [['setVol','vol',1],['setMusic','music',1],['setSens','sens',1],['setAim','aimSens',1],['setInv','invert',0],['setGfx','gfx',0]]){
   $('#'+id).addEventListener('input',e=>{const el=e.currentTarget;settings[key]=el.type==='checkbox'?el.checked:num?parseFloat(el.value):el.value;saveSettings();applySettings();});
 }
 let phoneTab='jobs';
-function openPhone(){if(!state.started||uiOpen())return;state.paused=true;releaseLock();renderPhone();$('#phone').hidden=false;}
-function closePhone(){$('#phone').hidden=true;state.paused=false;canvas.focus();}
+function openPhone(){if(!state.started||uiOpen())return;state.paused=true;releaseLock();renderPhone();$('#phone').hidden=false;syncPause();}
+function closePhone(){$('#phone').hidden=true;syncPause();canvas.focus();relock();}
 $('#phClose').addEventListener('click',closePhone);
-for(const [id,tab] of [['tabJobs','jobs'],['tabWear','wear'],['tabShop','shop'],['tabStats','stats']])$('#'+id).addEventListener('click',()=>{phoneTab=tab;renderPhone();});
+for(const [id,tab] of [['tabJobs','jobs'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).addEventListener('click',()=>{phoneTab=tab;renderPhone();});
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function hex(c){return '#'+c.toString(16).padStart(6,'0');}
 function renderPhone(){
   $('#phClock').textContent=fmtTime(state.time);
-  for(const [id,tab] of [['tabJobs','jobs'],['tabWear','wear'],['tabShop','shop'],['tabStats','stats']])$('#'+id).setAttribute('aria-selected',String(phoneTab===tab));
+  for(const [id,tab] of [['tabJobs','jobs'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).setAttribute('aria-selected',String(phoneTab===tab));
   const b=$('#phBody');let h='';
   if(phoneTab==='jobs'){
     const q=QUESTS[state.quest];
     h+=`<div class="ph-card"><span class="meta">Airport</span><h4>Jump again</h4><p>Want to skydive again? Head to the airport, climb into the plane and fly it yourself, then jump wherever you like. Or step on a glowing launch pad.</p><button data-act="airport">Directions to the airport</button></div>`;
+    h+=FT.phoneCard();
     h+=`<div class="ph-card"><span class="meta">Main objective</span><h4>${esc(q.title)}</h4><p>${esc(q.text())}</p></div>`;
     if(state.job){const J=state.job;h+=`<div class="ph-card on"><span class="meta">In progress</span><h4>${esc(JOB_INFO[J.id].title)}</h4><p>${esc(jobText(J))}</p><button data-act="abandon">Drop this job</button></div>`;}
     if(masters.pieces.length){const gp=galleryProgress();h+=`<div class="ph-card${state.gallery.done?'':' on'}"><span class="meta">Gallery Walk${state.gallery.done?' · complete':''}</span><h4>Admire the masters</h4><p>Walk up to art by Monet, Van Gogh, Picasso and Dalí and press E to admire it. ${gp.n} of 8 pieces, ${gp.artists} of 4 artists. Finishing unlocks two outfits.</p></div>`;}
@@ -1667,6 +1745,7 @@ function renderPhone(){
     for(const o of OUTFITS){const ok=state.karma>=o.need&&(!o.unlock||state.unlocks[o.unlock]);const on=state.outfit===o.id;
       h+=`<div class="ph-card${on?' on':''}"><span class="meta">${ok?(on?'Wearing now':'Unlocked'):o.unlock?(o.how||'Finish the Gallery Walk'):`Needs ${o.need} good vibes`}</span><h4>${esc(o.name)}</h4><div class="swatch"><i style="background:${hex(o.o.body)}"></i><i style="background:${hex(o.o.cape)}"></i><i style="background:${hex(o.o.hat)}"></i><i style="background:${hex(o.o.neon)}"></i></div><button data-act="wear" data-id="${o.id}" ${ok&&!on?'':'disabled'}>${on?'Wearing':'Wear'}</button></div>`;}
   }else if(phoneTab==='shop'){h+=EC.renderShop();
+  }else if(phoneTab==='eggs'){h+=EG.renderTab();
   }else{
     const st=state.stats;const km=x=>(x/1000).toFixed(2)+' km';
     const rows=[['Good vibes',state.karma],['Gifts given',state.given],['Walked',km(st.walked)],['Ridden and driven',km(st.driven)],['Flame cannon blasts',st.poofs],['Shuttle fares',st.fares],['Side jobs finished',st.jobs],['Saw the Man burn',state.sawMan?'Yes':'Not yet'],['Saw the Temple burn',state.sawTemple?'Yes':'Not yet'],['Ranger chats',st.rangers],['Times in Ranger jail',st.jailed||0],['Bike stunts landed',st.stunts||0],['High fives',st.fives||0],['Surreal conversations',st.surreal||0],['Soft clocks',dali.clocks.filter(c=>c.got).length+' of 7'],['Skydives',st.skydives||0],['Masterpieces admired',Object.keys(state.gallery.admired).length],['Old city tents explored',(st.tentIds||[]).length+' of '+TENTS.list.length],['Paint shots fired',st.shots||0],['Rangers splashed',st.stunned||0],['Clean getaways',st.escapes||0],['Favorite gun',(()=>{const u=st.gunUse||{};const k=Object.keys(u).sort((a,b)=>u[b]-u[a])[0];return k&&WP?WDEF(k).name:'None yet';})()]];
@@ -1676,6 +1755,7 @@ function renderPhone(){
 }
 $('#phBody').addEventListener('click',e=>{
   const btn=e.target.closest('button');if(!btn||btn.disabled)return;const act=btn.dataset.act,id=btn.dataset.id;
+  if(act&&act.startsWith('ft-')){FT.phoneAct(act);closePhone();return;}
   if(act==='abandon'){endJob(false,'You drop the job. No hard feelings.',0);}
   else if(act==='shuttle'){closePhone();startJob('shuttle');return;}
   else if(act==='way'){const g=Object.values(GIVERS).find(x=>x.job===id);GPS.go({id:'job:'+Object.keys(GIVERS).find(k=>GIVERS[k]===g),name:g.name,icon:'💼',col:'#ffb35a',pos:g.pos,r:5});closePhone();return;}
@@ -1709,14 +1789,27 @@ EC.registerJobs(GIVERS,JOB_INFO,{clockPos,stadWorld}); // money jobs (economy.js
 // what story.js may touch
 // what nightburn.js (Sky Scribe + gas-can burn) and crude.js (Crude Awakening) may touch
 function crowdCtx(){return{get n(){return crowdN;},cX,cZ,cTX,cTZ,cH,cWait,setMode:setCrowdMode,active:crowdActive,cheer:crowdCheer};}
-function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},manWood:()=>manWood,
+function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,syncPause,relock,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},rebuild,manWood:()=>manWood,
+  onSkyWrite:t=>EG.onSkyWrite(t),
   questId:()=>QUESTS[state.quest]&&QUESTS[state.quest].id,clockPos,mat,focusPos,toast,stuntText,sfx,burst,makeFire,oneShot,addKarma,releaseLock,clearKeys};}
 function crCtx(){return{state,P,W,scene,camera,renderer,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,sfx,flash:EC.flash};}
 function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){return player;},get night(){return night;},
+  collide,groundHeight,eggNear:(p,r)=>EG.nearUnfound(p,r),get PR(){return PR;},compactProp,obstacles,
   makeCharacter,makeBubble,mat,neon,clockPos,focusPos,questIdx,skipHint,toast,floatText,modal,stuntText,sfx,emitPuff,setWanted,wantedStars,addKarma,giveWeapon,ensureAmmo,animPerson,oneShot,earn:EC.earn,
   ballPos(){const S=STADIUM.S;if(!S||!S.ball)return STADIUM.pos;const w=stadWorld(S.ball.p.x,S.ball.p.z);return new THREE.Vector3(w.x,0,w.z);}};}
 // what stadenco.js may touch (DJ Stadenco's bus)
 function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addModuleArtCar,makeLasers,poof,burst,saveGame});}
+// what eggs.js may touch (REVIEW 63: the secrets, the Owl, the golden ducks). CIN / FT are optional: null until cinema.js / fort.js are imported.
+function egCtx(){const c=Object.assign(stCtx(),{MAN,OUTFITS,NB,CR,SB,GPS,audio,obstacles,burst,emitTrail,launch:launchUp,manFig:()=>man.userData.fig,npcs,saveGame});
+  return Object.defineProperties(c,{CIN:{get(){return typeof CIN!=='undefined'?CIN:null;}},FT:{get(){return typeof FT!=='undefined'?FT:null;}}});}
+// what whatsnew.js may touch (REVIEW 67: the What's New card, three road signs, the first flyby)
+function wnCtx(){return{state,scene,obstacles,CAMP,CIN,FT,modal,busy:()=>uiOpen()||MOON.S.on||DJ.active()||CIN.active()||!!P.ride||!!P.sky||!!P.struggle||jailed()||FR.fighting()||/^(stadium|bus)$/.test((QUESTS[state.quest]||{}).id), // the card waits for a calm moment after the opening mission
+  SIGNS:[{at:{x:-207,z:269.7},to:['cin','fort','man']},{h:7,r:252,to:['cin','fort','camp']},{at:{x:-478.5,z:828.9},to:['fort','cin','man']}]};}
+// what cinema.js may touch (the Phoenix Picture Palace)
+function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,relock,clearKeys,focusPos};}
+// what fort.js may touch (Fort Confetti, REVIEW 57-62 and 65): live getters for the camera and the things that get reassigned
+function ftCtx(){const c=sbCtx();Object.defineProperties(c,Object.getOwnPropertyDescriptors({RG,npcs,keys,mouse,obstacles,crowd:crowdCtx(),FOOD:EC.FOOD,FENCE_IN,renderer,camera,groundHeight,carFloor,collide,fenceMsg,jailed,holster,rangerHit,heal,flash:EC.flash,go:GPS.go,unlock(id){state.unlocks[id]=true;},
+  get camYaw(){return camYaw;},setCam(y,p){if(y!=null)camYaw=y;if(p!=null)camPitch=p;}}));return c;}
 // what friday.js may touch
 // the story rebuilds the Man (S35) and the Temple (S36), and lights them when Phoenix does
 function rebuild(which){
@@ -1731,7 +1824,7 @@ function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,o
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places(),...MN.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
@@ -1985,7 +2078,7 @@ function updateDevils(dt){
     d.life-=dt;const grow=Math.min(1,d.life/4,(70-d.life)/4+.2);d.g.scale.setScalar(clamp(grow,.1,1));
     d.dir+=R(-.6,.6)*dt;d.g.position.x+=Math.sin(d.dir)*5*dt;d.g.position.z+=Math.cos(d.dir)*5*dt;
     d.pts.rotation.y+=dt*4;d.g.rotation.z=Math.sin(performance.now()*.0013)*.08;
-    if(d2(d.g.position,f)<6){d.hit+=dt;if(d.hit>.1&&d.hit<.15)toast('Caught in a dust devil! Spit out the playa and keep moving.');}
+    const dd=d2(d.g.position,f);if(dd<6){d.hit+=dt;if(d.hit>.1&&!d.told){d.told=true;toast('Caught in a dust devil! Spit out the playa and keep moving.');}}else if(d.told&&dd>14){d.told=false;d.hit=0;} // one toast per hit
   }
 }
 const PUFF_N=500;const puffPos=new Float32Array(PUFF_N*3),puffA=new Float32Array(PUFF_N),puffS=new Float32Array(PUFF_N),puffLife=new Float32Array(PUFF_N),puffVel=new Float32Array(PUFF_N*3);let puffCursor=0,puffGeo,puffMat,puffTimer=0;
@@ -2097,10 +2190,18 @@ function buildRamps(){
   for(let k=0;k<4;k++){const a=k*Math.PI/2;addRamp(Math.sin(a)*27.6,Math.cos(a)*27.6,a+Math.PI,20.3,10,5.5);}
   for(const pt of portals){const side=rnd()<.5?1:-1;const rx=pt.x-pt.s*side*16,rz=pt.z-pt.c*side*16;addRamp(rx,rz,pt.rot+(side<0?Math.PI:0),6,2.2,3.2);}
   // kickers scattered across the open playa and the Esplanade
+  // keep-outs: the stadium, DJ Stadenco's bus spot and the launch pads (REVIEW 42). A kicker that lands in one moves along its
+  // ring with Math.random, so the seeded draws (and so the rest of the world) stay exactly the same.
+  const bus=stadWorld(SB.PARK_LOCAL[0],SB.PARK_LOCAL[1]),pads0=padSpots();
+  const bad=q=>d2(q,park)<55||Math.hypot(q.x,q.z)<30||d2(q,TEMPLE)<35||artSpots.some(a=>d2(a,q)<14)||soundCamps.some(c=>d2(c.pos,q)<35);
+  const road=q=>{const k=Math.max(0,Math.min(1,(q.x*bus.x+q.z*bus.z)/(bus.x*bus.x+bus.z*bus.z||1)));return Math.hypot(q.x-bus.x*k,q.z-bus.z*k)<12;}; // the bus's straight road to the Man
+  const keep=q=>inStadium(q,10)||d2(q,bus)<25||road(q)||pads0.some(p=>d2(p,q)<25);
   let n=0,tries=0;
-  while(n<30&&tries<400){tries++;const esp=rnd()<.35;const h=esp?R(2.2,9.8):R(0,12);const r=esp?R(244,252):R(50,235);const q=clockPos(h,r);
-    if(d2(q,park)<55||Math.hypot(q.x,q.z)<30||d2(q,TEMPLE)<35||artSpots.some(a=>d2(a,q)<14)||soundCamps.some(c=>d2(c.pos,q)<35))continue;
-    const rot=esp?(-h/12*TAU+Math.PI/2*(rnd()<.5?1:-1)):R(0,TAU);const big=rnd()<.3;addRamp(q.x,q.z,rot,big?7:4.5,big?2.4:1.2,big?3.4:2.6);n++;}
+  while(n<30&&tries<400){tries++;const esp=rnd()<.35;let h=esp?R(2.2,9.8):R(0,12);const r=esp?R(244,252):R(50,235);const q=clockPos(h,r);
+    if(bad(q))continue;
+    const side=esp?(rnd()<.5?1:-1):1;let rot=esp?(-h/12*TAU+Math.PI/2*side):R(0,TAU);const big=rnd()<.3;
+    for(let t=0;t<60&&keep(q);t++){h=esp?2.2+Math.random()*7.6:Math.random()*12;const q2=clockPos(h,r);if(bad(q2))continue;q.copy(q2);if(esp)rot=-h/12*TAU+Math.PI/2*side;}
+    if(!keep(q))addRamp(q.x,q.z,rot,big?7:4.5,big?2.4:1.2,big?3.4:2.6);n++;}
 }
 const parkPos=new THREE.Vector3();
 
@@ -2381,11 +2482,12 @@ function clubCtx(){return{extra:BC.CLUBS,M,G,mat,neon,place,obstacles,scene,glow
   hemi,sun,bloom,headlight,lights:LP.lights,djCamp:()=>DJ.camp(),room:()=>TENTS.cur,get frameNo(){return frameNo;},hideWeather(){if(rainMesh)rainMesh.visible=false;dustPts.visible=false;}};}
 // what bigcity.js (the Giant City) may touch
 function bcCtx(){return{M,G,mat,neon,unifiedMat,glowMats,neonMats,place,staticRoot,obstacles,scene,camera,glowMap,mapCanvas,WORLD,P,RG,state,withRng,mulberry32,R,pick,rnd:()=>rnd(),TENTMOD,PR,NAMES,tentHash,
+  onPiano:i=>EG.onPiano(i),
   oldTents:()=>TENTS.list.length,oldFound:tentsFound,fmtClock,makeCharacter,animPerson,carModel,CAR_LEN,strand,WARM,RAINBOW,bulbPos,bulbCol,lampCol:new THREE.Color(0xffb35a).multiplyScalar(1.6),builders:{hexayurt,shade,burnBarrel,flag,lampPost},
   vehicles,addRamp,addBike,pads:buildPads,groundHeight,collide,focusPos,toast,floatText,stuntText,sfx,addKarma,earn:EC.earn,spend:EC.spend,FOOD:EC.FOOD,GIFTS:GIFT_ITEMS,saveGame,holster,burst,emitPuff,emitTrail,launch:launchUp,moonTrip,camYaw:()=>camYaw,
   farMat:(()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});m.userData.glow=.16;return unifiedMat(m).u;})(),
   get night(){return night;},get VIEW(){return VIEW;},get player(){return player;},
-  porta(x,z,rot){if(!PR||!PR.buildPorta)return;const b0=PR.buildPorta(),b=compactProp(b0,[b0.door]);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);obstacles.push({x,z,r:.9});RG.hides.push({b,pos:new THREE.Vector3(x,0,z),front:new THREE.Vector3(x+Math.sin(rot)*1.4,0,z+Math.cos(rot)*1.4),door:0,want:0,occ:false});},
+  porta(x,z,rot){if(!PR||!PR.buildPorta)return;[x,z]=freeSpot(x,z,1.2);const b0=PR.buildPorta(),b=compactProp(b0,[b0.door]);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);obstacles.push({x,z,r:.9});RG.hides.push({b,pos:new THREE.Vector3(x,0,z),front:new THREE.Vector3(x+Math.sin(rot)*1.4,0,z+Math.cos(rot)*1.4),door:0,want:0,occ:false});},
   rack(x,z,rot){if(!PR||!PR.buildCostumeRack)return;const b=compactProp(PR.buildCostumeRack()),c=Math.cos(rot),s=Math.sin(rot);b.g.position.set(x,0,z);b.g.rotation.y=rot;scene.add(b.g);for(const o of b.obs||[])obstacles.push({x:x+o[0]*c+o[1]*s,z:z-o[0]*s+o[1]*c,r:o[2]});RG.racks.push({b,pos:new THREE.Vector3(x,0,z),cool:0});}};}
 function danceParty(){
   if(P.vehicle)return;P.dancing=!P.dancing;P.sitting=false;
@@ -2561,12 +2663,16 @@ function toggleFly(){
   if(P.ride||P.struggle)return;if(FC.key())return; // in a car, V flies the car (flycar.js)
   // no folding or spreading wings while a Ranger has hold of them
   if(jailed()&&!P.flying){toast('The Rangers asked you to keep your wings folded in the pen.');return;}
-  if(P.flying){P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
+  // V lands: high up, Phoenix glides down and touches down softly (folding there was a burn-up fall: REVIEW 5); V again keeps flying
+  if(P.flying){if(P.landing){P.landing=false;floatText('Wings out');return;}
+    if(P.pos.y-groundHeight(P.pos.x,P.pos.z)>7){P.landing=true;floatText('Gliding down to land');return;}
+    P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
+  if(P.hidden)leaveHide(); // out of the porta-potty first, or he flies off invisible and still "hidden" (REVIEW 24)
   // flying out of a drop-plane skydive still counts as landing from the drop (starter blaster, Ranger grace) once Phoenix touches down
   if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
-  else if(P.vehicle)exitVehicle();
-  P.flying=true;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
-  if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to land.');}
+  else if(P.vehicle){if(turboHigh(P.vehicle)){bailOut();return;}exitVehicle();}
+  P.flying=true;P.landing=false;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
+  if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to glide down.');}
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,3);}
 }
 const TR_N=700;const trPos=new Float32Array(TR_N*3),trCol=new Float32Array(TR_N*3),trLife=new Float32Array(TR_N),trVel=new Float32Array(TR_N*3);let trCur=0,trGeo=null;
@@ -2582,13 +2688,15 @@ function updateFlight(dt,inp){
   let ix=0,iy=0,iz=0;const fwdA=(inp.fwd?1:0)-(inp.back?1:0)-touch.jy,sideA=(inp.right?1:0)-(inp.left?1:0)+touch.jx;
   ix+=fx*fwdA+rx*sideA;iy+=fy*fwdA;iz+=fz*fwdA+rz*sideA;
   if(keys.Space||touch.jump)iy+=1;if(keys.KeyC||keys.ControlLeft)iy-=1;
-  const len=Math.hypot(ix,iy,iz);const top=inp.boost?46:19;
+  if(P.landing){if(keys.Space||touch.jump)P.landing=false;else iy=-1.2;} // gliding down to land: steer with WASD, Space flies on
+  const len=Math.hypot(ix,iy,iz);const top=P.landing?9:(inp.boost?46:19)*(dry()?WATER.slow:1);
   if(len>.05)_fv.set(ix/len,iy/len,iz/len).multiplyScalar(top*Math.min(1,len));else _fv.set(0,Math.sin(performance.now()*.002)*.4,0);
+  if(P.landing){const hh=P.pos.y-groundHeight(P.pos.x,P.pos.z);_fv.y-=9*(clamp((hh/60)**2,1,40)-1);}   // a glide sinks faster the higher it starts: about 7 s from 60 m, 11 s from the cloud couch
   P.fv.lerp(_fv,Math.min(1,dt*(inp.boost?1.6:2.4)));
   P.pos.addScaledVector(P.fv,dt);P.pos.y=Math.min(P.pos.y,2600);
-  if(P.pos.y<4)collide(P.pos,.45,true);
+  if(P.pos.y<4)collide(P.pos,.45,true);else if(fenceClamp(P.pos,.45,60*dt,P.fv))fenceMsg(); // the fence goes all the way up
   const gh=groundHeight(P.pos.x,P.pos.z);
-  if(P.pos.y<=gh){P.pos.y=gh;if(P.fv.y<=0&&!(keys.Space||touch.jump)){P.flying=false;P.vy=0;P.onGround=true;P.fv.set(0,0,0);oneShot(player,'Jump_Land',.5);for(let i=0;i<8;i++)emitPuff(P.pos.x+R(-1,1),P.pos.z+R(-1,1),1,.3);return;}P.fv.y=Math.max(0,P.fv.y);}
+  if(P.pos.y<=gh){P.pos.y=gh;if(P.fv.y<=0&&!(keys.Space||touch.jump)){P.flying=false;P.landing=false;P.vy=0;P.onGround=true;P.fv.set(0,0,0);oneShot(player,'Jump_Land',.5);for(let i=0;i<8;i++)emitPuff(P.pos.x+R(-1,1),P.pos.z+R(-1,1),1,.3);return;}P.fv.y=Math.max(0,P.fv.y);}
   const hs=Math.hypot(P.fv.x,P.fv.z);
   if(hs>1)P.heading=lerpAngle(P.heading,Math.atan2(P.fv.x,P.fv.z),Math.min(1,dt*6));
   player.g.rotation.order='YXZ';player.g.rotation.y=P.heading;
@@ -2644,6 +2752,7 @@ function updateSkydive(dt,inp){
     S.heading+=turn*1.5*dt;const dive=steer&&camPitch>.55;const track=steer?(dive?16:30):inp.back?-4:asH!==null?clamp(asD*.35,0,30):4;const term=dive?82:steer?58:52;
     v.y-=9.8*dt;if(v.y<-term)v.y=lerp(v.y,-term,Math.min(1,dt*2));
     v.x=lerp(v.x,Math.sin(S.heading)*track,Math.min(1,dt*.9));v.z=lerp(v.z,Math.cos(S.heading)*track,Math.min(1,dt*.9));
+    if(S.keep>0){S.keep-=dt;v.x=S.kx;v.z=S.kz;} // the Homeward Cannon (fort.js) carries Phoenix all the way to camp
     player.g.rotation.order='YXZ';player.g.rotation.y=S.heading;
     const pose=v.y>0?.2:dive?1.05:steer?1.3:1.5;
     player.g.rotation.x=lerp(player.g.rotation.x,pose,Math.min(1,dt*3));player.g.rotation.z=lerp(player.g.rotation.z,-turn*.45+Math.sin(S.t*7)*.03,dt*3);
@@ -2659,6 +2768,8 @@ function updateSkydive(dt,inp){
   }
   play(player,'Jump_Idle',.3);player.mixer.update(dt);
   P.pos.addScaledVector(v,dt);if(P.pos.y<6)collide(P.pos,.45,true);
+  // a jump from outside the fence drifts back in (at most 60 m/s, never a jump cut) and turns toward the city
+  if(fenceClamp(P.pos,.45,60*dt,v)){S.heading=lerpAngle(S.heading,Math.atan2(-P.pos.x,-P.pos.z),Math.min(1,dt*1.5));fenceMsg();}
   if(P.pos.y<=groundHeight(P.pos.x,P.pos.z))landSkydive();
 }
 function openChute(){const S=P.sky;if(S.canopy)return;
@@ -2672,7 +2783,8 @@ function buildStoneStadium(){
   let S;try{S=buildStadium({neon,glowMap,
     onKick(power,lp){const w=stadWorld(lp.x,lp.z);const d=d2(w,P.pos);if(d>90||!audio.ctx)return;const v=Math.min(.32,power*.4)*(1-d/90);sfx.tone(55+R(0,25),.22,'triangle',v);sfx.tone(110+R(0,30),.08,'square',v*.25);},
     onPlayerKick(power){sfx.tone(70,.22,'triangle',.3);sfx.tone(150,.1,'square',.08);},
-    onGoal(e){EC.onGoal(e);ST.onGoal(e);FR.onGoal(e);const near=d2(P.pos,STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
+    // GOAL toasts only in the stadium, or during the Stone Cup missions
+    onGoal(e){EC.onGoal(e);ST.onGoal(e);FR.onGoal(e);const qid=QUESTS[state.quest]&&QUESTS[state.quest].id;const near=inStadium(focusPos(),6)||/^(match|final)$/.test(qid)&&d2(focusPos(),STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
       if(e.byPhoenix){addKarma(15,'stone cup goal');stuntText('GOOOAL!','Phoenix scores in the Stone Cup');}},
   });}catch(e){console.warn('stadium failed',e);return;}
   S.root.position.set(STADIUM.pos.x,0,STADIUM.pos.z);S.root.rotation.y=STADIUM.rot;scene.add(S.root);S.root.updateMatrixWorld(true);{const l=[];S.root.traverse(o=>{if(o.isLight)l.push(o);});for(const o of l)scene.attach(o);}
@@ -2687,6 +2799,7 @@ let stadAcc=0;
 function updateStadium(dt){
   const S=STADIUM.S;if(!S)return;
   const d=d2(focusPos(),STADIUM.pos);const near=d<420||(P.ride&&P.ride.drop)||P.sky;
+  if(d>220&&(S.score[0]||S.score[1])&&!/^(match|final)$/.test(QUESTS[state.quest]&&QUESTS[state.quest].id))S.score[0]=S.score[1]=0; // a new game when Phoenix comes back
   S.root.visible=d<1400;
   if(!near){stadAcc+=dt;if(stadAcc<.25)return;dt=stadAcc;stadAcc=0;}
   const l=stadLocal(P.pos.x,P.pos.z);const c=Math.cos(STADIUM.rot),sn=Math.sin(STADIUM.rot);
@@ -2740,27 +2853,27 @@ function updateHearts(dt){
   if(P.dead>0){P.dead-=dt;if(P.dead<=0)riseAgain();}
 }
 function heal(n){const got=Math.max(0,Math.min(n,HEART_MAX-P.hearts));P.hearts+=got;return got;}
-// ================= water: it runs down over time, and once it's empty dehydration takes a heart every WATER.tick seconds =================
+// ================= water: it runs down over time; once it's empty Phoenix is thirsty and slower (never hurt: REVIEW item 25 note) =================
 // Drink for free at any food stand or in Phoenix's own tent. Times are real seconds of play.
-const WATER={max:100,drain:420,tick:30,low:25,thirsty:90};
+const WATER={max:100,drain:420,tick:45,low:25,thirsty:90,slow:.72};
+const dry=()=>P.water<=0; // empty: walking and flying run at WATER.slow
 const thirsty=()=>P.water<WATER.thirsty;
 function drink(){P.water=WATER.max;P.dryT=0;oneShot(player,'Interact',.9);sfx.chime();floatText('Glug glug! Phoenix is fully hydrated.');saveGame();}
 function updateWater(dt){
+  if(CIN.active())return;
   // no thirst where there's no way to get a drink: the plane, skydives, the Ranger pen, or while being grabbed
   if(P.dead>0||P.ride||P.sky||caughtLock||jailed())return;
+  // and none while a boss fight is on: one thing at a time
+  if(document.body.classList.contains('bossfight')||FR.fighting())return;
   if(P.water>0){
     const was=P.water;P.water=Math.max(0,was-dt*WATER.max/WATER.drain);
     if(was>WATER.low&&P.water<=WATER.low)toast('Phoenix is getting thirsty. Drink for free at any food place (they’re on the map, M) or in your tent.');
-    if(P.water<=0){P.dryT=0;toast('Phoenix is dehydrated! You’ll keep losing hearts until you drink: any food place, or your tent.');}
+    if(P.water<=0){P.dryT=0;toast('Phoenix is thirsty, so he’s a bit slower. A drink fixes it: any food place (on the map, M) or your tent.');}
     return;
   }
-  P.dryT+=dt;if(P.dryT<WATER.tick)return;
-  // the last heart waits until Phoenix is on foot: burning up can't start in a vehicle, in the air, in hiding or at the decks
-  if(P.hearts<=1&&(P.vehicle||P.flying||P.hidden||DJ.active()||!P.onGround))return;
-  P.dryT=0;P.hearts=Math.max(0,P.hearts-1);state.stats.dryHearts=(state.stats.dryHearts||0)+1;
-  sfx.thud();hurtFlash();
-  if(P.hearts<=0){burnUp();return;}
-  floatText('Dehydrated! −1 heart · find water');
+  // thirst never costs a heart: it only slows Phoenix down, with a friendly reminder now and then
+  P.dryT+=dt;if(P.dryT<WATER.tick)return;P.dryT=0;
+  if(!P.vehicle&&!DJ.active())floatText('Thirsty… a drink at any food place or your tent');
 }
 function landSkydive(){
   const S=P.sky;P.sky=null;if(S.canopy)setTimeout(()=>scene.remove(S.canopy),2500),S.canopy.position.y=P.pos.y+.2,S.canopy.rotation.x=1.3;
@@ -2770,7 +2883,7 @@ function landSkydive(){
   state.stats.skydives=(state.stats.skydives||0)+1;
   if(S.drop)onDropLanded(S.first);
   unlockGlider();
-  if(STADIUM.S){const l=stadLocal(P.pos.x,P.pos.z);if(STADIUM.S.inBowl(l.x,l.z)){state.stadiumLanded=true;STADIUM.S.excitePhoenix();const onPitch=STADIUM.S.inPitch(l.x,l.z);stuntText(onPitch?'Pitch landing!':'Stadium landing!',onPitch?'The stones go wild. Run into the ball to play.':'You made it into the Stone Cup.');addKarma(onPitch?20:10,'stadium landing');for(let i=0;i<4;i++)setTimeout(()=>sfx.tone(520+i*130,.25,'triangle',.1),i*110);for(let i=0;i<10;i++)emitPuff(P.pos.x+R(-1.5,1.5),P.pos.z+R(-1.5,1.5),1.2,.35);return;}}
+  if(STADIUM.S){const l=stadLocal(P.pos.x,P.pos.z);if(STADIUM.S.inBowl(l.x,l.z)){state.stadiumLanded=true;STADIUM.S.excitePhoenix();const onPitch=STADIUM.S.inPitch(l.x,l.z);const busNext=(state.story.bus||0)<2;stuntText(onPitch?'Pitch landing!':'Stadium landing!',busNext?'DJ Stadenco’s bus is waiting outside. Leave through a corner gate!':onPitch?'The stones go wild. Run into the ball to play.':'You made it into the Stone Cup.');addKarma(onPitch?20:10,'stadium landing');for(let i=0;i<4;i++)setTimeout(()=>sfx.tone(520+i*130,.25,'triangle',.1),i*110);for(let i=0;i<10;i++)emitPuff(P.pos.x+R(-1.5,1.5),P.pos.z+R(-1.5,1.5),1.2,.35);return;}}
   if(!S.canopy){stuntText('Phoenix rises','No parachute? No problem. Ashes to wings.');for(let k=0;k<3;k++)setTimeout(()=>{for(const pv of[P.pos])for(let i=0;i<40;i++)emitTrail(pv.x+R(-2,2),pv.y+R(0,3),pv.z+R(-2,2),2);},k*120);addKarma(5,'skydive');return;}
   if(dMan<45){stuntText('Bullseye on the Man',`${ff}s of freefall from ${Math.round(S.top)} m`);addKarma(30,'bullseye landing');}
   else if(dCamp<25){stuntText('Landed at camp',`${ff}s of freefall. Your campmates applaud.`);addKarma(20,'home landing');}
@@ -2786,8 +2899,9 @@ function airUpdate(dt,inp){
 // ================= prop compaction: merge a prop's static meshes by material =================
 // Moving parts are found by running the prop's update a few times and seeing which nodes change.
 const _cm=new THREE.Matrix4();
-function compactProp(b,keep){
-  const g=b.g;keep=keep||[];const kept=new Set(keep.filter(Boolean)),moving=new Set();
+// anchors: nodes the game moves itself (an art car's anims); they stay, and their unmoving parts merge into them
+function compactProp(b,keep,anchors){
+  const g=b.g;keep=keep||[];const kept=new Set(keep.filter(Boolean)),moving=new Set((anchors||[]).filter(Boolean));
   const snap=new Map();g.traverse(o=>{o.updateMatrix();snap.set(o,[o.matrix.clone(),o.visible,o.material]);});
   if(b.update){try{b.update(.37,1.3,{night:1,speed:5});b.update(.41,2.9,{night:0,speed:0});b.update(.2,4.4,{night:.5,speed:2});}catch(_){}}
   if(b.setOccupied){try{b.setOccupied(true);b.setOccupied(false);}catch(_){}}
@@ -2928,8 +3042,9 @@ function updateDropPlane(dt){
   if(L.t>40){pl.g.visible=false;drop.leaving=null;}
 }
 function showTitleCard(){
-  const el=$('#titlecard');if(!el)return;el.hidden=false;el.classList.remove('out');void el.offsetWidth;el.classList.add('in');
-  setTimeout(()=>{el.classList.add('out');},3000);setTimeout(()=>{el.hidden=true;el.classList.remove('in','out');},4700);
+  // the card sits at the top of the top-centre column, so the first toasts stack below it instead of under it
+  const el=$('#titlecard');if(!el)return;clearTimeout(el._t1);clearTimeout(el._t2);el.hidden=false;el.classList.remove('in','out');void el.offsetWidth;el.classList.add('in');
+  el._t1=setTimeout(()=>{el.classList.add('out');},3000);el._t2=setTimeout(()=>{el.hidden=true;el.classList.remove('in','out');},4700);
 }
 // landing marker + speed lines
 let landRing=null,slMesh=null;const SL_N=120,slP=new Float32Array(SL_N*6),slW=[];
@@ -2959,8 +3074,10 @@ function updateDropFx(dt){
 }
 // launch pads: step on one to rocket back into the sky
 const pads=[];
+// the 4:30 pad sits 14 m past the foot of the bike park's big ramp (it was under it: REVIEW 42)
+function padSpots(){return[clockPos(3,262),clockPos(9,262),clockPos(6,300),clockPos(7.25,392),clockPos(12,120),clockPos(1.5,420),clockPos(10.5,420),clockPos(4.5,214),clockPos(7.5,200)];}
 function buildPads(spots){
-  spots=spots||[clockPos(3,262),clockPos(9,262),clockPos(6,300),clockPos(7.25,392),clockPos(12,120),clockPos(1.5,420),clockPos(10.5,420),clockPos(4.5,200),clockPos(7.5,200)];
+  spots=spots||padSpots();
   for(const p of spots){collide(p,3);let b;
     if(PR&&PR.buildLaunchPad)b=compactProp(PR.buildLaunchPad());
     else{const g=new THREE.Group();g.add(M(G.cyl,mat(0x2a2a30,{roughness:.5,metalness:.4}),2.6,.3,2.6,0,.15,0));for(let k=0;k<3;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(2.2-k*.6,.08,8,48),neon(0x46f1ff,.8));t.rotation.x=Math.PI/2;t.position.y=.35+k*.02;g.add(t);}b={g,update:()=>{}};}
@@ -3362,6 +3479,7 @@ function rangerHit(r,h){
 // (Rangers add theirs in rangerHit.)
 const ALARM_R=170,ALARM_RUN=12;
 function blastAlarm(ref){
+  if(!ref.isRanger&&ST.practising())return; // Tinker's range: stray paint on a burner is part of practice
   if(jailed()||FR.friends()&&!ref.isRanger&&wantedStars()<1)return;const was=wantedStars();let add=0;
   if(!ref.isRanger&&W.clock-(RG.crimeT??-99)>1&&W.clock-(ref._crimeT??-99)>4){RG.crimeT=ref._crimeT=W.clock;add=.25;}
   if(add)addHeat(add);if(wantedStars()<1)setWanted(1);
@@ -3680,7 +3798,7 @@ function useRack(k){
 }
 
 function unlockGlider(){const order=['parachute','phoenix','butterfly','balloon'];state.gliders=state.gliders||['parachute'];const next=order.find(x=>!state.gliders.includes(x));const n=state.stats.skydives||0;if(next&&n>=order.indexOf(next)*2-1){state.gliders.push(next);state.glider=next;const gl=PR&&PR.GLIDERS&&PR.GLIDERS.find(x=>x.id===next);setTimeout(()=>stuntText('New glider: '+(gl?gl.name:next),'Equipped. Change it in the phone wardrobe (Tab).'),2600);}}
-function onDropLanded(first){state.landed=true;
+function onDropLanded(first){state.landed=true;dropBackup();
   RG.grace=first?50:20;for(const r of RG.list){if(d2(r.pos,P.pos)<70&&r.st!=='chase'){r.pos.copy(rangerSpawnPoint(90,170));newPatrol(r);}}
   if(WP&&!state.weapons.includes(WP.START_WEAPON)){setTimeout(()=>giveWeapon(WP.START_WEAPON),3800);}
   if(first)setTimeout(()=>toast('Welcome home, Phoenix. Word is the Rangers are looking for a fiery bird-person. Keep your head down. Want to skydive again? Go to the airport and fly a plane up yourself.'),3200);
@@ -3772,7 +3890,8 @@ function checkGallery(){
   else if(!state.gallery.done)floatText(`Gallery Walk: ${g.n} of 8 pieces, ${g.artists} of 4 artists`);
 }
 // artist art cars join the fleet
-function artCarKeep(a){return [a.spot,a.lasers,...(a.anims||[]).map(q=>q.o)].filter(Boolean);}
+function artCarKeep(a){return [a.spot,a.lasers].filter(Boolean);}
+function artCarAnchors(a){return (a.anims||[]).map(q=>q.o).filter(Boolean);} // spun, wagged, wiggled by updateArtCars: the parts riding on them merge into them
 // Far version of an art car: every visible part frozen into a handful of merged meshes (plain colors -> one vertex-colored
 // material, glowing parts -> one glow material on the neon night ramp, painted parts keep their texture). Shown past 160 m,
 // which is also where the car's animations stop.
@@ -3808,7 +3927,7 @@ function artCarFarLOD(a){
 }
 function addModuleArtCar(def,x,z){
   let a;try{a=def.build();}catch(e){console.warn('art car',def.type,e);return null;}
-  try{a=compactProp(a,artCarKeep(a));}catch(e){console.warn('art car compact',def.type,e);}
+  try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',def.type,e);}
   let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',def.type,e);}
   a.g.position.set(x,0,z);scene.add(a.g);
   const v={kind:'art',name:def.name,g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat||[0,a.deck||2,3],deck:a.deck||2,crew:[],target:null,wait:0,spot:a.spot||null,poofers:a.poofers||null,anims:a.anims||[],lasers:a.lasers||null,station:artCars.length%STATIONS.length,nextPoof:R(4,12),modUpdate:a.update||null,artist:def.artist,lod};
@@ -3818,7 +3937,16 @@ function addModuleArtCar(def,x,z){
 function buildArtistCars(){
   if(!AC||!AC.ART_CAR_TYPES)return;
   const copies=settings.gfx==='low'?1:2;const types=[...AC.ART_CAR_TYPES,...((AC2&&AC2.ART_CAR_TYPES_2)||[])];
-  for(let c=0;c<copies;c++)types.forEach((def,i)=>{const p=clockPos(i/types.length*12+R(-.3,.3)+c*.4,R(60,250));collide(p,6);addModuleArtCar(def,p.x,p.z);});
+  for(let c=0;c<copies;c++)types.forEach((def,i)=>{const p=clockPos(i/types.length*12+R(-.3,.3)+c*.4,R(60,250));collide(p,6);artSpawnSpot(p);collide(p,6);addModuleArtCar(def,p.x,p.z);});
+}
+// an art car never starts on the stadium pitch, on a ramp, by the Man or on top of another art car (REVIEW 9).
+// Math.random only, so the seeded world around it stays the same.
+function artSpawnSpot(p){
+  for(let t=0;t<60;t++){
+    if(!inStadium(p,14)&&Math.hypot(p.x,p.z)>45&&!artCars.some(a=>d2(a.pos,p)<16)&&!ramps.some(r=>Math.hypot(p.x-r.cx,p.z-r.cz)<r.rad+7))return p;
+    const q=clockPos(Math.random()*12,60+Math.random()*190);p.x=q.x;p.z=q.z;
+  }
+  return p;
 }
 
 // ================= night spectacle: laser field, flares, light pool =================
@@ -3944,12 +4072,13 @@ function envUpdate(dt){
   const day=clamp(elev*3+.35,0,1);night=1-day;
   const dusk=clamp(1-Math.abs(elev+.02)*4.5,0,1);
   if(state.started){
+    if(!state.goggles&&state.time>=state.nextStorm&&state.dustTarget===0)state.nextStorm=state.time+1+Math.random()*2; // no whiteout before Tinker's goggles (mission 'camp')
     if(state.time>=state.nextStorm&&state.dustTarget===0){state.dustTarget=1;state.stormEnd=state.time+R(.5,.9);if(!state.job&&state.quest>questIdx('camp'))setTimeout(()=>{if(!state.job&&state.dust>.3)startJob('rescue');},9000);toast(state.goggles?'Dust storm rolling in. Goggles on.':'Whiteout! A dust storm is rolling in. You need goggles.');}
     if(state.dustTarget===1&&state.time>=state.stormEnd){state.dustTarget=0;state.nextStorm=state.time+R(4,9);}
     // rare rain showers: never during a dust storm or a burn
     if(state.rainTarget===0&&state.time>=state.nextRain){const nearBurn=Math.abs(state.time-MB)<1.5||Math.abs(state.time-TB)<1.5;
       if(state.dustTarget===1||nearBurn)state.nextRain=state.time+1;else{state.rainTarget=1;state.rainEnd=state.time+.8+Math.random()*.6;toast('Rain on the playa! Rare as a unicorn. The dust turns to mud and everything slows down.');}}
-    if(state.rainTarget===1&&state.time>=state.rainEnd){state.rainTarget=0;state.nextRain=state.time+18+Math.random()*14;toast('The rain stops. The whole playa smells like wet clay.');}
+    if(state.rainTarget===1&&state.time>=state.rainEnd){state.rainTarget=0;state.nextRain=state.time+18+Math.random()*14;const hr=state.time%24,day=hr>7&&hr<18.5;if(day)skyBow.t=150;toast(day?'The rain stops. A rainbow stretches across the whole sky!':'The rain stops. The whole playa smells like wet clay.');}
   }
   state.dust+=(state.dustTarget-state.dust)*Math.min(1,dt*.35);const dust=state.dust;
   state.rain+=(state.rainTarget-state.rain)*Math.min(1,dt*.3);
@@ -4003,9 +4132,15 @@ function update(dt,rdt){rdt=rdt||dt;
   if(P.dropPending&&P.onGround&&!P.ride&&!P.sky&&!P.flying){const f=P.dropPending.first;P.dropPending=null;onDropLanded(f);}
   if(P.ride||P.sky||P.flying){touch.jump=false;airUpdate(dt,{fwd,back,left,right,boost,jumpEdge});mphShown=0;}
   else if(DJ.active()){touch.jump=false;DJ.hold(dt);mphShown=0;if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,P.heading+Math.PI,dt*2.2);}
+  else if(CIN.active()){touch.jump=false;CIN.hold(dt);mphShown=0;}
   else if(P.vehicle){if(!FC.S.on)touch.jump=false;
     const v=P.vehicle;const thr=clamp((fwd?1:0)-(back?1:0)-touch.jy,-1,1),steer=clamp((left?1:0)-(right?1:0)-touch.jx,-1,1);
-    if(v.kind==='bike'){bikePhysics(v,dt,thr,steer,boost,jumpEdge);}
+    if(v.kind==='bike'){
+      if(v.air===undefined){v.air=false;v.vy=0;v.pitch=0;v.flip=0;v.spin=0;v.moveDir=v.heading;v.airT=0;v.lastSlope=0;v.crashed=0;v.g.rotation.order='YXZ';}
+      v.turboCd=Math.max(0,(v.turboCd||0)-dt);
+      // Space = rocket turbo on the ground; while the rockets recharge, and in the Dust Derby, Space is still the hop
+      const rk=v.turbo||(!v.air&&!(v.crashed>0)&&v.turboCd<=0&&!(state.job&&state.job.id==='race'));
+      if(!(rk&&artTurbo(v,dt,thr,steer,jumpEdge)))bikePhysics(v,dt,thr,steer,boost,jumpEdge);}
     else if(FC.drive(v,dt,{thr,steer,boost,up:jumpNow,dive:!!(keys.KeyC||keys.ControlLeft)})){}
     else if(v.kind==='art'&&artTurbo(v,dt,thr,steer,jumpEdge)){}
     else{
@@ -4023,7 +4158,7 @@ function update(dt,rdt){rdt=rdt||dt;
     else{P.pos.set(v.pos.x+s[0]*c+s[2]*sn,v.pos.y+s[1],v.pos.z-s[0]*sn+s[2]*c);player.g.rotation.order='YXZ';player.g.rotation.set(v.kind==='bike'?v.g.rotation.x:0,v.heading,v.kind==='bike'?v.g.rotation.z:0);}
     animPerson(player,v.kind==='bike'?'ride':(night>.4?'dance':'idle'),dt,Math.abs(v.speed));
     mphShown=Math.abs(v.kind==='car'?FC.speed(v):v.speed)*.6;
-    if(v.kind==='art'&&mphShown>5.6&&!v.turbo)speeding=true; // a turbo flight is a stunt, not speeding: no stars for it
+    if(v.kind==='art'&&mphShown>5.6&&!v.turbo&&!(v.stadenco&&(state.story.bus||0)<2))speeding=true; // a turbo flight is a stunt, not speeding: no stars for it (nor for DJ Stadenco's first ride)
     if(v.kind==='bike'&&v.air&&performance.now()-lastLook>1400){}
     if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,v.heading+Math.PI,dt*2.2);
   }else{
@@ -4032,7 +4167,7 @@ function update(dt,rdt){rdt=rdt||dt;
     let ix=0,iz=0;if(fwd){ix+=fx;iz+=fz;}if(back){ix-=fx;iz-=fz;}if(right){ix+=rx;iz+=rz;}if(left){ix-=rx;iz-=rz;}
     ix+=fx*-touch.jy+rx*touch.jx;iz+=fz*-touch.jy+rz*touch.jx;
     const len=Math.hypot(ix,iz);if(len>.05)P.sitting=false;
-    const sp=(boost?11:6.2)*Math.min(1,len)*(1-state.rain*.2); // rain turns the playa to mud
+    const sp=(boost?11:6.2)*Math.min(1,len)*(1-state.rain*.2)*(dry()?WATER.slow:1); // rain turns the playa to mud; thirst slows him
     const tvx=len>.05&&player.lock<=0?ix/len*sp:0,tvz=len>.05&&player.lock<=0?iz/len*sp:0;
     P.vel.x=lerp(P.vel.x,tvx,Math.min(1,dt*10));P.vel.z=lerp(P.vel.z,tvz,Math.min(1,dt*10));
     P.rollCd=Math.max(0,(P.rollCd||0)-dt);
@@ -4043,6 +4178,7 @@ function update(dt,rdt){rdt=rdt||dt;
     const pox=P.pos.x,poz=P.pos.z;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
     if(groundHeight(P.pos.x,P.pos.z)-P.pos.y>.7){P.pos.x=pox;P.pos.z=poz;}
     if(collide(P.pos,.45,true)==='fence')fenceMsg();
+    vehPush(P.pos,.45);
     if(len>.05)P.dancing=false;
     if(P.struggle||P.dead>0){P.vel.x=P.vel.z=0;P.pos.x=pox;P.pos.z=poz;touch.jump=false;}
     else if((keys.Space||touch.jump)&&P.onGround){touch.jump=false;P.vy=6.5;P.onGround=false;P.sitting=false;oneShot(player,'Jump_Full_Short',.75);}
@@ -4061,7 +4197,9 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);MN.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);MN.late();updatePhoenixLook(dt);
+  updateArtCars(dt);updateGhosts(dt);updateRainbowTrail(dt);updateSkyRainbow(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FT.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);MN.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
+  EG.update(dt);WN.update(dt);
+  CIN.update(dt);
   {if(!MOON.ready()){const u=UFO_SITE||(UFO_SITE=BC.PLACES.find(q=>q.id==='ufo'));if(u&&d2(P.pos,u)<520)MOON.preload(moonCtx());}} // build the Moon a slice at a time while Phoenix is near the saucer
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
@@ -4074,12 +4212,14 @@ function update(dt,rdt){rdt=rdt||dt;
   if(audio.ctx){
     let lvl=0,st=-1;if(DJ.active()){lvl=1;st=audio.station;}else if(P.vehicle&&P.vehicle.kind==='art'){lvl=1;st=P.vehicle.station;}else{const f=focusPos();for(const v of artCars){if(v.station<0)continue;const l=Math.pow(clamp(1-d2(v.pos,f)/110,0,1),1.6);if(l>lvl){lvl=l;st=v.station;}}for(const c of soundCamps){if(!c.on)continue;const l=c.club?CLUBS.level(c,f):Math.pow(clamp(1-d2(c.pos,f)/190,0,1),1.3);if(l>lvl){lvl=l;st=c.station;}}}
     if(st<0)lvl=0;else audio.station=st;
+    lvl*=CIN.duck();
     audio.musicLevel=lvl;const t=audio.ctx.currentTime;
     audio.music.gain.setTargetAtTime(lvl*.55,t,.15);audio.lp.frequency.setTargetAtTime(DJ.active()?DJ.cutoff():350+lvl*lvl*14000,t,DJ.active()?.06:.2);
     {const fs=P.sky?P.sky.vel.length():P.flying?P.fv.length():P.ride&&P.ride.drop?40:0;audio.wind.gain.setTargetAtTime(.035+state.dust*.32+clamp(fs/70,0,1)*.4,t,.3);}audio.crowdG.gain.setTargetAtTime(Math.min(.07,crowdNear*.0018),t,.5);
     const plane=P.ride&&!P.ride.big;if(plane||ambientSky.active){const dd=plane?0:ambientSky.plane.g.position.distanceTo(camera.position);const lv=plane?.09:clamp(1-dd/1500,0,1)*.05;audio.engine.g.gain.setTargetAtTime(lv,t,.3);audio.engine.o1.frequency.setTargetAtTime(95,t,.3);audio.engine.o2.frequency.setTargetAtTime(143,t,.3);}else{
     const ev=P.vehicle&&P.vehicle.kind==='art'?Math.abs(P.vehicle.speed):-1;const rv=ranger.active?clamp(1-d2(ranger.pos,focusPos())/90,0,1):0;
     audio.engine.g.gain.setTargetAtTime(ev>=0?.05+ev*.007:rv*.06,t,.2);const ef=ev>=0?38+ev*1.5:45+ranger.speed*2;audio.engine.o1.frequency.setTargetAtTime(ef,t,.2);audio.engine.o2.frequency.setTargetAtTime(ef*1.51,t,.2);}
+    {const fe=FT.engine();if(fe){audio.engine.g.gain.setTargetAtTime(fe.g,t,.2);audio.engine.o1.frequency.setTargetAtTime(fe.f,t,.2);audio.engine.o2.frequency.setTargetAtTime(fe.f*1.51,t,.2);}} // Fort Confetti jets, tanks, choppers and the flyby
   }
   updateTension(dt);
   hudTimer-=dt;if(hudTimer<=0){hudTimer=.1;updateHUD();updateTouchUI();}
@@ -4100,13 +4240,50 @@ function updateTension(dt){
 // Art car turbo (owner: "press Space, fast turbo speed, fly for about 10 seconds and slowly fall back to the desert").
 // charge: rockets light and the car surges to turbo speed on the ground; air: it lifts off and cruises about 30 m up for
 // TURBO.fly seconds (A D steer and bank, W faster, S slower); fall: the rockets sputter and it drifts down to a dusty landing.
-const TURBO={charge:.9,fly:10,alt:30,speed:44,sink:3.8,cool:3};
+const TURBO={charge:.9,fly:10,alt:30,speed:44,sink:3.8,cool:3,turn:.85,bank:.3,flameX:1.6,flameN:5,up:8,down:-16,glide:16,wheelie:-.06,ring:5};
+// rocket bikes (REVIEW item 54): lower, quicker, a wheelie on take-off and tricks with Space in the air
+const TURBO_BIKE={charge:.6,fly:10,alt:18,speed:34,sink:3.2,cool:5,turn:1.5,bank:.5,flameX:.2,flameN:2,up:8,down:-14,glide:12,wheelie:-.38,ring:2};
+const turboOf=v=>v.kind==='bike'?TURBO_BIKE:TURBO;
+const TRICKS=[['Barrel roll','z'],['Backflip','x'],['Tail whip','y']];
 const _tb=new THREE.Vector3();
+// rainbow ribbon behind a flying turbo: six stacked colours that hang in the sky for 20 s (REVIEW item 66)
+const RB_N=9000,RB_COL=[0xff3b3b,0xff9a1f,0xffe23f,0x46e85a,0x3fa9ff,0xa45cff].map(c=>new THREE.Color(c));
+let rbGeo=null,rbMat=null,rbPos,rbCol,rbLife,rbBase,rbCur=0,rbAlive=0;
+// a rainbow after daytime rain, opposite the sun, fading in and out over about two minutes (REVIEW item 68)
+const skyBow={t:0,mesh:null};
+function updateSkyRainbow(dt){
+  if(skyBow.t<=0){if(skyBow.mesh)skyBow.mesh.visible=false;return;}skyBow.t-=dt;
+  if(!skyBow.mesh){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,uniforms:{op:{value:0}},
+      vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'uniform float op;varying vec2 vP;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}void main(){float t=(length(vP)-820.)/90.;if(t<0.||t>1.)discard;float a=sin(t*3.1416)*op;gl_FragColor=vec4(hue(.78*(1.-t))*a,a);}'});
+    skyBow.mesh=new THREE.Mesh(new THREE.RingGeometry(820,910,96,1,0,Math.PI),m);skyBow.mesh.frustumCulled=false;skyBow.mesh.renderOrder=-1;scene.add(skyBow.mesh);}
+  const k=Math.min(1,(150-skyBow.t)/12,skyBow.t/20),f=focusPos();skyBow.mesh.visible=true;skyBow.mesh.material.uniforms.op.value=.6*k*(1-state.rain)*(1-night)*(1-clamp(state.dust*1.5,0,1));   // gone by night and in a dust storm
+  // straight away from the sun, far out, its feet just below the horizon
+  const dx=-sunDir.x,dz=-sunDir.z,dl=Math.hypot(dx,dz)||1;skyBow.mesh.position.set(f.x+dx/dl*1500,-260,f.z+dz/dl*1500);skyBow.mesh.lookAt(f.x,-260,f.z);}
+function initRainbowTrail(){rbGeo=new THREE.BufferGeometry();rbPos=new Float32Array(RB_N*3);rbCol=new Float32Array(RB_N*3);rbLife=new Float32Array(RB_N);rbBase=new Float32Array(RB_N*3);
+  for(let i=0;i<RB_N;i++)rbPos[i*3+1]=-999;
+  rbGeo.setAttribute('position',new THREE.BufferAttribute(rbPos,3));rbGeo.setAttribute('color',new THREE.BufferAttribute(rbCol,3));
+  const m=new THREE.PointsMaterial({size:.85,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,map:glowMap,sizeAttenuation:true,fog:false});
+  rbMat=m;const p=new THREE.Points(rbGeo,m);p.frustumCulled=false;scene.add(p);}
+function emitRainbow(v,dt){if(!rbGeo)initRainbowTrail();
+  // 8 secrets found (eggs.js tier) = SUPER rainbow: twice as wide, glows twice as long
+  const sup=!!(state.unlocks&&state.unlocks.rainbowTrail),life=sup?40:20;
+  const s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9+.6,big=(v.kind==='bike'?.32:.9)*(sup?2:1),y0=v.pos.y+(v.kind==='bike'?.9:Math.max(1.5,(v.deck||2)*.6));
+  const x1=v.pos.x-s*back,z1=v.pos.z-c*back,L=v._rb&&performance.now()-v._rb.t<300?v._rb:{x:x1,y:y0,z:z1,acc:1e9};
+  // a column of six colours every `gap` metres along the path since the last frame (continuous at any frame rate); the gap
+  // widens with speed so the 9,000 points cover the whole glow time (20 s, 40 s super) and a column has faded before it is reused
+  const sp=Math.hypot(x1-L.x,y0-L.y,z1-L.z),gap=Math.max(.35,sp/Math.max(dt,1e-3)*life/(RB_N/6)*1.05);let next=gap-Math.min(L.acc||0,gap),n=0;
+  for(;next<=sp+1e-6&&n<12;next+=gap,n++){const q=sp>0?next/sp:1,x=L.x+(x1-L.x)*q,y=L.y+(y0-L.y)*q,z=L.z+(z1-L.z)*q;
+    for(let k=0;k<6;k++){const i=rbCur;rbCur=(rbCur+1)%RB_N;rbPos[i*3]=x;rbPos[i*3+1]=y+(2.5-k)*big;rbPos[i*3+2]=z;rbLife[i]=life;const C=RB_COL[k];rbBase[i*3]=C.r;rbBase[i*3+1]=C.g;rbBase[i*3+2]=C.b;}}
+  rbMat.size=sup?1.3:.85;v._rb={x:x1,y:y0,z:z1,t:performance.now(),acc:Math.min(gap,sp-(next-gap))};rbAlive=life;}
+function updateRainbowTrail(dt){if(!rbGeo||rbAlive<=0)return;rbAlive-=dt;
+  for(let i=0;i<RB_N;i++){if(rbLife[i]<=0)continue;rbLife[i]-=dt;const k=rbLife[i]<=0?0:Math.min(1,rbLife[i]/6)*.6;rbCol[i*3]=rbBase[i*3]*k;rbCol[i*3+1]=rbBase[i*3+1]*k;rbCol[i*3+2]=rbBase[i*3+2]*k;if(rbLife[i]<=0)rbPos[i*3+1]=-999;}
+  rbGeo.attributes.position.needsUpdate=true;rbGeo.attributes.color.needsUpdate=true;}
 function turboFlames(v,k){
-  if(!poofGeo)return;const s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9,y=v.pos.y+Math.max(1,(v.deck||2)*.55);
-  const n=Math.round(5*k);
+  if(!poofGeo)return;const K=turboOf(v),s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9,y=v.pos.y+Math.max(1,(v.deck||2)*.55);
+  const n=Math.max(1,Math.round(K.flameN*k));
   for(const side of[-1,1])for(let j=0;j<n;j++){
-    const lx=side*1.6,i=poofCursor;poofCursor=(poofCursor+1)%POOF_N;
+    const lx=side*K.flameX,i=poofCursor;poofCursor=(poofCursor+1)%POOF_N;
     _tb.set(v.pos.x-s*back+c*lx,y,v.pos.z-c*back-s*lx);
     poofPos[i*3]=_tb.x+R(-.2,.2);poofPos[i*3+1]=_tb.y+R(-.2,.2);poofPos[i*3+2]=_tb.z+R(-.2,.2);
     const out=R(9,16);poofVel[i*3]=-s*out+R(-1,1);poofVel[i*3+1]=R(-1,2);poofVel[i*3+2]=-c*out+R(-1,1);poofLife[i]=R(.25,.45)*k+.1;
@@ -4115,42 +4292,51 @@ function turboFlames(v,k){
 }
 function artTurbo(v,dt,thr,steer,jumpEdge){
   v.turboCd=Math.max(0,(v.turboCd||0)-dt);
-  let T=v.turbo;
+  let T=v.turbo;const K=turboOf(v),bike=v.kind==='bike';
   if(!T){
     if(!jumpEdge||v.turboCd>0)return false;
-    T=v.turbo={ph:'charge',t:0,vy:0,pitch:0,bank:0};v.g.rotation.order='YXZ';
-    sfx.whoosh(0);sfx.boom();W.shake=Math.max(W.shake,.5);
-    if(!state.stats.turbo){toast(`TURBO! ${v.name} lights its rockets. Hold on!`);}
-    state.stats.turbo=(state.stats.turbo||0)+1;
+    T=v.turbo={ph:'charge',t:0,vy:0,pitch:0,bank:0,air:0,tricks:0,trick:null,trickCd:0,rx:0,ry:0,rz:0};v.g.rotation.order='YXZ';
+    sfx.whoosh(0);sfx.boom();W.shake=Math.max(W.shake,bike?.3:.5);
+    if(bike&&!state.stats.bikeTurbo)toast('Rocket bike! Two bottle rockets light up on the rack. Space in the air does tricks.');
+    else if(!bike&&!state.stats.turbo)toast(`TURBO! ${v.name} lights its rockets. Hold on!`);
+    if(bike)state.stats.bikeTurbo=(state.stats.bikeTurbo||0)+1;else state.stats.turbo=(state.stats.turbo||0)+1;
   }
   T.t+=dt;
   const gh=groundHeight(v.pos.x,v.pos.z);
   if(T.ph==='charge'){
-    v.speed=Math.min(TURBO.speed,v.speed+40*dt);
+    v.speed=Math.min(K.speed,v.speed+40*dt);
     v.heading+=steer*v.turn*dt;
     turboFlames(v,1);
-    if(T.t>=TURBO.charge){T.ph='air';T.t=0;T.vy=11;sfx.whoosh(0);sfx.boing();W.shake=Math.max(W.shake,.7);
-      for(let a=0;a<14;a++){const q=a/14*TAU;emitPuff(v.pos.x+Math.sin(q)*4,v.pos.z+Math.cos(q)*4,2.4,.4);}}
+    if(T.t>=K.charge){T.ph='air';T.t=0;T.vy=11;sfx.whoosh(0);sfx.boing();W.shake=Math.max(W.shake,bike?.4:.7);
+      for(let a=0;a<14;a++){const q=a/14*TAU;emitPuff(v.pos.x+Math.sin(q)*K.ring*.8,v.pos.z+Math.cos(q)*K.ring*.8,bike?1.4:2.4,.4);}}
   }else{
-    const air=T.ph==='air';
-    if(air&&T.t>=TURBO.fly){T.ph='fall';T.t=0;toast(`The rockets sputter. ${v.name} drifts back down to the playa.`);}
+    const air=T.ph==='air';T.air+=dt;
+    if(air&&T.t>=K.fly){T.ph='fall';T.t=0;toast(bike?'The rockets fizzle. The bike glides back down.':`The rockets sputter. ${v.name} drifts back down to the playa.`);}
+    emitRainbow(v,dt);
     if(air){
-      v.speed=lerp(v.speed,TURBO.speed+(thr>0?8:thr<0?-16:0),Math.min(1,dt*1.5));
-      const tgt=TURBO.alt+Math.sin(T.t*1.3)*1.2;T.vy=lerp(T.vy,clamp((tgt-(v.pos.y-gh))*1.1,-6,11),Math.min(1,dt*2.5));
+      v.speed=lerp(v.speed,K.speed+(thr>0?K.up:thr<0?K.down:0),Math.min(1,dt*1.5));
+      const tgt=K.alt+Math.sin(T.t*1.3)*1.2;T.vy=lerp(T.vy,clamp((tgt-(v.pos.y-gh))*1.1,-6,11),Math.min(1,dt*2.5));
       turboFlames(v,1);
     }else{
-      v.speed=lerp(v.speed,16,Math.min(1,dt*.35));
-      T.vy=lerp(T.vy,-TURBO.sink,Math.min(1,dt*.8));
+      v.speed=lerp(v.speed,K.glide,Math.min(1,dt*.35));
+      T.vy=lerp(T.vy,-K.sink,Math.min(1,dt*.8));
       if(rnd()<.35)turboFlames(v,.4); // sputtering
     }
-    v.heading+=steer*.85*dt;
+    // bike tricks: Space in the air spins the bike (0.7 s each, one every 0.8 s)
+    if(bike){T.trickCd-=dt;
+      if(jumpEdge&&!T.trick&&T.trickCd<=0&&v.pos.y-gh>3){const k=TRICKS[T.tricks%3];T.trick={axis:k[1],t:0};T.trickCd=.8;T.tricks++;floatText(k[0]+'!');sfx.whoosh(0);}
+      if(T.trick){T.trick.t+=dt;const q=Math.min(1,T.trick.t/.7),a=(q*q*(3-2*q))*TAU;T.rx=T.trick.axis==='x'?-a:0;T.ry=T.trick.axis==='y'?a:0;T.rz=T.trick.axis==='z'?a:0;if(q>=1){T.trick=null;T.rx=T.ry=T.rz=0;}}}
+    v.heading+=steer*K.turn*dt;
     v.pos.y+=T.vy*dt;
     if(v.pos.y-gh<4&&T.vy<0||T.ph==='fall'&&v.pos.y-gh<1){
       // touchdown
       if(v.pos.y<=gh){
-        const hard=-T.vy;v.pos.y=gh;v.turbo=null;v.turboCd=TURBO.cool;v.speed*=.7;v.g.rotation.set(0,v.heading,0);
-        sfx.thud();W.shake=Math.max(W.shake,clamp(hard*.25,.4,1.2));
-        for(let a=0;a<18;a++){const q=a/18*TAU;emitPuff(v.pos.x+Math.sin(q)*5,v.pos.z+Math.cos(q)*5,2.8,.45);}
+        const hard=-T.vy;v.pos.y=gh;v.turbo=null;v.turboCd=K.cool;v.speed*=.7;v.g.rotation.set(0,v.heading,0);
+        sfx.thud();W.shake=Math.max(W.shake,clamp(hard*.25,bike?.2:.4,1.2));
+        for(let a=0;a<18;a++){const q=a/18*TAU;emitPuff(v.pos.x+Math.sin(q)*K.ring,v.pos.z+Math.cos(q)*K.ring,bike?1.6:2.8,.45);}
+        if(bike){v.air=false;v.vy=0;v.moveDir=v.heading;v.flip=v.spin=v.pitch=0;
+          if(T.tricks){stuntText('Rocket bike!',`${T.tricks} trick${T.tricks>1?'s':''} · ${T.air.toFixed(1)} s in the air`);addKarma(Math.min(15,T.tricks*3),'rocket bike');sfx.chime();
+            for(let i=0;i<crowdN;i++){const dx=cX[i]-v.pos.x,dz=cZ[i]-v.pos.z;if(dx*dx+dz*dz<400)crowdCheer(i,3);}}}
         v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
         return true;
       }
@@ -4159,14 +4345,31 @@ function artTurbo(v,dt,thr,steer,jumpEdge){
   v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
   // only things near the ground stop a flying car (the trash fence always does)
   if(v.pos.y-gh<7){const hit=collide(v.pos,v.r*.8);if(hit){v.speed*=.6;if(hit==='fence')fenceMsg();}}
-  else{let f=false;for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU,nx=Math.sin(m),nz=-Math.cos(m),d=v.pos.x*nx+v.pos.z*nz,lim=FENCE_IN-4-v.r*.8;if(d>lim){v.pos.x-=nx*(d-lim);v.pos.z-=nz*(d-lim);f=true;}}if(f){v.speed*=.6;fenceMsg();}}
+  else if(fenceClamp(v.pos,v.r*.8)){v.speed*=.6;fenceMsg();}
   // nose up while climbing, down while sinking, bank into turns
-  const tp=T.ph==='charge'?-.06:clamp(-T.vy*.035,-.3,.3);T.pitch=lerp(T.pitch,tp,Math.min(1,dt*3));
-  T.bank=lerp(T.bank,-steer*(T.ph==='charge'?.06:.3),Math.min(1,dt*3));
-  v.g.rotation.set(T.pitch,v.heading,T.bank);
+  const tp=T.ph==='charge'?K.wheelie:clamp(-T.vy*.035,-.3,.3);T.pitch=lerp(T.pitch,tp,Math.min(1,dt*3));
+  T.bank=lerp(T.bank,-steer*(T.ph==='charge'?.06:K.bank),Math.min(1,dt*3));
+  v.g.rotation.set(T.pitch+(T.rx||0),v.heading+(T.ry||0),T.bank+(T.rz||0));
   return true;
 }
-function landTurbo(v){if(!v||!v.turbo)return;v.turbo=null;v.pos.y=groundHeight(v.pos.x,v.pos.z);v.g.rotation.set(0,v.heading,0);}
+function landTurbo(v){if(!v||!v.turbo)return;v.turbo=null;v.pos.y=groundHeight(v.pos.x,v.pos.z);v.g.rotation.set(0,v.heading,0);if(v.kind==='bike'){v.air=false;v.vy=0;v.moveDir=v.heading;v.flip=v.spin=v.pitch=0;}}
+// Let go mid-flight (E on a rocket bike, V on any flying turbo): Phoenix keeps his height and speed on his own wings,
+// and the empty ride sinks gently to the ground instead of dropping out of the sky (REVIEW item 54)
+const ghosts=[];
+function turboHigh(v){return !!(v&&v.turbo&&v.pos.y-groundHeight(v.pos.x,v.pos.z)>1.5);}
+function bailOut(){
+  const v=P.vehicle;if(!v)return;const T=v.turbo;
+  P.fv.set(Math.sin(v.heading)*v.speed,Math.max(2,T?T.vy:0),Math.cos(v.heading)*v.speed);
+  P.vehicle=null;v.driven=false;v.wait=12;v.turbo=null;v.ghost=true;if(!ghosts.includes(v))ghosts.push(v);
+  P.pos.set(v.pos.x,v.pos.y+1.2,v.pos.z);P.heading=v.heading;player.g.rotation.order='XYZ';player.g.rotation.set(0,v.heading,0);
+  P.flying=true;P.landing=false;P.sitting=false;P.dancing=false;P.onGround=false;sfx.whoosh(0);floatText('Phoenix lets go and flies!');
+}
+function updateGhosts(dt){
+  for(let i=ghosts.length-1;i>=0;i--){const v=ghosts[i];if(v.driven){v.ghost=false;ghosts.splice(i,1);continue;}
+    const gh=groundHeight(v.pos.x,v.pos.z);v.speed*=Math.pow(.4,dt);v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;v.pos.y=Math.max(gh,v.pos.y-6*dt);
+    v.g.rotation.set(lerp(v.g.rotation.x,0,Math.min(1,dt*2)),v.heading,lerp(v.g.rotation.z,0,Math.min(1,dt*2)));
+    if(v.pos.y<=gh+.01){v.pos.y=gh;v.speed=0;v.ghost=false;v.g.rotation.set(0,v.heading,0);if(v.kind==='bike'){v.air=false;v.vy=0;v.moveDir=v.heading;v.flip=v.spin=v.pitch=0;}for(let a=0;a<8;a++)emitPuff(v.pos.x+R(-1,1),v.pos.z+R(-1,1),1.2,.35);ghosts.splice(i,1);}}
+}
 function fenceMsg(){if(performance.now()-lastFenceMsg>6000){lastFenceMsg=performance.now();toast('That is the trash fence. Nothing out there but more dust.');}}
 function updateRanger(dt){
   const stars=(P.vehicle||state.wanted>=2)&&!P.hidden?Math.floor(state.wanted):0;const f=focusPos();
@@ -4189,7 +4392,7 @@ function updateRanger(dt){
   ranger.pos.x+=Math.sin(ranger.heading)*ranger.speed*dt;ranger.pos.z+=Math.cos(ranger.heading)*ranger.speed*dt;
   if(collide(ranger.pos,1.8))ranger.speed*=.7;
   ranger.g.rotation.y=ranger.heading;
-  if(stars>0&&spotted&&!P.roll&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)&&d2(ranger.pos,f)<(P.vehicle?P.vehicle.r+3:3.5)){
+  if(stars>0&&spotted&&!P.roll&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)&&!(P.vehicle&&P.vehicle.turbo)&&d2(ranger.pos,f)<(P.vehicle?P.vehicle.r+3:3.5)){
     sfx.ranger();
     if(!P.vehicle){caught(null);return;}
     modal('Ranger chat',P.vehicle.kind==='car'?'A Ranger truck boxes you in. "Nice car, Phoenix. Now, about that speed. There are people walking everywhere out here." You park it and walk over for a long talk.':'A Ranger in khaki pulls alongside, calm as anything. "Hey Phoenix. Art cars roll at 5 mph out here, there are people walking everywhere in the dark. Let’s take a breather and hand the wheel back."','Fair enough',()=>{state.stats.rangers++;if(state.job&&state.job.id==='shuttle')endJob(false,'The Ranger hands the art car back to its crew. Shuttle run over.',0);if(P.vehicle)exitVehicle();state.wanted=0;RG.seenT=0;const sp=RG.outpostSpot;if(sp&&!P.vehicle){P.pos.set(sp.x,0,sp.z);}rangerStrike();});
@@ -4208,15 +4411,47 @@ function updateArtCars(dt){
     if(v.modUpdate&&near)v.modUpdate(dt,performance.now()*.001,{night,speed:Math.abs(v.speed)});
     if(!v.driven&&night>.5&&near){v.nextPoof-=dt;if(v.nextPoof<=0){v.nextPoof=R(5,14);poof(v);}}
     if(v.driven)continue;
+    if(v.parked){v.speed=0;continue;} // DJ Stadenco's bus waits at its spot until the first mission is done (stadenco.js)
     if(v.wait>0){v.wait-=dt;v.speed*=Math.pow(.3,dt);}
+    else if(v.avoid>0){v.avoid-=dt;v.heading=lerpAngle(v.heading,v.avoidH,Math.min(1,dt*2));v.speed=lerp(v.speed,3,dt);
+      // then hold a fresh target that leads away from whatever stopped it
+      if(v.avoid<=0){const a=v.avoidH+(Math.random()-.5),d=40+Math.random()*40;const t=stadFree(new THREE.Vector3(v.pos.x+Math.sin(a)*d,0,v.pos.z+Math.cos(a)*d),12);const tr=Math.hypot(t.x,t.z);if(tr>FENCE_IN-60)t.multiplyScalar((FENCE_IN-60)/tr);v.target=t;}}
     else{
       if(!v.target||d2(v.pos,v.target)<12||inStadium(v.target,12)){const r=rnd();v.target=r<.55?stadFree(clockPos(R(0,12),R(50,250))):r<.8?clockPos(R(10.3,13.7),R(260,520)):stadFree(clockPos(R(2,10),R(246,252)));}
       let want=Math.atan2(v.target.x-v.pos.x,v.target.z-v.pos.z);if(inStadium(v.pos,14)){want=Math.atan2(v.pos.x-STADIUM.pos.x,v.pos.z-STADIUM.pos.z);if(inStadium(v.target,12))v.target=null;}v.heading=lerpAngle(v.heading,want,Math.min(1,dt*(inStadium(v.pos,14)?1.2:.5)));v.speed=lerp(v.speed,4.5,dt);
     }
     v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
-    if(collide(v.pos,v.r*.8))v.target=null;
+    // a bump turns the car away along the thing it hit (it used to re-roll its target every frame and stay wedged: REVIEW 9)
+    const qx=v.pos.x,qz=v.pos.z;
+    if(collide(v.pos,v.r*.8)&&!(v.avoid>0)){const nx=v.pos.x-qx,nz=v.pos.z-qz;artAvoid(v,nx||nz?Math.atan2(nx,nz):v.heading+Math.PI);}
+    // stuck detector: under 1 m in 3 s means back out and go somewhere else
+    v.stkT=(v.stkT||0)+dt;if(v.stkT>=3){if(!(v.wait>0)&&v.stkX!==undefined&&Math.hypot(v.pos.x-v.stkX,v.pos.z-v.stkZ)<1)artAvoid(v,v.heading+Math.PI,2.5);v.stkT=0;v.stkX=v.pos.x;v.stkZ=v.pos.z;}
     v.g.rotation.y=v.heading;
   }
+  artSeparate(dt);
+}
+function artAvoid(v,nA,t){const a1=nA+Math.PI/2,a2=nA-Math.PI/2;const tA=Math.abs(wrapA(a1-v.heading))<Math.abs(wrapA(a2-v.heading))?a1:a2;v.avoidH=lerpAngle(tA,nA,.35);v.avoid=t||1.2+Math.random()*.8;v.target=null;}
+// vehicles as solid circles: the DJ bus is four along its length, every other car one (r about 0.7 of its size)
+function vehCircles(v,out){out.length=0;if(v.length>12){const r=WIDE_R,L=v.length/2-r,s=Math.sin(v.heading),c=Math.cos(v.heading);for(let k=0;k<4;k++){const u=-L+k*2*L/3;out.push(v.pos.x+s*u,v.pos.z+c*u,r);}}else out.push(v.pos.x,v.pos.z,v.r*.7);return out;}
+const WIDE_R=2.8,_vcA=[],_vcB=[];
+// soft art car separation, so they never drive into (or park inside) each other; the driven car is left out, a parked one never moves
+function artSeparate(dt){
+  const k=Math.min(1,dt*6);
+  for(let i=0;i<artCars.length;i++){const a=artCars[i];if(a.driven||a.ghost||a.pos.y>1)continue;
+    for(let j=i+1;j<artCars.length;j++){const b=artCars[j];if(b.driven||b.ghost||b.pos.y>1)continue;if(a.parked&&b.parked)continue;
+      const dx0=a.pos.x-b.pos.x,dz0=a.pos.z-b.pos.z;if(dx0*dx0+dz0*dz0>900)continue;
+      // the parked one (if any) is the fixed shape, the other one moves
+      const fix=a.parked?a:b,mov=a.parked?b:a;vehCircles(fix,_vcB);const rm=mov.r*.7;
+      for(let q=0;q<_vcB.length;q+=3){const dx=mov.pos.x-_vcB[q],dz=mov.pos.z-_vcB[q+1],rr=rm+_vcB[q+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;
+        const d=Math.sqrt(dd)||.001,o=(rr-d)*k,nx=dx/d,nz=dz/d;
+        if(fix.parked){mov.pos.x+=nx*o;mov.pos.z+=nz*o;}else{mov.pos.x+=nx*o*.5;mov.pos.z+=nz*o*.5;fix.pos.x-=nx*o*.5;fix.pos.z-=nz*o*.5;if(!(fix.avoid>0)&&!fix.parked&&!(fix.wait>0))artAvoid(fix,Math.atan2(-nx,-nz));}
+        if(!(mov.avoid>0)&&!(mov.wait>0))artAvoid(mov,Math.atan2(nx,nz));}}}
+}
+// Phoenix on foot can't walk through a parked or cruising car (bikes stay walk-through: REVIEW 23)
+function vehPush(p,r){
+  for(let i=0;i<vehicles.length;i++){const v=vehicles[i];if(v.driven||v.ghost||(v.kind!=='art'&&v.kind!=='car'))continue;
+    const dx0=p.x-v.pos.x,dz0=p.z-v.pos.z;if(dx0*dx0+dz0*dz0>(v.r+12)*(v.r+12))continue;if(v.pos.y-groundHeight(v.pos.x,v.pos.z)>1.2)continue;
+    vehCircles(v,_vcA);for(let q=0;q<_vcA.length;q+=3){const dx=p.x-_vcA[q],dz=p.z-_vcA[q+1],rr=r+_vcA[q+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;const d=Math.sqrt(dd)||.001;p.x=_vcA[q]+dx/d*rr;p.z=_vcA[q+1]+dz/d*rr;}}
 }
 function updateNPCs(dt){
   const f=focusPos();const t=performance.now()*.004;
@@ -4242,12 +4477,76 @@ function updateNPCs(dt){
   }
 }
 function updateCyclists(dt){
-  const f=focusPos();
+  updateCrumbs();
+  const f=focusPos(),onFoot=!P.vehicle&&!P.ride&&!P.flying&&!P.sky;
   for(const c of cyclists){
-    c.h+=c.dir*c.speed*dt/(c.r*TAU/12);if(c.h>9.95||c.h<2.05)c.dir*=-1;c.h=clamp(c.h,2.05,9.95);
+    if(c.st==='parade'||c.st==='return'){updateParader(c,dt,f);continue;}
+    if(c.st!=='ride'){updateLender(c,dt,f);continue;}
+    // a rider near Phoenix on foot rings the bell and slows down, so there is time to ask for the bike (REVIEW item 55)
+    const near=onFoot&&d2(c.g.position,f)<14;if(near&&!c.rang){c.rang=true;if(d2(c.g.position,f)<40)sfx.bell();}else if(!near&&d2(c.g.position,f)>22)c.rang=false;
+    c.v2=lerp(c.v2||c.speed,near?2:c.speed,Math.min(1,dt*2));
+    c.h+=c.dir*c.v2*dt/(c.r*TAU/12);if(c.h>9.95||c.h<2.05)c.dir*=-1;c.h=clamp(c.h,2.05,9.95);
     const p=clockPos(c.h,c.r);c.g.position.set(p.x,0,p.z);
     const t=c.h/12*TAU;c.g.rotation.y=Math.atan2(Math.cos(t)*c.dir,Math.sin(t)*c.dir);
-    const d=d2(p,f);c.g.visible=d<200;if(d<120)animPerson(c.rider,'ride',dt,c.speed);
+    const d=d2(p,f);c.g.visible=d<200;if(d<120)animPerson(c.rider,'ride',dt,c.v2);
+  }
+}
+// ---- the bell parade (REVIEW item 66): ring the bell on a bike and cyclists within 25 m fall in behind Phoenix ----
+const crumbs=[];let paradeN=0,paradeOff=0;
+function paradeJoin(){const f=focusPos();let k=cyclists.filter(c=>c.st==='parade').length,added=0;
+  for(const c of cyclists){if(k>=6)break;if(c.st!=='ride'||d2(c.g.position,f)>25)continue;c.st='parade';c.slot=k++;c.pT=60;c.r0=c.r0||c.r;c.ringT=.3+added*.35;added++;}
+  if(added){paradeN=k;if(!crumbs.length)crumbs.push(f.clone());floatText(added>1?`${added} cyclists join your parade!`:'A cyclist joins your parade!');}}
+function paradeEnd(c,cheer){c.st='return';c.h=clamp(clockOf(c.g.position.x,c.g.position.z),2.05,9.95);if(cheer)c.ringT=.2+Math.random()*.6;}
+function updateParader(c,dt,f){
+  const g=c.g;g.visible=d2(g.position,f)<200;
+  if(c.ringT>0&&(c.ringT-=dt)<=0&&d2(g.position,f)<40)sfx.bell();
+  if(c.st==='return'){ // ride back to their own street, then carry on as before
+    const p=clockPos(c.h,c.r0),dx=p.x-g.position.x,dz=p.z-g.position.z,d=Math.hypot(dx,dz);
+    if(d<1){c.r=c.r0;c.st='ride';return;}
+    g.position.x+=dx/d*Math.min(d,6*dt);g.position.z+=dz/d*Math.min(d,6*dt);g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*5));animPerson(c.rider,'ride',dt,5);return;}
+  c.pT-=dt;const v=P.vehicle;
+  if(c.pT<=0||!v||v.kind!=='bike'){paradeEnd(c,false);return;}
+  if(v.turbo){paradeEnd(c,true);if(!paradeOff){paradeOff=1;floatText('The parade cheers as you take off!');}return;}
+  paradeOff=0;
+  const want=crumbs.length-1-(c.slot+1)*6,t=crumbs[Math.max(0,want)];if(!t)return;let tx=t.x,tz=t.z;
+  if(want<0){const a=crumbs[1];let ux=a?t.x-a.x:-Math.sin(v.heading),uz=a?t.z-a.z:-Math.cos(v.heading);const ul=Math.hypot(ux,uz)||1,b=-want*.5,sd=(c.slot%2?1:-1)*1.1;ux/=ul;uz/=ul;tx+=ux*b-uz*sd;tz+=uz*b+ux*sd;}   // not enough trail yet (Phoenix stood still): line up behind him, staggered, never on one spot
+  const dx=tx-g.position.x,dz=tz-g.position.z,d=Math.hypot(dx,dz);
+  if(d>.2){const sp=Math.min(d*3,16);g.position.x+=dx/d*sp*dt;g.position.z+=dz/d*sp*dt;g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*6));}
+  g.position.y=0;animPerson(c.rider,'ride',dt,Math.min(d*3,16));
+}
+function updateCrumbs(){if(!cyclists.some(c=>c.st==='parade')){crumbs.length=0;return;}const f=focusPos(),l=crumbs[crumbs.length-1];if(!l||d2(l,f)>.5){crumbs.push(new THREE.Vector3(f.x,0,f.z));if(crumbs.length>60)crumbs.shift();}}
+// ---- borrowing a cyclist's bike (REVIEW item 55) ----
+const LEND_LINES=['Take it! Bikes are for sharing.','She pulls to the left. Have fun!','Bring it back whenever. Playa provides.','Careful with the rocket button.'];
+function nearCyclist(){if(P.vehicle||P.ride||P.flying||P.sky||P.struggle||jailed())return null;let best=null,bd=9;for(const c of cyclists){if(c.st!=='ride')continue;const d=d2(c.g.position,P.pos);if(d<bd){bd=d;best=c;}}return best;}
+function borrowBike(c){
+  c.st='lent';c.idle=0;c.wave=4;c.walkT=null;
+  if(!c.v){c.v={kind:'bike',name:'bike',g:c.g,pos:c.g.position,heading:c.g.rotation.y,speed:0,max:14,boostMax:20,acc:10,turn:2.6,r:.6,seat:[0,.18,-.18],cyc:c};vehicles.push(c.v);}
+  const v=c.v;v.lost=false;v.driven=false;v.heading=c.g.rotation.y;v.speed=0;v.pos.y=0;v.air=undefined;v.turbo=null;v.turboCd=0;
+  // the rider hops off and stands beside the bike
+  scene.attach(c.rider.g);const s=Math.cos(v.heading),cz=-Math.sin(v.heading);c.rider.g.position.set(v.pos.x+s*1.4,0,v.pos.z+cz*1.4);c.rider.g.rotation.set(0,Math.atan2(P.pos.x-c.rider.g.position.x,P.pos.z-c.rider.g.position.z),0);
+  c.home=c.rider.g.position.clone();
+  if(c.bubble){c.rider.g.remove(c.bubble);}c.bubble=makeBubble(LEND_LINES[Math.floor(Math.random()*LEND_LINES.length)]);c.bubble.position.y=2.7;c.rider.g.add(c.bubble);c.bubbleT=4;
+  oneShot(c.rider,'Cheer',1.6);sfx.bell();
+  enterVehicle(v);toast(`${c.name} hands over the bike. Space lights the rockets!`);
+}
+function updateLender(c,dt,f){
+  const g=c.rider.g,v=c.v;
+  if(c.bubbleT>0&&(c.bubbleT-=dt)<=0&&c.bubble){g.remove(c.bubble);c.bubble.material.map&&c.bubble.material.map.dispose();c.bubble.material.dispose();c.bubble=null;}
+  const near=d2(g.position,f)<120;g.visible=d2(g.position,f)<200;
+  if(c.wave>0){c.wave-=dt;if(near)animPerson(c.rider,'idle',dt,0);}
+  else{ // stroll back and forth beside the street
+    if(!c.walkT||d2(g.position,c.walkT)<.6){c.walkT=c.home.clone().add(_v.set(Math.random()*30-15,0,Math.random()*30-15));c.pause=1+Math.random()*3;}
+    if(c.pause>0){c.pause-=dt;if(near)animPerson(c.rider,'idle',dt,0);}
+    else{const dx=c.walkT.x-g.position.x,dz=c.walkT.z-g.position.z,dd=Math.hypot(dx,dz)||1;g.position.x+=dx/dd*1.3*dt;g.position.z+=dz/dd*1.3*dt;collide(g.position,.45);g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*6));if(near)animPerson(c.rider,'walk',dt,1.3);}
+  }
+  // the bike comes home once Phoenix has left it alone for 20 s and is out of sight
+  if(!v)return;
+  if(v.driven||v.turbo||v.ghost)c.idle=0;else c.idle+=dt;
+  if(c.idle>20&&d2(P.pos,v.pos)>35&&d2(P.pos,g.position)>35){
+    c.st='ride';c.idle=0;if(c.bubble){g.remove(c.bubble);c.bubble=null;}
+    v.pos.set(g.position.x,0,g.position.z);v.speed=0;v.air=undefined;v.turbo=null;v.g.rotation.set(0,v.g.rotation.y,0);
+    c.g.add(g);g.position.set(0,.18,-.18);g.rotation.set(0,0,0);
+    c.h=clamp(clockOf(v.pos.x,v.pos.z),2.05,9.95);v.driven=true;v.lost=true; // while the owner rides it nobody else can take it
   }
 }
 function updatePickups(dt){
@@ -4279,7 +4578,8 @@ function updateBurns(dt){
   // the moment the Man falls: a ring of fireworks and the crowd roars
   if(t>=MB+.42&&t<MB+.6&&!state.manFell){state.manFell=true;for(let k=0;k<8;k++)setTimeout(()=>burst(R(-50,50),R(60,110),R(-50,50),pick([0xff4fa8,0x46f1ff,0xffd23f,0xffffff,0xff6b35])),k*180);
     for(let i=0;i<crowdN;i++)if(cX[i]*cX[i]+cZ[i]*cZ[i]<200*200)crowdCheer(i,6);if(d2(focusPos(),MAN)<250){toast('The Man falls! Seventy thousand people roar.');if(sfx.boom)sfx.boom();}}
-  if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
+  // the heat pushes walkers back; high above the fire nothing pushes, and lower down wings are only pushed sideways
+  if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')&&!(fp.y>25)){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)&&!(P.vehicle&&P.vehicle.turbo)){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
   templeFire.intensity=t<TB?0:t<TB+.3?(t-TB)/.3:t<TB+1.6?1:Math.max(.1,lerp(1,.1,(t-TB-1.6)/2));
   if(t>=TB&&!state.templeBurnt){state.templeBurnt=true;toast('The Temple is burning. The crowd is silent.');}
   if(t>=TB&&t<TB+.4&&d2(f,TEMPLE)<160)state.sawTemple=true;
@@ -4321,12 +4621,13 @@ function roofClamp(x,z,y,eye){
   return y;
 }
 function updateCamera(dt,cinematic){
+  if(!cinematic&&CIN.active()){CIN.camera(camera,dt);return;}
   if(cinematic){const a=performance.now()*.00004+2.25;camera.position.set(Math.sin(a)*150,28,Math.cos(a)*150+20);camera.lookAt(0,20,-30);camera.fov=55;camera.updateProjectionMatrix();return;}
   const f=focusPos();const v=P.vehicle;
-  const dist=P.ride?(P.ride.drop?24:P.ride.big?Math.max(camDist,P.ride.dist):26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,v.turbo&&v.turbo.ph!=='charge'?(v.camMin||16)+8:v.camMin||16):Math.max(camDist,6.5)):DJ.active()?Math.max(camDist,11):camDist;
+  const dist=P.ride?(P.ride.drop?24:P.ride.big?Math.max(camDist,P.ride.dist):26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,v.turbo&&v.turbo.ph!=='charge'?(v.camMin||16)+8:v.camMin||16):Math.max(camDist,v.kind==='bike'&&v.turbo&&v.turbo.ph!=='charge'?11:6.5)):DJ.active()?Math.max(camDist,11):camDist;
   if(P.ride&&!P.ride.drop&&performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,P.ride.heading+Math.PI,dt*1.5);
   // turbo flight: tilt the view down so the height reads; ease back to the old pitch after landing
-  if(v&&v.kind==='art'){if(v.turbo&&v.turbo.ph!=='charge'){if(v.camBack==null)v.camBack=camPitch;if(performance.now()-lastLook>1400)camPitch=lerp(camPitch,.5,Math.min(1,dt*1.2));}else if(v.camBack!=null){if(performance.now()-lastLook<=1400)v.camBack=null;else{camPitch=lerp(camPitch,v.camBack,Math.min(1,dt*1.5));if(Math.abs(camPitch-v.camBack)<.01)v.camBack=null;}}}
+  if(v&&(v.kind==='art'||v.kind==='bike')){if(v.turbo&&v.turbo.ph!=='charge'){if(v.camBack==null)v.camBack=camPitch;if(performance.now()-lastLook>1400)camPitch=lerp(camPitch,v.kind==='bike'?.42:.5,Math.min(1,dt*1.2));}else if(v.camBack!=null){if(performance.now()-lastLook<=1400)v.camBack=null;else{camPitch=lerp(camPitch,v.camBack,Math.min(1,dt*1.5));if(Math.abs(camPitch-v.camBack)<.01)v.camBack=null;}}}
   const arm=armed();if(!arm&&camPitch<.02&&lastLook<=performance.now())camPitch=Math.min(.02,camPitch+(.03-camPitch)*Math.min(1,dt*8));
   const sh=arm?(W.aiming?.7:.85):0;const shx=Math.cos(camYaw)*sh,shz=-Math.sin(camYaw)*sh;
   const ty=(v?(v.kind==='art'?v.deck+2.5:2):1.6)+(v&&v.kind==='art'?(v.pos.y||0):f.y)+(arm?.35:0);
@@ -4379,7 +4680,7 @@ function footKeys(){
 }
 function rideKeys(kind){
   return keyList(kind==='art'?(P.vehicle&&P.vehicle.turbo&&P.vehicle.turbo.ph!=='charge'?[['A D','Steer'],['W','Faster'],['S','Slower'],['F','Flame cannons'],['H','Horn'],['M','Map']]:[['W S','Drive'],['A D','Steer'],['Shift','Floor it'],['Space','Turbo'],['F','Flame cannons'],['H','Horn'],['Q','Radio'],['M','Map']])
-    :kind==='bike'?[['W','Pedal'],['A D','Steer'],['Shift','Pedal hard'],['Space','Hop'],['H','Bell'],['M','Map']]
+    :kind==='bike'?(P.vehicle&&P.vehicle.turbo&&P.vehicle.turbo.ph!=='charge'?[['A D','Steer'],['W','Faster'],['S','Slower'],['Space','Trick'],['H','Bell']]:[['W','Pedal'],['A D','Steer'],['Shift','Pedal hard'],['Space',state.job&&state.job.id==='race'?'Hop':P.vehicle&&P.vehicle.turboCd>0?`Hop · rockets in ${Math.ceil(P.vehicle.turboCd)} s`:'Turbo'],['H','Bell'],['M','Map']])
     :[['W S','Drive'],['A D','Steer'],['Shift','Boost'],['H','Horn'],['M','Map']]);
 }
 function updateHUD(){
@@ -4392,7 +4693,7 @@ function updateHUD(){
   const stars=Math.floor(state.wanted||0);
   [...$('#badges').children].forEach((el,i)=>el.classList.toggle('on',i<stars));
   [...$('#hearts').children].forEach((el,i)=>el.classList.toggle('on',i<P.hearts));$('#hearts').classList.toggle('low',P.hearts===1);
-  $('#waterfill').style.width=P.water/WATER.max*100+'%';$('#water').classList.toggle('low',P.water<=WATER.low);$('#waterlabel').textContent=P.water<=0?'Dehydrated':'Water';
+  $('#waterfill').style.width=P.water/WATER.max*100+'%';$('#water').classList.toggle('low',P.water<=WATER.low);$('#waterlabel').textContent=P.water<=0?'Thirsty':'Water';
   $('#badges').classList.toggle('flash',stars>0&&RG.seenT>1.5);$('#wantedbox').classList.toggle('hot',stars>0);
   $('#wantedlabel').textContent=stars===0?(RG.disguise>0?'Rangers · disguised':'Rangers · not looking'):RG.seenT<1.5?'Rangers · they see you!':P.hidden?'Rangers · searching (you’re hidden)':'Rangers · searching';
   $('#pocket').textContent=`Gifts in pocket: ${state.gifts.length} · Given: ${state.given}`;
@@ -4406,44 +4707,21 @@ function updateHUD(){
   else if(P.ride&&P.ride.big)msg=BC.ridePrompt();
   else if(P.ride)msg=P.ride.pos.y>220?'<kbd>Space</kbd>Jump!':'Climbing to jump altitude…';
   else if(P.sky)msg=P.sky.canopy?'<kbd>W</kbd>Glide where you look · <kbd>A</kbd><kbd>D</kbd>Turn · <kbd>S</kbd>Float':P.sky.vel.y>0?'Rocketing up…':'<kbd>W</kbd>Dive where you look · <kbd>Space</kbd>Open glider · <kbd>V</kbd>Spread your wings';
-  else if(P.flying&&!P.struggle)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Land';
+  else if(P.flying&&!P.struggle)msg='<kbd>Space</kbd>Rise · <kbd>C</kbd>Dive · <kbd>Shift</kbd>Blaze · <kbd>V</kbd>Glide down';
   else if(P.hidden)msg='Hiding… <kbd>E</kbd>Step out';
   else if(DJ.active())msg='';
+  else if(CIN.active())msg='';
   else if(P.struggle)msg=touch.on?'Tap <kbd>Jump</kbd> as fast as you can!':'<kbd>Space</kbd>Mash to break free!';
   else if(P.dead>0)msg='Phoenix is rising from the ashes…';
   else if(!P.onGround&&P.vy<-8&&P.fallTop-P.pos.y>3&&P.pos.y-groundHeight(P.pos.x,P.pos.z)>2)msg=touch.on?'Tap <kbd>Fly</kbd> to spread your wings!':'<kbd>V</kbd>Spread your wings!';
-  else if(P.vehicle){msg=`<kbd>E</kbd>${P.vehicle.kind==='car'?'Get out of':'Hop off'} ${P.vehicle.kind==='bike'?'the bike':P.vehicle.name}`;base=rideKeys(P.vehicle.kind);if(P.vehicle.kind==='car'){msg=FC.prompt(P.vehicle,msg,touch.on);if(P.vehicle.air)base='';}}
-  else{base=footKeys();const n=nearest(npcs,P.pos,x=>x.wants);const v=nearest(vehicles,P.pos,x=>!x.driven);
-    const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);const J=state.job;
-    const lamp=J&&J.id==='lamp'&&lamps.find(l=>!l.lit&&d2(l.pos,P.pos)<3.2);
-    const dp=daliPrompt();
-    const hd=nearHide(),rk=nearRack();
-    if(FR.prompt())msg=FR.prompt();
-    else if(NB.prompt())msg=NB.prompt();
-    else if(!DJ.prompt()&&BC.prompt())msg=BC.prompt();
-    else if(hd)msg='<kbd>E</kbd>Hide in the porta-potty';
-    else if(rk)msg='<kbd>E</kbd>Grab a new costume from the free closet';
-    else if(SHOPS.near())msg=SHOPS.near().prompt();
-    else if(EC.nearShop(P.pos))msg='<kbd>E</kbd>Browse the whole shop';
-    else if(EC.nearFood(P.pos)){const f=EC.nearFood(P.pos);msg=thirsty()?`<kbd>E</kbd>Drink water · free`:P.hearts>=HEART_MAX?`${f.name} · your hearts are full`:EC.foodPrompt(f);}
-    else if(airport.plane&&!airport.busy&&d2(airport.plane.g.position,P.pos)<9)msg='<kbd>E</kbd>Fly the plane';
-    else if(lamp)msg='<kbd>E</kbd>Light the lantern';
-    else if(dp)msg=dp;
-    else if(nearPiece()){const mp=nearPiece();msg=`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`;}
-    else if(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6)msg=`<kbd>E</kbd>"Follow me, ${J.name}!"`;
-    else if(DJ.prompt())msg=DJ.prompt();
-    else if(ST.prompt())msg=ST.prompt();
-    else if(CR.prompt())msg=CR.prompt();
-    else if(inHomeTent())msg=thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent mansion · sleep here after 7 PM';
-    else if(gv)msg=`<kbd>E</kbd>Talk to ${gv.name}`;
-    else if(n&&n.d<3.6)msg=state.gifts.length?`<kbd>E</kbd>Give ${n.item.name} a ${state.gifts[0]}`:`${n.item.name} would love a gift`;
-    else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
-  if(!msg&&!P.vehicle&&!DJ.active()&&crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0)msg='<kbd>E</kbd>High-five';
+  else if(P.vehicle){msg=turboHigh(P.vehicle)?(P.vehicle.kind==='bike'?'<kbd>E</kbd>Let go and fly':'<kbd>V</kbd>Spread your wings'):`<kbd>E</kbd>${P.vehicle.kind==='car'?'Get out of':'Hop off'} ${P.vehicle.kind==='bike'?'the bike':P.vehicle.name}`;base=rideKeys(P.vehicle.kind);if(P.vehicle.kind==='car'){msg=FC.prompt(P.vehicle,msg,touch.on);if(P.vehicle.air)base='';}}
+  else{base=footKeys();const a=nearAction();if(a)msg=a.prompt;}
   if(P.vehicle&&P.vehicle.kind==='bike'&&!msg)msg='';
   // the keys for what you can do right now always show; a nearby action (E…) leads, brighter
   if(base&&!touch.on)msg=msg?`${msg}<span class="pbase">${base}</span>`:`<span class="pbase solo">${base}</span>`;
   const pr=$('#prompt');pr.hidden=!msg;if(msg&&pr.innerHTML!==msg)pr.innerHTML=msg;
   const airborne=P.flying||P.sky||P.ride;$('#speedo').hidden=!P.vehicle&&!airborne;
+  if(P.ride&&P.ride.ground)$('#speedo').hidden=true; // a Splat Tank (fort.js) is a ground ride
   if(airborne){const m=$('#mph');m.firstChild.nodeValue=String(Math.round(P.pos.y));m.querySelector('small').textContent='METERS UP';m.classList.remove('over');$('#limit').hidden=true;}else $('#mph small').textContent='MPH';
   if(P.vehicle&&!airborne){const m=$('#mph');m.firstChild.nodeValue=String(Math.round(mphShown));m.classList.toggle('over',P.vehicle.kind==='art'&&mphShown>5.6);$('#limit').hidden=P.vehicle.kind!=='art';}
   if(P.vehicle&&P.vehicle.kind==='art'&&!msg)msg='';
@@ -4521,7 +4799,7 @@ function startGame(useSave){
   $('#start').hidden=true;['#tl','#tr','#mm'].forEach(s=>$(s).hidden=false);if(isTouch)setupTouch();
   sizeMinimap();
   state.paused=false;
-  if(!state.started){state.started=true;camera.position.set(P.pos.x+20,12,P.pos.z+30);
+  if(!state.started){state.started=true;camera.position.set(P.pos.x+20,12,P.pos.z+30);SB.parkBus();
     if(resumed&&state.landed===false){startDrop(true);}
     else if(resumed){toast(`Welcome back, Phoenix. It’s ${fmtTime(state.time)}.`);if(state.weapon&&WP)equip(state.weapon,true);renderHotbar();if(WP&&!state.weapons.includes(WP.START_WEAPON))setTimeout(()=>giveWeapon(WP.START_WEAPON),1500);}
     else startDrop(true);
@@ -4529,8 +4807,11 @@ function startGame(useSave){
   canvas.focus();
   if(!touch.on&&P.ride&&P.ride.drop&&canvas.requestPointerLock){try{const pr=canvas.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{});}catch(_){}}
 }
-$('#go').addEventListener('click',()=>startGame(true));
-$('#go2').addEventListener('click',()=>{clearSave();pendingSave=null;startGame(false);});
+$('#go').addEventListener('click',()=>{if(pendingSave&&pendingSave.fromBackup)dropBackup();startGame(true);});
+// "Start a new week" asks twice (it sits right next to "Continue the week"), and the old week stays in a backup until the first landing
+$('#go2').addEventListener('click',e=>{const b=e.currentTarget;
+  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to start over';clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);return;}
+  clearTimeout(b._t);delete b.dataset.armed;b.textContent='Start a new week';if(!(pendingSave&&pendingSave.fromBackup))backupSave();clearSave();pendingSave=null;startGame(false);});
 function restore(d){
   if(!d||typeof d.time!=='number')return;
   Object.assign(state,{time:d.time,quest:d.quest||0,given:d.given||0,gifts:d.gifts||[],goggles:!!d.goggles});
@@ -4551,6 +4832,7 @@ function adapt(ms){if(window.__fixedPR)return; // tests pin the resolution to co
   if(Math.abs(n-pr)>.01){pr=n;renderer.setPixelRatio(pr);composer.setPixelRatio(pr);resize();}}
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);last=now;
+  if(state.started&&!state.paused&&CIN.big()){CIN.tick(dt);requestAnimationFrame(frame);return;}
   if(IN.S.on)IN.update(dt);
   else if(MOON.S.on){if(!state.paused)MOON.update(dt);}
   else if(state.started&&!state.paused){updateMelt(dt);update(dt*melt.scale,dt);updateCamera(dt,false);}
@@ -4572,7 +4854,7 @@ function moonCtx(){if(moonC)return moonC;
     jumpLatch(){const j=jumpLatch;jumpLatch=false;return j;},world:(dt)=>inCtx().world(dt,false),dropHome:moonHome};}
 // the UFO calls this when Phoenix steps into its beam; false = not now (the beam just bounces Phoenix up, as before)
 function moonTrip(site){
-  if(!state.started||MOON.S.on||IN.S.on||jailed()||P.struggle||P.dead>0||DJ.active()||P.vehicle||P.ride||P.sky||P.flying||P.hidden)return false;
+  if(!state.started||MOON.S.on||IN.S.on||jailed()||P.struggle||P.dead>0||DJ.active()||CIN.active()||P.vehicle||P.ride||P.sky||P.flying||P.hidden)return false;
   return MOON.start(moonCtx(),site);
 }
 // the rocket comes home: Phoenix falls out of the sky over the Man and the glider opens on its own
@@ -4600,28 +4882,33 @@ function inCtx(){if(introCtx)return introCtx;const c=soundCamps[1];
       const t=performance.now()*.001;updateLaserField(t);updateFlares(t);updateSkyFlares(dt);updateLightPool();updatePhoenixLook(dt);beacon.visible=beacon2.visible=false;}};
 }
 function showMenu(){const s=$('#start');s.hidden=false;s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter');}
-function playIntro(){$('#start').hidden=true;initAudio();IN.play(inCtx(),showMenu);}
+const INTRO_KEY='phoenix-dusty-city-intro-seen';
+function introSeen(){try{return !!localStorage.getItem(INTRO_KEY);}catch(_){return false;}}
+function playIntro(){$('#start').hidden=true;initAudio();IN.play(inCtx(),()=>{try{localStorage.setItem(INTRO_KEY,'1');}catch(_){}showMenu();});}
 $('#goIntro').addEventListener('click',e=>{e.currentTarget.blur();if(ready&&!state.started&&!IN.S.on)playIntro();});
 async function boot(data){
   const LS=window.__loading||{set(){return Promise.resolve();},finish(){return Promise.resolve();},fail(){}};
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     restore(data||{});
-    applySettings();pendingSave=loadSave();
+    applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={MOON,MN,moonTrip,NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game.EG=EG;
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
   // build the shaders and draw every shot of the opening once, while the loading screen still covers it
   try{await IN.prewarm(inCtx(),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
+  try{await BC.prebuild(renderer,f=>LS.set(.99,'Raising the far city'));}catch(e){console.warn('far city',e);} // the city's tiles go to the graphics card now, not mid-ride (bigcity.js)
   initAudio();
   // browsers keep the sound off until you press something; the Windows app does not
   await LS.finish(()=>{const c=audio.ctx;return !c||c.state==='running';},()=>{if(audio.ctx)audio.ctx.resume().catch(()=>{});});
   ready=true;$('#go').disabled=false;
-  try{playIntro();}catch(e){console.error('intro',e);IN.S.on=false;$('#intro').hidden=true;showMenu();}
+  // the opening film plays on the first launch only; "Watch the intro" on the menu plays it again
+  try{if(introSeen())showMenu();else playIntro();}catch(e){console.error('intro',e);IN.S.on=false;$('#intro').hidden=true;showMenu();}
   requestAnimationFrame(t=>{last=t;frame(t);});
 }
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data?hot.data:{});

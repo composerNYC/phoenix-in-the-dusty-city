@@ -226,7 +226,8 @@ function updateBlast(dt) {
     heat(hot, fc, k); const fA = clamp(hot * 1.6, 0, 1) * fade; fa[i] = fA * (i < N_CAP ? 1 : .8);
     // smoke: grey-brown, lit orange from inside while it is still hot (more so at night)
     const collar = i >= N_CAP + N_STEM + N_BASE, lit = clamp(hot * 1.4, 0, 1) * glow, base = collar ? .85 : i >= N_CAP + N_STEM ? .55 : .3;
-    sc[k] = base * (1 - lit) + lit * 1.0; sc[k + 1] = base * .92 * (1 - lit) + lit * .45; sc[k + 2] = base * .85 * (1 - lit) + lit * .12;
+    const dim = base * (1 - .75 * X.night);   // cooled smoke is unlit (fog:false): dark at night, not a pale cut-out over the stars
+    sc[k] = dim * (1 - lit) + lit * 1.0; sc[k + 1] = dim * .92 * (1 - lit) + lit * .45; sc[k + 2] = dim * .85 * (1 - lit) + lit * .12;
     sa[i] = collar ? sstep(6, 10, t) * (1 - sstep(16, 24, t)) * .5 : clamp(sstep(.4, 3, t) * .95 * (1 - hot * .45), 0, .93) * fade * (i >= N_CAP + N_STEM ? .55 : 1);
   }
   for (const o of [B.fire, B.smoke]) { const g = o.geometry; for (const n of ['position', 'color', 'alpha']) g.attributes[n].needsUpdate = true; o.material.uniforms.uScale.value = X.renderer ? X.renderer.domElement.height * .5 / Math.tan(X.camera.fov * Math.PI / 360) : 500; }
@@ -239,7 +240,8 @@ export function update(dt) {
   if (!X) return;
   C.timer += dt; const left = Math.max(0, Math.ceil(EVERY - C.timer));
   if (C.timer >= EVERY) { C.timer = 0; erupt(); }
-  if (!C.blast && left !== C.shown) { C.shown = left; drawBoard(left); }
+  const seen = d2(X.focusPos(), C.pos) < 400;   // the 1024 px board canvas is only redrawn where someone can read it
+  if (!C.blast && left !== C.shown && seen) { C.shown = left; drawBoard(left); }
   else if (C.blast && C.blast.t > 8 && C.shown === -2) { C.shown = -1; }
   // the pumpjack nods, the flare stack burns at night
   const t = performance.now() * .001, ph = t * 1.4; C.jack.beam.rotation.x = Math.sin(ph) * .32; C.jack.crank.rotation.x = ph;

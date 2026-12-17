@@ -2,7 +2,7 @@
 // friday.js runs them (see missionkit.js). Every one is its own small game: rollers, a trail, a surf ride, a breathing game, and so on.
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, ringFlat, person, act, look, follow, GRAYSON,
   flyThrough, pickups, left, nearestLeft, tip, ask, later, prize, cheer, shove, storm, calmSky } from './missionkit.js?v=1';
-import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=2';
+import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=3';
 
 export const IDS = ['dots', 'figures', 'greatwave', 'scream', 'cranes', 'devilking', 'rex', 'bones', 'pancakes', 'dance', 'boxes', 'parade', 'balloons', 'photo'];
 const DAY = 'Side story';
@@ -14,7 +14,9 @@ const onFoot = () => !P().vehicle && !P().flying && !P().ride && !P().sky && !P(
 // ================= S44: Kusama's lost dots =================
 function layDots() {
   const s = S(), cs = [at(2.6, 170, 14), at(9.3, 175, 14), at(5.2, 170, 14)]; s.balls = [];
-  for (let i = 0; i < 30; i++) { const c = cs[i % 3], a = R(0, TAU), r = R(3, 22), rad = R(.5, .95), m = glowy(pick([0xff1f3d, 0xffd400, 0xff4fa3, 0xffffff]), .35), in1 = new THREE.Group(), gone = got().includes(i); in1.add(ball(m, rad)); for (let k = 0; k < 7; k++) { const v = V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(rad * .86); in1.add(ball(K.ownMat(0x111111), rad * .26, v.x, v.y, v.z)); } in1.position.y = rad; const g = group(V(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r), in1); g.visible = !gone; s.balls.push({ i, g, in1, rad, pos: g.position, c, gone, vx: 0, vz: 0 }); }
+  // one sphere and five materials for all 30 balls and their 210 dots (was 240 of each: a half-second hitch)
+  const SG = new THREE.SphereGeometry(1, 14, 10), cols = [0xff1f3d, 0xffd400, 0xff4fa3, 0xffffff].map(c => glowy(c, .35)), dotM = K.ownMat(0x111111), sph = (m, r, x = 0, y = 0, z = 0, sh = true) => { const o = K.mesh(SG, m, x, y, z, sh); o.scale.setScalar(r); return o; };
+  for (let i = 0; i < 30; i++) { const c = cs[i % 3], a = R(0, TAU), r = R(3, 22), rad = R(.5, .95), m = pick(cols), in1 = new THREE.Group(), gone = got().includes(i); in1.add(sph(m, rad)); for (let k = 0; k < 7; k++) { const v = V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(rad * .86); in1.add(sph(dotM, rad * .26, v.x, v.y, v.z, false)); } in1.position.y = rad; const g = group(V(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r), in1); g.visible = !gone; s.balls.push({ i, g, in1, rad, pos: g.position, c, gone, vx: 0, vz: 0 }); }
 }
 function tickDots(dt) {
   const s = S(), f = X().focusPos(); if (!s.balls) return;
@@ -44,9 +46,9 @@ function tickFigures(dt) {
 }
 
 // ================= S46: surfing the Great Wave =================
-const WR = 120, CRF = 2.2, CRY = 8.8;   // ride circle, and where the top of the crest is
+const WR = 105, CRF = 2.2, CRY = 8.8;   // ride circle, and where the top of the crest is (centre 11:04 / 512 m: the circle and the wave's width clear the deep-playa art, the Sandcastle's towers included)
 function buildWave() {
-  const s = S(), c = s.wc = at(10.9, 400, 6), g = group(V(0, 0, 0)), blue = K.ownMat(0x2f6fb0, { roughness: .35, emissive: 0x16307a, emissiveIntensity: .35, side: THREE.DoubleSide }), foam = K.ownMat(0xf4f7fb, { roughness: .9, emissive: 0xbfd8ff, emissiveIntensity: .35 });
+  const s = S(), c = s.wc = at(11.068, 512, 6), g = group(V(0, 0, 0)), blue = K.ownMat(0x2f6fb0, { roughness: .35, emissive: 0x16307a, emissiveIntensity: .35, side: THREE.DoubleSide }), foam = K.ownMat(0xf4f7fb, { roughness: .9, emissive: 0xbfd8ff, emissiveIntensity: .35 });
   const sh = new THREE.Shape(); sh.moveTo(-7, 0); sh.bezierCurveTo(-5, 2, -3.5, 6, 0, 8); sh.bezierCurveTo(2.2, 9, 5, 8.2, 5.4, 5.8); sh.bezierCurveTo(4, 7, 1.8, 6.4, 1.4, 4.2); sh.bezierCurveTo(1.2, 2.4, 2.6, 1, 5, .3); sh.lineTo(5, 0); sh.closePath();
   const w = K.mesh(new THREE.ExtrudeGeometry(sh, { depth: 18, bevelEnabled: false, curveSegments: 14 }), blue); w.rotation.y = -Math.PI / 2; w.position.set(9, 0, 0); g.add(w);
   for (let i = 0; i < 26; i++) g.add(ball(foam, R(.35, .85), R(-9, 9), R(5.4, 8.6), R(3.6, 5.6))); for (let i = 0; i < 16; i++) g.add(ball(foam, R(.3, .6), R(-9, 9), .3, R(4.4, 5.6)));
@@ -54,15 +56,24 @@ function buildWave() {
   for (let i = 0; i < 14; i++) { const d = group(V(0, 0, 0), ball(glowy(PAINT[i % 7], .9), .6), glow(PAINT[i % 7], 4, 0, .6)); d.visible = false; s.drops.push({ g: d, a: 0, u: 0, live: false }); } s.nextDrop = .2; poseWave(s.wave); void c;
 }
 function poseWave(w) { const c = S().wc; w.pos.set(c.x + Math.sin(w.a) * WR, 0, c.z + Math.cos(w.a) * WR); w.g.rotation.y = w.a + Math.PI / 2; }
+// step off the crest to the side and land softly on the playa (E, or after the last drop)
+function hopOffWave() {
+  const s = S(), w = s.wave, f = P().pos; if (!w || !w.on) return; w.on = false; const yaw = w.g.rotation.y, side = w.u < 0 ? -1 : 1;
+  f.set(w.pos.x + Math.cos(yaw) * 11 * side, 0, w.pos.z - Math.sin(yaw) * 11 * side); X().collide(f, .45); f.y = X().groundHeight(f.x, f.z);
+  P().vy = 0; P().onGround = true; P().fallTop = f.y; K.puffs(f, 6, 1, 1.4); X().sfx.whoosh(0);
+}
 function tickWave(dt) {
-  const s = S(), w = s.wave; if (!w) return; storm(); const f = P().pos, sp = w.on ? 13 : 6; w.a += sp * dt / WR; poseWave(w); const yaw = w.g.rotation.y, sx = Math.cos(yaw), sz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const s = S(), w = s.wave; if (!w) return; const f = P().pos;
+  // the storm rides with the wave: only while surfing or within 250 m of it, so the rest of the city stays clear
+  if (w.on || d2(w.pos, f) < 250) { storm(); s.stormy = true; } else if (s.stormy) { s.stormy = false; calmSky(); }
+  const sp = w.on ? 13 : 6; w.a += sp * dt / WR; poseWave(w); const yaw = w.g.rotation.y, sx = Math.cos(yaw), sz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
   if (Math.random() < dt * 14) X().emitPuff(w.pos.x + sx * R(-9, 9) - fx * 6, w.pos.z + sz * R(-9, 9) - fz * 6, 2, .4);
   if (!w.on) { for (const d of s.drops) d.g.visible = d.live = false; return; }
   if (!onFoot()) { w.on = false; X().toast('You fell off the wave! Catch it again.'); return; }
   // Phoenix stands on the crest: steps to the side steer, the wave does the rest
   X().turnCam(yaw, dt * 3); const cy = X().camYaw; w.u = clamp(w.u - ((f.x - w.last.x) * Math.cos(cy) - (f.z - w.last.z) * Math.sin(cy)) * 1.15, -8, 8); f.set(w.pos.x + sx * w.u + fx * CRF, CRY + Math.sin(performance.now() * .004) * .2, w.pos.z + sz * w.u + fz * CRF); P().vy = 0; P().onGround = true; P().fallTop = f.y; P().heading = yaw; w.last.copy(f);
   if ((s.nextDrop -= dt) <= 0) { s.nextDrop = 1.25; const d = s.drops.find(q => !q.live); if (d) { d.live = true; d.a = w.a + 46 / WR; d.u = R(-7, 7); d.g.visible = true; const c = s.wc, yw = d.a + Math.PI / 2; d.g.position.set(c.x + Math.sin(d.a) * WR + Math.cos(yw) * d.u + Math.sin(yw) * CRF, CRY + 1.3, c.z + Math.cos(d.a) * WR - Math.sin(yw) * d.u + Math.cos(yw) * CRF); } }
-  for (const d of s.drops) { if (!d.live) continue; const q = Math.hypot(d.g.position.x - f.x, d.g.position.z - f.z); if (q < 2.1) { d.live = d.g.visible = false; s.n = (s.n || 0) + 1; X().sfx.tone(600 + s.n * 45, .16, 'sine', .16); X().floatText(`Splash! ${s.n} of 12`); if (s.n >= 12) { F().st = 1; w.on = false; f.y = 0; } } else if (d.a < w.a - .03) d.live = d.g.visible = false; }
+  for (const d of s.drops) { if (!d.live) continue; const q = Math.hypot(d.g.position.x - f.x, d.g.position.z - f.z); if (q < 2.1) { d.live = d.g.visible = false; s.n = (s.n || 0) + 1; X().sfx.tone(600 + s.n * 45, .16, 'sine', .16); X().floatText(`Splash! ${s.n} of 12`); if (s.n >= 12) { F().st = 1; hopOffWave(); } } else if (d.a < w.a - .03) d.live = d.g.visible = false; }
 }
 
 // ================= S47: the Scream tent =================
@@ -98,7 +109,8 @@ function buildKing() {
 function tickKing(dt) {
   const s = S(), D = s.king; if (!D) return; D.t += dt; const f = P().pos, d = d2(D.pos, f); spin(D.g, dt, D.t); const size = D.won ? .12 : .35 + D.k / 12 * .65; D.g.scale.setScalar(D.g.scale.x + (size - D.g.scale.x) * Math.min(1, dt * 2));
   for (const c of D.kids) { if (!c.g.visible) continue; spin(c.g, dt * 1.6, D.t); if (c.happy > 0) { c.happy -= dt; c.pos.y += dt * 3.5; if (c.happy <= 0) { c.on = c.g.visible = false; } } }
-  if (!D.on) { if (!D.won && d < 48 && !P().vehicle && !X().state.paused && !D.asked) { D.asked = true; ask('BOSS: The Dust Devil King', 'A whirlwind as tall as a house, wearing a crown.\n\n"I AM THE KING OF WIND," it howls. "BOW! OR AT LEAST HOLD ON TO YOUR HAT!"\n\nLittle dust devils spin in from all sides. Every one he swallows makes him bigger. Paint them before he eats them, and he shrinks!', 'Hold on to your hat', () => { D.on = s.hot = true; }); } return; }
+  if (!D.on) { if (d > 58) D.asked = false; else if (!D.won && d < 48 && P().vehicle) tip('Hop off (E) to face the Dust Devil King.', 6);
+    if (!D.won && d < 48 && !P().vehicle && !X().state.paused && !D.asked) { D.asked = true; ask('BOSS: The Dust Devil King', 'A whirlwind as tall as a house, wearing a crown.\n\n"I AM THE KING OF WIND," it howls. "BOW! OR AT LEAST HOLD ON TO YOUR HAT!"\n\nLittle dust devils spin in from all sides. Every one he swallows makes him bigger. Paint them before he eats them, and he shrinks!', 'Hold on to your hat', () => { D.on = s.hot = true; }); } return; }
   if (d > 120) { D.on = D.asked = s.hot = false; D.k = 12; for (const c of D.kids) c.on = c.g.visible = false; K.showBar(''); X().toast('"HA HA," says the wind. Go back when you’re ready.'); return; }
   K.showBar('The Dust Devil King', 1 - D.k / 12); K.calm(); D.pos.x += Math.sin(D.t * .3) * dt; D.pos.z += Math.cos(D.t * .23) * dt;
   if ((D.spawn -= dt) <= 0) { D.spawn = 1.9; const c = D.kids.find(q => !q.g.visible); if (c) { const a = R(0, TAU); c.on = c.g.visible = true; c.hp = 4; c.happy = 0; c.g.userData.m.color.setHex(0x9a5f2c); c.g.userData.m.emissive.setHex(0x9a5f2c); c.pos.set(D.pos.x + Math.sin(a) * 40, 0, D.pos.z + Math.cos(a) * 40); c.w = R(0, 6); } }
@@ -107,7 +119,7 @@ function tickKing(dt) {
 }
 
 // ================= S50: Ranger Rex's race =================
-const ROUTE = [[8, 210], [9.6, 215], [11.4, 235], [.9, 225], [2.8, 215], [4.6, 205]];
+const ROUTE = [[8, 210], [9.6, 215], [11.4, 235], [.9, 225], [2.8, 215], [4.3, 225]];   // every leg, the last one home included, keeps 11 m or more clear of the launch pads
 function buildRex() {
   const s = S(); s.cps = ROUTE.map(([h, r]) => at(h, r, 3)); s.home = at(6, 130, 4); s.rex = person(s.home.clone(), V(0, 0, 0), { kind: 'rogue', body: 0xd9c690, cape: 0x39ffb0, hat: 0x8a7a4a, skin: 0xb9805a }); hat(s.rex.c, rangerHat); s.gate = group(s.cps[0].clone(), cyl(K.ownMat(0x2a2825), .2, .2, 6, -4, 3, 0, 8), cyl(K.ownMat(0x2a2825), .2, .2, 6, 4, 3, 0, 8), box(glowy(0x39ffb0, 1), 8.4, .9, .3, 0, 6, 0)); s.gate.visible = false; s.run = null;
 }
@@ -127,15 +139,17 @@ function tickBones(dt) { const s = S(); if (!s.spots || st() < 1) return; const 
 
 // ================= S52: pancakes =================
 const EAT = [[5.4, 225], [6.7, 226], [7.7, 215], [8.6, 215]];
-function buildPancakes() {
-  const s = S(); s.kitchen = at(6, 236, 3); group(s.kitchen, box(K.ownMat(0xff8a4a), 3.4, 1.1, 1.2, 0, .55, 0), cyl(K.ownMat(0x2a2825), .7, .7, .12, 0, 1.18, 0), cyl(glowy(0xe8b060, .2), .5, .5, .5, 1.1, 1.36, 0)).rotation.y = .3; s.cook = person(V(s.kitchen.x, 0, s.kitchen.z + 1.8), s.kitchen, { kind: 'mage', body: 0xffffff, cape: 0xff8a4a, hat: 0xffffff });
+function buildPancakes() {   // the kitchen sits 31 m from the Dalí lips bounce pad at 6:00
+  const s = S(); s.kitchen = at(6.25, 236, 3); group(s.kitchen, box(K.ownMat(0xff8a4a), 3.4, 1.1, 1.2, 0, .55, 0), cyl(K.ownMat(0x2a2825), .7, .7, .12, 0, 1.18, 0), cyl(glowy(0xe8b060, .2), .5, .5, .5, 1.1, 1.36, 0)).rotation.y = .3; s.cook = person(V(s.kitchen.x, 0, s.kitchen.z + 1.8), s.kitchen, { kind: 'mage', body: 0xffffff, cape: 0xff8a4a, hat: 0xffffff });
   s.eat = EAT.map(([h, r], i) => { const p = at(h, r, 2); return Object.assign(person(p, V(0, 0, 0)), { i, fed: got().includes(i) }); }); s.stack = new THREE.Group(); const pm = K.ownMat(0xe8b060, { roughness: .7, emissive: 0xb07a30, emissiveIntensity: .15 }); for (let i = 0; i < 12; i++) s.stack.add(cyl(pm, .42, .42, .09, 0, i * .1, 0, 18)); s.stack.add(box(glowy(0xfff0a0, .4), .16, .06, .16, 0, 1.22, 0)); s.stack.visible = false; K.keep(s.stack); s.have = false; s.w = 0; s.last = P().pos.clone();
 }
 function dropCakes(why) { const s = S(); s.have = false; s.stack.visible = false; K.showBar(''); X().sfx.boing(); K.puffs(P().pos, 4, .6, 1); X().toast(`${why} Pancakes everywhere! Get a new stack from the kitchen.`); }
 function tickPancakes(dt) {
   const s = S(), f = P().pos; if (!s.eat) return; act(s.cook, dt, 'idle'); for (const e of s.eat) { if (!e.fed) look(e, dt); act(e, dt, e.fed ? 'dance' : 'idle'); } if (!s.have) return;
-  const v = Math.hypot(f.x - s.last.x, f.z - s.last.z) / Math.max(dt, .001); s.last.copy(f); if (v > 60) return; if (P().flying || P().roll) { dropCakes(P().roll ? 'You rolled!' : 'You took off!'); return; } if (P().vehicle) { if (v > 12) s.w += dt * .5; }
-  const over = P().vehicle ? v - 8 : v - 5.4; s.w = clamp(s.w + (over > 0 ? dt * (.22 + over * .07) : -dt * .5) + (P().onGround || P().vehicle ? 0 : dt * .9), 0, 1.02); s.t = (s.t || 0) + dt * (3 + s.w * 9); const n = s.stack.children.length; s.stack.position.set(f.x, f.y + (P().vehicle ? 2.6 : 2.15), f.z); s.stack.children.forEach((c, i) => { c.position.x = Math.sin(s.t + i * .25) * s.w * .05 * i; c.position.z = Math.cos(s.t * .8 + i * .25) * s.w * .04 * i; }); void n;
+  const v = Math.hypot(f.x - s.last.x, f.z - s.last.z) / Math.max(dt, .001); s.last.copy(f); if (v > 60) return; if (P().flying || P().roll) { dropCakes(P().roll ? 'You rolled!' : 'You took off!'); return; } if (P().vehicle) { if (v > 17) s.w += dt * .5; }
+  // walking is 6.2 m/s and a plain bike 14: only running (11) or Shift on a bike (20) wobbles the stack; a hop under 0.3 s is forgiven
+  s.air = P().onGround || P().vehicle ? 0 : (s.air || 0) + dt;
+  const over = P().vehicle ? v - 15 : v - 7.5; s.w = clamp(s.w + (over > 0 ? dt * (.22 + over * .07) : -dt * .5) + (s.air > .3 ? dt * .9 : 0), 0, 1.02); s.t = (s.t || 0) + dt * (3 + s.w * 9); const n = s.stack.children.length; s.stack.position.set(f.x, f.y + (P().vehicle ? 2.6 : 2.15), f.z); s.stack.children.forEach((c, i) => { c.position.x = Math.sin(s.t + i * .25) * s.w * .05 * i; c.position.z = Math.cos(s.t * .8 + i * .25) * s.w * .04 * i; }); void n;
   K.showBar('Pancake wobble', s.w, s.w > .6); if (s.w >= 1) dropCakes('Too fast!');
 }
 
@@ -156,7 +170,9 @@ function tickDance(dt) {
 
 // ================= S54: the box game =================
 function buildBoxes() {
-  const s = S(), c = s.bc = at(5.4, 180, 16), cm = K.ownMat(0xc49a6a, { roughness: 1 }), tape = K.ownMat(0xe8d8b0); s.boxes = []; const order = [...Array(14).keys()].sort(() => Math.random() - .5), need = 5 - got().length;
+  const s = S(), c = s.bc = at(5.4, 180, 16), order = [...Array(14).keys()].sort(() => Math.random() - .5), need = 5 - got().length;
+  if (s.boxes) { for (const b of s.boxes) { b.full = order.indexOf(b.i) < need; b.open = false; b.w = 0; b.t = R(1, 5); b.g.visible = true; b.in1.rotation.set(0, 0, 0); } s.oops = 0; return; }   // everybody hides again: same boxes, new hiding spots
+  const cm = K.ownMat(0xc49a6a, { roughness: 1 }), tape = K.ownMat(0xe8d8b0); s.boxes = [];
   for (let i = 0; i < 14; i++) { const a = i / 14 * TAU * 2.4, r = 4 + i * .95, in1 = new THREE.Group(); in1.add(box(cm, 1.5, 1.6, 1.5, 0, .8, 0), box(tape, 1.54, .12, .4, 0, 1.2, 0)); const g = group(V(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r), in1); s.boxes.push({ i, g, in1, pos: g.position, full: order.indexOf(i) < need, open: false, t: R(1, 5), w: 0 }); } s.oops = 0;
 }
 const WHO = [{ n: 'Dame Dustmop', l: 'You found me, dear! I was dusting in here.', o: { kind: 'mage', body: 0xff4fa8, cape: 0xffd23f, hat: 0xb4ff39 } }, { n: 'Miss Denied', l: 'Hiding: DENIED.', o: { kind: 'rogue', body: 0xe0483a, cape: 0xffd23f, hat: 0xff6b35 } }, { n: 'Mr. Approved', l: 'Good seeking. Approved!', o: { kind: 'rogue', body: 0x3fae5a, cape: 0x46f1ff, hat: 0xb4ff39 } }, { n: 'Captain Drab', l: 'This is your captain giggling.', o: { kind: 'knight', body: 0x46f1ff, cape: 0xff4fa8, hat: 0xffd23f } }, { n: 'Mr. Mute', l: '…!!!', o: { kind: 'mage', body: 0x9b6bff, cape: 0x46f1ff, hat: 0xffd23f, skin: 0xffffff } }];
@@ -213,9 +229,9 @@ export function missions() {
     },
     greatwave: {
       day: DAY, title: 'Surf the Great Wave', setup() { buildWave(); mapDots(() => [[S().wave.pos, '#7fb2ff']]); }, tick(dt) { tickWave(dt); }, end() { calmSky(); },
-      text: () => { const w = S().wave; return w && w.on ? `You’re surfing! Use A and D to slide left and right, and catch the drops of colour. ${S().n || 0} of 12.` : 'An art car shaped like a giant blue wave rides the dust storms, out past the Temple. Get next to it and press E to jump on.'; },
-      target: () => S().wave && !S().wave.on && st() === 0 ? S().wave.pos : null, done: () => st() === 1, prompt: () => { const w = S().wave; return w && !w.on && st() === 0 && K.near(w.pos, 13) ? 'Jump on the wave' : null; },
-      act() { const w = S().wave; w.on = true; w.u = 0; const y = w.g.rotation.y; P().pos.set(w.pos.x + Math.sin(y) * CRF, CRY, w.pos.z + Math.cos(y) * CRF); w.last.copy(P().pos); X().sfx.whoosh(0); X().stuntText('Surf’s up!', 'A and D to slide. Catch the colours.'); }, reward() { prize(35, 'you surfed a desert', 400, 'one perfect wave', 'wave'); later(() => X().toast('"Dude," says the wave. Next: a tent near 8:00 screams every night. Somebody should check on it.')); },
+      text: () => { const w = S().wave; return w && w.on ? `You’re surfing! Use A and D to slide left and right, and catch the drops of colour. E hops off. ${S().n || 0} of 12.` : 'An art car shaped like a giant blue wave rides the dust storms, out past the Temple. Get next to it and press E to jump on.'; },
+      target: () => S().wave && !S().wave.on && st() === 0 ? S().wave.pos : null, done: () => st() === 1, prompt: () => { const w = S().wave; return w && w.on ? 'Hop off the wave' : w && !w.on && st() === 0 && K.near(w.pos, 13) ? 'Jump on the wave' : null; },
+      act() { const w = S().wave; if (w.on) { hopOffWave(); X().toast('You hop off the wave. Press E next to it to jump back on.'); return; } w.on = true; w.u = 0; const y = w.g.rotation.y; P().pos.set(w.pos.x + Math.sin(y) * CRF, CRY, w.pos.z + Math.cos(y) * CRF); w.last.copy(P().pos); X().sfx.whoosh(0); X().stuntText('Surf’s up!', 'A and D to slide. Catch the colours.'); }, reward() { prize(35, 'you surfed a desert', 400, 'one perfect wave', 'wave'); later(() => X().toast('"Dude," says the wave. Next: a tent near 8:00 screams every night. Somebody should check on it.')); },
     },
     scream: {
       day: DAY, title: 'The tent that screams', setup() { buildScream(); if (st() === 1) S().good = 0; }, tick(dt) { tickScream(dt); },

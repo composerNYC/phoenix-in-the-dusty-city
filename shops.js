@@ -37,6 +37,7 @@ function within(s, x, z, m) { const dx = x - s.pos.x, dz = z - s.pos.z; if (dx *
 
 // ================= helpers game.js uses =================
 // the roofs are solid for anyone who comes from above (skydivers, wings); from below you are indoors
+export function at(x, z, m) { for (const s of list) if (within(s, x, z, m || 0)) return s; return null; }   // a shop's footprint (+ -m metres)
 export function roof(x, z) { for (const s of list) if (prevY >= s.H - .2 && within(s, x, z, -.3)) return s.H + T; return 0; }
 // a Ranger going in or out aims for the door instead of the wall. Returns the next point to walk to, or null.
 const _w = { x: 0, z: 0 };
