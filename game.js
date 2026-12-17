@@ -4071,6 +4071,7 @@ function update(dt,rdt){rdt=rdt||dt;
     const pox=P.pos.x,poz=P.pos.z;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
     if(groundHeight(P.pos.x,P.pos.z)-P.pos.y>.7){P.pos.x=pox;P.pos.z=poz;}
     if(collide(P.pos,.45,true)==='fence')fenceMsg();
+    vehPush(P.pos,.45);
     if(len>.05)P.dancing=false;
     if(P.struggle||P.dead>0){P.vel.x=P.vel.z=0;P.pos.x=pox;P.pos.z=poz;touch.jump=false;}
     else if((keys.Space||touch.jump)&&P.onGround){touch.jump=false;P.vy=6.5;P.onGround=false;P.sitting=false;oneShot(player,'Jump_Full_Short',.75);}
@@ -4300,15 +4301,47 @@ function updateArtCars(dt){
     if(v.modUpdate&&near)v.modUpdate(dt,performance.now()*.001,{night,speed:Math.abs(v.speed)});
     if(!v.driven&&night>.5&&near){v.nextPoof-=dt;if(v.nextPoof<=0){v.nextPoof=R(5,14);poof(v);}}
     if(v.driven)continue;
+    if(v.parked){v.speed=0;continue;} // DJ Stadenco's bus waits at its spot until the first mission is done (stadenco.js)
     if(v.wait>0){v.wait-=dt;v.speed*=Math.pow(.3,dt);}
+    else if(v.avoid>0){v.avoid-=dt;v.heading=lerpAngle(v.heading,v.avoidH,Math.min(1,dt*2));v.speed=lerp(v.speed,3,dt);
+      // then hold a fresh target that leads away from whatever stopped it
+      if(v.avoid<=0){const a=v.avoidH+(Math.random()-.5),d=40+Math.random()*40;const t=stadFree(new THREE.Vector3(v.pos.x+Math.sin(a)*d,0,v.pos.z+Math.cos(a)*d),12);const tr=Math.hypot(t.x,t.z);if(tr>FENCE_IN-60)t.multiplyScalar((FENCE_IN-60)/tr);v.target=t;}}
     else{
       if(!v.target||d2(v.pos,v.target)<12||inStadium(v.target,12)){const r=rnd();v.target=r<.55?stadFree(clockPos(R(0,12),R(50,250))):r<.8?clockPos(R(10.3,13.7),R(260,520)):stadFree(clockPos(R(2,10),R(246,252)));}
       let want=Math.atan2(v.target.x-v.pos.x,v.target.z-v.pos.z);if(inStadium(v.pos,14)){want=Math.atan2(v.pos.x-STADIUM.pos.x,v.pos.z-STADIUM.pos.z);if(inStadium(v.target,12))v.target=null;}v.heading=lerpAngle(v.heading,want,Math.min(1,dt*(inStadium(v.pos,14)?1.2:.5)));v.speed=lerp(v.speed,4.5,dt);
     }
     v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
-    if(collide(v.pos,v.r*.8))v.target=null;
+    // a bump turns the car away along the thing it hit (it used to re-roll its target every frame and stay wedged: REVIEW 9)
+    const qx=v.pos.x,qz=v.pos.z;
+    if(collide(v.pos,v.r*.8)&&!(v.avoid>0)){const nx=v.pos.x-qx,nz=v.pos.z-qz;artAvoid(v,nx||nz?Math.atan2(nx,nz):v.heading+Math.PI);}
+    // stuck detector: under 1 m in 3 s means back out and go somewhere else
+    v.stkT=(v.stkT||0)+dt;if(v.stkT>=3){if(!(v.wait>0)&&v.stkX!==undefined&&Math.hypot(v.pos.x-v.stkX,v.pos.z-v.stkZ)<1)artAvoid(v,v.heading+Math.PI,2.5);v.stkT=0;v.stkX=v.pos.x;v.stkZ=v.pos.z;}
     v.g.rotation.y=v.heading;
   }
+  artSeparate(dt);
+}
+function artAvoid(v,nA,t){const a1=nA+Math.PI/2,a2=nA-Math.PI/2;const tA=Math.abs(wrapA(a1-v.heading))<Math.abs(wrapA(a2-v.heading))?a1:a2;v.avoidH=lerpAngle(tA,nA,.35);v.avoid=t||1.2+Math.random()*.8;v.target=null;}
+// vehicles as solid circles: the DJ bus is four along its length, every other car one (r about 0.7 of its size)
+function vehCircles(v,out){out.length=0;if(v.length>12){const r=WIDE_R,L=v.length/2-r,s=Math.sin(v.heading),c=Math.cos(v.heading);for(let k=0;k<4;k++){const u=-L+k*2*L/3;out.push(v.pos.x+s*u,v.pos.z+c*u,r);}}else out.push(v.pos.x,v.pos.z,v.r*.7);return out;}
+const WIDE_R=2.8,_vcA=[],_vcB=[];
+// soft art car separation, so they never drive into (or park inside) each other; the driven car is left out, a parked one never moves
+function artSeparate(dt){
+  const k=Math.min(1,dt*6);
+  for(let i=0;i<artCars.length;i++){const a=artCars[i];if(a.driven||a.ghost||a.pos.y>1)continue;
+    for(let j=i+1;j<artCars.length;j++){const b=artCars[j];if(b.driven||b.ghost||b.pos.y>1)continue;if(a.parked&&b.parked)continue;
+      const dx0=a.pos.x-b.pos.x,dz0=a.pos.z-b.pos.z;if(dx0*dx0+dz0*dz0>900)continue;
+      // the parked one (if any) is the fixed shape, the other one moves
+      const fix=a.parked?a:b,mov=a.parked?b:a;vehCircles(fix,_vcB);const rm=mov.r*.7;
+      for(let q=0;q<_vcB.length;q+=3){const dx=mov.pos.x-_vcB[q],dz=mov.pos.z-_vcB[q+1],rr=rm+_vcB[q+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;
+        const d=Math.sqrt(dd)||.001,o=(rr-d)*k,nx=dx/d,nz=dz/d;
+        if(fix.parked){mov.pos.x+=nx*o;mov.pos.z+=nz*o;}else{mov.pos.x+=nx*o*.5;mov.pos.z+=nz*o*.5;fix.pos.x-=nx*o*.5;fix.pos.z-=nz*o*.5;if(!(fix.avoid>0)&&!fix.parked&&!(fix.wait>0))artAvoid(fix,Math.atan2(-nx,-nz));}
+        if(!(mov.avoid>0)&&!(mov.wait>0))artAvoid(mov,Math.atan2(nx,nz));}}}
+}
+// Phoenix on foot can't walk through a parked or cruising car (bikes stay walk-through: REVIEW 23)
+function vehPush(p,r){
+  for(let i=0;i<vehicles.length;i++){const v=vehicles[i];if(v.driven||v.ghost||(v.kind!=='art'&&v.kind!=='car'))continue;
+    const dx0=p.x-v.pos.x,dz0=p.z-v.pos.z;if(dx0*dx0+dz0*dz0>(v.r+12)*(v.r+12))continue;if(v.pos.y-groundHeight(v.pos.x,v.pos.z)>1.2)continue;
+    vehCircles(v,_vcA);for(let q=0;q<_vcA.length;q+=3){const dx=p.x-_vcA[q],dz=p.z-_vcA[q+1],rr=r+_vcA[q+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;const d=Math.sqrt(dd)||.001;p.x=_vcA[q]+dx/d*rr;p.z=_vcA[q+1]+dz/d*rr;}}
 }
 function updateNPCs(dt){
   const f=focusPos();const t=performance.now()*.004;
