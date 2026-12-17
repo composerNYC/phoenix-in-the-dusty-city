@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/exam
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js/+esm';
 import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
-import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=10';
+import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=11';
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=10';
 import * as EC from './economy.js?v=15';
 import * as ST from './story.js?v=6';
@@ -26,6 +26,7 @@ import * as CR from './crude.js?v=3';
 import * as SB from './stadenco.js?v=3';
 import * as B2B from './b2b.js?v=1';
 import * as EG from './eggs.js?v=4';
+import * as TRIP from './trip.js?v=1';
 import * as CIN from './cinema.js?v=2';
 import * as FT from './fort.js?v=2';
 import * as WN from './whatsnew.js?v=2';
@@ -109,7 +110,7 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.4,.55,1.1);
 composer.addPass(bloom);
 const outPass=new OutputPass();composer.addPass(outPass);
 const grade=new ShaderPass({
-  uniforms:{tDiffuse:{value:null},uTime:{value:0},uVig:{value:1.0},uWarm:{value:.6},uSat:{value:1.16},uDream:{value:0},uContrast:{value:.18},uCA:{value:.012},uHurt:{value:0},uAlert:{value:0},uShimmer:{value:0},uHorizon:{value:.5},uRays:{value:0},uRayCol:{value:new THREE.Color()},uSunUV:{value:new THREE.Vector2(.5,.5)},uAspect:{value:new THREE.Vector2(1.6,1)},uShock:{value:new THREE.Vector3()},uShockAmt:{value:0},uPunch:{value:0},uShadowTint:{value:new THREE.Color(.94,.98,1.06)},uHighTint:{value:new THREE.Color(1.05,1.0,.94)}},
+  uniforms:{tDiffuse:{value:null},uTime:{value:0},uVig:{value:1.0},uWarm:{value:.6},uSat:{value:1.16},uDream:{value:0},uContrast:{value:.18},uCA:{value:.012},uHurt:{value:0},uAlert:{value:0},uShimmer:{value:0},uHorizon:{value:.5},uRays:{value:0},uRayCol:{value:new THREE.Color()},uSunUV:{value:new THREE.Vector2(.5,.5)},uAspect:{value:new THREE.Vector2(1.6,1)},uShock:{value:new THREE.Vector3()},uShockAmt:{value:0},uPunch:{value:0},uTrip:{value:0},uPulse:{value:0},uShadowTint:{value:new THREE.Color(.94,.98,1.06)},uHighTint:{value:new THREE.Color(1.05,1.0,.94)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:GRADE_FRAG
 });
@@ -118,22 +119,22 @@ composer.addPass(grade);
 const sceneRT=composer.renderTarget2,fxRT=composer.renderTarget1;fxRT.samples=0;
 const outRT=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false});
 {const o=outPass.render.bind(outPass),g=grade.render.bind(grade),c=composer.render.bind(composer);
-  outPass.needsSwap=grade.needsSwap=false;outPass.setSize=(w,h)=>outRT.setSize(w,h);
-  outPass.render=(r,w,rd,dt,m)=>o(r,outRT,rd,dt,m);grade.render=(r,w,rd,dt,m)=>g(r,w,outRT,dt,m);
+  outPass.needsSwap=grade.needsSwap=false;outPass.setSize=(w,h)=>{outRT.setSize(w,h);TRIP.resize(w,h);};
+  outPass.render=(r,w,rd,dt,m)=>o(r,outRT,rd,dt,m);grade.render=(r,w,rd,dt,m)=>g(r,w,TRIP.post(r,outRT),dt,m);   // magic mushrooms: the trails pass sits between the two
   composer.render=dt=>{composer.readBuffer=sceneRT;composer.writeBuffer=fxRT;c(dt);};}
 function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 window.addEventListener('resize',resize);resize();
 
 // ================= sky, light, environment =================
 // art-directed gradient sky: deep desert blue overhead, hazy horizon, sun and moon discs
-const SKY={uDusk:{value:0},uNight:{value:0},uDust:{value:0},uTime:{value:0},top:{value:new THREE.Color()},horizon:{value:new THREE.Color()},below:{value:new THREE.Color()},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:new THREE.Color()},sunVis:{value:1},moonDir:{value:new THREE.Vector3(0,1,0)},moonVis:{value:0}};
+const SKY={uDusk:{value:0},uNight:{value:0},uDust:{value:0},uTime:{value:0},top:{value:new THREE.Color()},horizon:{value:new THREE.Color()},below:{value:new THREE.Color()},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:new THREE.Color()},sunVis:{value:1},moonDir:{value:new THREE.Vector3(0,1,0)},moonVis:{value:0},uTrip:{value:0}};
 const skyMat=new THREE.ShaderMaterial({uniforms:SKY,side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 vDir;void main(){vDir=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
   fragmentShader:SKY_FRAG});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4500,32,16),skyMat);sky.renderOrder=50;/* after everything solid: the costly night sky is only worked out where it shows */sky.frustumCulled=false;scene.add(sky);
 const envScene=new THREE.Scene();const envSky=new THREE.Mesh(sky.geometry,skyMat);envScene.add(envSky);
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,envTimer=0;
-function refreshEnv(){const n=pmrem.fromScene(envScene,0,1,6000);if(envRT)envRT.dispose();envRT=n;scene.environment=envRT.texture;}
+function refreshEnv(){const tv=SKY.uTrip.value;SKY.uTrip.value=0;const n=pmrem.fromScene(envScene,0,1,6000);SKY.uTrip.value=tv;/* reflections keep the real sky, even mid-trip */if(envRT)envRT.dispose();envRT=n;scene.environment=envRT.texture;}
 const dustDome=new THREE.Mesh(new THREE.SphereGeometry(4300,24,12),new THREE.MeshBasicMaterial({color:0xc9b088,side:THREE.BackSide,transparent:true,opacity:0,fog:false,depthWrite:false}));
 dustDome.renderOrder=1;scene.add(dustDome);
 
@@ -1486,7 +1487,7 @@ const ACTIONS=[
   ()=>{const J=state.job;if(!(J&&J.id==='rescue'&&!J.following&&d2(J.who.g.position,P.pos)<3.6))return null;
     return{prompt:`<kbd>E</kbd>"Follow me, ${J.name}!"`,act(){J.following=true;J.search=null;oneShot(player,'Interact',.8);toast(`${J.name}: "Oh thank goodness. Lead the way!"`);sfx.chime();}};},
   ()=>{const dp=daliPrompt();return dp?{prompt:dp,act:interactDali}:null;},
-  modAct(EG),modAct(ST),
+  modAct(EG),modAct(TRIP),modAct(ST),
   ()=>{const mp=nearPiece();return mp?{prompt:`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`,act:()=>admire(mp)}:null;},
   ()=>inHomeTent()?{prompt:thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent mansion · sleep here after 7 PM',act:()=>{if(thirsty())drink();else trySleep();}}:null,
   ()=>{const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);return gv?{prompt:`<kbd>E</kbd>Talk to ${gv.name}`,act:()=>talkTo(gv)}:null;},
@@ -1866,6 +1867,7 @@ function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addMo
 // what b2b.js may touch (REVIEW 73: back to back with DJ Stadenco on his bus)
 function b2bCtx(){return{state,P,audio,STATIONS,keys,SB,get player(){return player;},get night(){return night;},toast,stuntText,floatText,sfx,addKarma,earn:EC.earn,animPerson,oneShot,holster,armed,wantedStars,jailed,collide,groundHeight,busCheer,busFans,releaseLock,relock,saveGame};}
 // what eggs.js may touch (REVIEW 63: the secrets, the Owl, the golden ducks). CIN / FT are optional: null until cinema.js / fort.js are imported.
+function tripCtx(){return{state,P,scene,clockPos,freeSpot,focusPos,toast,floatText,stuntText,sfx,audio,STATIONS,grade,SKY,saveGame,oneShot,get player(){return player;},get night(){return night;}};}
 function egCtx(){const c=Object.assign(stCtx(),{MAN,OUTFITS,NB,CR,SB,GPS,audio,obstacles,burst,emitTrail,launch:launchUp,manFig:()=>man.userData.fig,npcs,saveGame});
   return Object.defineProperties(c,{CIN:{get(){return typeof CIN!=='undefined'?CIN:null;}},FT:{get(){return typeof FT!=='undefined'?FT:null;}}});}
 // what whatsnew.js may touch (REVIEW 67: the What's New card, three road signs, the first flyby)
@@ -1890,7 +1892,7 @@ function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,o
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
@@ -4421,7 +4423,7 @@ function update(dt,rdt){rdt=rdt||dt;
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
   updateArtCars(dt);bumpDriven(dt);updateKnocks(dt);updateGhosts(dt);updateRainbowTrail(dt);updateSkyRainbow(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FT.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);B2B.update(dt);CLUBS.update(dt);SHOPS.update(dt);MN.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateBusCrowd(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);MN.late();updatePhoenixLook(dt);
-  EG.update(dt);WN.update(dt);
+  EG.update(dt);TRIP.update(dt);WN.update(dt);
   CIN.update(dt);
   {if(!MOON.ready()){const u=UFO_SITE||(UFO_SITE=BC.PLACES.find(q=>q.id==='ufo'));if(u&&d2(P.pos,u)<520)MOON.preload(moonCtx());}} // build the Moon a slice at a time while Phoenix is near the saucer
   updateQuest();
@@ -5197,12 +5199,12 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());B2B.initB2B(b2bCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());buildObstacleGrid();bakeGroundAO();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());B2B.initB2B(b2bCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());buildObstacleGrid();TRIP.initTrip(tripCtx());bakeGroundAO();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     restore(data||{});
     applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     window.__game={fpsMon,fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
-    window.__game.EG=EG;
+    window.__game.EG=EG;window.__game.TRIP=TRIP;
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }

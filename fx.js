@@ -140,13 +140,45 @@ export function fxWrapScene(root) {
 export const SKY_FRAG = `
 uniform vec3 top, horizon, below, sunCol;
 uniform vec3 sunDir, moonDir;
-uniform float sunVis, moonVis, uDusk, uNight, uDust, uTime;
+uniform float sunVis, moonVis, uDusk, uNight, uDust, uTime, uTrip;
 varying vec3 vDir;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vnoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s; }
+// magic mushrooms (trip.js): the Starry Night. The sky's directions are wound round a few great swirls (rotations about
+// axes on the dome), brush strokes follow the wound bands, and big stars and a crescent moon glow in rings of light
+vec3 spin(vec3 v, vec3 a, float t){ float c = cos(t), s = sin(t); return v * c + cross(a, v) * s + a * dot(a, v) * (1. - c); }
+vec3 starryNight(vec3 d, float tm){
+  vec3 q = d;
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    vec3 a = normalize(vec3(sin(fi * 2.4 + .6), .28 + .14 * mod(fi, 2.), cos(fi * 2.4 + .6)));
+    float w = i == 0 ? .05 : .025, k = exp(-(1. - dot(q, a)) / w);
+    q = spin(q, a, k * ((i == 0 ? 7. : 4.5) + sin(tm * .5 + fi) * .8) + k * tm * .35);
+  }
+  float n = fbm(q * 3.2 + vec3(0., 0., tm * .03));
+  float bands = sin(q.y * 46. + n * 7. + tm * .4) * .5 + .5;
+  float fine = sin(q.y * 140. + fbm(q * 11.) * 14.) * .5 + .5;
+  vec3 col = mix(vec3(.025, .07, .3), vec3(.1, .26, .66), smoothstep(.25, .8, n));
+  col = mix(col, vec3(.3, .5, .85), smoothstep(.5, .95, bands) * .7);
+  col = mix(col, vec3(1., .93, .58), smoothstep(.75, 1., bands * fine) * smoothstep(.4, .75, n) * .7);
+  col = mix(col, vec3(.3, .52, .74), exp(-max(d.y, 0.) * 7.) * .55);   // the pale band over the hills
+  for (int i = 0; i < 14; i++) {   // the stars
+    float fi = float(i), r1 = fract(sin(fi * 12.9898) * 43758.55), r2 = fract(sin(fi * 78.233) * 24634.63);
+    vec3 sp = normalize(vec3(sin(fi * 2.399 + r1), .12 + r2 * .75, cos(fi * 2.399 + r1)));
+    float L = acos(clamp(dot(d, sp), -1., 1.)), sz = .012 + r1 * .014;
+    float rings = (sin(L * 260. - tm * 3. + fi) * .5 + .5) * smoothstep(sz * 6., sz * 1.5, L);
+    col = mix(col, vec3(1., .86, .3), clamp(exp(-L / (sz * 2.2)) * .85 + rings * .3, 0., 1.));
+    col += vec3(1., .98, .78) * smoothstep(sz, sz * .35, L) * 1.6;
+  }
+  vec3 md = normalize(vec3(-.62, .5, .6));   // the crescent moon, top right of the painting
+  float lm = acos(clamp(dot(d, md), -1., 1.)), lc = acos(clamp(dot(d, normalize(md + vec3(.03, .012, -.02))), -1., 1.));
+  col = mix(col, vec3(1., .78, .25), clamp(exp(-lm / .06) * .8 + (sin(lm * 160. - tm * 2.) * .5 + .5) * smoothstep(.13, .05, lm) * .25, 0., 1.));
+  col += vec3(1., .86, .3) * smoothstep(.042, .036, lm) * smoothstep(.03, .04, lc) * 1.8;
+  return col * mix(.3, 1.1, smoothstep(.0, .5, sunVis * (1. - uNight)));   // darker at night, so the bloom keeps the stars, not the whole sky
+}
 void main(){
   vec3 d = normalize(vDir); float h = d.y;
   vec3 sd3 = normalize(sunDir);
@@ -178,6 +210,7 @@ void main(){
     float fade = smoothstep(-0.02, 0.25, h);
     c += (max(mw, 0.0) * 0.32 + vec3(stars)) * smoothstep(0.5, 0.95, uNight) * (1.0 - uDust) * fade; // no stars in a golden-hour sky
   }
+  if (uTrip > 0.001) c = mix(c, starryNight(d, uTime), uTrip * smoothstep(-0.03, 0.06, h));
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -187,6 +220,8 @@ void main(){
 export const GRADE_FRAG = `
 uniform sampler2D tDiffuse; uniform float uTime, uVig, uWarm, uSat, uDream, uContrast, uCA, uHurt, uAlert, uShimmer, uHorizon, uRays;
 uniform vec3 uShadowTint, uHighTint, uRayCol; uniform vec2 uSunUV, uAspect;
+uniform float uTrip, uPulse; // magic mushrooms (trip.js): how far into the trip (0..1), and the beat
+vec3 hueRot(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }
 uniform vec3 uShock; uniform float uShockAmt, uPunch; // Crude Awakening: the blast dome's rim on screen (xy centre, z radius), and the punch as the wave goes by
 varying vec2 vUv;
 void main(){
@@ -199,13 +234,20 @@ void main(){
   if (uShockAmt > 0.001) { vec2 d = (uv - uShock.xy) * uAspect; float L = length(d); float e = (L - uShock.z) / (.018 + uShock.z * .06);
     float k = exp(-e * e) * uShockAmt; uv -= d / max(L, 1e-4) / uAspect * k * .022; shockGlow = k; }
   if (uPunch > 0.001) { vec2 q = uv - .5; uv = .5 + q * (1. - uPunch * (.05 + .03 * sin(uTime * 60.))); }
+  // the trip: the picture breathes on the beat, swirls slowly round the middle and ripples like warm air
+  if (uTrip > 0.001) { vec2 q = (uv - .5) * uAspect; float r = length(q);
+    q *= 1. - uTrip * (.02 + uPulse * .03);
+    float a = uTrip * .22 * sin(uTime * .37) * (1. - smoothstep(0., 1.1, r)); q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
+    q += uTrip * .016 * vec2(sin(q.y * 8. + uTime * 1.3) + .35 * sin(q.y * 23. - uTime * 2.2), sin(q.x * 6. - uTime * 1.1) + .35 * sin(q.x * 19. + uTime * 1.7));
+    uv = q / uAspect + .5; }
   vec2 cd = (uv - .5);
-  float ca = (uCA + uPunch * .12) * dot(cd, cd);
+  float ca = (uCA + uPunch * .12 + uTrip * (.07 + uPulse * .05)) * dot(cd, cd);
   vec3 c;
   c.r = texture2D(tDiffuse, uv - cd * ca).r;
   c.g = texture2D(tDiffuse, uv).g;
   c.b = texture2D(tDiffuse, uv + cd * ca).b;
   c += vec3(1., .88, .7) * shockGlow * .09;
+  if (uTrip > 0.001) c = mix(c, max(c, texture2D(tDiffuse, vec2(1. - uv.x, uv.y)).rgb), .2 * uTrip);   // a mirrored ghost of the world
   float l = dot(c, vec3(.2126, .7152, .0722));
   c = mix(vec3(l), c, uSat);
   // split toning: cool shadows, warm highlights
@@ -213,6 +255,13 @@ void main(){
   // gentle S-curve
   c = mix(c, c * c * (3. - 2. * c), uContrast);
   c *= mix(vec3(1.), vec3(1.06, 1., .9), uWarm);
+  if (uTrip > 0.001) {   // colours flow through the rainbow, brighter and more saturated, with rainbow rings round the edge
+    c = mix(c, clamp(hueRot(c, uTime * .55 + l * 3. + (vUv.x + vUv.y) * 1.6), 0., 2.), .55 * uTrip);
+    float lt = dot(c, vec3(.3, .59, .11)); c = mix(vec3(lt), c, 1. + .55 * uTrip);
+    float e = length((vUv - .5) * uAspect / uAspect.x);
+    vec3 rb = .5 + .5 * cos(6.2832 * (e * 3.2 - uTime * .35) + vec3(0., 2.1, 4.2));
+    c += rb * (smoothstep(.2, .62, e) * .2 + uPulse * .05) * uTrip;
+  }
   // sun rays near sunrise and sunset: bright sky around the sun streams past anything standing in front of it
   if (uRays > 0.001) {
     vec2 dl = (uSunUV - vUv) / 22.;
