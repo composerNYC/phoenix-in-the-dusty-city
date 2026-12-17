@@ -647,7 +647,8 @@ export function onKey(code) {
 }
 const nearOwl = () => owl.g && onFoot() && d2(X.P.pos, owl.pos) < 3;
 const nearTent = () => TENTP && onFoot() && d2(X.P.pos, TENTP) < 3.2;
-const nearDoor = () => !has('hangar') && !h51.opening && onFoot() && d2(X.P.pos, doorSpot()) < 7;
+const fortDoorOpen = () => { const F = fort(); if (!F || !F.hangar51Open) return false; try { return !!F.hangar51Open(); } catch (_) { return false; } };
+const nearDoor = () => !has('hangar') && !h51.opening && !fortDoorOpen() && onFoot() && d2(X.P.pos, doorSpot()) < 7;
 const nearChair = () => CHAIR && onFoot() && !X.P.sitting && d2(X.P.pos, CHAIR) < 2.5;
 export function prompt() {
   if (!X || !settled) return null;
@@ -726,7 +727,8 @@ export function initEggs(ctx) {
 function settle() { // first frame: the obstacle grid exists, the bus is parked, cinema.js / fort.js (if any) are built
   settled = true;
   if (X.RG && X.RG.outpostSpot) OUTPOST = V(X.RG.outpostSpot.x, 0, X.RG.outpostSpot.z);
-  buildHangarStuff(); placeDucks();
+  if (!fort()) buildHangarStuff();   // fort.js has its own alien DJ, cow and UFO inside the real Hangar 51
+  placeDucks();
   hintPts = SECRETS.filter(s => s.where && !s.noHint && s.id !== 'ducks').map(s => ({ id: s.id, pos: s.where() }));
   DUCKS.forEach((d, i) => { if (!d.bus) hintPts.push({ id: 'ducks', duck: i, pos: d.where() }); });
   resync();

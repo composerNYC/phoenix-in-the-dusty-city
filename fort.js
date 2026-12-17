@@ -465,6 +465,7 @@ export function openHangar51() {
   return true;
 }
 export const hangar51Pos = () => local(150, -86, 0);
+export const hangar51Open = () => H51.open;   // eggs.js hides its knock prompt once the door is up
 export const towerRoof = () => local(250, 96, 24.5);
 
 // ================= General Glitter =================
