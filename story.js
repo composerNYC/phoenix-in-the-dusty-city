@@ -50,27 +50,102 @@ function buildDog(at) {
   const legs = []; for (const [x, z] of [[-.11, .22], [.11, .22], [-.11, -.22], [.11, -.22]]) { const p = new THREE.Group(); p.position.set(x, .3, z); g.add(p); const l = new THREE.Mesh(new THREE.BoxGeometry(.09, .3, .09), fur); l.position.y = -.15; l.castShadow = true; p.add(l); legs.push(p); }
   const tail = new THREE.Group(); tail.position.set(0, .52, -.31); g.add(tail); const tl = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, .26), fur); tl.position.z = -.12; tl.rotation.x = -.5; tail.add(tl);
   g.position.copy(at); X.scene.add(g);
-  return { g, head, legs, tail, pos: g.position, heading: 0, speed: 0, target: at.clone(), wait: 0, wag: 0, barkT: 0 };
+  return { g, head, legs, tail, pos: g.position, heading: 0, speed: 0, target: at.clone(), wait: 0, wag: 0, barkT: 0, sniffT: 0, sniff: false, riding: false };
+}
+// Biscuit comes along (REVIEW 64): "E Pet Biscuit" at camp and he follows Phoenix everywhere (state.story.dog = 'with');
+// at camp, E again sends him home. He trots behind (up to 12 m/s), pops up behind Phoenix when left more than 60 m behind,
+// rides a bike's rear rack or an art car's deck, stays out of cars and aircraft, and waits during the Ember Ceremony.
+// Within 80 m of a secret nobody has found yet (eggs.js) he wags hard and barks: the hint system.
+const dogWith = () => S().dog === 'with';
+const _dv = new THREE.Vector3();
+function dogSeat() { // where Biscuit rides: 'hide' (cars, aircraft), a world point (bike rack, art car deck) or null (on foot)
+  const P = X.P, v = P.vehicle;
+  if (P.ride) return 'hide';
+  if (!v) return null;
+  if (v.kind === 'bike') return v.g.localToWorld(_dv.set(0, .8, -.85));
+  if (v.kind === 'art') return v.g.localToWorld(_dv.set(-1.3, v.deck || 2, (v.seat ? v.seat[2] : 0) - 1.6));
+  return 'hide';
+}
+function bark(n) { if (!X.sfx.tone) return; for (let i = 0; i < (n || 2); i++) { X.sfx.tone(620 - i * 40, .06, 'square', .05); setTimeout(() => X.sfx.tone(560 - i * 40, .07, 'square', .05), 110 + i * 240); } }
+function dogBubble(text) {
+  const d = dog; if (d.bubble) { d.g.remove(d.bubble); d.bubble.material.map.dispose(); d.bubble.material.dispose(); }
+  const b = X.makeBubble(text); b.position.y = 1.5; b.scale.multiplyScalar(.6); d.g.add(b); d.bubble = b; d.bubbleT = 2.5;
 }
 function updateDog(dt) {
-  if (!dog) return; const f = X.focusPos(), camp = X.CAMP, d = dog;
-  const near = d2(f, camp) < 30 && !X.P.vehicle && !X.P.flying;
-  if (near) { // trot to Phoenix's side and stay there
-    const dx = f.x - d.pos.x, dz = f.z - d.pos.z, dist = Math.hypot(dx, dz);
-    if (dist > 2.4) d.target.set(f.x - dx / dist * 1.8, 0, f.z - dz / dist * 1.8); else d.target.copy(d.pos);
-  } else if ((d.wait -= dt) <= 0) { d.wait = R(3, 7); d.target.set(camp.x + R(-7, 7), 0, camp.z + R(-7, 7)); }
+  if (!dog) return; const d = dog, f = X.focusPos(), camp = X.CAMP, P = X.P;
+  const t = performance.now() / 1000;
+  if (d.bubble && (d.bubbleT -= dt) <= 0) { d.g.remove(d.bubble); d.bubble.material.map.dispose(); d.bubble.material.dispose(); d.bubble = null; }
+  const follow = dogWith();
+  // the nose: twice a second, is a secret close?
+  if ((d.sniffT -= dt) <= 0) { d.sniffT = .5; const was = d.sniff; d.sniff = follow && !!(X.eggNear && X.eggNear(d.pos, 80));
+    if (d.sniff && !was && (d.hintCd || 0) < t) { d.hintCd = t + 45; d.barkT = .3; X.floatText('Biscuit sniffs the air and wags like crazy. Something secret is close!'); } }
+  let near = false, want = 0;
+  if (follow && !seq.on) {
+    const seat = dogSeat();
+    d.g.visible = seat !== 'hide';
+    if (seat === 'hide') { d.riding = 'hide'; return; }
+    if (seat) { // riding along
+      d.riding = true; d.pos.copy(seat); d.heading = P.vehicle.heading; d.g.rotation.set(0, d.heading, 0); d.speed = 0;
+      for (const l of d.legs) l.rotation.x = 0; d.head.rotation.y = Math.sin(t * .7) * .5;
+      d.tail.rotation.y = Math.sin(t * (d.sniff ? 24 : 12)) * .6; dogBarks(dt); return;
+    }
+    const h = P.heading, tx = f.x - Math.sin(h) * 2.4 + Math.cos(h) * .9, tz = f.z - Math.cos(h) * 2.4 - Math.sin(h) * .9;
+    const far = Math.hypot(f.x - d.pos.x, f.z - d.pos.z);
+    if (d.riding || far > 60) { // hopped off, or left behind: pop up behind Phoenix
+      d.pos.set(tx, 0, tz); if (X.collide) X.collide(d.pos, .3, true); d.speed = 0; d.heading = h;
+      if (d.riding !== true) for (let i = 0; i < 6; i++) X.emitPuff(d.pos.x, d.pos.z, .7, .35);
+      d.riding = false;
+    }
+    if (far > 3) d.target.set(tx, 0, tz); else d.target.copy(d.pos);
+    want = Math.min(12, Math.hypot(d.target.x - d.pos.x, d.target.z - d.pos.z) * 2.5);
+    near = true;
+  } else {
+    d.g.visible = true; d.riding = false;
+    if (!follow && d2(d.pos, camp) > 60) { d.pos.set(camp.x - 1.5, 0, camp.z + 1.5); d.target.copy(d.pos); }
+    near = !follow && d2(f, camp) < 30 && !P.vehicle && !P.flying;
+    if (near) { // trot to Phoenix's side and stay there
+      const dx = f.x - d.pos.x, dz = f.z - d.pos.z, dist = Math.hypot(dx, dz);
+      if (dist > 2.4) d.target.set(f.x - dx / dist * 1.8, 0, f.z - dz / dist * 1.8); else d.target.copy(d.pos);
+    } else if (!follow && (d.wait -= dt) <= 0) { d.wait = R(3, 7); d.target.set(camp.x + R(-7, 7), 0, camp.z + R(-7, 7)); }
+    else if (follow) d.target.copy(d.pos); // the ceremony: sit and watch
+    const td0 = Math.hypot(d.target.x - d.pos.x, d.target.z - d.pos.z);
+    want = td0 > .4 ? Math.min(near ? 6 : 2.2, td0 * 2) : 0;
+  }
   const tx = d.target.x - d.pos.x, tz = d.target.z - d.pos.z, td = Math.hypot(tx, tz);
-  const want = td > .4 ? Math.min(near ? 6 : 2.2, td * 2) : 0;
+  if (td <= .4) want = 0;
   d.speed = lerp(d.speed, want, Math.min(1, dt * 6));
-  if (td > .4) { const h = Math.atan2(tx, tz); let dh = h - d.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); d.heading += dh * Math.min(1, dt * 8); }
+  if (td > .4) { const hh = Math.atan2(tx, tz); let dh = hh - d.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); d.heading += dh * Math.min(1, dt * 8); }
   d.pos.x += Math.sin(d.heading) * d.speed * dt; d.pos.z += Math.cos(d.heading) * d.speed * dt;
-  d.g.rotation.y = d.heading;
-  const t = performance.now() / 1000, sw = Math.min(1, d.speed / 3) * Math.sin(t * 14) * .7;
+  if (follow && X.collide) X.collide(d.pos, .3, true);
+  d.g.rotation.set(0, d.heading, 0);
+  const run = Math.min(1, d.speed / 3), sw = run * Math.sin(t * (d.speed > 6 ? 20 : 14)) * .7;
   d.legs[0].rotation.x = d.legs[3].rotation.x = sw; d.legs[1].rotation.x = d.legs[2].rotation.x = -sw;
-  d.wag = near ? 1 : .35; d.tail.rotation.y = Math.sin(t * (near ? 16 : 6)) * .6 * d.wag;
+  d.wag = d.sniff ? 1.4 : near ? 1 : .35; d.tail.rotation.y = Math.sin(t * (d.sniff ? 24 : near ? 16 : 6)) * .6 * Math.min(1, d.wag);
   d.head.rotation.y = near && d.speed < .5 ? clamp(Math.atan2(f.x - d.pos.x, f.z - d.pos.z) - d.heading, -.8, .8) : 0;
-  d.g.position.y = Math.abs(Math.sin(t * 14)) * .03 * Math.min(1, d.speed / 2);
-  if (near && (d.barkT -= dt) <= 0) { d.barkT = R(9, 16); if (X.sfx.tone) { X.sfx.tone(620, .06, 'square', .05); setTimeout(() => X.sfx.tone(560, .07, 'square', .05), 110); } }
+  d.pos.y = (X.groundHeight ? X.groundHeight(d.pos.x, d.pos.z) : 0) + Math.abs(Math.sin(t * 14)) * .03 * Math.min(1, d.speed / 2);
+  if (follow) dogBarks(dt);
+  else if (near && (d.barkT -= dt) <= 0) { d.barkT = R(9, 16); bark(2); }
+}
+function dogBarks(dt) { // following: an easy bark now and then, a lot more when a secret is close
+  const d = dog; if ((d.barkT -= dt) > 0) return;
+  d.barkT = d.sniff ? R(3, 5.5) : R(14, 26); bark(d.sniff ? 3 : 1);
+  if (d.sniff && Math.random() < .5) dogBubble(Math.random() < .5 ? 'Woof!' : 'Arf arf!');
+}
+function nearDog() {
+  if (!dog || !dog.g.visible || seq.on) return null; const P = X.P;
+  if (P.vehicle || P.flying || P.sky || P.ride || P.hidden) return null;
+  if (d2(P.pos, X.clockPos(7.34, 366)) < 4.6) return null;   // inside Phoenix's tent, E is for sleeping
+  if (!dogWith()) return d2(dog.pos, P.pos) < 2.2 ? 'pet' : null;
+  // following: only at camp, and only while Phoenix looks at him, so he never steals E from bikes, shops and friends
+  const dd = d2(dog.pos, P.pos); if (dd > 3.4 || d2(P.pos, X.CAMP) > 40) return null;
+  let a = Math.atan2(dog.pos.x - P.pos.x, dog.pos.z - P.pos.z) - P.heading; a = Math.atan2(Math.sin(a), Math.cos(a));
+  return dd < 1.6 || Math.abs(a) < .8 ? 'home' : null;
+}
+function dogInteract(what) {
+  if (what === 'pet') {
+    S().dog = 'with'; X.toast('Biscuit wants to come along! He follows you everywhere now. At camp, press E beside him to send him home.');
+    dogBubble('Woof!'); bark(2); dog.barkT = R(8, 14); X.oneShot && X.oneShot(X.player, 'Interact', .8);
+  } else { S().dog = null; X.toast('Biscuit trots back to his spot at camp.'); dogBubble('Arf.'); bark(1); dog.wait = 0; }
 }
 
 // ================= S4: Tinker's paint range, along Dune street beside camp =================
@@ -314,9 +389,9 @@ function talk(id) {
   }
 }
 function nearCast() { if (!X) return null; const f = X.P.pos; for (const id in cast) if (d2(cast[id].pos, f) < 3.4) return id; return null; }
-export function interact() { const id = nearCast(); if (!id || seq.on) return false; talk(id); return true; }
+export function interact() { const id = nearCast(); if (id && !seq.on) { talk(id); return true; } const dw = nearDog(); if (dw) { dogInteract(dw); return true; } return false; }
 export function prompt() {
-  const id = nearCast(); if (!id || seq.on) return null;
+  const id = nearCast(); if (!id || seq.on) { const dw = nearDog(); return dw === 'pet' ? '<kbd>E</kbd>Pet Biscuit' : dw === 'home' ? '<kbd>E</kbd>Send Biscuit home' : null; }
   if (id === 'cinder' && X.state.quest === X.questIdx('ceremony') && !S().ember && dark()) return '<kbd>E</kbd>Join the Ember Ceremony';
   if (id === 'tinker' && X.state.quest === X.questIdx('range') && !rangeStage()) return '<kbd>E</kbd>Try Tinker’s paint range';
   return `<kbd>E</kbd>Talk to ${cast[id].name}`;
@@ -330,3 +405,4 @@ export function campWelcome() {
 export function castPos(id) { return cast[id] && cast[id].pos; }   // friday.js talks to the crew too
 // S5: the last gift brings the first rumour
 export const GIFT_RUMOUR = 'Gifting complete. The last burner leans in: "Saw some folks in grey jumpsuits handing out beige stickers by the Man. Weird vibe." Then a hug and a sticker that says DUST IS LOVE.';
+export const _dog = () => dog;   // tests

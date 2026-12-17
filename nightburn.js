@@ -158,6 +158,7 @@ export function writeSky(text, col) {
   saveMsgs(); X.sfx.whoosh && X.sfx.whoosh(0); X.sfx.chime();
   X.oneShot(X.player, 'Interact', 1); X.addKarma(5, 'sky writing');
   X.toast('The Sky Scribe hums. A beam of light starts writing your words across the sky!');
+  X.onSkyWrite && X.onSkyWrite(text);   // eggs.js: magic words
 }
 const dying = [];
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
