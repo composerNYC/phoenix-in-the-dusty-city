@@ -71,11 +71,12 @@ const DUCKS = [
   { riddle: 'The lighthouse keeper\'s duck waits at the door.', where: () => V(0, 0, -1282), nudge: true },
   { riddle: 'The wind points at it. At the airport.', where: () => V(294, 0, 378), nudge: true },
   { riddle: 'The world has five corners. A duck waits at the one at 9:36.', where: () => X.clockPos(9.6, 1730), nudge: true },
-  { riddle: 'The loudest bus on the playa has a duck on its top deck.', bus: true, where: () => { const b = bus(); return b ? b.g.localToWorld(V(2, 4.25, 7.6)) : V(0, 0, 0); } },
+  { riddle: 'The loudest bus on the playa has a duck on its top deck.', bus: true, where: () => { const b = bus(); return b ? b.g.localToWorld(V(...busDuck())) : V(0, 0, 0); } },
   { riddle: 'On top of the biggest picture in town. Bring your wings.', where: () => screenTop() },
   { riddle: 'It doesn\'t mind the boom. Look by the oil rig, on the side that faces the Man.', where: () => { const c = crudeAt(), r = Math.hypot(c.x, c.z) || 1; return V(c.x - c.x / r * 9, 0, c.z - c.z / r * 9); }, nudge: true },
 ];
 const bus = () => { try { return X.SB && X.SB._dbg && X.SB._dbg().bus; } catch (_) { return null; } };
+const busDuck = () => (X.SB && X.SB.DUCK_SPOT) || [2, 4.25, 7.6];   // on the bus's top deck (stadenco.js)
 // the cinema's front-row middle seat (row 1 at local z 18, x 0) and the top of its screen frame (y 13.2)
 function seatSpot(forDuck) {
   const C = cin(); let p = null;
@@ -324,7 +325,7 @@ function placeDucks() {
   for (let i = 0; i < DUCKS.length; i++) {
     const d = DUCKS[i], m = duckMesh(goldM, 1.4), s = glowSprite(0xffd23f, 1.6, .22); s.position.y = .4; m.add(s);
     let p = d.where();
-    if (d.bus) { const b = bus(); if (b) { m.position.set(2, 4.25, 7.6); b.g.add(m); } else { m.position.copy(p); X.scene.add(m); } }
+    if (d.bus) { const b = bus(); if (b) { m.position.set(...busDuck()); b.g.add(m); } else { m.position.copy(p); X.scene.add(m); } }
     else {
       if (d.nudge && X.collide) { const q = V(p.x, 0, p.z); X.collide(q, .5); p.x = q.x; p.z = q.z; }
       if (p.y < .5 && X.groundHeight) p.y = Math.max(p.y, X.groundHeight(p.x, p.z));
