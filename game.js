@@ -4240,7 +4240,7 @@ const TRICKS=[['Barrel roll','z'],['Backflip','x'],['Tail whip','y']];
 const _tb=new THREE.Vector3();
 // rainbow ribbon behind a flying turbo: six stacked colours that hang in the sky for 20 s (REVIEW item 66)
 const RB_N=9000,RB_COL=[0xff3b3b,0xff9a1f,0xffe23f,0x46e85a,0x3fa9ff,0xa45cff].map(c=>new THREE.Color(c));
-let rbGeo=null,rbPos,rbCol,rbLife,rbBase,rbCur=0,rbAcc=0,rbAlive=0;
+let rbGeo=null,rbMat=null,rbPos,rbCol,rbLife,rbBase,rbCur=0,rbAlive=0;
 // a rainbow after daytime rain, opposite the sun, fading in and out over about two minutes (REVIEW item 68)
 const skyBow={t:0,mesh:null};
 function updateSkyRainbow(dt){
@@ -4249,24 +4249,25 @@ function updateSkyRainbow(dt){
       vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:'uniform float op;varying vec2 vP;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}void main(){float t=(length(vP)-820.)/90.;if(t<0.||t>1.)discard;float a=sin(t*3.1416)*op;gl_FragColor=vec4(hue(.78*(1.-t))*a,a);}'});
     skyBow.mesh=new THREE.Mesh(new THREE.RingGeometry(820,910,96,1,0,Math.PI),m);skyBow.mesh.frustumCulled=false;skyBow.mesh.renderOrder=-1;scene.add(skyBow.mesh);}
-  const k=Math.min(1,(150-skyBow.t)/12,skyBow.t/20),f=focusPos();skyBow.mesh.visible=true;skyBow.mesh.material.uniforms.op.value=.6*k*(1-state.rain);
+  const k=Math.min(1,(150-skyBow.t)/12,skyBow.t/20),f=focusPos();skyBow.mesh.visible=true;skyBow.mesh.material.uniforms.op.value=.6*k*(1-state.rain)*(1-night)*(1-clamp(state.dust*1.5,0,1));   // gone by night and in a dust storm
   // straight away from the sun, far out, its feet just below the horizon
   const dx=-sunDir.x,dz=-sunDir.z,dl=Math.hypot(dx,dz)||1;skyBow.mesh.position.set(f.x+dx/dl*1500,-260,f.z+dz/dl*1500);skyBow.mesh.lookAt(f.x,-260,f.z);}
 function initRainbowTrail(){rbGeo=new THREE.BufferGeometry();rbPos=new Float32Array(RB_N*3);rbCol=new Float32Array(RB_N*3);rbLife=new Float32Array(RB_N);rbBase=new Float32Array(RB_N*3);
   for(let i=0;i<RB_N;i++)rbPos[i*3+1]=-999;
   rbGeo.setAttribute('position',new THREE.BufferAttribute(rbPos,3));rbGeo.setAttribute('color',new THREE.BufferAttribute(rbCol,3));
   const m=new THREE.PointsMaterial({size:.85,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,map:glowMap,sizeAttenuation:true,fog:false});
-  const p=new THREE.Points(rbGeo,m);p.frustumCulled=false;scene.add(p);}
+  rbMat=m;const p=new THREE.Points(rbGeo,m);p.frustumCulled=false;scene.add(p);}
 function emitRainbow(v,dt){if(!rbGeo)initRainbowTrail();
   // 8 secrets found (eggs.js tier) = SUPER rainbow: twice as wide, glows twice as long
   const sup=!!(state.unlocks&&state.unlocks.rainbowTrail),life=sup?40:20;
   const s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9+.6,big=(v.kind==='bike'?.32:.9)*(sup?2:1),y0=v.pos.y+(v.kind==='bike'?.9:Math.max(1.5,(v.deck||2)*.6));
-  const x1=v.pos.x-s*back,z1=v.pos.z-c*back,L=v._rb&&performance.now()-v._rb.t<300?v._rb:{x:x1,y:y0,z:z1};
-  // fill the gap since the last frame so the ribbon is continuous at any frame rate
-  const n=Math.min(12,Math.max(1,Math.ceil(Math.hypot(x1-L.x,y0-L.y,z1-L.z)/.35)));
-  for(let j=1;j<=n;j++){const q=j/n,x=L.x+(x1-L.x)*q,y=L.y+(y0-L.y)*q,z=L.z+(z1-L.z)*q;
+  const x1=v.pos.x-s*back,z1=v.pos.z-c*back,L=v._rb&&performance.now()-v._rb.t<300?v._rb:{x:x1,y:y0,z:z1,acc:1e9};
+  // a column of six colours every `gap` metres along the path since the last frame (continuous at any frame rate); the gap
+  // widens with speed so the 9,000 points cover the whole glow time (20 s, 40 s super) and a column has faded before it is reused
+  const sp=Math.hypot(x1-L.x,y0-L.y,z1-L.z),gap=Math.max(.35,sp/Math.max(dt,1e-3)*life/(RB_N/6)*1.05);let next=gap-Math.min(L.acc||0,gap),n=0;
+  for(;next<=sp+1e-6&&n<12;next+=gap,n++){const q=sp>0?next/sp:1,x=L.x+(x1-L.x)*q,y=L.y+(y0-L.y)*q,z=L.z+(z1-L.z)*q;
     for(let k=0;k<6;k++){const i=rbCur;rbCur=(rbCur+1)%RB_N;rbPos[i*3]=x;rbPos[i*3+1]=y+(2.5-k)*big;rbPos[i*3+2]=z;rbLife[i]=life;const C=RB_COL[k];rbBase[i*3]=C.r;rbBase[i*3+1]=C.g;rbBase[i*3+2]=C.b;}}
-  v._rb={x:x1,y:y0,z:z1,t:performance.now()};rbAlive=life;}
+  rbMat.size=sup?1.3:.85;v._rb={x:x1,y:y0,z:z1,t:performance.now(),acc:Math.min(gap,sp-(next-gap))};rbAlive=life;}
 function updateRainbowTrail(dt){if(!rbGeo||rbAlive<=0)return;rbAlive-=dt;
   for(let i=0;i<RB_N;i++){if(rbLife[i]<=0)continue;rbLife[i]-=dt;const k=rbLife[i]<=0?0:Math.min(1,rbLife[i]/6)*.6;rbCol[i*3]=rbBase[i*3]*k;rbCol[i*3+1]=rbBase[i*3+1]*k;rbCol[i*3+2]=rbBase[i*3+2]*k;if(rbLife[i]<=0)rbPos[i*3+1]=-999;}
   rbGeo.attributes.position.needsUpdate=true;rbGeo.attributes.color.needsUpdate=true;}
@@ -4499,8 +4500,9 @@ function updateParader(c,dt,f){
   if(c.pT<=0||!v||v.kind!=='bike'){paradeEnd(c,false);return;}
   if(v.turbo){paradeEnd(c,true);if(!paradeOff){paradeOff=1;floatText('The parade cheers as you take off!');}return;}
   paradeOff=0;
-  const i=Math.max(0,crumbs.length-1-(c.slot+1)*6),t=crumbs[i];if(!t)return;
-  const dx=t.x-g.position.x,dz=t.z-g.position.z,d=Math.hypot(dx,dz);
+  const want=crumbs.length-1-(c.slot+1)*6,t=crumbs[Math.max(0,want)];if(!t)return;let tx=t.x,tz=t.z;
+  if(want<0){const a=crumbs[1];let ux=a?t.x-a.x:-Math.sin(v.heading),uz=a?t.z-a.z:-Math.cos(v.heading);const ul=Math.hypot(ux,uz)||1,b=-want*.5,sd=(c.slot%2?1:-1)*1.1;ux/=ul;uz/=ul;tx+=ux*b-uz*sd;tz+=uz*b+ux*sd;}   // not enough trail yet (Phoenix stood still): line up behind him, staggered, never on one spot
+  const dx=tx-g.position.x,dz=tz-g.position.z,d=Math.hypot(dx,dz);
   if(d>.2){const sp=Math.min(d*3,16);g.position.x+=dx/d*sp*dt;g.position.z+=dz/d*sp*dt;g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*6));}
   g.position.y=0;animPerson(c.rider,'ride',dt,Math.min(d*3,16));
 }
