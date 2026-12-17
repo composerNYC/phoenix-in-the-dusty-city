@@ -867,7 +867,7 @@ float gfbm(vec2 p){return gn(p)*.5+gn(p*2.1)*.3+gn(p*4.3)*.2;}`)
   stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));stars.renderOrder=2;scene.add(stars);
 
   // mountain ridge: one continuous silhouette around the basin
-  {const N=360,pos=[],col=[],idx=[];const hs=[];for(let i=0;i<=N;i++){const a=i/N*TAU;let h=0;for(let o=1;o<=5;o++)h+=Math.sin(a*o*3.1+o*1.7)*Math.cos(a*o*1.3+o)*(1/o);hs.push(150+Math.abs(h)*260+Math.sin(a*23)*18);}
+  {const N=360,pos=[],col=[],idx=[];const hs=[];for(let i=0;i<=N;i++){const a=i/N*TAU;const f=q=>{let h=0;for(let o=1;o<=5;o++)h+=Math.sin(q*o*3.1+o*1.7)*Math.cos(q*o*1.3+o)*(1/o);return Math.abs(h);};const w=clamp((a-TAU*35/36)/(TAU/36),0,1),bw=w*w*(3-2*w);hs.push(150+lerp(f(a),f(a-TAU),bw)*260+Math.sin(a*23)*18);} // the last 10 degrees blend into the first, so there is no cliff due east
     for(let i=0;i<=N;i++){const a=i/N*TAU,h=hs[i];const r1=3000,r2=3300+Math.sin(a*7)*150;
       pos.push(Math.cos(a)*r1,-20,Math.sin(a)*r1, Math.cos(a)*r2,h,Math.sin(a)*r2, Math.cos(a)*(r2+400),-20,Math.sin(a)*(r2+400));
       col.push(.62,.62,.62, 1,1,1, .8,.8,.8);}
@@ -2009,7 +2009,7 @@ function updateDevils(dt){
     d.life-=dt;const grow=Math.min(1,d.life/4,(70-d.life)/4+.2);d.g.scale.setScalar(clamp(grow,.1,1));
     d.dir+=R(-.6,.6)*dt;d.g.position.x+=Math.sin(d.dir)*5*dt;d.g.position.z+=Math.cos(d.dir)*5*dt;
     d.pts.rotation.y+=dt*4;d.g.rotation.z=Math.sin(performance.now()*.0013)*.08;
-    if(d2(d.g.position,f)<6){d.hit+=dt;if(d.hit>.1&&d.hit<.15)toast('Caught in a dust devil! Spit out the playa and keep moving.');}
+    const dd=d2(d.g.position,f);if(dd<6){d.hit+=dt;if(d.hit>.1&&!d.told){d.told=true;toast('Caught in a dust devil! Spit out the playa and keep moving.');}}else if(d.told&&dd>14){d.told=false;d.hit=0;} // one toast per hit
   }
 }
 const PUFF_N=500;const puffPos=new Float32Array(PUFF_N*3),puffA=new Float32Array(PUFF_N),puffS=new Float32Array(PUFF_N),puffLife=new Float32Array(PUFF_N),puffVel=new Float32Array(PUFF_N*3);let puffCursor=0,puffGeo,puffMat,puffTimer=0;
@@ -2710,7 +2710,8 @@ function buildStoneStadium(){
   let S;try{S=buildStadium({neon,glowMap,
     onKick(power,lp){const w=stadWorld(lp.x,lp.z);const d=d2(w,P.pos);if(d>90||!audio.ctx)return;const v=Math.min(.32,power*.4)*(1-d/90);sfx.tone(55+R(0,25),.22,'triangle',v);sfx.tone(110+R(0,30),.08,'square',v*.25);},
     onPlayerKick(power){sfx.tone(70,.22,'triangle',.3);sfx.tone(150,.1,'square',.08);},
-    onGoal(e){EC.onGoal(e);ST.onGoal(e);FR.onGoal(e);const near=d2(P.pos,STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
+    // GOAL toasts only in the stadium, or during the Stone Cup missions
+    onGoal(e){EC.onGoal(e);ST.onGoal(e);FR.onGoal(e);const qid=QUESTS[state.quest]&&QUESTS[state.quest].id;const near=inStadium(focusPos(),6)||/^(match|final)$/.test(qid)&&d2(focusPos(),STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
       if(e.byPhoenix){addKarma(15,'stone cup goal');stuntText('GOOOAL!','Phoenix scores in the Stone Cup');}},
   });}catch(e){console.warn('stadium failed',e);return;}
   S.root.position.set(STADIUM.pos.x,0,STADIUM.pos.z);S.root.rotation.y=STADIUM.rot;scene.add(S.root);S.root.updateMatrixWorld(true);{const l=[];S.root.traverse(o=>{if(o.isLight)l.push(o);});for(const o of l)scene.attach(o);}
@@ -2725,6 +2726,7 @@ let stadAcc=0;
 function updateStadium(dt){
   const S=STADIUM.S;if(!S)return;
   const d=d2(focusPos(),STADIUM.pos);const near=d<420||(P.ride&&P.ride.drop)||P.sky;
+  if(d>220&&(S.score[0]||S.score[1])&&!/^(match|final)$/.test(QUESTS[state.quest]&&QUESTS[state.quest].id))S.score[0]=S.score[1]=0; // a new game when Phoenix comes back
   S.root.visible=d<1400;
   if(!near){stadAcc+=dt;if(stadAcc<.25)return;dt=stadAcc;stadAcc=0;}
   const l=stadLocal(P.pos.x,P.pos.z);const c=Math.cos(STADIUM.rot),sn=Math.sin(STADIUM.rot);
@@ -3993,6 +3995,7 @@ function envUpdate(dt){
   const day=clamp(elev*3+.35,0,1);night=1-day;
   const dusk=clamp(1-Math.abs(elev+.02)*4.5,0,1);
   if(state.started){
+    if(!state.goggles&&state.time>=state.nextStorm&&state.dustTarget===0)state.nextStorm=state.time+1+Math.random()*2; // no whiteout before Tinker's goggles (mission 'camp')
     if(state.time>=state.nextStorm&&state.dustTarget===0){state.dustTarget=1;state.stormEnd=state.time+R(.5,.9);if(!state.job&&state.quest>questIdx('camp'))setTimeout(()=>{if(!state.job&&state.dust>.3)startJob('rescue');},9000);toast(state.goggles?'Dust storm rolling in. Goggles on.':'Whiteout! A dust storm is rolling in. You need goggles.');}
     if(state.dustTarget===1&&state.time>=state.stormEnd){state.dustTarget=0;state.nextStorm=state.time+R(4,9);}
     // rare rain showers: never during a dust storm or a burn
@@ -4494,7 +4497,8 @@ function updateBurns(dt){
   // the moment the Man falls: a ring of fireworks and the crowd roars
   if(t>=MB+.42&&t<MB+.6&&!state.manFell){state.manFell=true;for(let k=0;k<8;k++)setTimeout(()=>burst(R(-50,50),R(60,110),R(-50,50),pick([0xff4fa8,0x46f1ff,0xffd23f,0xffffff,0xff6b35])),k*180);
     for(let i=0;i<crowdN;i++)if(cX[i]*cX[i]+cZ[i]*cZ[i]<200*200)crowdCheer(i,6);if(d2(focusPos(),MAN)<250){toast('The Man falls! Seventy thousand people roar.');if(sfx.boom)sfx.boom();}}
-  if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
+  // the heat pushes walkers back; high above the fire nothing pushes, and lower down wings are only pushed sideways
+  if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')&&!(fp.y>25)){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
   templeFire.intensity=t<TB?0:t<TB+.3?(t-TB)/.3:t<TB+1.6?1:Math.max(.1,lerp(1,.1,(t-TB-1.6)/2));
   if(t>=TB&&!state.templeBurnt){state.templeBurnt=true;toast('The Temple is burning. The crowd is silent.');}
   if(t>=TB&&t<TB+.4&&d2(f,TEMPLE)<160)state.sawTemple=true;
