@@ -214,32 +214,35 @@ function hornSound(v) {   // the classic three-blast air horn
 
 // ================= the DJ panel =================
 const CSS = `
-#dj{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;background:var(--panel);border:1px solid rgba(234,220,192,.18);border-radius:10px;padding:10px 14px 9px;min-width:520px;max-width:calc(100vw - 32px);box-sizing:border-box;color:var(--dust);font-family:var(--body);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#dj{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;background:var(--panel);border:1px solid rgba(234,220,192,.18);border-radius:10px;padding:10px 14px 9px;min-width:520px;max-width:calc(100vw - 32px);box-sizing:border-box;pointer-events:auto;color:var(--dust);font-family:var(--body);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #dj[hidden]{display:none}
-#dj .djh{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dust-dim)}
+#botc>#dj{position:static;transform:none;min-width:min(520px,100%);max-width:100%}
+#dj .djh{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dust-dim)}
 #dj .djh b{font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:.02em;text-transform:none;color:var(--dust)}
 #dj .djh .djword{margin-left:auto;color:#ffd23f;letter-spacing:.08em}
 #dj .djtr{display:flex;gap:6px;margin:8px 0}
 #dj .djtr button{flex:1;font:inherit;font-size:12px;color:var(--dust);background:rgba(234,220,192,.06);border:1px solid rgba(234,220,192,.22);border-radius:7px;padding:6px 6px 5px;cursor:pointer;text-align:left;line-height:1.15}
 #dj .djtr button kbd{margin-right:5px}
-#dj .djtr button small{display:block;font-size:10px;color:var(--dust-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dj .djtr button small{display:block;font-size:12px;color:var(--dust-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dj .djtr button.on{border-color:var(--cc,#46f1ff);background:color-mix(in srgb,var(--cc,#46f1ff) 22%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--cc,#46f1ff) 45%,transparent)}
 #dj .djtr button.cue{border-style:dashed;border-color:#ffd23f;animation:djblink .5s steps(2) infinite}
 @keyframes djblink{50%{border-color:transparent}}
-#dj .djm{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:11px;letter-spacing:.06em}
+#dj .djm{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.06em}
 #dj .djbar{flex:1;height:9px;border-radius:5px;background:rgba(234,220,192,.12);overflow:hidden;position:relative}
 #dj .djbar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:5px;background:linear-gradient(90deg,#ff6b35,#ff4fa8,#9b6bff,#46f1ff)}
 #dj .djbar.build i{background:linear-gradient(90deg,#ffd23f,#fff)}
-#dj .djm .lbl{color:var(--dust-dim);font-size:10px;letter-spacing:.14em;text-transform:uppercase;min-width:42px}
+#dj .djm .lbl{color:var(--dust-dim);font-size:12px;letter-spacing:.14em;text-transform:uppercase;min-width:42px}
 #dj .djm b{color:var(--dust);font-weight:600}
 #dj .djrow2{margin-top:6px}
 #dj .djrow2[hidden]{display:none}
-#dj .djk{margin-top:8px;font-size:12.5px;opacity:.82;white-space:nowrap}
+#dj .djk{margin-top:8px;font-size:12.5px;line-height:1.7;opacity:.82;text-align:center}
+#dj .djk kbd{white-space:nowrap}
 #dj .djk .sep{display:inline-block;width:1px;height:11px;background:rgba(234,220,192,.3);margin:0 10px;vertical-align:-1px}
 #dj .djt{display:none;gap:6px;margin-top:8px}
 #dj .djt button{flex:1;font:inherit;font-size:14px;color:var(--dust);background:rgba(234,220,192,.1);border:1px solid rgba(234,220,192,.3);border-radius:8px;padding:10px 6px}
 #dj .djt button.drop{background:rgba(255,79,168,.25);border-color:#ff4fa8}
 body.touch #dj{min-width:0;width:calc(100vw - 24px)}
+body.touch #botc>#dj{position:fixed;left:50%;transform:translateX(-50%)}
 body.touch #dj .djk{display:none}
 body.touch #dj .djt{display:flex}
 body.photo #dj{visibility:hidden}
@@ -253,7 +256,7 @@ function buildPanel() {
     <div class="djm djrow2" id="djbuildrow" hidden><span class="lbl">Build</span><span class="djbar build" id="djbuild"><i></i></span><span id="djbuildtxt" style="min-width:150px"></span></div>
     <div class="djk"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>Mix in a track<i class="sep"></i><kbd>Space</kbd>Hold to build, let go to drop<i class="sep"></i><kbd>H</kbd>Air horn<i class="sep"></i><kbd>E</kbd>Leave the decks</div>
     <div class="djt"><button class="drop" id="djdrop">Hold: build · let go: drop</button><button id="djhorn">Air horn</button><button id="djleave">Leave</button></div>`;
-  document.body.appendChild(el);
+  (document.getElementById('botc') || document.body).appendChild(el); // the bottom lane, above the controls bar, clear of minimap and speedo
   el.querySelectorAll('#djtr button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (S.camp) cue(+b.dataset.t); }));
   const dropB = el.querySelector('#djdrop');
   dropB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); S.touchHold = true; });

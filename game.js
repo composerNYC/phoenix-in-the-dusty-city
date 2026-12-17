@@ -2941,8 +2941,9 @@ function updateDropPlane(dt){
   if(L.t>40){pl.g.visible=false;drop.leaving=null;}
 }
 function showTitleCard(){
-  const el=$('#titlecard');if(!el)return;el.hidden=false;el.classList.remove('out');void el.offsetWidth;el.classList.add('in');
-  setTimeout(()=>{el.classList.add('out');},3000);setTimeout(()=>{el.hidden=true;el.classList.remove('in','out');},4700);
+  // the card sits at the top of the top-centre column, so the first toasts stack below it instead of under it
+  const el=$('#titlecard');if(!el)return;clearTimeout(el._t1);clearTimeout(el._t2);el.hidden=false;el.classList.remove('in','out');void el.offsetWidth;el.classList.add('in');
+  el._t1=setTimeout(()=>{el.classList.add('out');},3000);el._t2=setTimeout(()=>{el.hidden=true;el.classList.remove('in','out');},4700);
 }
 // landing marker + speed lines
 let landRing=null,slMesh=null;const SL_N=120,slP=new Float32Array(SL_N*6),slW=[];

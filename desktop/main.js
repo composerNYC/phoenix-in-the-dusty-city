@@ -53,7 +53,7 @@ let win;
 const HEADLESS_SHOT = !!(process.env.AG_SHOT || process.env.PHOENIX_SHOT);
 function createWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 800, minHeight: 500,
+    width: 1440, height: 900, minWidth: 1280, minHeight: 720,
     title: 'Phoenix in the Dusty City',
     backgroundColor: '#1a1210',
     show: false,
