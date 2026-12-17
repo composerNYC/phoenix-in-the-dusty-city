@@ -1364,8 +1364,8 @@ function interact(){
     else toast(`${near.item.name} would love a gift. Find a glowing box first.`);
     return;
   }
-  {const c=nearCyclist();if(c){borrowBike(c);return;}}
   const v=nearest(vehicles,P.pos,x=>!x.driven);
+  {const c=nearCyclist();if(c&&!(v&&v.d<v.item.r+2.2&&v.d<d2(c.g.position,P.pos))){borrowBike(c);return;}}
   if(v&&v.d<v.item.r+2.2){enterVehicle(v.item);return;}
   highFive();
 }
@@ -1595,7 +1595,7 @@ function updatePoofs(dt){
 function horn(){
   const v=P.vehicle;
   if(v&&v.kind==='art'){sfx.horn();}
-  else if(v){sfx.bell();}
+  else if(v){sfx.bell();if(v.kind==='bike')paradeJoin();}
   else{sfx.woo();oneShot(player,'Cheer',1.4);}
   const f=focusPos();for(const n of npcs)if(n.p.g.visible&&d2(n.pos,f)<18){n.happy=Math.max(n.happy,2);}
   for(let i=0;i<crowdN;i++){if((cX[i]-f.x)**2+(cZ[i]-f.z)**2<324)crowdCheer(i,2.5);}
@@ -3945,7 +3945,7 @@ function envUpdate(dt){
     // rare rain showers: never during a dust storm or a burn
     if(state.rainTarget===0&&state.time>=state.nextRain){const nearBurn=Math.abs(state.time-MB)<1.5||Math.abs(state.time-TB)<1.5;
       if(state.dustTarget===1||nearBurn)state.nextRain=state.time+1;else{state.rainTarget=1;state.rainEnd=state.time+.8+Math.random()*.6;toast('Rain on the playa! Rare as a unicorn. The dust turns to mud and everything slows down.');}}
-    if(state.rainTarget===1&&state.time>=state.rainEnd){state.rainTarget=0;state.nextRain=state.time+18+Math.random()*14;toast('The rain stops. The whole playa smells like wet clay.');}
+    if(state.rainTarget===1&&state.time>=state.rainEnd){state.rainTarget=0;state.nextRain=state.time+18+Math.random()*14;const hr=state.time%24,day=hr>7&&hr<18.5;if(day)skyBow.t=150;toast(day?'The rain stops. A rainbow stretches across the whole sky!':'The rain stops. The whole playa smells like wet clay.');}
   }
   state.dust+=(state.dustTarget-state.dust)*Math.min(1,dt*.35);const dust=state.dust;
   state.rain+=(state.rainTarget-state.rain)*Math.min(1,dt*.3);
@@ -4062,7 +4062,7 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateGhosts(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
+  updateArtCars(dt);updateGhosts(dt);updateRainbowTrail(dt);updateSkyRainbow(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
   beacon.visible=!!tgt;if(tgt){beacon.position.x=tgt.x;beacon.position.z=tgt.z;}
@@ -4106,6 +4106,36 @@ const TURBO_BIKE={charge:.6,fly:10,alt:18,speed:34,sink:3.2,cool:5,turn:1.5,bank
 const turboOf=v=>v.kind==='bike'?TURBO_BIKE:TURBO;
 const TRICKS=[['Barrel roll','z'],['Backflip','x'],['Tail whip','y']];
 const _tb=new THREE.Vector3();
+// rainbow ribbon behind a flying turbo: six stacked colours that hang in the sky for 20 s (REVIEW item 66)
+const RB_N=9000,RB_COL=[0xff3b3b,0xff9a1f,0xffe23f,0x46e85a,0x3fa9ff,0xa45cff].map(c=>new THREE.Color(c));
+let rbGeo=null,rbPos,rbCol,rbLife,rbBase,rbCur=0,rbAcc=0,rbAlive=0;
+// a rainbow after daytime rain, opposite the sun, fading in and out over about two minutes (REVIEW item 68)
+const skyBow={t:0,mesh:null};
+function updateSkyRainbow(dt){
+  if(skyBow.t<=0){if(skyBow.mesh)skyBow.mesh.visible=false;return;}skyBow.t-=dt;
+  if(!skyBow.mesh){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,uniforms:{op:{value:0}},
+      vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'uniform float op;varying vec2 vP;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}void main(){float t=(length(vP)-820.)/90.;if(t<0.||t>1.)discard;float a=sin(t*3.1416)*op;gl_FragColor=vec4(hue(.78*(1.-t))*a,a);}'});
+    skyBow.mesh=new THREE.Mesh(new THREE.RingGeometry(820,910,96,1,0,Math.PI),m);skyBow.mesh.frustumCulled=false;skyBow.mesh.renderOrder=-1;scene.add(skyBow.mesh);}
+  const k=Math.min(1,(150-skyBow.t)/12,skyBow.t/20),f=focusPos();skyBow.mesh.visible=true;skyBow.mesh.material.uniforms.op.value=.6*k*(1-state.rain);
+  // straight away from the sun, far out, its feet just below the horizon
+  const dx=-sunDir.x,dz=-sunDir.z,dl=Math.hypot(dx,dz)||1;skyBow.mesh.position.set(f.x+dx/dl*1500,-260,f.z+dz/dl*1500);skyBow.mesh.lookAt(f.x,-260,f.z);}
+function initRainbowTrail(){rbGeo=new THREE.BufferGeometry();rbPos=new Float32Array(RB_N*3);rbCol=new Float32Array(RB_N*3);rbLife=new Float32Array(RB_N);rbBase=new Float32Array(RB_N*3);
+  for(let i=0;i<RB_N;i++)rbPos[i*3+1]=-999;
+  rbGeo.setAttribute('position',new THREE.BufferAttribute(rbPos,3));rbGeo.setAttribute('color',new THREE.BufferAttribute(rbCol,3));
+  const m=new THREE.PointsMaterial({size:.85,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,map:glowMap,sizeAttenuation:true,fog:false});
+  const p=new THREE.Points(rbGeo,m);p.frustumCulled=false;scene.add(p);}
+function emitRainbow(v,dt){if(!rbGeo)initRainbowTrail();
+  const s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9+.6,big=v.kind==='bike'?.32:.9,y0=v.pos.y+(v.kind==='bike'?.9:Math.max(1.5,(v.deck||2)*.6));
+  const x1=v.pos.x-s*back,z1=v.pos.z-c*back,L=v._rb&&performance.now()-v._rb.t<300?v._rb:{x:x1,y:y0,z:z1};
+  // fill the gap since the last frame so the ribbon is continuous at any frame rate
+  const n=Math.min(12,Math.max(1,Math.ceil(Math.hypot(x1-L.x,y0-L.y,z1-L.z)/.35)));
+  for(let j=1;j<=n;j++){const q=j/n,x=L.x+(x1-L.x)*q,y=L.y+(y0-L.y)*q,z=L.z+(z1-L.z)*q;
+    for(let k=0;k<6;k++){const i=rbCur;rbCur=(rbCur+1)%RB_N;rbPos[i*3]=x;rbPos[i*3+1]=y+(2.5-k)*big;rbPos[i*3+2]=z;rbLife[i]=20;const C=RB_COL[k];rbBase[i*3]=C.r;rbBase[i*3+1]=C.g;rbBase[i*3+2]=C.b;}}
+  v._rb={x:x1,y:y0,z:z1,t:performance.now()};rbAlive=20;}
+function updateRainbowTrail(dt){if(!rbGeo||rbAlive<=0)return;rbAlive-=dt;
+  for(let i=0;i<RB_N;i++){if(rbLife[i]<=0)continue;rbLife[i]-=dt;const k=rbLife[i]<=0?0:Math.min(1,rbLife[i]/6)*.6;rbCol[i*3]=rbBase[i*3]*k;rbCol[i*3+1]=rbBase[i*3+1]*k;rbCol[i*3+2]=rbBase[i*3+2]*k;if(rbLife[i]<=0)rbPos[i*3+1]=-999;}
+  rbGeo.attributes.position.needsUpdate=true;rbGeo.attributes.color.needsUpdate=true;}
 function turboFlames(v,k){
   if(!poofGeo)return;const K=turboOf(v),s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9,y=v.pos.y+Math.max(1,(v.deck||2)*.55);
   const n=Math.max(1,Math.round(K.flameN*k));
@@ -4139,6 +4169,7 @@ function artTurbo(v,dt,thr,steer,jumpEdge){
   }else{
     const air=T.ph==='air';T.air+=dt;
     if(air&&T.t>=K.fly){T.ph='fall';T.t=0;toast(bike?'The rockets fizzle. The bike glides back down.':`The rockets sputter. ${v.name} drifts back down to the playa.`);}
+    emitRainbow(v,dt);
     if(air){
       v.speed=lerp(v.speed,K.speed+(thr>0?K.up:thr<0?K.down:0),Math.min(1,dt*1.5));
       const tgt=K.alt+Math.sin(T.t*1.3)*1.2;T.vy=lerp(T.vy,clamp((tgt-(v.pos.y-gh))*1.1,-6,11),Math.min(1,dt*2.5));
@@ -4271,8 +4302,10 @@ function updateNPCs(dt){
   }
 }
 function updateCyclists(dt){
+  updateCrumbs();
   const f=focusPos(),onFoot=!P.vehicle&&!P.ride&&!P.flying&&!P.sky;
   for(const c of cyclists){
+    if(c.st==='parade'||c.st==='return'){updateParader(c,dt,f);continue;}
     if(c.st!=='ride'){updateLender(c,dt,f);continue;}
     // a rider near Phoenix on foot rings the bell and slows down, so there is time to ask for the bike (REVIEW item 55)
     const near=onFoot&&d2(c.g.position,f)<14;if(near&&!c.rang){c.rang=true;if(d2(c.g.position,f)<40)sfx.bell();}else if(!near&&d2(c.g.position,f)>22)c.rang=false;
@@ -4283,6 +4316,29 @@ function updateCyclists(dt){
     const d=d2(p,f);c.g.visible=d<200;if(d<120)animPerson(c.rider,'ride',dt,c.v2);
   }
 }
+// ---- the bell parade (REVIEW item 66): ring the bell on a bike and cyclists within 25 m fall in behind Phoenix ----
+const crumbs=[];let paradeN=0,paradeOff=0;
+function paradeJoin(){const f=focusPos();let k=cyclists.filter(c=>c.st==='parade').length,added=0;
+  for(const c of cyclists){if(k>=6)break;if(c.st!=='ride'||d2(c.g.position,f)>25)continue;c.st='parade';c.slot=k++;c.pT=60;c.r0=c.r0||c.r;c.ringT=.3+added*.35;added++;}
+  if(added){paradeN=k;if(!crumbs.length)crumbs.push(f.clone());floatText(added>1?`${added} cyclists join your parade!`:'A cyclist joins your parade!');}}
+function paradeEnd(c,cheer){c.st='return';c.h=clamp(clockOf(c.g.position.x,c.g.position.z),2.05,9.95);if(cheer)c.ringT=.2+Math.random()*.6;}
+function updateParader(c,dt,f){
+  const g=c.g;g.visible=d2(g.position,f)<200;
+  if(c.ringT>0&&(c.ringT-=dt)<=0&&d2(g.position,f)<40)sfx.bell();
+  if(c.st==='return'){ // ride back to their own street, then carry on as before
+    const p=clockPos(c.h,c.r0),dx=p.x-g.position.x,dz=p.z-g.position.z,d=Math.hypot(dx,dz);
+    if(d<1){c.r=c.r0;c.st='ride';return;}
+    g.position.x+=dx/d*Math.min(d,6*dt);g.position.z+=dz/d*Math.min(d,6*dt);g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*5));animPerson(c.rider,'ride',dt,5);return;}
+  c.pT-=dt;const v=P.vehicle;
+  if(c.pT<=0||!v||v.kind!=='bike'){paradeEnd(c,false);return;}
+  if(v.turbo){paradeEnd(c,true);if(!paradeOff){paradeOff=1;floatText('The parade cheers as you take off!');}return;}
+  paradeOff=0;
+  const i=Math.max(0,crumbs.length-1-(c.slot+1)*6),t=crumbs[i];if(!t)return;
+  const dx=t.x-g.position.x,dz=t.z-g.position.z,d=Math.hypot(dx,dz);
+  if(d>.2){const sp=Math.min(d*3,16);g.position.x+=dx/d*sp*dt;g.position.z+=dz/d*sp*dt;g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*6));}
+  g.position.y=0;animPerson(c.rider,'ride',dt,Math.min(d*3,16));
+}
+function updateCrumbs(){if(!cyclists.some(c=>c.st==='parade')){crumbs.length=0;return;}const f=focusPos(),l=crumbs[crumbs.length-1];if(!l||d2(l,f)>.5){crumbs.push(new THREE.Vector3(f.x,0,f.z));if(crumbs.length>60)crumbs.shift();}}
 // ---- borrowing a cyclist's bike (REVIEW item 55) ----
 const LEND_LINES=['Take it! Bikes are for sharing.','She pulls to the left. Have fun!','Bring it back whenever. Playa provides.','Careful with the rocket button.'];
 function nearCyclist(){if(P.vehicle||P.ride||P.flying||P.sky||P.struggle||jailed())return null;let best=null,bd=9;for(const c of cyclists){if(c.st!=='ride')continue;const d=d2(c.g.position,P.pos);if(d<bd){bd=d;best=c;}}return best;}
@@ -4503,7 +4559,7 @@ function updateHUD(){
     else if(inHomeTent())msg=thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent · sleep here after 7 PM';
     else if(gv)msg=`<kbd>E</kbd>Talk to ${gv.name}`;
     else if(n&&n.d<3.6)msg=state.gifts.length?`<kbd>E</kbd>Give ${n.item.name} a ${state.gifts[0]}`:`${n.item.name} would love a gift`;
-    else if(nearCyclist())msg=`<kbd>E</kbd>Borrow ${nearCyclist().name}’s bike`;
+    else if(nearCyclist()&&!(v&&v.d<v.item.r+2.2&&v.d<d2(nearCyclist().g.position,P.pos)))msg=`<kbd>E</kbd>Borrow ${nearCyclist().name}’s bike`;
     else if(v&&v.d<v.item.r+2.2)msg=v.item.kind==='art'?`<kbd>E</kbd>Climb aboard ${v.item.name}`:v.item.kind==='car'?`<kbd>E</kbd>Drive ${v.item.name}`:'<kbd>E</kbd>Ride this bike';}
   if(!msg&&!P.vehicle&&!DJ.active()&&crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0)msg='<kbd>E</kbd>High-five';
   if(P.vehicle&&P.vehicle.kind==='bike'&&!msg)msg='';
@@ -4657,7 +4713,7 @@ async function boot(data){
     restore(data||{});
     applySettings();pendingSave=loadSave();
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
