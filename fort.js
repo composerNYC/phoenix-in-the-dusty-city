@@ -856,8 +856,11 @@ function updateBubbles(dt) {
 // ================= on foot: what E does here =================
 function nearThing() {
   const P = X.P; if (P.ride || P.vehicle || P.flying || P.sky || P.hidden || !fleet) return null;
-  const p = P.pos; if (Math.hypot(p.x - F0.x, p.z - F0.z) > 800 && Math.hypot(p.x - LOOS[1].pos.x, p.z - LOOS[1].pos.z) > 8) return null;
-  const d = q => Math.hypot(q.x - p.x, q.z - p.z);
+  const p = P.pos, d = q => Math.hypot(q.x - p.x, q.z - p.z);
+  if (Math.hypot(p.x - F0.x, p.z - F0.z) > 800 && d(LOOS[1].pos) > 8) {   // far from the fort: only a vehicle Phoenix left out there
+    for (const v of fleet) if (v.st === 'left' && Math.abs(v.pos.y - p.y) < 3 && d(v.pos) < v.r + 2.5) return { k: 'veh', v };
+    return null;
+  }
   for (const l of LOOS) if (l.front && d(l.front) < 2.2) return { k: 'loo', l };
   if (general && d(general.g.position) < 4.2) return { k: 'general' };
   for (const b of DYN.boards) if (d(b.pos) < 3.2) return { k: 'board', b };
