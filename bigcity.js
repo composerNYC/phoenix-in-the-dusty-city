@@ -546,7 +546,7 @@ function farPass() {
     const d = Math.hypot(g.position.x - cp.x, g.position.y - cp.y, g.position.z - cp.z), edge = e.st ? -8 : 8;   // 16 m of slack, so nothing flickers at the limit
     const w = e.v && e.v.driven ? 0 : d > e.hide * V + edge ? 2 : d > e.near + edge && !e.bike ? 1 : 0; if (w === e.st) continue;
     if (!e.list) { e.list = []; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o._fused) e.list.push(o); }); }
-    if (w === 1 && !e.px) { if (!job) { for (const o of e.list) o.layers.set(0); job = { e, it: flattening(g, 2, !e.v) }; } continue; }
+    if (w === 1 && !e.px) { if (!job) job = { e, it: flattening(g, 2, !e.v) }; continue; }
     e.st = w; g._far = w > 0; for (const o of e.list) o.layers.set(w ? 1 : 0); if (e.px) { if (w === 1) g.add(e.px); else g.remove(e.px); }
   }
 }
