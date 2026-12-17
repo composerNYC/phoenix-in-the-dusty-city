@@ -179,7 +179,7 @@ function buildBase() {
     DYN.h51door = obsLine(144, -86, 156, -86, 3, 1.6);
   }
   // ---- badge boards: Tank School, Special Delivery, Ring Run, Operation Colour Drop
-  const boards = [['tank', -82, -104, 'TANK SCHOOL', 'hit 10 pop-ups in 90 s'], ['heli', -100, -48, 'SPECIAL DELIVERY', 'three crates, eight minutes'], ['jet', -132, 34, 'RING RUN', '13 rings · gold under 50 s'], ['bomb', -236, -40, 'OPERATION COLOUR DROP', 'paint the five grey murals']];
+  const boards = [['tank', -82, -104, 'TANK SCHOOL', 'hit 10 pop-ups in 90 s'], ['heli', -100, -48, 'SPECIAL DELIVERY', 'three crates, eight minutes'], ['jet', -132, 34, 'RING RUN', '13 rings · gold under 60 s'], ['bomb', -236, -40, 'OPERATION COLOUR DROP', 'paint the five grey murals']];
   DYN.boards = boards.map(([id, x, z, a, b]) => {
     const uv = region(512, 192, (g, w, h) => words(g, w, h, [a, b], { camo: true, fg: ['#ffd23f', '#ffffff'], size: .62 }));
     k.add('sign', G.plane, { x, y: 3, z: z + .08, sx: 5, sy: 1.875, uv }); k.add('sign', G.plane, { x, y: 3, z: z - .08, ry: PI, sx: 5, sy: 1.875, uv });
@@ -703,7 +703,7 @@ function updateCargo(dt) {
 
 // ================= challenges and badges =================
 let CH = null;
-const TANK_T = 90, HELI_T = 480;   // Tank School and Special Delivery time limits (s)
+const TANK_T = 90, HELI_T = 480, GOLD_T = 60;   // Tank School and Special Delivery time limits, Ring Run gold (s)
 const BADGE = { tank: 'Tank School', heli: 'Special Delivery', jet: 'Ring Run', bomb: 'Operation Colour Drop' };
 function startChallenge(id) {
   const P = X.P; if (P.ride || P.vehicle) return;
@@ -751,7 +751,7 @@ function updateChallenge(dt) {
     if (!CH.go) CH.t = 0;
     const r = RP[CH.next]; if (r && cur.pos.distanceTo(r) < 17) {
       if (CH.next === 0) CH.go = true; CH.next++; X.sfx.tone(660 + CH.next * 40, .18, 'triangle', .08); colourRings();
-      if (CH.next >= RP.length) { const t = CH.t, f = S(); endChallenge(); f.best.jet = Math.min(f.best.jet || 999, t); if (t < 75) { award('jet', `${t.toFixed(1)} s${t < 50 ? ' · GOLD!' : ''}`); X.earn && X.earn(t < 50 ? 250 : 150, t < 50 ? 'Ring Run gold' : 'Ring Run'); if (t < 50) f.best.jetGold = 1; } else X.toast(`All 13 rings in ${t.toFixed(1)} s. Under 75 s for the badge!`); }
+      if (CH.next >= RP.length) { const t = CH.t, f = S(); endChallenge(); f.best.jet = Math.min(f.best.jet || 999, t); if (t < 75) { award('jet', `${t.toFixed(1)} s${t < GOLD_T ? ' · GOLD!' : ''}`); X.earn && X.earn(t < GOLD_T ? 250 : 150, t < GOLD_T ? 'Ring Run gold' : 'Ring Run'); if (t < GOLD_T) f.best.jetGold = 1; } else X.toast(`All 13 rings in ${t.toFixed(1)} s. Under 75 s for the badge!`); }
     }
     if (CH && CH.t > 240) endChallenge('Ring Run timed out. Try again from the board.');
   }
