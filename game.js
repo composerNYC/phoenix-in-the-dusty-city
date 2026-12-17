@@ -1463,7 +1463,7 @@ function weekSummary(){
   const st=state.stats;const jobs=Object.values(state.jobsDone).reduce((a,b)=>a+b,0);
   const lines=[`Good vibes: ${state.karma}`,`Gifts given: ${state.given}`,`Side jobs finished: ${jobs}`,`Shuttle fares: ${st.fares}`,`Flame cannon blasts: ${st.poofs}`,`Distance: ${((st.walked+st.driven)/1000).toFixed(1)} km`,`Ranger chats: ${st.rangers}`,`Ranger jail: ${st.jailed||0}`,`Broke free from Rangers: ${st.breakouts||0}`,`Tents explored: ${(st.tentIds||[]).length}`,`The Man burn: ${state.sawMan?'there':'missed'} · The Temple burn: ${state.sawTemple?'there':'missed'}`];
   const title=state.karma>=320?'Legend of the playa':state.karma>=150?'Welcome home, for real':'First-timer, no more';
-  const more=state.quest<=questIdx('temple')?'But the story isn’t over: the Ember is still missing. Tinker is waiting for you next to your camp.':'The Ember is home, the city is bright again, and your whole family is in the picture. The playa is yours: keep exploring!';
+  const more=state.quest<=questIdx('temple')+1?'But the story isn’t over: the Ember is still missing. Tinker is waiting for you next to your camp.':'The Ember is home, the city is bright again, and your whole family is in the picture. The playa is yours: keep exploring!'; // +1: the Temple's reward has already moved the quest on when this runs
   modal(`Your week: ${title}`,lines.join('\n')+'\n\n'+more,'Keep exploring',()=>saveGame());
 }
 const MAIN_QUESTS=QUESTS.length-1;
