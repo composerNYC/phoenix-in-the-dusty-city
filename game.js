@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/exam
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js/+esm';
 import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
-import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=9';
+import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=10';
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=10';
 import * as EC from './economy.js?v=15';
 import * as ST from './story.js?v=6';
@@ -22,7 +22,7 @@ import * as FU from './fuse.js?v=3';
 import * as BC from './bigcity.js?v=5';
 import * as IN from './intro.js?v=1';
 import * as NB from './nightburn.js?v=2';
-import * as CR from './crude.js?v=2';
+import * as CR from './crude.js?v=3';
 import * as SB from './stadenco.js?v=2';
 import * as EG from './eggs.js?v=3';
 import * as CIN from './cinema.js?v=2';
@@ -108,7 +108,7 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.4,.55,1.1);
 composer.addPass(bloom);
 const outPass=new OutputPass();composer.addPass(outPass);
 const grade=new ShaderPass({
-  uniforms:{tDiffuse:{value:null},uTime:{value:0},uVig:{value:1.0},uWarm:{value:.6},uSat:{value:1.16},uDream:{value:0},uContrast:{value:.18},uCA:{value:.012},uHurt:{value:0},uAlert:{value:0},uShimmer:{value:0},uHorizon:{value:.5},uRays:{value:0},uRayCol:{value:new THREE.Color()},uSunUV:{value:new THREE.Vector2(.5,.5)},uAspect:{value:new THREE.Vector2(1.6,1)},uShadowTint:{value:new THREE.Color(.94,.98,1.06)},uHighTint:{value:new THREE.Color(1.05,1.0,.94)}},
+  uniforms:{tDiffuse:{value:null},uTime:{value:0},uVig:{value:1.0},uWarm:{value:.6},uSat:{value:1.16},uDream:{value:0},uContrast:{value:.18},uCA:{value:.012},uHurt:{value:0},uAlert:{value:0},uShimmer:{value:0},uHorizon:{value:.5},uRays:{value:0},uRayCol:{value:new THREE.Color()},uSunUV:{value:new THREE.Vector2(.5,.5)},uAspect:{value:new THREE.Vector2(1.6,1)},uShock:{value:new THREE.Vector3()},uShockAmt:{value:0},uPunch:{value:0},uShadowTint:{value:new THREE.Color(.94,.98,1.06)},uHighTint:{value:new THREE.Color(1.05,1.0,.94)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:GRADE_FRAG
 });
@@ -1828,7 +1828,7 @@ function crowdCtx(){return{get n(){return crowdN;},cX,cZ,cTX,cTZ,cH,cWait,setMod
 function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,syncPause,relock,obstacles,crowd:crowdCtx(),get player(){return player;},get night(){return night;},get MB(){return MB;},rebuild,manWood:()=>manWood,
   onSkyWrite:t=>EG.onSkyWrite(t),
   questId:()=>QUESTS[state.quest]&&QUESTS[state.quest].id,clockPos,mat,focusPos,toast,stuntText,sfx,burst,makeFire,oneShot,addKarma,releaseLock,clearKeys};}
-function crCtx(){return{state,P,W,scene,camera,renderer,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,sfx,flash:EC.flash};}
+function crCtx(){return{state,P,W,scene,camera,renderer,grade,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,stuntText,sfx,flash:EC.flash,shock:crudeShock};}
 function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){return player;},get night(){return night;},
   collide,groundHeight,inHomeTent,eggNear:(p,r)=>EG.nearUnfound(p,r),get PR(){return PR;},compactProp,obstacles,
   makeCharacter,makeBubble,mat,neon,clockPos,focusPos,questIdx,skipHint,toast,floatText,modal,stuntText,sfx,emitPuff,setWanted,wantedStars,addKarma,giveWeapon,ensureAmmo,animPerson,oneShot,earn:EC.earn,
@@ -4301,7 +4301,7 @@ function update(dt,rdt){rdt=rdt||dt;
     else v.speed*=Math.pow(.35,dt);
     v.heading+=steer*v.turn*dt*clamp(v.speed/3,-1,1);
     v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
-    const hit=collide(v.pos,v.r*.8);if(hit){v.speed*=.5;if(hit==='fence')fenceMsg();}
+    const hit=v.kind==='art'||v.length>12?vehCollide(v):collide(v.pos,v.r*.8);if(hit){if(Math.abs(v.speed)>5&&hit!=='fence'){v.speed*=-.3;sfx.thud();W.shake=Math.max(W.shake,.4);}else v.speed*=.5;if(hit==='fence')fenceMsg();}
     v.g.rotation.y=v.heading;
     }
     const s=v.seat,c=Math.cos(v.heading),sn=Math.sin(v.heading);
@@ -4327,6 +4327,7 @@ function update(dt,rdt){rdt=rdt||dt;
       const a=k*TAU,h=.85;player.model.rotation.x=a;player.model.position.set(0,h-h*Math.cos(a),-h*Math.sin(a));
       if(k>=1){P.roll=null;player.model.rotation.x=0;player.model.position.set(0,0,0);}}
     const pox=P.pos.x,poz=P.pos.z;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
+    if(P.kbx||P.kbz){P.pos.x+=P.kbx*dt;P.pos.z+=P.kbz*dt;const ka=Math.pow(.08,dt);P.kbx*=ka;P.kbz*=ka;if(Math.abs(P.kbx)+Math.abs(P.kbz)<.05)P.kbx=P.kbz=0;} // thrown back by the Crude Awakening shockwave
     if(groundHeight(P.pos.x,P.pos.z)-P.pos.y>.7){P.pos.x=pox;P.pos.z=poz;}
     if(collide(P.pos,.45,true)==='fence')fenceMsg();
     vehPush(P.pos,.45);
@@ -4348,7 +4349,7 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateGhosts(dt);updateRainbowTrail(dt);updateSkyRainbow(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FT.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);MN.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);MN.late();updatePhoenixLook(dt);
+  updateArtCars(dt);bumpDriven(dt);updateKnocks(dt);updateGhosts(dt);updateRainbowTrail(dt);updateSkyRainbow(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FT.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);MN.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);MN.late();updatePhoenixLook(dt);
   EG.update(dt);WN.update(dt);
   CIN.update(dt);
   {if(!MOON.ready()){const u=UFO_SITE||(UFO_SITE=BC.PLACES.find(q=>q.id==='ufo'));if(u&&d2(P.pos,u)<520)MOON.preload(moonCtx());}} // build the Moon a slice at a time while Phoenix is near the saucer
@@ -4574,7 +4575,7 @@ function updateArtCars(dt){
     v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
     // a bump turns the car away along the thing it hit (it used to re-roll its target every frame and stay wedged: REVIEW 9)
     const qx=v.pos.x,qz=v.pos.z;
-    if(collide(v.pos,v.r*.8)&&!(v.avoid>0)){const nx=v.pos.x-qx,nz=v.pos.z-qz;artAvoid(v,nx||nz?Math.atan2(nx,nz):v.heading+Math.PI);}
+    if(vehCollide(v)&&!(v.avoid>0)){const nx=v.pos.x-qx,nz=v.pos.z-qz;artAvoid(v,nx||nz?Math.atan2(nx,nz):v.heading+Math.PI);}
     // stuck detector: under 1 m in 3 s means back out and go somewhere else
     v.stkT=(v.stkT||0)+dt;if(v.stkT>=3){if(!(v.wait>0)&&v.stkX!==undefined&&Math.hypot(v.pos.x-v.stkX,v.pos.z-v.stkZ)<1)artAvoid(v,v.heading+Math.PI,2.5);v.stkT=0;v.stkX=v.pos.x;v.stkZ=v.pos.z;}
     v.g.rotation.y=v.heading;
@@ -4582,9 +4583,70 @@ function updateArtCars(dt){
   artSeparate(dt);
 }
 function artAvoid(v,nA,t){const a1=nA+Math.PI/2,a2=nA-Math.PI/2;const tA=Math.abs(wrapA(a1-v.heading))<Math.abs(wrapA(a2-v.heading))?a1:a2;v.avoidH=lerpAngle(tA,nA,.35);v.avoid=t||1.2+Math.random()*.8;v.target=null;}
-// vehicles as solid circles: the DJ bus is four along its length, every other car one (r about 0.7 of its size)
-function vehCircles(v,out){out.length=0;if(v.length>12){const r=WIDE_R,L=v.length/2-r,s=Math.sin(v.heading),c=Math.cos(v.heading);for(let k=0;k<4;k++){const u=-L+k*2*L/3;out.push(v.pos.x+s*u,v.pos.z+c*u,r);}}else out.push(v.pos.x,v.pos.z,v.r*.7);return out;}
-const WIDE_R=2.8,_vcA=[],_vcB=[];
+// vehicles as solid circles. An art car (and DJ Stadenco's bus) is a row of circles along its real footprint, measured once
+// from its model, so its nose and tail bump into things too; a bike or a flying car is one small circle.
+function vehCircles(v,out){out.length=0;const fp=v.kind==='art'||v.length>12?artFoot(v):null;
+  if(fp){const s=Math.sin(v.heading),c=Math.cos(v.heading),r=fp.hw,L=Math.max(0,fp.hl-r),n=L<.3?1:Math.ceil(L/(r*.9))+1;
+    for(let k=0;k<n;k++){const u=n===1?0:-L+2*L*k/(n-1),lx=fp.cx,lz=fp.cz+u;out.push(v.pos.x+lx*c+lz*s,v.pos.z-lx*s+lz*c,r);}}
+  else if(v.length>12){const r=WIDE_R,L=v.length/2-r,s=Math.sin(v.heading),c=Math.cos(v.heading);for(let k=0;k<4;k++){const u=-L+k*2*L/3;out.push(v.pos.x+s*u,v.pos.z+c*u,r);}}
+  else out.push(v.pos.x,v.pos.z,v.kind==='bike'?.55:v.r*.7);return out;}
+const WIDE_R=2.8,_vcA=[],_vcB=[],_vcC=[],_vp=new THREE.Vector3();
+// the footprint (half width, half length, centre) in the car's own frame: solid parts under 4.5 m, no glow, beams or see-through bits
+function artFoot(v){if(v.fp!==undefined)return v.fp;v.fp=null;
+  try{const g=v.g,ry=g.rotation.y;g.rotation.y=0;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),b=new THREE.Box3(),bb=new THREE.Box3(),m=new THREE.Matrix4();
+    const src=v.lod&&v.lod.near?v.lod.near:g;
+    src.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry)return;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(mt&&(mt.blending===THREE.AdditiveBlending||(mt.transparent&&mt.opacity<.6)))return;
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();m.multiplyMatrices(inv,o.matrixWorld);bb.copy(o.geometry.boundingBox).applyMatrix4(m);if(bb.min.y>4.5||bb.max.y<.05)return;b.union(bb);});
+    g.rotation.y=ry;g.updateMatrixWorld(true);
+    if(!b.isEmpty()){const hw=clamp((b.max.x-b.min.x)/2,1,4.5),hl=clamp((b.max.z-b.min.z)/2,hw,11);v.fp={hw:hw*.92,hl:hl*.95,cx:(b.max.x+b.min.x)/2,cz:(b.max.z+b.min.z)/2};}}
+  catch(e){console.warn('art car footprint',v.name,e);}
+  return v.fp;}
+// a vehicle against the world (walls, art, tents, the fence): every circle of it, so the whole car stays out, not just its middle
+function vehCollide(v){vehCircles(v,_vcC);let ox=0,oz=0,hit=false;
+  for(let q=0;q<_vcC.length;q+=3){_vp.set(_vcC[q]+ox,v.pos.y,_vcC[q+1]+oz);const x0=_vp.x,z0=_vp.z,h=collide(_vp,_vcC[q+2]);if(h){ox+=_vp.x-x0;oz+=_vp.z-z0;if(hit!=='fence')hit=h;}}
+  v.pos.x+=ox;v.pos.z+=oz;return hit;}
+function vehMass(v){if(v.parked)return 1e6;if(v.kind==='bike')return 1;if(v.length>12)return 16;if(v.kind!=='art')return 3;const fp=artFoot(v);return fp?clamp(fp.hw*fp.hl*.5,3,12):6;}
+const vehOnGround=v=>!v.air&&!v.ghost&&v.pos.y-groundHeight(v.pos.x,v.pos.z)<1.2;
+// bumper cars: whatever Phoenix drives bounces off every other vehicle (and knocks it about), instead of passing through
+let bumpCd=0;
+function bumpDriven(dt){bumpCd-=dt;const v=P.vehicle;if(!v||!vehOnGround(v)||FC.S.on&&v.air)return;
+  vehCircles(v,_vcA);const mv=vehMass(v),hs=Math.sin(v.heading),hc=Math.cos(v.heading);
+  for(let i=0;i<vehicles.length;i++){const o=vehicles[i];if(o===v||o.driven||!vehOnGround(o))continue;
+    const dx0=v.pos.x-o.pos.x,dz0=v.pos.z-o.pos.z;if(dx0*dx0+dz0*dz0>900)continue;
+    vehCircles(o,_vcB);let best=0,nx=0,nz=0,cx=0,cz=0;
+    for(let a=0;a<_vcA.length;a+=3)for(let b=0;b<_vcB.length;b+=3){const dx=_vcA[a]-_vcB[b],dz=_vcA[a+1]-_vcB[b+1],rr=_vcA[a+2]+_vcB[b+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;
+      const d=Math.sqrt(dd)||.001,pen=rr-d;if(pen>best){best=pen;nx=dx/d;nz=dz/d;cx=_vcB[b]+nx*_vcB[b+2];cz=_vcB[b+1]+nz*_vcB[b+2];}}
+    if(best<=0)continue;
+    // push apart by mass (a parked bus does not move), then trade momentum along the normal: n points from the other car to Phoenix's
+    const mo=vehMass(o),wv=mo/(mv+mo),wo=mv/(mv+mo);v.pos.x+=nx*best*wv;v.pos.z+=nz*best*wv;o.pos.x-=nx*best*wo;o.pos.z-=nz*best*wo;
+    const vvx=hs*v.speed+(v.kx||0),vvz=hc*v.speed+(v.kz||0),os=o.speed||0,ovx=Math.sin(o.heading)*os+(o.kx||0),ovz=Math.cos(o.heading)*os+(o.kz||0);
+    const close=-((vvx-ovx)*nx+(vvz-ovz)*nz);if(close<=0)continue;
+    const J=1.6*close/(1/mv+1/mo);   // restitution .6: a proper bounce
+    const nvx=vvx+nx*J/mv,nvz=vvz+nz*J/mv;v.speed=nvx*hs+nvz*hc;{const lat=(nvx*hc-nvz*hs)*.6;v.kx=lat*hc;v.kz=-lat*hs;} // the sideways part becomes a slide
+    if(mo<1e5){o.kx=(o.kx||0)-nx*J/mo;o.kz=(o.kz||0)-nz*J/mo;o.kspin=(o.kspin||0)+((nx*Math.cos(o.heading)-nz*Math.sin(o.heading))>0?1:-1)*Math.min(1.6,J/mo*.25);
+      o.wob=Math.min(.12,(o.wob||0)+J/mo*.01);if(o.kind==='art'&&!o.parked){o.wait=Math.max(o.wait||0,1.5);o.speed=(o.speed||0)*.3;}}
+    v.wob=Math.min(.1,(v.wob||0)+close*.006);
+    if(v.kind==='bike'&&close>9&&!(v.crashed>0)){crashBike(v);}
+    if(bumpCd<=0&&close>1.5){bumpCd=.35;close>7?sfx.crash():sfx.thud();W.shake=Math.max(W.shake,Math.min(1.2,close*.09));for(let k=0;k<5;k++)emitPuff(cx,cz,1.4,.5);
+      if(close>4&&o.kind==='art')stuntText(close>9?'MEGA BUMP!':'BUMPER CARS!',o.name?'you bonked '+o.name:'bonk');}
+  }
+}
+// knocks: the slide and spin after a bump or the Crude Awakening shockwave, fading fast; cars rock side to side a moment
+function updateKnocks(dt){const a=Math.pow(.1,dt),w=Math.pow(.04,dt),t=performance.now()*.001;
+  for(let i=0;i<vehicles.length;i++){const v=vehicles[i];if(!v.kx&&!v.kz&&!v.kspin&&!v.wob)continue;
+    if(v.kx||v.kz){v.pos.x+=v.kx*dt;v.pos.z+=v.kz*dt;v.kx*=a;v.kz*=a;if(v.kx*v.kx+v.kz*v.kz<.02)v.kx=v.kz=0;if(v.kind==='art'||v.length>12)vehCollide(v);else collide(v.pos,.55);}
+    if(v.kspin){v.heading+=v.kspin*dt;v.kspin*=a;if(Math.abs(v.kspin)<.02)v.kspin=0;if(!v.driven)v.g.rotation.y=v.heading;}
+    if(v.wob&&v.kind!=='bike'){v.wob*=w;if(v.wob<.002)v.wob=0;v.g.rotation.z=Math.sin(t*13+i)*v.wob;}}
+}
+// the Crude Awakening shock front, between radius r0 and r1 this frame: shove what it passes, outward, harder the closer to the rig
+function crudeShock(cx,cz,r0,r1){const str=d=>18*Math.pow(clamp(1-d/900,0,1),1.3);
+  for(let i=0;i<vehicles.length;i++){const v=vehicles[i];if(!vehOnGround(v)||v.parked)continue;const dx=v.pos.x-cx,dz=v.pos.z-cz,d=Math.hypot(dx,dz);if(d<=r0||d>r1||d<1)continue;
+    const s=str(d)*(v.kind==='bike'?1.2:v.kind==='art'?.6:.8);v.kx=(v.kx||0)+dx/d*s;v.kz=(v.kz||0)+dz/d*s;v.kspin=(v.kspin||0)+R(-1,1)*s*.06;v.wob=Math.min(.14,(v.wob||0)+s*.012);
+    if(v.kind==='art'&&!v.driven)v.wait=Math.max(v.wait||0,2.5);}
+  if(P.vehicle||P.sky||P.flying||P.ride||MOON.S.on)return;
+  const dx=P.pos.x-cx,dz=P.pos.z-cz,d=Math.hypot(dx,dz);if(d<=r0||d>r1||d<1)return;const s=str(d);if(s<.5)return;
+  P.kbx=(P.kbx||0)+dx/d*s;P.kbz=(P.kbz||0)+dz/d*s;if(P.onGround&&s>3){P.vy=Math.min(6.5,s*.4);P.onGround=false;P.sitting=P.dancing=false;}
+}
 // soft art car separation, so they never drive into (or park inside) each other; the driven car is left out, a parked one never moves
 function artSeparate(dt){
   const k=Math.min(1,dt*6);
@@ -4592,8 +4654,8 @@ function artSeparate(dt){
     for(let j=i+1;j<artCars.length;j++){const b=artCars[j];if(b.driven||b.ghost||b.pos.y>1)continue;if(a.parked&&b.parked)continue;
       const dx0=a.pos.x-b.pos.x,dz0=a.pos.z-b.pos.z;if(dx0*dx0+dz0*dz0>900)continue;
       // the parked one (if any) is the fixed shape, the other one moves
-      const fix=a.parked?a:b,mov=a.parked?b:a;vehCircles(fix,_vcB);const rm=mov.r*.7;
-      for(let q=0;q<_vcB.length;q+=3){const dx=mov.pos.x-_vcB[q],dz=mov.pos.z-_vcB[q+1],rr=rm+_vcB[q+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;
+      const fix=a.parked?a:b,mov=a.parked?b:a;vehCircles(fix,_vcB);vehCircles(mov,_vcA);
+      for(let p=0;p<_vcA.length;p+=3)for(let q=0;q<_vcB.length;q+=3){const dx=_vcA[p]-_vcB[q],dz=_vcA[p+1]-_vcB[q+1],rr=_vcA[p+2]+_vcB[q+2],dd=dx*dx+dz*dz;if(dd>=rr*rr)continue;
         const d=Math.sqrt(dd)||.001,o=(rr-d)*k,nx=dx/d,nz=dz/d;
         if(fix.parked){mov.pos.x+=nx*o;mov.pos.z+=nz*o;}else{mov.pos.x+=nx*o*.5;mov.pos.z+=nz*o*.5;fix.pos.x-=nx*o*.5;fix.pos.z-=nz*o*.5;if(!(fix.avoid>0)&&!fix.parked&&!(fix.wait>0))artAvoid(fix,Math.atan2(-nx,-nz));}
         if(!(mov.avoid>0)&&!(mov.wait>0))artAvoid(mov,Math.atan2(nx,nz));}}}

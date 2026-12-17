@@ -2,8 +2,9 @@
 // A 36 m steel oil derrick on a drill pad, a nodding pumpjack, oil barrels, and eight giant rusted-steel figures
 // kneeling and reaching up toward the rig. A neon board counts down, and every 5 minutes of play the rig erupts:
 // a white flash, a shockwave ring racing over the dust, a condensation shell, and a fireball that climbs into a
-// rolling mushroom cloud on a tall stem, glowing orange from inside before it cools to grey smoke (~40 s).
-// The sound and the shake reach you late, at the speed of sound. It is art: nobody gets hurt and the rig stays standing.
+// rolling mushroom cloud ~420 m tall, glowing orange from inside before it cools to grey smoke (~60 s), burning embers raining out,
+// and a shockwave: a bending-air dome and a dust wall that race out ~950 m, shoving cars and throwing Phoenix back as they pass.
+// The boom, the shake and the punch arrive with the front. It is art: nobody gets hurt and the rig stays standing.
 // Hooks in game.js: initCrude(ctx) at boot, update(dt) each frame, prompt() for the controls bar, places() for the GPS.
 // Uses Math.random only, so the seeded world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
@@ -16,7 +17,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const AT = { h: 10.75, r: 230 }, EVERY = 300, LAST = 46, HTOP = 36;
+const AT = { h: 10.75, r: 230 }, EVERY = 300, LAST = 60, HTOP = 36;
 const C = { pos: null, g: null, jack: null, board: null, boardCtx: null, boardTex: null, timer: 0, shown: -1, blast: null, near: false };
 
 // ======================================================================= the installation
@@ -138,17 +139,26 @@ function buildRig() {
 }
 
 // ======================================================================= the eruption
-const N_CAP = 1500, N_STEM = 620, N_BASE = 460, N_COL = 260, N = N_CAP + N_STEM + N_BASE + N_COL;
+// particle groups, in order: cap (fireball → mushroom), stem, base surge, condensation collar, flying embers, the dust wall on the shock front
+const N_CAP = 2100, N_STEM = 820, N_BASE = 620, N_COL = 340, N_DEB = 420, N_WALL = 1100;
+const E1 = N_CAP, E2 = E1 + N_STEM, E3 = E2 + N_BASE, E4 = E3 + N_COL, E5 = E4 + N_DEB, N = E5 + N_WALL;
+// the shock front: about the speed of sound at first, slowing as it spreads, out to ~950 m
+const SHOCK_MAX = 950, SHOCK_K = 2.7, shockR = t => SHOCK_MAX * (1 - Math.exp(-t / SHOCK_K));
 const P_VERT = `attribute vec3 color;attribute float alpha;attribute float size;uniform float uScale;varying vec3 vC;varying float vA;
 void main(){vC=color;vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*uScale/max(1.,-mv.z);gl_Position=projectionMatrix*mv;}`;
 const P_FRAG_FIRE = `varying vec3 vC;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;float a=pow(1.-d,1.6)*vA;gl_FragColor=vec4(vC*a,1.);}`;
 const P_FRAG_SMOKE = `varying vec3 vC;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;float a=smoothstep(1.,.15,d)*vA;gl_FragColor=vec4(vC,a);}`;
-const B = { fire: null, smoke: null, pos: null, fc: null, fa: null, sc: null, sa: null, fs: null, ss: null, th: null, ph: null, rr: null, u: null, j: null, light: null, flash: null, shell: null, ring: null, ringMat: null, shellMat: null, flashMat: null };
+// the blast dome: only its rim shows (bright where you look along the surface), like the air itself bending
+const DOME_VERT = `varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
+const DOME_FRAG = `uniform vec3 uCol;uniform float uA;varying vec3 vN;varying vec3 vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));f=pow(f,4.);gl_FragColor=vec4(uCol*f*uA,1.);}`;
+const B = { fire: null, smoke: null, pos: null, fc: null, fa: null, sc: null, sa: null, fs: null, ss: null, th: null, ph: null, rr: null, u: null, j: null, light: null, flash: null, shell: null, ring: null, ring2: null, dome: null, ringMat: null, ring2Mat: null, shellMat: null, flashMat: null, domeMat: null };
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 function buildBlast() {
   B.pos = new Float32Array(N * 3); B.fc = new Float32Array(N * 3); B.fa = new Float32Array(N); B.sc = new Float32Array(N * 3); B.sa = new Float32Array(N);
   B.fs = new Float32Array(N); B.ss = new Float32Array(N); B.th = new Float32Array(N); B.ph = new Float32Array(N); B.rr = new Float32Array(N); B.u = new Float32Array(N); B.j = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) { B.th[i] = R(0, TAU); B.ph[i] = R(0, TAU); B.rr[i] = Math.sqrt(R(.05, 1)); B.u[i] = Math.random(); for (let k = 0; k < 3; k++) B.j[i * 3 + k] = R(-1, 1);
-    const cap = i < N_CAP, stem = !cap && i < N_CAP + N_STEM, col = i >= N_CAP + N_STEM + N_BASE; B.fs[i] = cap ? R(20, 36) : stem ? R(13, 22) : col ? R(8, 14) : R(14, 24); B.ss[i] = cap ? R(32, 56) : stem ? R(18, 30) : col ? R(14, 24) : R(24, 44); }
+    const g = i < E1 ? 0 : i < E2 ? 1 : i < E3 ? 2 : i < E4 ? 3 : i < E5 ? 4 : 5;
+    B.fs[i] = [R(30, 54), R(19, 32), R(20, 34), R(10, 18), R(5, 11), 0][g]; B.ss[i] = [R(48, 84), R(26, 44), R(34, 62), R(20, 34), R(6, 12), R(38, 70)][g]; }
   const posAttr = new THREE.BufferAttribute(B.pos, 3); posAttr.setUsage(THREE.DynamicDrawUsage);
   const mk = (col, a, sz, frag, blending) => {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', posAttr); geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('alpha', new THREE.BufferAttribute(a, 1).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('size', new THREE.BufferAttribute(sz, 1));
@@ -162,76 +172,118 @@ function buildBlast() {
   B.flash = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), B.flashMat); B.flash.visible = false; X.scene.add(B.flash);
   B.shellMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide });
   B.shell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20, 0, TAU, 0, Math.PI * .62), B.shellMat); B.shell.visible = false; X.scene.add(B.shell);
+  B.domeMat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(1, .86, .66) }, uA: { value: 0 } }, vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  B.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 24, 0, TAU, 0, Math.PI / 2), B.domeMat); B.dome.visible = false; B.dome.frustumCulled = false; X.scene.add(B.dome);
   B.ringMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
-  B.ring = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 96), B.ringMat); B.ring.rotation.x = -Math.PI / 2; B.ring.visible = false; X.scene.add(B.ring);
+  B.ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 128), B.ringMat); B.ring.rotation.x = -Math.PI / 2; B.ring.visible = false; X.scene.add(B.ring);
+  // a second, fiery ring that follows close behind the front, scorching the dust
+  B.ring2Mat = new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  B.ring2 = new THREE.Mesh(new THREE.RingGeometry(.7, 1, 128), B.ring2Mat); B.ring2.rotation.x = -Math.PI / 2; B.ring2.visible = false; X.scene.add(B.ring2);
 }
 // heat → colour: white, yellow, orange, deep red, black
 function heat(T, out, k) { const t = clamp(T, 0, 1);
   const r = t > .15 ? 1 : t / .15, g = t < .25 ? 0 : t < .7 ? (t - .25) / .45 * .75 : .75 + (t - .7) / .3 * .25, b = t < .65 ? 0 : (t - .65) / .35 * .85;
   out[k] = r * r; out[k + 1] = g; out[k + 2] = b; }
 function erupt() {
-  const p = C.pos; C.blast = { t: 0, heard: false, x: p.x, z: p.z, delay: d2(X.focusPos(), p) / 340 };
+  const p = C.pos, dd = d2(X.focusPos(), p);
+  // the boom and the punch come with the shock front (or, past where it fades out, at the speed of sound)
+  const delay = dd < SHOCK_MAX * .97 ? -SHOCK_K * Math.log(1 - dd / SHOCK_MAX) : -SHOCK_K * Math.log(.03) + (dd - SHOCK_MAX * .97) / 340;
+  C.blast = { t: 0, heard: false, x: p.x, z: p.z, delay, lastR: 0, punch: 0 };
   for (const o of [B.fire, B.smoke]) o.visible = true;
-  B.flash.visible = B.shell.visible = B.ring.visible = true;
+  B.flash.visible = B.shell.visible = B.ring.visible = B.ring2.visible = B.dome.visible = true;
   drawBoard(-1); C.shown = -2;
-  const dd = d2(X.focusPos(), p);
-  if (dd < 900) X.toast(dd < 120 ? 'CRUDE AWAKENING ERUPTS! The rig vanishes in a blinding white flash!' : 'A blinding flash out on the deep playa: Crude Awakening erupts!');
-  if (dd < 700 && X.flash) X.flash();
+  if (dd < 1200) X.toast(dd < 160 ? 'CRUDE AWAKENING ERUPTS! Hold on, here comes the shockwave!' : 'A blinding flash out on the deep playa: Crude Awakening erupts! Watch for the shockwave!');
+  if (dd < 900 && X.flash) X.flash();
+}
+function setGrade(E, t) {
+  const g = X.grade && X.grade.uniforms; if (!g || !g.uShock) return;
+  g.uPunch.value = E ? E.punch : 0;
+  let amt = 0;
+  if (E && t < 7) {
+    const S = shockR(t), cam = X.camera, cd = Math.hypot(cam.position.x - E.x, cam.position.z - E.z);
+    if (S < cd - 4) {   // the camera is still outside the dome: bend the air along its rim
+      _v.set(E.x, 0, E.z).project(cam); _w.set(E.x, S, E.z).project(cam);
+      if (_v.z < 1 && _w.z < 1) { const a = cam.aspect; g.uAspect.value.set(a, 1);
+        g.uShock.value.set(_v.x * .5 + .5, _v.y * .5 + .5, Math.hypot((_w.x - _v.x) * .5 * a, (_w.y - _v.y) * .5));
+        amt = (1 - sstep(3.5, 7, t)) * clamp(1.4 - cd / 1400, .35, 1); }
+    }
+  }
+  g.uShockAmt.value = amt;
 }
 function updateBlast(dt) {
-  const E = C.blast; if (!E) return;
+  const E = C.blast; if (!E) { setGrade(null, 0); return; }
   E.t += dt; const t = E.t, px = E.x, pz = E.z, f = X.focusPos(), dist = d2(f, C.pos);
-  // the boom arrives at the speed of sound
-  if (!E.heard && t >= E.delay) { E.heard = true; const near = clamp(1 - dist / 700, 0, 1); X.sfx.boom(); setTimeout(() => X.sfx.boom(), 180); setTimeout(() => X.sfx.boom(), 520); X.W.shake = Math.max(X.W.shake, .3 + near * 2.2);
-    if (dist < 260) { const Cr = X.crowd; for (let i = 0; i < Cr.n; i++) if ((Cr.cX[i] - px) ** 2 + (Cr.cZ[i] - pz) ** 2 < 260 * 260 && Math.random() < .7) Cr.cheer(i, R(2, 5)); } }
-  if (E.heard && t < E.delay + 6) X.W.shake = Math.max(X.W.shake, clamp(1 - dist / 700, 0, 1) * (1 - (t - E.delay) / 6) * 1.2);
+  const S = shockR(t);
+  // the shock front shoves everything it passes: cars slide and rock, Phoenix is thrown back (game.js decides how)
+  if (X.shock && S > E.lastR && S < SHOCK_MAX * .97) X.shock(px, pz, E.lastR, S);
+  E.lastR = S;
+  if (!E.heard && t >= E.delay) { E.heard = true; const near = clamp(1 - dist / 900, 0, 1); X.sfx.boom(); setTimeout(() => X.sfx.boom(), 140); setTimeout(() => X.sfx.boom(), 420); setTimeout(() => X.sfx.boom(), 900);
+    X.W.shake = Math.max(X.W.shake, .4 + near * 3); E.punch = .35 + near * .65;
+    if (dist < 400) { const Cr = X.crowd; for (let i = 0; i < Cr.n; i++) if ((Cr.cX[i] - px) ** 2 + (Cr.cZ[i] - pz) ** 2 < 400 * 400 && Math.random() < .75) Cr.cheer(i, R(2, 6)); }
+    if (dist < 700 && X.stuntText) X.stuntText('SHOCKWAVE!', dist < 200 ? 'right in the face' : 'felt that from ' + Math.round(dist) + ' m'); }
+  if (E.heard && t < E.delay + 7) X.W.shake = Math.max(X.W.shake, clamp(1 - dist / 900, 0, 1) * (1 - (t - E.delay) / 7) * 1.5);
+  E.punch *= Math.pow(.02, dt); setGrade(E, t);
   // the flash and the light
-  const fl = Math.exp(-t * 1.6);
-  B.light.position.set(px, 30 + t * 8, pz); B.light.intensity = 9e6 * fl + 6e5 * Math.max(0, 1 - t / 14);
-  B.flash.position.set(px, 18 + t * 8, pz); B.flash.scale.setScalar(8 + 62 * Math.min(1, t / .6)); B.flashMat.opacity = Math.max(0, 1 - t / 1.9);
-  // the condensation shell and the ground shockwave
-  const sr = 12 + 150 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = t < .3 ? t / .3 * .32 : Math.max(0, .32 * (1 - (t - .3) / 1.6));
-  const rr = 4 + 430 * (1 - Math.exp(-t * .7)); B.ring.position.set(px, .4, pz); B.ring.scale.setScalar(rr); B.ringMat.opacity = Math.max(0, .9 * (1 - t / 5));
-  // the cloud: a fireball that climbs and turns into a rolling torus on a stem, with a base surge of dust
-  const H = 16 + 244 * (1 - Math.exp(-t / 8)), Rm = 8 + 54 * (1 - Math.exp(-t / 6.5)), rm = 9 + 25 * (1 - Math.exp(-t / 6));
-  const morph = sstep(1.2, 5.5, t), roll = t * .55, grow = sstep(0, 4, t);
-  const T0 = Math.exp(-t / 5), fade = 1 - sstep(LAST - 12, LAST, t), glow = clamp(X.night * 1.3, .35, 1);
+  const fl = Math.exp(-t * 1.4);
+  B.light.position.set(px, 40 + t * 10, pz); B.light.intensity = 2.2e7 * fl + 7e5 * Math.max(0, 1 - t / 14);
+  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = Math.max(0, 1 - t / 2.2);
+  // the condensation shell, the blast dome and the ground rings
+  const sr = 16 + 260 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = t < .3 ? t / .3 * .36 : Math.max(0, .36 * (1 - (t - .3) / 1.8));
+  B.dome.position.set(px, 0, pz); B.dome.scale.set(S, S * .62, S); B.domeMat.uniforms.uA.value = (t < .15 ? t / .15 : 1) * (1 - sstep(2.5, 7, t)) * (.55 + .45 * X.night);
+  B.ring.position.set(px, .45, pz); B.ring.scale.setScalar(S); B.ringMat.opacity = Math.max(0, 1 - t / 7);
+  const S2 = S * .86; B.ring2.position.set(px, .4, pz); B.ring2.scale.setScalar(S2); B.ring2Mat.opacity = Math.max(0, .75 * (1 - t / 4.5));
+  // the cloud: a fireball that climbs and turns into a rolling torus on a tall stem, with a base surge of dust
+  const H = 20 + 400 * (1 - Math.exp(-t / 9)), Rm = 10 + 90 * (1 - Math.exp(-t / 7)), rm = 12 + 40 * (1 - Math.exp(-t / 6.5));
+  const morph = sstep(1.2, 6, t), roll = t * .5, grow = sstep(0, 4.5, t);
+  const T0 = Math.exp(-t / 5.5), fade = 1 - sstep(LAST - 14, LAST, t), glow = clamp(X.night * 1.3, .35, 1);
+  const wallA = sstep(0, .25, t) * (1 - sstep(3.5, 9, t)) * .75;
   const pos = B.pos, fc = B.fc, fa = B.fa, sc = B.sc, sa = B.sa;
   for (let i = 0; i < N; i++) {
     const th = B.th[i] + t * .05, k = i * 3, jx = B.j[k], jy = B.j[k + 1], jz = B.j[k + 2];
-    let x, y, z, hot;
-    if (i < N_CAP) {
+    let x, y, z, hot, jit = 2.6;
+    if (i < E1) {
       // fireball (sphere) → torus that rolls outward over the top
-      const fr = (8 + 32 * Math.min(1, t / 2.5)) * B.rr[i], ph0 = B.ph[i];
+      const fr = (12 + 52 * Math.min(1, t / 2.5)) * B.rr[i], ph0 = B.ph[i];
       const sx = Math.cos(th) * Math.sin(ph0) * fr, sy = Math.cos(ph0) * fr * .85, sz = Math.sin(th) * Math.sin(ph0) * fr;
       const ph = ph0 + roll, a = rm * (.35 + .65 * B.rr[i]), ring = Rm + a * Math.cos(ph);
       const tx = Math.cos(th) * ring, ty = a * Math.sin(ph) * .72 + (B.u[i] < .25 ? rm * .45 * (1 - B.rr[i]) : 0), tz = Math.sin(th) * ring;
       x = lerp(sx, tx, morph); y = lerp(sy, ty, morph) + H; z = lerp(sz, tz, morph);
-      hot = T0 * (1.25 - B.rr[i] * .5) * (1 + .25 * Math.sin(ph));
-    } else if (i < N_CAP + N_STEM) {
+      hot = T0 * (1.3 - B.rr[i] * .5) * (1 + .25 * Math.sin(ph));
+    } else if (i < E2) {
       const u = B.u[i], top = Math.max(0, H - rm * .55), sw = th + t * .9 * (1 - u);
-      const rad = ((4 + 7 * u) * grow + Math.pow(1 - u, 5) * 24 * grow) * (.55 + .45 * B.rr[i]);
-      x = Math.cos(sw) * rad; z = Math.sin(sw) * rad; y = u * top * sstep(.6, 4, t);
-      hot = T0 * .9 * (.6 + .4 * u);
-    } else if (i >= N_CAP + N_STEM + N_BASE) {
-      // the condensation collar: a thin white skirt ring around the stem
-      const cr = (Rm * .95 + 6) * (.8 + .2 * B.rr[i]); x = Math.cos(th) * cr; z = Math.sin(th) * cr; y = H * .52 + B.u[i] * 5;
-      hot = 0;
-    } else {
-      const R0 = (12 + 230 * (1 - Math.exp(-t / 5))) * (.72 + .28 * B.rr[i]);
-      x = Math.cos(th) * R0; z = Math.sin(th) * R0; y = (1.5 + B.u[i] * 9) * (1 + t * .08);
+      const rad = ((6 + 11 * u) * grow + Math.pow(1 - u, 5) * 38 * grow) * (.55 + .45 * B.rr[i]);
+      x = Math.cos(sw) * rad; z = Math.sin(sw) * rad; y = u * top * sstep(.6, 4.5, t);
+      hot = T0 * .95 * (.6 + .4 * u);
+    } else if (i < E3) {
+      const R0 = (16 + 380 * (1 - Math.exp(-t / 5.5))) * (.72 + .28 * B.rr[i]);
+      x = Math.cos(th) * R0; z = Math.sin(th) * R0; y = (2 + B.u[i] * 13) * (1 + t * .08);
       hot = T0 * .35 * (1 - B.rr[i] * .5);
+    } else if (i < E4) {
+      // the condensation collar: a thin white skirt ring around the stem
+      const cr = (Rm * .95 + 9) * (.8 + .2 * B.rr[i]); x = Math.cos(th) * cr; z = Math.sin(th) * cr; y = H * .52 + B.u[i] * 7;
+      hot = 0;
+    } else if (i < E5) {
+      // burning chunks thrown out in arcs, falling back as glowing embers
+      const v0 = 40 + 75 * B.u[i], el = .3 + B.rr[i] * 1.05, tt = (1 - Math.exp(-t * .45)) / .45;
+      x = Math.cos(th) * Math.cos(el) * v0 * tt; z = Math.sin(th) * Math.cos(el) * v0 * tt; y = 24 + Math.sin(el) * v0 * tt - 4.2 * t * t;
+      hot = y > 1 ? Math.exp(-t / 4) * 1.2 : Math.exp(-t / 4) * .5 * Math.max(0, 1 - (t - 4) / 6); jit = .4;
+    } else {
+      // the dust wall kicked up along the shock front, racing out over the playa
+      const cr = S * (.95 + .05 * B.rr[i]); x = Math.cos(B.th[i]) * cr; z = Math.sin(B.th[i]) * cr; y = B.u[i] * (5 + 16 * B.rr[i]) * (.4 + .6 * sstep(0, 2, t));
+      hot = 0; jit = 1.5;
     }
-    pos[k] = px + x + jx * 2.2; pos[k + 1] = Math.max(.5, y + jy * 2.2); pos[k + 2] = pz + z + jz * 2.2;
-    heat(hot, fc, k); const fA = clamp(hot * 1.6, 0, 1) * fade; fa[i] = fA * (i < N_CAP ? 1 : .8);
+    pos[k] = px + x + jx * jit; pos[k + 1] = Math.max(.5, y + jy * jit); pos[k + 2] = pz + z + jz * jit;
+    heat(hot, fc, k); const fA = clamp(hot * 1.6, 0, 1) * fade; fa[i] = i >= E5 ? 0 : fA * (i < E1 ? 1 : .8);
+    if (i >= E5) { const d = .62 * (1 - .7 * X.night); sc[k] = d * 1.08; sc[k + 1] = d * .9; sc[k + 2] = d * .7; sa[i] = wallA * (1 - B.u[i] * .5); continue; }
+    if (i >= E4) { sc[k] = sc[k + 1] = sc[k + 2] = .1; sa[i] = 0; continue; }
     // smoke: grey-brown, lit orange from inside while it is still hot (more so at night)
-    const collar = i >= N_CAP + N_STEM + N_BASE, lit = clamp(hot * 1.4, 0, 1) * glow, base = collar ? .85 : i >= N_CAP + N_STEM ? .55 : .3;
+    const collar = i >= E3, lit = clamp(hot * 1.4, 0, 1) * glow, base = collar ? .85 : i >= E1 ? .55 : .3;
     const dim = base * (1 - .75 * X.night);   // cooled smoke is unlit (fog:false): dark at night, not a pale cut-out over the stars
     sc[k] = dim * (1 - lit) + lit * 1.0; sc[k + 1] = dim * .92 * (1 - lit) + lit * .45; sc[k + 2] = dim * .85 * (1 - lit) + lit * .12;
-    sa[i] = collar ? sstep(6, 10, t) * (1 - sstep(16, 24, t)) * .5 : clamp(sstep(.4, 3, t) * .95 * (1 - hot * .45), 0, .93) * fade * (i >= N_CAP + N_STEM ? .55 : 1);
+    sa[i] = collar ? sstep(6, 10, t) * (1 - sstep(18, 28, t)) * .5 : clamp(sstep(.4, 3, t) * .95 * (1 - hot * .45), 0, .93) * fade * (i >= E1 ? .55 : 1);
   }
   for (const o of [B.fire, B.smoke]) { const g = o.geometry; for (const n of ['position', 'color', 'alpha']) g.attributes[n].needsUpdate = true; o.material.uniforms.uScale.value = X.renderer ? X.renderer.domElement.height * .5 / Math.tan(X.camera.fov * Math.PI / 360) : 500; }
-  if (t > LAST) { C.blast = null; B.fire.visible = B.smoke.visible = B.flash.visible = B.shell.visible = B.ring.visible = false; B.light.intensity = 0; }
+  if (t > LAST) { C.blast = null; setGrade(null, 0); B.fire.visible = B.smoke.visible = B.flash.visible = B.shell.visible = B.ring.visible = B.ring2.visible = B.dome.visible = false; B.light.intensity = 0; }
 }
 
 // ======================================================================= hooks

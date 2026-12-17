@@ -187,18 +187,25 @@ void main(){
 export const GRADE_FRAG = `
 uniform sampler2D tDiffuse; uniform float uTime, uVig, uWarm, uSat, uDream, uContrast, uCA, uHurt, uAlert, uShimmer, uHorizon, uRays;
 uniform vec3 uShadowTint, uHighTint, uRayCol; uniform vec2 uSunUV, uAspect;
+uniform vec3 uShock; uniform float uShockAmt, uPunch; // Crude Awakening: the blast dome's rim on screen (xy centre, z radius), and the punch as the wave goes by
 varying vec2 vUv;
 void main(){
   vec2 uv = vUv + uDream * vec2(sin(vUv.y * 14. + uTime * 2.) * .006, sin(vUv.x * 11. + uTime * 1.7) * .008 * (1. - vUv.y));
   // midday heat shimmer: the far playa just under the horizon wobbles
   if (uShimmer > 0.001) { float below = uHorizon - vUv.y; float w = smoothstep(-0.004, 0.006, below) * (1. - smoothstep(0.01, 0.06, below));
     uv.x += sin(vUv.y * 900. + uTime * 7.) * sin(vUv.y * 310. - uTime * 3.1) * 0.0011 * w * uShimmer; }
+  // the shockwave: the air bends along the edge of the blast dome, and the whole picture jolts when the wave passes
+  float shockGlow = 0.;
+  if (uShockAmt > 0.001) { vec2 d = (uv - uShock.xy) * uAspect; float L = length(d); float e = (L - uShock.z) / (.018 + uShock.z * .06);
+    float k = exp(-e * e) * uShockAmt; uv -= d / max(L, 1e-4) / uAspect * k * .022; shockGlow = k; }
+  if (uPunch > 0.001) { vec2 q = uv - .5; uv = .5 + q * (1. - uPunch * (.05 + .03 * sin(uTime * 60.))); }
   vec2 cd = (uv - .5);
-  float ca = uCA * dot(cd, cd);
+  float ca = (uCA + uPunch * .12) * dot(cd, cd);
   vec3 c;
   c.r = texture2D(tDiffuse, uv - cd * ca).r;
   c.g = texture2D(tDiffuse, uv).g;
   c.b = texture2D(tDiffuse, uv + cd * ca).b;
+  c += vec3(1., .88, .7) * shockGlow * .09;
   float l = dot(c, vec3(.2126, .7152, .0722));
   c = mix(vec3(l), c, uSat);
   // split toning: cool shadows, warm highlights
