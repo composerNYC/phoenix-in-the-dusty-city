@@ -946,7 +946,8 @@ let input = null;
 function pickFiles() {
   if (!input) {
     input = document.createElement('input'); input.type = 'file'; input.accept = 'video/*'; input.multiple = true; input.style.display = 'none'; document.body.appendChild(input);
-    input.addEventListener('change', () => { const fs = [...(input.files || [])]; input.value = ''; if (fs.length) playFiles(fs); });
+    input.addEventListener('change', () => { const fs = [...(input.files || [])]; input.value = ''; if (fs.length) playFiles(fs); if (X.relock) X.relock(); });
+    input.addEventListener('cancel', () => { if (X.relock) X.relock(); });   // the mouse comes back to the game either way
   }
   if (X.releaseLock) X.releaseLock(); if (X.clearKeys) X.clearKeys();
   try { input.click(); } catch (e) { word('The projector cannot open files here.'); }
@@ -1006,7 +1007,7 @@ export const big = () => S.big && !!S.seat;
 function setBig(on) {
   S.big = on; const el = $('#cinBig'); el.hidden = !on;
   if (on) { bigShow(); bigHint(0, true); if (X.releaseLock) X.releaseLock(); }
-  else { const h = $('#cinHold'); if (parts.canvas.parentNode !== h) h.appendChild(parts.canvas); if (S.vEl && S.vEl.parentNode !== h) h.appendChild(S.vEl); S.camSnap = true; }
+  else { const h = $('#cinHold'); if (parts.canvas.parentNode !== h) h.appendChild(parts.canvas); if (S.vEl && S.vEl.parentNode !== h) h.appendChild(S.vEl); S.camSnap = true; if (X.relock) X.relock(); }
 }
 function bigShow() { const el = $('#cinBig'), m = el.querySelector('.cbm'); const want = S.mode === 'video' && S.vEl ? S.vEl : parts.canvas; if (want.parentNode !== m) { m.textContent = ''; m.appendChild(want); } const other = want === parts.canvas ? S.vEl : parts.canvas; if (other && other.parentNode === m) $('#cinHold').appendChild(other); }
 function bigHint(dt, show) { S.hintT = show ? 3 : S.hintT - dt; const h = $('#cinBig .cbh'); if (h) h.style.opacity = S.hintT > 0 ? 1 : 0; }

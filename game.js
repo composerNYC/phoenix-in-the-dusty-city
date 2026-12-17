@@ -1802,7 +1802,7 @@ function egCtx(){const c=Object.assign(stCtx(),{MAN,OUTFITS,NB,CR,SB,GPS,audio,o
 function wnCtx(){return{state,scene,obstacles,CAMP,CIN,FT,modal,busy:()=>uiOpen()||DJ.active()||CIN.active()||!!P.ride||!!P.sky||!!P.struggle||jailed()||FR.fighting()||/^(stadium|bus)$/.test((QUESTS[state.quest]||{}).id), // the card waits for a calm moment after the opening mission
   SIGNS:[{at:{x:-207,z:269.7},to:['cin','fort','man']},{h:7,r:252,to:['cin','fort','camp']},{at:{x:-478.5,z:828.9},to:['fort','cin','man']}]};}
 // what cinema.js may touch (the Phoenix Picture Palace)
-function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,clearKeys,focusPos};}
+function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,relock,clearKeys,focusPos};}
 // what fort.js may touch (Fort Confetti, REVIEW 57-62 and 65): live getters for the camera and the things that get reassigned
 function ftCtx(){const c=sbCtx();Object.defineProperties(c,Object.getOwnPropertyDescriptors({RG,npcs,keys,mouse,obstacles,crowd:crowdCtx(),FOOD:EC.FOOD,FENCE_IN,renderer,camera,groundHeight,carFloor,collide,fenceMsg,jailed,holster,rangerHit,heal,flash:EC.flash,go:GPS.go,unlock(id){state.unlocks[id]=true;},
   get camYaw(){return camYaw;},setCam(y,p){if(y!=null)camYaw=y;if(p!=null)camPitch=p;}}));return c;}
