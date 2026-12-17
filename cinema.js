@@ -995,6 +995,12 @@ function video(d) {
   else if (d <= 150 && S.vFar && !S.vPaused) { S.vFar = false; playV(); }
 }
 
+export function gamePause(on) { // game.js syncPause: the pause menu, the phone or a card stops your own movie too, and it plays on after
+  const v = S.vEl; if (!v || S.mode !== 'video') { S.vHeld = false; return; }
+  if (on) { if (!v.paused) { v.pause(); S.vHeld = true; } }
+  else if (S.vHeld) { S.vHeld = false; if (!S.vPaused && !S.vFar) playV(); }
+}
+
 // ================= full screen: the film alone, the world frozen =================
 export const big = () => S.big && !!S.seat;
 function setBig(on) {

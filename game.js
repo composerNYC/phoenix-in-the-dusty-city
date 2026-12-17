@@ -1374,7 +1374,7 @@ function closeModal(which){if($('#modal').hidden)return;$('#modal').hidden=true;
 // the Tab key moves between a modal's two buttons (the browser's own Tab is switched off while playing)
 function modalTab(){const b=[$('#mbtn'),$('#mbtn2')].filter(x=>!x.hidden);b[(b.indexOf(document.activeElement)+1)%b.length].focus();}
 // the game runs only while nothing is open on top of it: every overlay opens and closes through this one rule
-function syncPause(){state.paused=!state.started||uiOpen()||SLEEP.on;}
+function syncPause(){state.paused=!state.started||uiOpen()||SLEEP.on;CIN.gamePause(state.paused);}
 // after an overlay closes, take the mouse back (as closing the big map does)
 function relock(){if(touch.on||!state.started||state.paused||state.mapOpen||document.pointerLockElement===canvas||!canvas.requestPointerLock)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 $('#mbtn').addEventListener('click',()=>closeModal(1));$('#mbtn2').addEventListener('click',()=>closeModal(2));
