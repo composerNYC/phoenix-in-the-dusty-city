@@ -2757,28 +2757,27 @@ function updateHearts(dt){
   if(P.dead>0){P.dead-=dt;if(P.dead<=0)riseAgain();}
 }
 function heal(n){const got=Math.max(0,Math.min(n,HEART_MAX-P.hearts));P.hearts+=got;return got;}
-// ================= water: it runs down over time, and once it's empty dehydration takes a heart every WATER.tick seconds =================
+// ================= water: it runs down over time; once it's empty Phoenix is thirsty and slower (never hurt: REVIEW item 25 note) =================
 // Drink for free at any food stand or in Phoenix's own tent. Times are real seconds of play.
-const WATER={max:100,drain:420,tick:30,low:25,thirsty:90};
+const WATER={max:100,drain:420,tick:45,low:25,thirsty:90,slow:.72};
+const dry=()=>P.water<=0; // empty: walking and flying run at WATER.slow
 const thirsty=()=>P.water<WATER.thirsty;
 function drink(){P.water=WATER.max;P.dryT=0;oneShot(player,'Interact',.9);sfx.chime();floatText('Glug glug! Phoenix is fully hydrated.');saveGame();}
 function updateWater(dt){
   if(CIN.active())return;
   // no thirst where there's no way to get a drink: the plane, skydives, the Ranger pen, or while being grabbed
   if(P.dead>0||P.ride||P.sky||caughtLock||jailed())return;
+  // and none while a boss fight is on: one thing at a time
+  if(document.body.classList.contains('bossfight')||FR.fighting())return;
   if(P.water>0){
     const was=P.water;P.water=Math.max(0,was-dt*WATER.max/WATER.drain);
     if(was>WATER.low&&P.water<=WATER.low)toast('Phoenix is getting thirsty. Drink for free at any food place (they’re on the map, M) or in your tent.');
-    if(P.water<=0){P.dryT=0;toast('Phoenix is dehydrated! You’ll keep losing hearts until you drink: any food place, or your tent.');}
+    if(P.water<=0){P.dryT=0;toast('Phoenix is thirsty, so he’s a bit slower. A drink fixes it: any food place (on the map, M) or your tent.');}
     return;
   }
-  P.dryT+=dt;if(P.dryT<WATER.tick)return;
-  // the last heart waits until Phoenix is on foot: burning up can't start in a vehicle, in the air, in hiding or at the decks
-  if(P.hearts<=1&&(P.vehicle||P.flying||P.hidden||DJ.active()||!P.onGround))return;
-  P.dryT=0;P.hearts=Math.max(0,P.hearts-1);state.stats.dryHearts=(state.stats.dryHearts||0)+1;
-  sfx.thud();hurtFlash();
-  if(P.hearts<=0){burnUp();return;}
-  floatText('Dehydrated! −1 heart · find water');
+  // thirst never costs a heart: it only slows Phoenix down, with a friendly reminder now and then
+  P.dryT+=dt;if(P.dryT<WATER.tick)return;P.dryT=0;
+  if(!P.vehicle&&!DJ.active())floatText('Thirsty… a drink at any food place or your tent');
 }
 function landSkydive(){
   const S=P.sky;P.sky=null;if(S.canopy)setTimeout(()=>scene.remove(S.canopy),2500),S.canopy.position.y=P.pos.y+.2,S.canopy.rotation.x=1.3;
@@ -4056,7 +4055,7 @@ function update(dt,rdt){rdt=rdt||dt;
     let ix=0,iz=0;if(fwd){ix+=fx;iz+=fz;}if(back){ix-=fx;iz-=fz;}if(right){ix+=rx;iz+=rz;}if(left){ix-=rx;iz-=rz;}
     ix+=fx*-touch.jy+rx*touch.jx;iz+=fz*-touch.jy+rz*touch.jx;
     const len=Math.hypot(ix,iz);if(len>.05)P.sitting=false;
-    const sp=(boost?11:6.2)*Math.min(1,len)*(1-state.rain*.2); // rain turns the playa to mud
+    const sp=(boost?11:6.2)*Math.min(1,len)*(1-state.rain*.2)*(dry()?WATER.slow:1); // rain turns the playa to mud; thirst slows him
     const tvx=len>.05&&player.lock<=0?ix/len*sp:0,tvz=len>.05&&player.lock<=0?iz/len*sp:0;
     P.vel.x=lerp(P.vel.x,tvx,Math.min(1,dt*10));P.vel.z=lerp(P.vel.z,tvz,Math.min(1,dt*10));
     P.rollCd=Math.max(0,(P.rollCd||0)-dt);
@@ -4543,7 +4542,7 @@ function updateHUD(){
   const stars=Math.floor(state.wanted||0);
   [...$('#badges').children].forEach((el,i)=>el.classList.toggle('on',i<stars));
   [...$('#hearts').children].forEach((el,i)=>el.classList.toggle('on',i<P.hearts));$('#hearts').classList.toggle('low',P.hearts===1);
-  $('#waterfill').style.width=P.water/WATER.max*100+'%';$('#water').classList.toggle('low',P.water<=WATER.low);$('#waterlabel').textContent=P.water<=0?'Dehydrated':'Water';
+  $('#waterfill').style.width=P.water/WATER.max*100+'%';$('#water').classList.toggle('low',P.water<=WATER.low);$('#waterlabel').textContent=P.water<=0?'Thirsty':'Water';
   $('#badges').classList.toggle('flash',stars>0&&RG.seenT>1.5);$('#wantedbox').classList.toggle('hot',stars>0);
   $('#wantedlabel').textContent=stars===0?(RG.disguise>0?'Rangers · disguised':'Rangers · not looking'):RG.seenT<1.5?'Rangers · they see you!':P.hidden?'Rangers · searching (you’re hidden)':'Rangers · searching';
   $('#pocket').textContent=`Gifts in pocket: ${state.gifts.length} · Given: ${state.given}`;
