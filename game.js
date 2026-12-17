@@ -1531,8 +1531,13 @@ function saveGame(){
   if(!state.started)return;
   try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():CIN.active()?CIN.exitXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
 }
-function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
+function loadSave(withBackup){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'),ok=d&&d.v===1?d:null;if(!withBackup)return ok;
+  // "Start a new week" keeps the old week as a backup until Phoenix first lands; quit before that and the old week is offered again
+  const b=JSON.parse(localStorage.getItem(BACKUP_KEY)||'null');if(b&&b.v===1&&(!ok||ok.landed===false)){b.fromBackup=true;return b;}return ok;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
+const BACKUP_KEY=SAVE_KEY+'-backup';
+function backupSave(){try{const d=localStorage.getItem(SAVE_KEY);if(d)localStorage.setItem(BACKUP_KEY,d);}catch(_){}}
+function dropBackup(){try{localStorage.removeItem(BACKUP_KEY);}catch(_){}}
 function applySave(d){state.landed=d.landed!==false;
   // tv 2: time 0 is Thursday (older saves counted from Saturday). qv 3: Friday/Saturday objectives added.
   let q=(d.quest||0)+(d.qv>=2?0:1);if(!(d.qv>=3))q=[0,1,2,5,7,8,9][q]??q;
@@ -3720,7 +3725,7 @@ function useRack(k){
 }
 
 function unlockGlider(){const order=['parachute','phoenix','butterfly','balloon'];state.gliders=state.gliders||['parachute'];const next=order.find(x=>!state.gliders.includes(x));const n=state.stats.skydives||0;if(next&&n>=order.indexOf(next)*2-1){state.gliders.push(next);state.glider=next;const gl=PR&&PR.GLIDERS&&PR.GLIDERS.find(x=>x.id===next);setTimeout(()=>stuntText('New glider: '+(gl?gl.name:next),'Equipped. Change it in the phone wardrobe (Tab).'),2600);}}
-function onDropLanded(first){state.landed=true;
+function onDropLanded(first){state.landed=true;dropBackup();
   RG.grace=first?50:20;for(const r of RG.list){if(d2(r.pos,P.pos)<70&&r.st!=='chase'){r.pos.copy(rangerSpawnPoint(90,170));newPatrol(r);}}
   if(WP&&!state.weapons.includes(WP.START_WEAPON)){setTimeout(()=>giveWeapon(WP.START_WEAPON),3800);}
   if(first)setTimeout(()=>toast('Welcome home, Phoenix. Word is the Rangers are looking for a fiery bird-person. Keep your head down. Want to skydive again? Go to the airport and fly a plane up yourself.'),3200);
@@ -4678,8 +4683,11 @@ function startGame(useSave){
   canvas.focus();
   if(!touch.on&&P.ride&&P.ride.drop&&canvas.requestPointerLock){try{const pr=canvas.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{});}catch(_){}}
 }
-$('#go').addEventListener('click',()=>startGame(true));
-$('#go2').addEventListener('click',()=>{clearSave();pendingSave=null;startGame(false);});
+$('#go').addEventListener('click',()=>{if(pendingSave&&pendingSave.fromBackup)dropBackup();startGame(true);});
+// "Start a new week" asks twice (it sits right next to "Continue the week"), and the old week stays in a backup until the first landing
+$('#go2').addEventListener('click',e=>{const b=e.currentTarget;
+  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to start over';clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);return;}
+  clearTimeout(b._t);delete b.dataset.armed;b.textContent='Start a new week';if(!(pendingSave&&pendingSave.fromBackup))backupSave();clearSave();pendingSave=null;startGame(false);});
 function restore(d){
   if(!d||typeof d.time!=='number')return;
   Object.assign(state,{time:d.time,quest:d.quest||0,given:d.given||0,gifts:d.gifts||[],goggles:!!d.goggles});
@@ -4738,7 +4746,7 @@ async function boot(data){
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
     EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
     restore(data||{});
-    applySettings();pendingSave=loadSave();
+    applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     window.__game={CIN,NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.EG=EG;
