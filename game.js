@@ -4770,6 +4770,7 @@ async function boot(data){
   }
   // build the shaders and draw every shot of the opening once, while the loading screen still covers it
   try{await IN.prewarm(inCtx(),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
+  try{await BC.prebuild(renderer,f=>LS.set(.99,'Raising the far city'));}catch(e){console.warn('far city',e);} // the city's tiles go to the graphics card now, not mid-ride (bigcity.js)
   initAudio();
   // browsers keep the sound off until you press something; the Windows app does not
   await LS.finish(()=>{const c=audio.ctx;return !c||c.state==='running';},()=>{if(audio.ctx)audio.ctx.resume().catch(()=>{});});
