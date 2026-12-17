@@ -1023,10 +1023,13 @@ const CSS = `
 #cin .cih{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dust-dim);white-space:nowrap;overflow:hidden}
 #cin .cih b{font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:.02em;text-transform:none;color:var(--dust)}
 #cin .cih .ciw{margin-left:auto;color:#ffd23f;letter-spacing:.06em;overflow:hidden;text-overflow:ellipsis}
-#cin .cif{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0}
-#cin .cif button{min-width:0;font:inherit;font-size:11.5px;color:var(--dust);background:rgba(234,220,192,.06);border:1px solid rgba(234,220,192,.22);border-radius:7px;padding:5px 6px 4px;cursor:pointer;text-align:left;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cin .cif button kbd{margin-right:4px}
-#cin .cif button small{display:block;font-size:9.5px;color:var(--dust-dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+#cin .cif{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0}
+#cin .cif button{min-width:0;font:inherit;font-size:11.5px;color:var(--dust);background:rgba(234,220,192,.06);border:1px solid rgba(234,220,192,.22);border-radius:7px;padding:5px 6px 4px;cursor:pointer;text-align:left;line-height:1.15;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:5px;align-items:start;align-content:start;overflow:hidden}
+#cin .cif button kbd{margin:0;grid-row:1/span 2}
+#cin .cif button[hidden]{display:none}
+#cin .cif button:nth-child(10){grid-column:1/-1}
+#cin .cif button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#cin .cif button small{display:block;font-size:9.5px;color:var(--dust-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cin .cif button.on{border-color:var(--cc,#ffd23f);background:color-mix(in srgb,var(--cc,#ffd23f) 22%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--cc,#ffd23f) 45%,transparent)}
 #cin .cif button.lock{opacity:.45}
 #cin .cim{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:11px;letter-spacing:.06em}
@@ -1075,6 +1078,7 @@ function render(force) {
     $('#cinkeys').innerHTML = vid ? KEYS_VID : KEYS_FILM;
     document.querySelectorAll('#cinf button').forEach((b, i) => {
       const F = FILMS[i], ok = unlocked(F); b.classList.toggle('on', !vid && i === S.film); b.classList.toggle('lock', !ok); b.style.setProperty('--cc', F.col || '#ffd23f');
+      b.hidden = !ok;   // nine films, three by three like the number keys; the secret reel joins them (full width) once it is found
       b.querySelector('span').textContent = ok ? F.title : '???'; b.querySelector('small').textContent = ok ? F.sub : 'a secret reel'; b.title = ok ? F.title : 'Locked';
     });
   }
