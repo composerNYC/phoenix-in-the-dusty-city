@@ -60,7 +60,8 @@ export function initWhatsNew(ctx) {
 }
 
 export function update(dt) {
-  if (!X || !X.state.started || X.state.paused || !X.state.landed || X.busy()) { return; }
+  if (!X || !X.state.started || X.state.paused || !X.state.landed) { return; }
+  if (X.busy()) { cardT = 0; return; }   // a fight, the Ranger pen, the opening mission...: the card waits for 4 calm seconds
   // the card: once per edition, a few seconds into free play
   if (seen.card !== EDITION) {
     cardT += dt;

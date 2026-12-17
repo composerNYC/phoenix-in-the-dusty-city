@@ -1799,7 +1799,7 @@ function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addMo
 function egCtx(){const c=Object.assign(stCtx(),{MAN,OUTFITS,NB,CR,SB,GPS,audio,obstacles,burst,emitTrail,launch:launchUp,manFig:()=>man.userData.fig,npcs,saveGame});
   return Object.defineProperties(c,{CIN:{get(){return typeof CIN!=='undefined'?CIN:null;}},FT:{get(){return typeof FT!=='undefined'?FT:null;}}});}
 // what whatsnew.js may touch (REVIEW 67: the What's New card, three road signs, the first flyby)
-function wnCtx(){return{state,scene,obstacles,CAMP,CIN,FT,modal,busy:()=>uiOpen()||DJ.active()||CIN.active()||!!P.ride,
+function wnCtx(){return{state,scene,obstacles,CAMP,CIN,FT,modal,busy:()=>uiOpen()||DJ.active()||CIN.active()||!!P.ride||!!P.sky||!!P.struggle||jailed()||FR.fighting()||/^(stadium|bus)$/.test((QUESTS[state.quest]||{}).id), // the card waits for a calm moment after the opening mission
   SIGNS:[{at:{x:-207,z:269.7},to:['cin','fort','man']},{h:7,r:252,to:['cin','fort','camp']},{at:{x:-478.5,z:828.9},to:['fort','cin','man']}]};}
 // what cinema.js may touch (the Phoenix Picture Palace)
 function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,clearKeys,focusPos};}
