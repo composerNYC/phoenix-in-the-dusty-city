@@ -179,7 +179,7 @@ function buildBase() {
     DYN.h51door = obsLine(144, -86, 156, -86, 3, 1.6);
   }
   // ---- badge boards: Tank School, Special Delivery, Ring Run, Operation Colour Drop
-  const boards = [['tank', -82, -104, 'TANK SCHOOL', 'hit 10 pop-ups in 75 s'], ['heli', -100, -48, 'SPECIAL DELIVERY', 'three crates, six minutes'], ['jet', -132, 34, 'RING RUN', '13 rings · gold under 50 s'], ['bomb', -236, -40, 'OPERATION COLOUR DROP', 'paint the five grey murals']];
+  const boards = [['tank', -82, -104, 'TANK SCHOOL', 'hit 10 pop-ups in 90 s'], ['heli', -100, -48, 'SPECIAL DELIVERY', 'three crates, six minutes'], ['jet', -132, 34, 'RING RUN', '13 rings · gold under 50 s'], ['bomb', -236, -40, 'OPERATION COLOUR DROP', 'paint the five grey murals']];
   DYN.boards = boards.map(([id, x, z, a, b]) => {
     const uv = region(512, 192, (g, w, h) => words(g, w, h, [a, b], { camo: true, fg: ['#ffd23f', '#ffffff'], size: .62 }));
     k.add('sign', G.plane, { x, y: 3, z: z + .08, sx: 5, sy: 1.875, uv }); k.add('sign', G.plane, { x, y: 3, z: z - .08, ry: PI, sx: 5, sy: 1.875, uv });
@@ -482,7 +482,7 @@ function buildGeneral() {
   X.obstacles.push({ x: p.x, z: p.z, r: .7 });
 }
 const GENERAL_LINES = [
-  'Glitter Wing motto: we come in paint!', 'Tank School is down by the range. Ten pop-ups, seventy-five seconds.',
+  'Glitter Wing motto: we come in paint!', 'Tank School is down by the range. Ten pop-ups, ninety seconds.',
   'Special Delivery: hook a crate under a helicopter and drop it on target.', 'Ring Run: thirteen rings, one jet, no dawdling.',
   'Colour Drop: those grey murals out on the playa need a bomber full of glitter.', 'Space bar in a jet climbs. C dives. R brings you home.',
 ];
@@ -612,7 +612,14 @@ function updateProjectiles(dt) {
     const lo = toLocal(ox, oz, _lo), ln = toLocal(p.x, p.z, _ln);
     if (lo.z > -221.6 && ln.z <= -221.6) { const k = (lo.z + 221.6) / (lo.z - ln.z), cx = lerp(lo.x, ln.x, k), cy = lerp(oy, p.y, k); if (Math.abs(cx) < 20 && cy > 1 && cy < 15) { canvasPaint(cx, cy, K0.r, p.col); confetti(p.x, cy, p.z, 12, 5); X.sfx.tone(200, .12, 'triangle', .06); hit = true; } }
     // pop-up targets
-    if (!hit && ln.z < -120 && ln.z > -195) for (const t of TG) { if (t.up < .9) continue; const dx = ln.x - t.lx, dz = ln.z - t.lz, dy = p.y - 2.5; if (dx * dx + dy * dy < 4.4 && Math.abs(dz) < 1.6) { knock(t, p); hit = true; break; } }
+    // pop-up targets: each one is a column (3 m board, up to 7 m), so a shell on its arc hits from any distance behind the line.
+    // the shell's path this frame is checked where it crosses the board's plane, so a fast shell never skips through
+    if (!hit && Math.min(lo.z, ln.z) < -118 && Math.max(lo.z, ln.z) > -197) for (const t of TG) {
+      if (t.up < .9) continue; const a = lo.z - t.lz, b = ln.z - t.lz;
+      let k = -1; if (Math.abs(b) < 1.6) k = 1; else if (a * b < 0) k = a / (a - b);
+      if (k < 0) continue; const cx = lerp(lo.x, ln.x, k), cy = lerp(oy, p.y, k);
+      if (Math.abs(cx - t.lx) < 2.1 && cy > 0 && cy < 7) { knock(t, p); hit = true; break; }
+    }
     // balloons
     if (!hit) for (const b of BL) { if (!b.on) continue; if ((p.x - b.pos.x) ** 2 + (p.y - b.pos.y) ** 2 + (p.z - b.pos.z) ** 2 < 9) { popBalloon(b); hit = true; break; } }
     if (!hit) { const gh = X.groundHeight(p.x, p.z); if (p.y <= gh) { impact(p, p.x, gh, p.z); hit = true; } }
@@ -691,6 +698,7 @@ function updateCargo(dt) {
 
 // ================= challenges and badges =================
 let CH = null;
+const TANK_T = 90;   // Tank School time limit (s)
 const BADGE = { tank: 'Tank School', heli: 'Special Delivery', jet: 'Ring Run', bomb: 'Operation Colour Drop' };
 function startChallenge(id) {
   const P = X.P; if (P.ride || P.vehicle) return;
@@ -701,7 +709,7 @@ function startChallenge(id) {
   const v = list[0]; if (!v) return;
   if (v.st !== 'park') FV.sendHome(v); if (!FV.board(v)) return;
   CH = { id, t: 0, v };
-  if (id === 'tank') { CH.hits = 0; CH.up = []; CH.pool = TG.map(t => t.i).sort(() => Math.random() - .5); for (const t of TG) { t.want = 0; t.back = 0; } raiseNext(); raiseNext(); X.stuntText('Tank School!', 'Hit all 10 pop-ups in 75 seconds. Stay behind the yellow line.'); }
+  if (id === 'tank') { CH.hits = 0; CH.up = []; CH.pool = TG.map(t => t.i).sort(() => Math.random() - .5); for (const t of TG) { t.want = 0; t.back = 0; } raiseNext(); raiseNext(); X.stuntText('Tank School!', 'Hit all 10 pop-ups in 90 seconds. Stay behind the yellow line.'); }
   else if (id === 'heli') { CH.done = {}; for (const c of CRATES) if (c.st !== 'hung') { c.st = 'home'; c.g.position.copy(c.home); c.g.visible = true; c.chute.visible = false; } X.stuntText('Special Delivery!', 'Hover over a crate to hook it. Six minutes for all three.'); }
   else if (id === 'jet') { CH.next = 0; CH.go = false; ringMesh.visible = true; colourRings(); X.stuntText('Ring Run!', 'Thirteen rings. The clock starts at the first one.'); }
   else { X.stuntText('Operation Colour Drop!', 'Three glitter bombs on each grey mural. The ring on the ground shows where they land.'); }
@@ -729,7 +737,7 @@ function colourRings() { for (let i = 0; i < RP.length; i++) ringMesh.setColorAt
 function updateChallenge(dt) {
   if (!CH) return; CH.t += dt; const cur = FV.cur;
   if (cur !== CH.v && !(CH.id === 'heli' && CH.t < 1)) { if (!(CH.id === 'bomb')) { endChallenge(`${BADGE[CH.id]} stopped. Come back to the board any time.`); return; } }
-  if (CH.id === 'tank' && CH.t > 75) { endChallenge(`Out of time! ${CH.hits} of 10. Try again at the Tank School board.`); return; }
+  if (CH.id === 'tank' && CH.t > TANK_T) { endChallenge(`Out of time! ${CH.hits} of 10. Try again at the Tank School board.`); return; }
   if (CH.id === 'heli') {
     if (CH.t > 360) { endChallenge('Six minutes are up. Try Special Delivery again at the board.'); return; }
     const c = cur && cur.cargo; beam.visible = !!c && !CH.done[c.id]; if (beam.visible) { const d = DEST()[c.id]; beam.position.set(d.x, 80, d.z); }
@@ -746,7 +754,7 @@ function updateChallenge(dt) {
 function challengeLine(v) {
   if (!CH) return '';
   const tm = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-  if (CH.id === 'tank') return `<b>Tank School ${CH.hits}/10 · ${Math.max(0, 75 - CH.t).toFixed(0)} s</b> · `;
+  if (CH.id === 'tank') return `<b>Tank School ${CH.hits}/10 · ${Math.max(0, TANK_T - CH.t).toFixed(0)} s</b> · `;
   if (CH.id === 'heli') { const c = v.cargo; const left = CRATES.filter(q => !CH.done[q.id]).length; let s = `<b>Delivery ${3 - left}/3 · ${tm(Math.max(0, 360 - CH.t))}</b> · `; if (c) { const d = DEST()[c.id]; s += `${c.what} → ${c.to} ${Math.round(Math.hypot(d.x - v.pos.x, d.z - v.pos.z))} m · `; } else s += 'hover over a crate by the helipads · '; return s; }
   if (CH.id === 'jet') return `<b>Ring ${Math.min(CH.next + 1, 13)}/13 · ${CH.go ? tm(CH.t) : 'fly through the first ring'}</b> · `;
   if (CH.id === 'bomb') { const f = S(); let best = null, bd = 1e9; for (const m of MU) { if (f.murals[m.i] >= 3) continue; const d = Math.hypot(m.pos.x - v.pos.x, m.pos.z - v.pos.z); if (d < bd) { bd = d; best = m; } } return `<b>Murals ${f.murals.filter(n => n >= 3).length}/5</b>${best ? ` · next: ${best.kind} ${Math.round(bd)} m` : ''} · `; }
