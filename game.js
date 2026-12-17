@@ -23,6 +23,7 @@ import * as BC from './bigcity.js?v=3';
 import * as IN from './intro.js?v=1';
 import * as NB from './nightburn.js?v=1';
 import * as CR from './crude.js?v=1';
+import * as SB from './stadenco.js?v=1';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -1321,13 +1322,13 @@ function nearest(list,from,filter){let best=null,bd=1e9;for(const x of list){if(
 
 function enterVehicle(v){if(jailed())return;
   P.vehicle=v;P.sitting=false;v.driven=true;v.wait=0;
-  if(v.kind==='art')toast(`The driver of ${v.name} waves Phoenix up and hands over the wheel. Art cars crawl at 5 mph.`);
+  if(v.kind==='art')toast(`The driver of ${v.name} waves Phoenix up and hands over the wheel. Art cars crawl at 5 mph. Space lights the turbo rockets.`);
   else if(v.kind==='car')toast(`Phoenix slides behind the wheel of ${v.name}. Shift floors it.`);
   else toast('Phoenix hops on a bike. Hold Shift to pedal hard.');
   camYaw=v.heading+Math.PI;
 }
 function exitVehicle(){
-  const v=P.vehicle;if(!v)return;P.vehicle=null;v.driven=false;v.speed=0;v.wait=12;if(v.kind==='bike'){v.air=false;v.crashed=0;v.flip=v.spin=v.pitch=0;v.pos.y=groundHeight(v.pos.x,v.pos.z);v.g.rotation.set(0,v.heading,0);}player.g.rotation.order='XYZ';
+  const v=P.vehicle;if(!v)return;landTurbo(v);P.vehicle=null;v.driven=false;v.speed=0;v.wait=12;if(v.kind==='bike'){v.air=false;v.crashed=0;v.flip=v.spin=v.pitch=0;v.pos.y=groundHeight(v.pos.x,v.pos.z);v.g.rotation.set(0,v.heading,0);}player.g.rotation.order='XYZ';
   const side=new THREE.Vector3(Math.cos(v.heading),0,-Math.sin(v.heading)).multiplyScalar(v.r+1.2);
   P.pos.set(v.pos.x+side.x,0,v.pos.z+side.z);collide(P.pos,.45);P.vy=0;P.heading=v.heading;if(FC.isUp(v)){P.pos.y=v.pos.y;P.onGround=false;}
   player.g.rotation.set(0,v.heading,0);
@@ -1335,7 +1336,7 @@ function exitVehicle(){
 function interact(){
   if(P.ride&&P.ride.big){BC.exit();return;}
   if(P.flying||P.sky||P.ride)return;
-  if(P.vehicle){exitVehicle();return;}
+  if(P.vehicle){if(P.vehicle.turbo&&P.vehicle.pos.y-groundHeight(P.vehicle.pos.x,P.vehicle.pos.z)>1.5){toast('Too high to hop off! Wait until the art car lands.');return;}exitVehicle();return;}
   if(FR.interact())return;
   if(DJ.interact())return;
   if(BC.interact())return;
@@ -1420,7 +1421,7 @@ function openShop(section){phoneTab='shop';if(state.mapOpen)toggleMap();openPhon
 const QUESTS=[
   {id:'stadium',day:'Thursday',title:'Land in the stadium',text:()=>P.ride&&P.ride.drop?'Fly to the blue light. When you are above the stadium, press Space to jump.':P.sky?'Steer to the blue light and land on the grass.':'You missed, but that’s OK! Walk to the stadium and go in through a corner gate.',
     target:()=>STADIUM.pos,done:()=>state.stadiumLanded||(!P.sky&&!P.ride&&!P.flying&&P.onGround&&STADIUM.S&&(()=>{const l=stadLocal(P.pos.x,P.pos.z);return STADIUM.S.inBowl(l.x,l.z);})()),
-    reward(){addKarma(25);toast('Welcome to the Stone Cup! The Lava Rocks and the Granite Giants are mid-match. Run into the ball to join in.');}},
+    reward(){addKarma(25);toast('Welcome to the playa, Phoenix! Hear that bass? DJ Stadenco’s giant party bus is parked right outside the stadium.');}},
   {id:'camp',day:'Thursday',title:'Find your camp',text:()=>'Go to your home, Camp Lost Unicorn. Look for the rainbow.',target:()=>CAMP,done:()=>d2(focusPos(),CAMP)<16,
     reward(){addKarma(15);state.goggles=true;ST.campWelcome();}},
   {id:'gifts',day:'Thursday',title:'Give away 3 gifts',text:()=>`${state.gifts.length?'You have a gift! Find a person with a pink gift bubble and press E to give it.':'First, find a gift: walk into a glowing box to pick it up.'} Given: ${Math.min(state.given,3)} of 3.`,
@@ -1447,6 +1448,8 @@ const QUESTS=[
 ];
 // story missions (story.js, STORY.md): S2 after the stadium, S4 after camp, S6 + S7 after the gifts
 {const q=ST.quests();QUESTS.splice(1,0,q.match);QUESTS.splice(questIdx('camp')+1,0,q.range);QUESTS.splice(questIdx('gifts')+1,0,q.ceremony,q.getaway);}
+// the first mission after the landing: DJ Stadenco's bus (stadenco.js)
+QUESTS.splice(1,0,SB.quest());
 // S9-S18, "follow the grey" (friday.js): after the Temple, so a finished save carries on with the next one
 QUESTS.splice(QUESTS.length-1,0,...FR.quests());
 function weekSummary(){
@@ -1493,7 +1496,7 @@ function applySettings(){
 }
 function saveGame(){
   if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:4,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(DJ.active()?DJ.exitXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
 }
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1?d:null;}catch(_){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
@@ -1502,6 +1505,8 @@ function applySave(d){state.landed=d.landed!==false;
   let q=(d.quest||0)+(d.qv>=2?0:1);if(!(d.qv>=3))q=[0,1,2,5,7,8,9][q]??q;
   // qv 4: Thursday story missions added (match, range, ceremony, getaway)
   if(!(d.qv>=4))q=[0,2,4,7,8,9,10,11,12,13][q]??q;
+  // qv 5: DJ Stadenco's bus is mission 2, right after the landing
+  if(!(d.qv>=5)&&q>=1)q++;
   state.story=Object.assign(ST.defaults(),d.story||{});state.fri=Object.assign(FR.defaults(),d.fri||{});
   Object.assign(state,{time:d.time+(d.tv===2?0:48),quest:q,gifts:d.gifts||[],given:d.given||0,goggles:!!d.goggles,wanted:d.wanted||0,weapons:d.weapons||[],weapon:d.weapon||null,ammo:d.ammo&&typeof d.ammo==='object'?d.ammo:{},glider:d.glider||'parachute',gliders:d.gliders||['parachute'],sawMan:!!d.sawMan,sawTemple:!!d.sawTemple,karma:d.karma||0,lampDay:d.lampDay??-1,strikes:d.strikes||0,jail:d.jail&&d.jail.left>0?{left:d.jail.left}:null});
   Object.assign(state.stats,d.stats||{});state.meltPower=!!d.meltPower;if(d.gallery)state.gallery=d.gallery;if(d.unlocks)state.unlocks=d.unlocks;if(d.dream){state.dream.stage=d.dream.stage||0;for(const c of dali.clocks)if((d.dream.got||[]).includes(c.i)){c.got=true;if(c.b.clock)c.b.clock.visible=false;}}Object.assign(state.jobsDone,d.jobsDone||{});
@@ -1706,6 +1711,8 @@ function crCtx(){return{state,P,W,scene,camera,renderer,obstacles,crowd:crowdCtx
 function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){return player;},get night(){return night;},
   makeCharacter,makeBubble,mat,neon,clockPos,focusPos,questIdx,skipHint,toast,floatText,modal,stuntText,sfx,emitPuff,setWanted,wantedStars,addKarma,giveWeapon,ensureAmmo,animPerson,oneShot,earn:EC.earn,
   ballPos(){const S=STADIUM.S;if(!S||!S.ball)return STADIUM.pos;const w=stadWorld(S.ball.p.x,S.ball.p.z);return new THREE.Vector3(w.x,0,w.z);}};}
+// what stadenco.js may touch (DJ Stadenco's bus)
+function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addModuleArtCar,makeLasers,poof,burst,saveGame});}
 // what friday.js may touch
 // the story rebuilds the Man (S35) and the Temple (S36), and lights them when Phoenix does
 function rebuild(which){
@@ -3995,6 +4002,7 @@ function update(dt,rdt){rdt=rdt||dt;
     const v=P.vehicle;const thr=clamp((fwd?1:0)-(back?1:0)-touch.jy,-1,1),steer=clamp((left?1:0)-(right?1:0)-touch.jx,-1,1);
     if(v.kind==='bike'){bikePhysics(v,dt,thr,steer,boost,jumpEdge);}
     else if(FC.drive(v,dt,{thr,steer,boost,up:jumpNow,dive:!!(keys.KeyC||keys.ControlLeft)})){}
+    else if(v.kind==='art'&&artTurbo(v,dt,thr,steer,jumpEdge)){}
     else{
     const max=boost?v.boostMax:v.max;
     if(thr>0)v.speed=v.speed<max?Math.min(max,v.speed+v.acc*(boost?1.6:1)*dt*thr):lerp(v.speed,max,dt*1.5);
@@ -4010,7 +4018,7 @@ function update(dt,rdt){rdt=rdt||dt;
     else{P.pos.set(v.pos.x+s[0]*c+s[2]*sn,v.pos.y+s[1],v.pos.z-s[0]*sn+s[2]*c);player.g.rotation.order='YXZ';player.g.rotation.set(v.kind==='bike'?v.g.rotation.x:0,v.heading,v.kind==='bike'?v.g.rotation.z:0);}
     animPerson(player,v.kind==='bike'?'ride':(night>.4?'dance':'idle'),dt,Math.abs(v.speed));
     mphShown=Math.abs(v.kind==='car'?FC.speed(v):v.speed)*.6;
-    if(v.kind==='art'&&mphShown>5.6)speeding=true;
+    if(v.kind==='art'&&mphShown>5.6&&!v.turbo)speeding=true; // a turbo flight is a stunt, not speeding: no stars for it
     if(v.kind==='bike'&&v.air&&performance.now()-lastLook>1400){}
     if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,v.heading+Math.PI,dt*2.2);
   }else{
@@ -4048,7 +4056,7 @@ function update(dt,rdt){rdt=rdt||dt;
   }
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
-  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
+  updateArtCars(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);CLUBS.update(dt);SHOPS.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);updatePhoenixLook(dt);
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
   beacon.visible=!!tgt;if(tgt){beacon.position.x=tgt.x;beacon.position.z=tgt.z;}
@@ -4083,6 +4091,76 @@ function updateTension(dt){
   TN.g.gain.setTargetAtTime(lvl,t,.6);TN.lfo.frequency.setTargetAtTime(seen?2+st*.5:1.2,t,.5);TN.f.frequency.setTargetAtTime(seen?420+st*160:300,t,.5);
   if(st>0){TN.tick-=dt;if(TN.tick<=0){TN.tick=seen?.25:.5;const o=ctx.createBufferSource();if(!TN.nb){const n=ctx.createBuffer(1,2205,44100);const d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);TN.nb=n;}o.buffer=TN.nb;const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=7000;const gg=ctx.createGain();gg.gain.value=lvl*.9;o.connect(hp);hp.connect(gg);gg.connect(a.sfx);o.start();}}
 }
+// Art car turbo (owner: "press Space, fast turbo speed, fly for about 10 seconds and slowly fall back to the desert").
+// charge: rockets light and the car surges to turbo speed on the ground; air: it lifts off and cruises about 30 m up for
+// TURBO.fly seconds (A D steer and bank, W faster, S slower); fall: the rockets sputter and it drifts down to a dusty landing.
+const TURBO={charge:.9,fly:10,alt:30,speed:44,sink:3.8,cool:3};
+const _tb=new THREE.Vector3();
+function turboFlames(v,k){
+  if(!poofGeo)return;const s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9,y=v.pos.y+Math.max(1,(v.deck||2)*.55);
+  const n=Math.round(5*k);
+  for(const side of[-1,1])for(let j=0;j<n;j++){
+    const lx=side*1.6,i=poofCursor;poofCursor=(poofCursor+1)%POOF_N;
+    _tb.set(v.pos.x-s*back+c*lx,y,v.pos.z-c*back-s*lx);
+    poofPos[i*3]=_tb.x+R(-.2,.2);poofPos[i*3+1]=_tb.y+R(-.2,.2);poofPos[i*3+2]=_tb.z+R(-.2,.2);
+    const out=R(9,16);poofVel[i*3]=-s*out+R(-1,1);poofVel[i*3+1]=R(-1,2);poofVel[i*3+2]=-c*out+R(-1,1);poofLife[i]=R(.25,.45)*k+.1;
+  }
+  poofLight.position.copy(_tb);poofFlash=Math.max(poofFlash,.35*k);
+}
+function artTurbo(v,dt,thr,steer,jumpEdge){
+  v.turboCd=Math.max(0,(v.turboCd||0)-dt);
+  let T=v.turbo;
+  if(!T){
+    if(!jumpEdge||v.turboCd>0)return false;
+    T=v.turbo={ph:'charge',t:0,vy:0,pitch:0,bank:0};v.g.rotation.order='YXZ';
+    sfx.whoosh(0);sfx.boom();W.shake=Math.max(W.shake,.5);
+    if(!state.stats.turbo){toast(`TURBO! ${v.name} lights its rockets. Hold on!`);}
+    state.stats.turbo=(state.stats.turbo||0)+1;
+  }
+  T.t+=dt;
+  const gh=groundHeight(v.pos.x,v.pos.z);
+  if(T.ph==='charge'){
+    v.speed=Math.min(TURBO.speed,v.speed+40*dt);
+    v.heading+=steer*v.turn*dt;
+    turboFlames(v,1);
+    if(T.t>=TURBO.charge){T.ph='air';T.t=0;T.vy=11;sfx.whoosh(0);sfx.boing();W.shake=Math.max(W.shake,.7);
+      for(let a=0;a<14;a++){const q=a/14*TAU;emitPuff(v.pos.x+Math.sin(q)*4,v.pos.z+Math.cos(q)*4,2.4,.4);}}
+  }else{
+    const air=T.ph==='air';
+    if(air&&T.t>=TURBO.fly){T.ph='fall';T.t=0;toast(`The rockets sputter. ${v.name} drifts back down to the playa.`);}
+    if(air){
+      v.speed=lerp(v.speed,TURBO.speed+(thr>0?8:thr<0?-16:0),Math.min(1,dt*1.5));
+      const tgt=TURBO.alt+Math.sin(T.t*1.3)*1.2;T.vy=lerp(T.vy,clamp((tgt-(v.pos.y-gh))*1.1,-6,11),Math.min(1,dt*2.5));
+      turboFlames(v,1);
+    }else{
+      v.speed=lerp(v.speed,16,Math.min(1,dt*.35));
+      T.vy=lerp(T.vy,-TURBO.sink,Math.min(1,dt*.8));
+      if(rnd()<.35)turboFlames(v,.4); // sputtering
+    }
+    v.heading+=steer*.85*dt;
+    v.pos.y+=T.vy*dt;
+    if(v.pos.y-gh<4&&T.vy<0||T.ph==='fall'&&v.pos.y-gh<1){
+      // touchdown
+      if(v.pos.y<=gh){
+        const hard=-T.vy;v.pos.y=gh;v.turbo=null;v.turboCd=TURBO.cool;v.speed*=.7;v.g.rotation.set(0,v.heading,0);
+        sfx.thud();W.shake=Math.max(W.shake,clamp(hard*.25,.4,1.2));
+        for(let a=0;a<18;a++){const q=a/18*TAU;emitPuff(v.pos.x+Math.sin(q)*5,v.pos.z+Math.cos(q)*5,2.8,.45);}
+        v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
+        return true;
+      }
+    }
+  }
+  v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
+  // only things near the ground stop a flying car (the trash fence always does)
+  if(v.pos.y-gh<7){const hit=collide(v.pos,v.r*.8);if(hit){v.speed*=.6;if(hit==='fence')fenceMsg();}}
+  else{let f=false;for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU,nx=Math.sin(m),nz=-Math.cos(m),d=v.pos.x*nx+v.pos.z*nz,lim=FENCE_IN-4-v.r*.8;if(d>lim){v.pos.x-=nx*(d-lim);v.pos.z-=nz*(d-lim);f=true;}}if(f){v.speed*=.6;fenceMsg();}}
+  // nose up while climbing, down while sinking, bank into turns
+  const tp=T.ph==='charge'?-.06:clamp(-T.vy*.035,-.3,.3);T.pitch=lerp(T.pitch,tp,Math.min(1,dt*3));
+  T.bank=lerp(T.bank,-steer*(T.ph==='charge'?.06:.3),Math.min(1,dt*3));
+  v.g.rotation.set(T.pitch,v.heading,T.bank);
+  return true;
+}
+function landTurbo(v){if(!v||!v.turbo)return;v.turbo=null;v.pos.y=groundHeight(v.pos.x,v.pos.z);v.g.rotation.set(0,v.heading,0);}
 function fenceMsg(){if(performance.now()-lastFenceMsg>6000){lastFenceMsg=performance.now();toast('That is the trash fence. Nothing out there but more dust.');}}
 function updateRanger(dt){
   const stars=(P.vehicle||state.wanted>=2)&&!P.hidden?Math.floor(state.wanted):0;const f=focusPos();
@@ -4238,11 +4316,13 @@ function roofClamp(x,z,y,eye){
 function updateCamera(dt,cinematic){
   if(cinematic){const a=performance.now()*.00004+2.25;camera.position.set(Math.sin(a)*150,28,Math.cos(a)*150+20);camera.lookAt(0,20,-30);camera.fov=55;camera.updateProjectionMatrix();return;}
   const f=focusPos();const v=P.vehicle;
-  const dist=P.ride?(P.ride.drop?24:P.ride.big?Math.max(camDist,P.ride.dist):26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,16):Math.max(camDist,6.5)):DJ.active()?Math.max(camDist,11):camDist;
+  const dist=P.ride?(P.ride.drop?24:P.ride.big?Math.max(camDist,P.ride.dist):26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,v.turbo&&v.turbo.ph!=='charge'?(v.camMin||16)+8:v.camMin||16):Math.max(camDist,6.5)):DJ.active()?Math.max(camDist,11):camDist;
   if(P.ride&&!P.ride.drop&&performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,P.ride.heading+Math.PI,dt*1.5);
+  // turbo flight: tilt the view down so the height reads; ease back to the old pitch after landing
+  if(v&&v.kind==='art'){if(v.turbo&&v.turbo.ph!=='charge'){if(v.camBack==null)v.camBack=camPitch;if(performance.now()-lastLook>1400)camPitch=lerp(camPitch,.5,Math.min(1,dt*1.2));}else if(v.camBack!=null){if(performance.now()-lastLook<=1400)v.camBack=null;else{camPitch=lerp(camPitch,v.camBack,Math.min(1,dt*1.5));if(Math.abs(camPitch-v.camBack)<.01)v.camBack=null;}}}
   const arm=armed();if(!arm&&camPitch<.02&&lastLook<=performance.now())camPitch=Math.min(.02,camPitch+(.03-camPitch)*Math.min(1,dt*8));
   const sh=arm?(W.aiming?.7:.85):0;const shx=Math.cos(camYaw)*sh,shz=-Math.sin(camYaw)*sh;
-  const ty=(v?(v.kind==='art'?v.deck+2.5:2):1.6)+(v&&v.kind==='art'?0:f.y)+(arm?.35:0);
+  const ty=(v?(v.kind==='art'?v.deck+2.5:2):1.6)+(v&&v.kind==='art'?(v.pos.y||0):f.y)+(arm?.35:0);
   // pull the camera in when a tent, dome or car is between it and the player
   let dd=arm?(W.aiming?2.8:clamp(dist,5,6.5)):dist;const ux=Math.sin(camYaw)*Math.cos(camPitch),uz=Math.cos(camYaw)*Math.cos(camPitch),uy=Math.sin(camPitch);
   if((!v||v.kind==='bike')&&f.y<4&&!P.ride&&!DJ.active()&&!(TENTS.cur&&TENTS.cur.shop)){for(let t=1.2;t<dist;t+=.5){const x=f.x+ux*t,z=f.z+uz*t,y=ty+uy*t;if(y>3.3)break;let hit=false;for(const o of obstaclesNear(x,z)){if(o.ramp)continue;if(Math.abs(x-o.x)>o.r+.3||Math.abs(z-o.z)>o.r+.3)continue;if((x-o.x)**2+(z-o.z)**2<(o.r+.3)**2){hit=true;break;}}if(hit){dd=Math.max(2.8,t-.6);break;}}}
@@ -4291,7 +4371,7 @@ function footKeys(){
     ['Tab','Phone'],['M','Map']]);
 }
 function rideKeys(kind){
-  return keyList(kind==='art'?[['W S','Drive'],['A D','Steer'],['Shift','Floor it'],['F','Flame cannons'],['H','Horn'],['Q','Radio'],['M','Map']]
+  return keyList(kind==='art'?(P.vehicle&&P.vehicle.turbo&&P.vehicle.turbo.ph!=='charge'?[['A D','Steer'],['W','Faster'],['S','Slower'],['F','Flame cannons'],['H','Horn'],['M','Map']]:[['W S','Drive'],['A D','Steer'],['Shift','Floor it'],['Space','Turbo'],['F','Flame cannons'],['H','Horn'],['Q','Radio'],['M','Map']])
     :kind==='bike'?[['W','Pedal'],['A D','Steer'],['Shift','Pedal hard'],['Space','Hop'],['H','Bell'],['M','Map']]
     :[['W S','Drive'],['A D','Steer'],['Shift','Boost'],['H','Horn'],['M','Map']]);
 }
@@ -4455,7 +4535,8 @@ if(hot&&hot.snapshot){try{hot.snapshot(()=>({time:state.time,quest:state.quest,g
 let last=performance.now(),mmT=0;
 // adaptive resolution: keep frame time near 60 fps on slower machines
 var pr=Math.min(window.devicePixelRatio||1,1.5),ftAcc=0,ftN=0,prUp=-1e9,prHold=0;
-function adapt(ms){if(ms>250){ftAcc=ftN=0;return;} // a gap (app switched away, window hidden) is not a slow frame: don't drop resolution for it
+function adapt(ms){if(window.__fixedPR)return; // tests pin the resolution to compare frame rates
+  if(ms>250){ftAcc=ftN=0;return;} // a gap (app switched away, window hidden) is not a slow frame: don't drop resolution for it
   ftAcc+=ms;ftN++;if(ftN<90)return;const avg=ftAcc/ftN;ftAcc=ftN=0;
   const max=Math.min(window.devicePixelRatio||1,prCap);let n=pr;const now=performance.now();
   // a 60 Hz screen never shows a frame faster than 16.7 ms, so "fast enough" is 17.5. If going sharper proves too slow, wait a minute before trying again.
@@ -4498,11 +4579,11 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
     restore(data||{});
     applySettings();pendingSave=loadSave();
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={NB,CR,IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={NB,CR,SB,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
