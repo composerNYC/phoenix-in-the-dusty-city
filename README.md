@@ -23,7 +23,7 @@ Progress saves automatically in the browser you play in. The online and download
 | Key | Action |
 |---|---|
 | W A S D, mouse | Move, look (click to lock the mouse) |
-| Space | Jump out of the plane, open your glider, jump. On a bike: hop |
+| Space | Jump out of the plane, open your glider, jump. On a bike or in an art car: **turbo** (rockets, about 10 s of flight); in the air on a rocket bike: tricks |
 | W while skydiving | Dive or glide toward where you look |
 | Left / right mouse | Fire, aim (ammo is limited; the count is next to the crosshair) |
 | 1–0, mouse wheel | Switch guns |
@@ -31,14 +31,21 @@ Progress saves automatically in the browser you play in. The online and download
 | R | Reload (an empty gun reloads by itself) |
 | Z | Dodge roll (Rangers can't grab you mid-roll) |
 | B | Call the drop plane and jump again (or step on a glowing launch pad) |
-| E | Interact: hide in a porta-potty, change costume at a free closet, board, talk, gift, admire art |
+| E | Interact: hide in a porta-potty, change costume at a free closet, board, talk, gift, admire art, borrow a cyclist's bike, sit in the cinema, fly a jet at Fort Confetti. High on a rocket bike: let go and fly |
 | Shift | Run, pedal hard, floor the art car |
-| V | Fly (if you have stars, Rangers follow on jetpacks; Shift outflies them) |
+| V | Fly (if you have stars, Rangers follow on jetpacks; Shift outflies them). V again high up glides you down gently |
 | X | Melt time (after the Dream quest) |
-| F · H | Flame cannons, horn |
+| F · H | Flame cannons, horn (on a bike: the bell; ring it near cyclists for a parade) |
 | G | Dance (dancing in a crowd hides you from Rangers) |
 | Tab | Phone: jobs, call the plane, shop, gliders, outfits, stats |
 | M · P · K · T | Map, pause and settings, photo mode, skip an hour |
+
+## New: rocket bikes, the cinema, Fort Confetti and secrets
+
+- **Rocket bikes.** Every bike is rideable, and cyclists lend theirs (E). Space lights the rockets; Space again in the air does a barrel roll, backflip or tail whip.
+- **The Phoenix Picture Palace** at 7:07, between your camp and the Man: sit on any seat (E), 1–9 pick a film, ← → change film, Space pauses, F full screen, O plays a video from your own computer.
+- **Fort Confetti** at the 7:12 corner, past the dinosaur: paint jets (F-15 style), helicopters, bombers and Splat Tanks, all free. Four badge challenges make you Wing Commander. The Homeward Cannon fires you back to camp.
+- **Secrets.** 18 hidden surprises and 12 golden ducks; the phone's Secrets tab keeps count and the All-Knowing Owl by the cinema gives riddles.
 
 ## Dusty Dollars
 
