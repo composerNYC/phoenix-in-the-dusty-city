@@ -12,6 +12,8 @@ export const FX = {
   fxHeightAmt: { value: 1 },                         // 0 = plain distance fog, 1 = full height fog
   fxRim: { value: new THREE.Color(0, 0, 0) },        // rim light color * strength
   fxRimPow: { value: 3.0 },
+  fxDust: { value: new THREE.Vector2(0.65, 0.12) },     // playa dust: x = splash on low walls, y = film on upward faces
+  fxDustCol: { value: new THREE.Color(0.55, 0.45, 0.33) }, // linear playa color (darker when wet)
 };
 
 let installed = false;
@@ -82,7 +84,29 @@ export function installFX() {
 #endif`;
   C.lights_pars_begin = C.lights_pars_begin + `
 uniform vec3 fxRim;
-uniform float fxRimPow;`;
+uniform float fxRimPow;
+uniform vec2 fxDust;
+uniform vec3 fxDustCol;`;
+
+  // playa dust: everything near the floor wears a ragged band of dust (walls, poles, tires, boots), and tops get a light film.
+  // Flat ground-level surfaces (the playa itself, rugs, runways) are left alone. Lit materials only, so neon stays clean.
+  const DUST = (pbr) => `
+#if defined( USE_FOG ) && !defined( FX_NO_DUST )
+  {
+    vec3 fxW = cameraPosition + vFogRay;
+    vec3 fxUpV = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
+    float fxUpn = clamp( dot( normal, fxUpV ), 0.0, 1.0 );
+    float fxN = 0.5 + 0.25 * ( sin( fxW.x * 3.1 + fxW.z * 1.7 ) + sin( fxW.z * 4.3 - fxW.x * 2.2 + sin( fxW.x * 0.9 ) ) );
+    float fxLow = 1.0 - smoothstep( 0.0, 0.35 + 0.6 * fxN, fxW.y );
+    float fxCoat = fxLow * ( 1.0 - fxUpn ) * fxDust.x + fxUpn * smoothstep( 0.25, 0.7, fxW.y ) * fxDust.y * ( 0.6 + 0.8 * fxN );
+    diffuseColor.rgb = mix( diffuseColor.rgb, fxDustCol, fxCoat );
+    ${pbr ? 'metalnessFactor *= 1.0 - fxCoat; roughnessFactor = mix( roughnessFactor, 1.0, fxCoat );' : ''}
+  }
+#endif
+`;
+  C.lights_physical_fragment = DUST(true) + C.lights_physical_fragment;
+  C.lights_lambert_fragment = DUST(false) + C.lights_lambert_fragment;
+  C.lights_phong_fragment = DUST(false) + C.lights_phong_fragment;
 
   // every material gets the shared uniforms
   const base = THREE.Material.prototype.onBeforeCompile;
@@ -152,7 +176,7 @@ void main(){
     vec3 mw = mix(vec3(0.42, 0.45, 0.75), vec3(0.95, 0.78, 0.62), neb) * core * (neb * 1.25 - lanes * 0.45);
     float stars = pow(h31(floor(d * 900.0)), 60.0) * 2.5 * (0.6 + core);
     float fade = smoothstep(-0.02, 0.25, h);
-    c += (max(mw, 0.0) * 0.32 + vec3(stars)) * uNight * (1.0 - uDust) * fade;
+    c += (max(mw, 0.0) * 0.32 + vec3(stars)) * smoothstep(0.5, 0.95, uNight) * (1.0 - uDust) * fade; // no stars in a golden-hour sky
   }
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -161,11 +185,14 @@ void main(){
 
 // ---------------------------------------------------------------- color grade
 export const GRADE_FRAG = `
-uniform sampler2D tDiffuse; uniform float uTime, uVig, uWarm, uSat, uDream, uContrast, uCA, uHurt, uAlert;
-uniform vec3 uShadowTint, uHighTint;
+uniform sampler2D tDiffuse; uniform float uTime, uVig, uWarm, uSat, uDream, uContrast, uCA, uHurt, uAlert, uShimmer, uHorizon, uRays;
+uniform vec3 uShadowTint, uHighTint, uRayCol; uniform vec2 uSunUV, uAspect;
 varying vec2 vUv;
 void main(){
   vec2 uv = vUv + uDream * vec2(sin(vUv.y * 14. + uTime * 2.) * .006, sin(vUv.x * 11. + uTime * 1.7) * .008 * (1. - vUv.y));
+  // midday heat shimmer: the far playa just under the horizon wobbles
+  if (uShimmer > 0.001) { float below = uHorizon - vUv.y; float w = smoothstep(-0.004, 0.006, below) * (1. - smoothstep(0.01, 0.06, below));
+    uv.x += sin(vUv.y * 900. + uTime * 7.) * sin(vUv.y * 310. - uTime * 3.1) * 0.0011 * w * uShimmer; }
   vec2 cd = (uv - .5);
   float ca = uCA * dot(cd, cd);
   vec3 c;
@@ -179,6 +206,15 @@ void main(){
   // gentle S-curve
   c = mix(c, c * c * (3. - 2. * c), uContrast);
   c *= mix(vec3(1.), vec3(1.06, 1., .9), uWarm);
+  // sun rays near sunrise and sunset: bright sky around the sun streams past anything standing in front of it
+  if (uRays > 0.001) {
+    vec2 dl = (uSunUV - vUv) / 22.;
+    vec2 p = vUv + dl * fract(sin(dot(vUv, vec2(91.7, 37.3)) + uTime) * 4375.85);
+    float acc = 0., w = 1.;
+    for (int i = 0; i < 22; i++) { vec3 s = texture2D(tDiffuse, p).rgb; acc += max(dot(s, vec3(.3, .59, .11)) - .5, 0.) * w; w *= .93; p += dl; }
+    float fall = 1. - smoothstep(0., .85, length((vUv - uSunUV) * uAspect));
+    c += uRayCol * (acc / 22.) * uRays * fall * fall * 2.5;
+  }
   c = mix(c, vec3(dot(c, vec3(.35, .5, .15))) * vec3(1.25, 1., .62), uDream * .45);
   vec2 d = vUv - .5;
   c *= 1. - dot(d, d) * (uVig + uDream * 1.4);
