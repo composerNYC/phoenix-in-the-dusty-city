@@ -46,9 +46,9 @@ function tickFigures(dt) {
 }
 
 // ================= S46: surfing the Great Wave =================
-const WR = 105, CRF = 2.2, CRY = 8.8;   // ride circle, and where the top of the crest is (centre 11:06 / 520 m: the circle and the wave's width clear the deep-playa art)
+const WR = 105, CRF = 2.2, CRY = 8.8;   // ride circle, and where the top of the crest is (centre 11:04 / 512 m: the circle and the wave's width clear the deep-playa art, the Sandcastle's towers included)
 function buildWave() {
-  const s = S(), c = s.wc = at(11.1, 520, 6), g = group(V(0, 0, 0)), blue = K.ownMat(0x2f6fb0, { roughness: .35, emissive: 0x16307a, emissiveIntensity: .35, side: THREE.DoubleSide }), foam = K.ownMat(0xf4f7fb, { roughness: .9, emissive: 0xbfd8ff, emissiveIntensity: .35 });
+  const s = S(), c = s.wc = at(11.068, 512, 6), g = group(V(0, 0, 0)), blue = K.ownMat(0x2f6fb0, { roughness: .35, emissive: 0x16307a, emissiveIntensity: .35, side: THREE.DoubleSide }), foam = K.ownMat(0xf4f7fb, { roughness: .9, emissive: 0xbfd8ff, emissiveIntensity: .35 });
   const sh = new THREE.Shape(); sh.moveTo(-7, 0); sh.bezierCurveTo(-5, 2, -3.5, 6, 0, 8); sh.bezierCurveTo(2.2, 9, 5, 8.2, 5.4, 5.8); sh.bezierCurveTo(4, 7, 1.8, 6.4, 1.4, 4.2); sh.bezierCurveTo(1.2, 2.4, 2.6, 1, 5, .3); sh.lineTo(5, 0); sh.closePath();
   const w = K.mesh(new THREE.ExtrudeGeometry(sh, { depth: 18, bevelEnabled: false, curveSegments: 14 }), blue); w.rotation.y = -Math.PI / 2; w.position.set(9, 0, 0); g.add(w);
   for (let i = 0; i < 26; i++) g.add(ball(foam, R(.35, .85), R(-9, 9), R(5.4, 8.6), R(3.6, 5.6))); for (let i = 0; i < 16; i++) g.add(ball(foam, R(.3, .6), R(-9, 9), .3, R(4.4, 5.6)));
@@ -119,7 +119,7 @@ function tickKing(dt) {
 }
 
 // ================= S50: Ranger Rex's race =================
-const ROUTE = [[8, 210], [9.6, 215], [11.4, 235], [.9, 225], [2.8, 215], [4.6, 225]];   // the last leg keeps 16 m clear of the (142,142) launch pad
+const ROUTE = [[8, 210], [9.6, 215], [11.4, 235], [.9, 225], [2.8, 215], [4.3, 225]];   // every leg, the last one home included, keeps 11 m or more clear of the launch pads
 function buildRex() {
   const s = S(); s.cps = ROUTE.map(([h, r]) => at(h, r, 3)); s.home = at(6, 130, 4); s.rex = person(s.home.clone(), V(0, 0, 0), { kind: 'rogue', body: 0xd9c690, cape: 0x39ffb0, hat: 0x8a7a4a, skin: 0xb9805a }); hat(s.rex.c, rangerHat); s.gate = group(s.cps[0].clone(), cyl(K.ownMat(0x2a2825), .2, .2, 6, -4, 3, 0, 8), cyl(K.ownMat(0x2a2825), .2, .2, 6, 4, 3, 0, 8), box(glowy(0x39ffb0, 1), 8.4, .9, .3, 0, 6, 0)); s.gate.visible = false; s.run = null;
 }
@@ -171,7 +171,7 @@ function tickDance(dt) {
 // ================= S54: the box game =================
 function buildBoxes() {
   const s = S(), c = s.bc = at(5.4, 180, 16), order = [...Array(14).keys()].sort(() => Math.random() - .5), need = 5 - got().length;
-  if (s.boxes) { for (const b of s.boxes) { b.full = order.indexOf(b.i) < need; b.open = false; b.w = 0; b.t = R(1, 5); b.g.visible = true; } s.oops = 0; return; }   // everybody hides again: same boxes, new hiding spots
+  if (s.boxes) { for (const b of s.boxes) { b.full = order.indexOf(b.i) < need; b.open = false; b.w = 0; b.t = R(1, 5); b.g.visible = true; b.in1.rotation.set(0, 0, 0); } s.oops = 0; return; }   // everybody hides again: same boxes, new hiding spots
   const cm = K.ownMat(0xc49a6a, { roughness: 1 }), tape = K.ownMat(0xe8d8b0); s.boxes = [];
   for (let i = 0; i < 14; i++) { const a = i / 14 * TAU * 2.4, r = 4 + i * .95, in1 = new THREE.Group(); in1.add(box(cm, 1.5, 1.6, 1.5, 0, .8, 0), box(tape, 1.54, .12, .4, 0, 1.2, 0)); const g = group(V(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r), in1); s.boxes.push({ i, g, in1, pos: g.position, full: order.indexOf(i) < need, open: false, t: R(1, 5), w: 0 }); } s.oops = 0;
 }
