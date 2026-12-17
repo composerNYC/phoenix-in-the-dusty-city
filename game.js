@@ -2685,6 +2685,7 @@ function updateFlight(dt,inp){
   if(P.landing){if(keys.Space||touch.jump)P.landing=false;else iy=-1.2;} // gliding down to land: steer with WASD, Space flies on
   const len=Math.hypot(ix,iy,iz);const top=P.landing?9:(inp.boost?46:19)*(dry()?WATER.slow:1);
   if(len>.05)_fv.set(ix/len,iy/len,iz/len).multiplyScalar(top*Math.min(1,len));else _fv.set(0,Math.sin(performance.now()*.002)*.4,0);
+  if(P.landing){const hh=P.pos.y-groundHeight(P.pos.x,P.pos.z);_fv.y-=9*(clamp((hh/60)**2,1,40)-1);}   // a glide sinks faster the higher it starts: about 7 s from 60 m, 11 s from the cloud couch
   P.fv.lerp(_fv,Math.min(1,dt*(inp.boost?1.6:2.4)));
   P.pos.addScaledVector(P.fv,dt);P.pos.y=Math.min(P.pos.y,2600);
   if(P.pos.y<4)collide(P.pos,.45,true);else if(fenceClamp(P.pos,.45,60*dt,P.fv))fenceMsg(); // the fence goes all the way up
