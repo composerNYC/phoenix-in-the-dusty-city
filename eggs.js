@@ -381,7 +381,7 @@ function tiers(loud) {
   if (!loud) { e.tier = Math.max(e.tier, tier); return; }
   const say = [];
   if (tier >= 1 && e.tier < 1) say.push('4 secrets! New outfit unlocked: Secret Agent. Open your phone (Tab) to wear it.');
-  if (tier >= 2 && e.tier < 2) say.push('8 secrets! Your rockets now leave a rainbow trail.');
+  if (tier >= 2 && e.tier < 2) say.push('8 secrets! Your rocket rainbows are now SUPER: twice as wide and they glow twice as long.');
   if (tier >= 3 && e.tier < 3) say.push('12 secrets! A hidden film is now showing at the Phoenix Picture Palace.');
   if (tier >= 4 && e.tier < 4) {
     X.earn(5000, 'every secret on the playa'); say.push('ALL 18 SECRETS! +$5,000, and a golden Phoenix statue now stands at camp.');
@@ -543,15 +543,16 @@ export function onPiano(i) {
   }, 350);
 }
 // 17. the best seat (cinema.js calls onFilmEnd, or its onFinish callback does)
-export function onFilmEnd(film, seat) {
-  if (!X) return; const C = cin(); let ok = seat === frontMiddle();
+export function onFilmEnd(film, seat, info) {
+  if (!X || (info && info.whole === false)) return; const C = cin(); let ok = seat === frontMiddle();
   if (!ok && C && C.seatPos) { try { const q = C.seatPos(seat); ok = q && d2(q, at(CINF, 0, 18)) < 1.5; } catch (_) { } }
   if (!ok) return;
-  if (find('seat', 'the best seat in the house')) { unlockFilm(); setTimeout(() => X.toast('A hidden film is now showing at the Picture Palace: The Making of Phoenix in the Dusty City.'), 2600); }
+  if (find('seat', 'the best seat in the house')) { unlockFilm(); if (!(C && C.unlock)) setTimeout(() => X.toast('A hidden film is now showing at the Picture Palace: The Making of Phoenix in the Dusty City.'), 2600); }
 }
 let cinHooked = null;
 function hookCinema() {
   const C = cin(); if (!C || cinHooked === C) return; cinHooked = C;
+  if (typeof C.onFinish === 'function' && C.hooks) { C.onFinish(onFilmEnd); return; }   // cinema.js: onFinish(fn) is a setter function
   try { C.onFinish = onFilmEnd; if (C.onFinish === onFilmEnd) return; } catch (_) { }  // a settable property on an object
   if (typeof C.setOnFinish === 'function') { C.setOnFinish(onFilmEnd); return; }
   // module namespaces can't be written to: game.js wires CIN's finish callback to EG.onFilmEnd instead (see MERGE note there)
@@ -702,7 +703,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export function renderTab() {
   if (!X) return ''; const e = E(), n = count(), dk = ducksFound();
   let h = `<div class="ph-card on"><span class="meta">Secrets</span><h4>${n} of ${SECRETS.length}</h4><p>Hidden all over the playa. Stuck? The All-Knowing Owl by the Picture Palace gives out free riddles.</p>`;
-  h += `<p>${[[4, 'Secret Agent outfit'], [8, 'rainbow rocket trail'], [12, 'a hidden film'], [18, '$5,000 and a statue']].map(([k, t]) => `${n >= k ? '✓' : '·'} ${k}: ${t}`).join('<br>')}</p></div>`;
+  h += `<p>${[[4, 'Secret Agent outfit'], [8, 'super rainbow trail'], [12, 'a hidden film'], [18, '$5,000 and a statue']].map(([k, t]) => `${n >= k ? '✓' : '·'} ${k}: ${t}`).join('<br>')}</p></div>`;
   SECRETS.forEach((s, i) => {
     const got = has(s.id), done = typeof s.done === 'function' ? s.done() : s.done;
     const meta = `#${i + 1}${s.id === 'ducks' ? ` · ${dk} of 12 ducks` : s.id === 'words' && e.words.length ? ` · ${e.words.length} of 5 words` : ''}${got ? ' · found' : ''}`;
