@@ -420,7 +420,11 @@ function buildMurals() {
     const o = { i, kind, pos: p, mesh: m, grey, col, c, tex, draw() { const n = S().murals[i] || 0, g = c.getContext('2d'); g.clearRect(0, 0, 256, 256); g.drawImage(grey, 0, 0); if (n > 0) { g.globalAlpha = n >= 3 ? 1 : n * .28; g.drawImage(col, 0, 0); g.globalAlpha = 1; } tex.needsUpdate = true; } };
     o.draw(); MU.push(o);
   });
+  muStory = X.state.story;
 }
+// a load replaces state.story: repaint every mural from the saved counts (update() notices the swap)
+let muStory = null;
+function redrawMurals() { muStory = X.state.story; for (const m of MU) m.draw(); }
 // ---- Hangar 51's secret
 const H51 = { open: false, k: 0, door: null, inside: null, ufo: null, alien: null, glow: null };
 function buildHangar51() {
@@ -809,6 +813,7 @@ function updateFlyby(dt) {
 let nightK = 0, lastHour = -1;
 export function update(dt) {
   if (!X || !fleet) return;
+  if (X.state.story !== muStory) redrawMurals();
   const P = X.P, f = X.focusPos(), near = Math.hypot(f.x - F0.x, f.z - F0.z) < 1100;
   FV.update(dt);
   smClock += dt; smPts.material.uniforms.uTime.value = smClock;
