@@ -1280,14 +1280,22 @@ function dodgeRoll(){
 // weapon wheel: tap Q to put the gun away or take it out, hold Q to open the wheel, move the mouse to pick, let go to equip
 let qTimer=null,wheelOpen=false,wheelSel=-1;const wheelV={x:0,y:0};
 function quickHolster(){if(state.weapon)holster();else if(state.weapons&&state.weapons.length)equip(state.lastWeapon&&state.weapons.includes(state.lastWeapon)?state.lastWeapon:state.weapons[0]);}
-function openWheel(){qTimer=null;if(!WP||!state.started||state.paused||P.vehicle)return;if(!state.weapons||!state.weapons.length){floatText('No guns yet. Buy blasters in the phone’s Shop tab (Tab).');return;}
-  wheelOpen=true;wheelSel=-1;wheelV.x=wheelV.y=0;const el=$('#wheel');const N=WP.WEAPONS.length;
-  el.innerHTML='<div id="wname">Pick a gun</div>'+WP.WEAPONS.map((w,i)=>{const a=i/N*TAU,own=state.weapons.includes(w.id);return `<div class="wi${own?'':' empty'}${state.weapon===w.id?' sel':''}" data-i="${i}" style="left:${190+Math.sin(a)*145}px;top:${190-Math.cos(a)*145}px;--wc:#${w.color.toString(16).padStart(6,'0')}">${own?esc(w.name):'?'}</div>`;}).join('');
+// The wheel shows only the blasters Phoenix owns, on one ring (up to 10) or two (inner + outer), sized to the count,
+// so every owned blaster can be picked even when the hotbar (1–0) only holds the first ten.
+let wheelGuns=[],wheelRings=[];
+function wheelLayout(n){const ringR=k=>92/(2*Math.sin(Math.PI/Math.max(k,2))); // radius where k chips sit clear of each other
+  if(n<=10)return[{from:0,n,r:Math.max(95,ringR(n))}];
+  const inner=Math.min(10,Math.ceil(n*.375));return[{from:0,n:inner,r:150},{from:inner,n:n-inner,r:Math.max(250,ringR(n-inner))}];}
+function openWheel(){qTimer=null;if(!WP||!state.started||state.paused||P.vehicle||state.mapOpen)return;if(!state.weapons||!state.weapons.length){floatText('No guns yet. Buy blasters in the phone’s Shop tab (Tab).');return;}
+  wheelOpen=true;wheelSel=-1;wheelV.x=wheelV.y=0;const el=$('#wheel');wheelGuns=ownedGuns();wheelRings=wheelLayout(wheelGuns.length);
+  const R=wheelRings[wheelRings.length-1].r,half=Math.round(R+50),size=half*2;el.style.width=el.style.height=size+'px';el.style.margin=`${-half}px 0 0 ${-half}px`;
+  el.innerHTML='<div id="wname">Pick a gun</div>'+wheelRings.map(g=>wheelGuns.slice(g.from,g.from+g.n).map((w,j)=>{const a=j/g.n*TAU,i=g.from+j;return `<div class="wi${state.weapon===w.id?' sel':''}" data-i="${i}" style="left:${half+Math.sin(a)*g.r}px;top:${half-Math.cos(a)*g.r}px;--wc:#${w.color.toString(16).padStart(6,'0')}">${esc(w.name)}</div>`;}).join('')).join('');
   el.hidden=false;}
-function wheelMove(dx,dy){wheelV.x+=dx;wheelV.y+=dy;const l=Math.hypot(wheelV.x,wheelV.y);if(l>120){wheelV.x*=120/l;wheelV.y*=120/l;}if(l<25)return;
-  const N=WP.WEAPONS.length;const a=(Math.atan2(wheelV.x,-wheelV.y)+TAU)%TAU;const i=Math.round(a/TAU*N)%N;if(i===wheelSel)return;wheelSel=i;
-  for(const d of $('#wheel').children)if(d.dataset.i!=null)d.classList.toggle('sel',+d.dataset.i===i);const w=WP.WEAPONS[i];$('#wname').textContent=state.weapons.includes(w.id)?w.artist:'Not found yet';}
-function closeWheel(apply){wheelOpen=false;$('#wheel').hidden=true;if(apply&&wheelSel>=0){const w=WP.WEAPONS[wheelSel];if(state.weapons.includes(w.id))equip(w.id);}}
+// the mouse pushes a pointer out from the middle: a short push picks on the inner ring, a long one on the outer ring
+function wheelMove(dx,dy){const two=wheelRings.length>1,lim=two?170:120;wheelV.x+=dx;wheelV.y+=dy;const l=Math.hypot(wheelV.x,wheelV.y);if(l>lim){wheelV.x*=lim/l;wheelV.y*=lim/l;}if(l<25)return;
+  const g=wheelRings[two&&l>95?1:0];const a=(Math.atan2(wheelV.x,-wheelV.y)+TAU)%TAU;const i=g.from+Math.round(a/TAU*g.n)%g.n;if(i===wheelSel)return;wheelSel=i;
+  for(const d of $('#wheel').children)if(d.dataset.i!=null)d.classList.toggle('sel',+d.dataset.i===i);const w=wheelGuns[i];$('#wname').textContent=w?w.artist:'';}
+function closeWheel(apply){wheelOpen=false;$('#wheel').hidden=true;if(apply&&wheelSel>=0){const w=wheelGuns[wheelSel];if(w&&state.weapons.includes(w.id))equip(w.id);}}
 function qRelease(){if(wheelOpen){closeWheel(true);return;}if(qTimer){clearTimeout(qTimer);qTimer=null;if(state.started&&!state.paused)quickHolster();}}
 window.addEventListener('keyup',e=>{keys[e.code]=false;if(isMeta(e.code))clearKeys();if(e.code==='KeyQ')qRelease();});
 window.addEventListener('blur',clearKeys);window.addEventListener('focus',clearKeys);
