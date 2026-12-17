@@ -10,7 +10,7 @@ let X = null, hinted = false;
 export const S = { on: false, v: null, left: 0, cool: 0, age: 0 };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (a, b, k) => a + (b - a) * Math.min(1, k);
 
-// X: P, vehicles, collide, floorAt(x,z), fenceIn, fenceMsg, jailed, toast, floatText, stuntText, sfx, emitTrail, emitPuff
+// X: P, vehicles, collide, fenceClamp, floorAt(x,z), fenceIn, fenceMsg, jailed, toast, floatText, stuntText, sfx, emitTrail, emitPuff
 export function initFlyCar(ctx) { X = ctx; }
 export const isUp = v => !!(v && v.kind === 'car' && v.air && v.pos.y > 2.5);
 
@@ -85,7 +85,7 @@ function fall(v, dt, vy) {
   let fl = X.floorAt(p.x, p.z);
   if (fl > p.y + .6 && was <= p.y + .6) { p.x = ox; p.z = oz; v.fs *= -.3; fl = was; X.sfx.thud(); } // flew into the side of a building
   p.y += v.vy * dt; if (p.y - v.vy * dt >= fl - .6 && p.y < fl) { p.y = fl; v.vy = Math.max(0, v.vy); }
-  for (let i = 0; i < 5; i++) { const m = (i * 72 + 36) / 360 * Math.PI * 2, nx = Math.sin(m), nz = -Math.cos(m), over = p.x * nx + p.z * nz - (X.fenceIn - 4 - v.r); if (over > 0) { p.x -= nx * over; p.z -= nz * over; X.fenceMsg(); } }
+  if (X.fenceClamp(p, v.r)) X.fenceMsg();   // the same trash fence as everything else (game.js fenceClamp)
   if (p.y < 4 && X.collide(p, v.r * .8)) v.fs *= Math.pow(.2, dt);
   if (p.y <= .02 && v.vy <= 0) land(v);
 }

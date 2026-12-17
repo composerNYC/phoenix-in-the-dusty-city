@@ -189,9 +189,12 @@ function collide(p,r,ignoreRamps){
   let hit=false;const list=ogReady?obstaclesNear(p.x,p.z):obstacles;
   for(let i=0;i<list.length;i++){const o=list[i];if(ignoreRamps&&o.ramp||o.top&&p.y>o.top-.5)continue;const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
   for(let i=0;i<dynObs.length;i++){const o=dynObs[i];const dx=p.x-o.x,dz=p.z-o.z,rr=o.r+r;if(Math.abs(dx)>rr||Math.abs(dz)>rr)continue;const dd=dx*dx+dz*dz;if(dd<rr*rr){const d=Math.sqrt(dd)||.001;p.x=o.x+dx/d*rr;p.z=o.z+dz/d*rr;hit=true;}}
-  for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU;const nx=Math.sin(m),nz=-Math.cos(m);const d=p.x*nx+p.z*nz;const lim=FENCE_IN-4-r;if(d>lim){p.x-=nx*(d-lim);p.z-=nz*(d-lim);hit='fence';}}
+  if(fenceClamp(p,r))hit='fence';
   return hit;
 }
+// the trash fence, one pentagon for everything (walking, cars, flying cars, turbos, wings, skydives: REVIEW 10).
+// max limits the push per call so nothing ever teleports; vel (optional) loses its outward part.
+function fenceClamp(p,r,max,vel){let hit=false;for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU;const nx=Math.sin(m),nz=-Math.cos(m);const d=p.x*nx+p.z*nz;const lim=FENCE_IN-4-r;if(d>lim){const k=max===undefined?d-lim:Math.min(d-lim,max);p.x-=nx*k;p.z-=nz*k;hit=true;if(vel){const vn=vel.x*nx+vel.z*nz;if(vn>0){vel.x-=nx*vn;vel.z-=nz*vn;}}}}return hit;}
 
 // static objects are merged into one mesh per material to keep draw calls low
 const staticRoot=new THREE.Group();
@@ -2671,6 +2674,8 @@ function updateSkydive(dt,inp){
   }
   play(player,'Jump_Idle',.3);player.mixer.update(dt);
   P.pos.addScaledVector(v,dt);if(P.pos.y<6)collide(P.pos,.45,true);
+  // a jump from outside the fence drifts back in (at most 60 m/s, never a jump cut) and turns toward the city
+  if(fenceClamp(P.pos,.45,60*dt,v)){S.heading=lerpAngle(S.heading,Math.atan2(-P.pos.x,-P.pos.z),Math.min(1,dt*1.5));fenceMsg();}
   if(P.pos.y<=groundHeight(P.pos.x,P.pos.z))landSkydive();
 }
 function openChute(){const S=P.sky;if(S.canopy)return;
@@ -4225,7 +4230,7 @@ function artTurbo(v,dt,thr,steer,jumpEdge){
   v.pos.x+=Math.sin(v.heading)*v.speed*dt;v.pos.z+=Math.cos(v.heading)*v.speed*dt;
   // only things near the ground stop a flying car (the trash fence always does)
   if(v.pos.y-gh<7){const hit=collide(v.pos,v.r*.8);if(hit){v.speed*=.6;if(hit==='fence')fenceMsg();}}
-  else{let f=false;for(let i=0;i<5;i++){const m=(i*72+36)/360*TAU,nx=Math.sin(m),nz=-Math.cos(m),d=v.pos.x*nx+v.pos.z*nz,lim=FENCE_IN-4-v.r*.8;if(d>lim){v.pos.x-=nx*(d-lim);v.pos.z-=nz*(d-lim);f=true;}}if(f){v.speed*=.6;fenceMsg();}}
+  else if(fenceClamp(v.pos,v.r*.8)){v.speed*=.6;fenceMsg();}
   // nose up while climbing, down while sinking, bank into turns
   const tp=T.ph==='charge'?K.wheelie:clamp(-T.vy*.035,-.3,.3);T.pitch=lerp(T.pitch,tp,Math.min(1,dt*3));
   T.bank=lerp(T.bank,-steer*(T.ph==='charge'?.06:K.bank),Math.min(1,dt*3));
@@ -4737,7 +4742,7 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());ST.initStory(stCtx());SB.initBus(sbCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());buildObstacleGrid();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}
     restore(data||{});
     applySettings();pendingSave=loadSave();
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
