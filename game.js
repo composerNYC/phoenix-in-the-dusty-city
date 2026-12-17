@@ -24,9 +24,9 @@ import * as IN from './intro.js?v=1';
 import * as NB from './nightburn.js?v=2';
 import * as CR from './crude.js?v=2';
 import * as SB from './stadenco.js?v=2';
-import * as EG from './eggs.js?v=2';
+import * as EG from './eggs.js?v=3';
 import * as CIN from './cinema.js?v=2';
-import * as FT from './fort.js?v=1';
+import * as FT from './fort.js?v=2';
 import * as WN from './whatsnew.js?v=2';
 installFX();
 
