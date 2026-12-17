@@ -979,13 +979,33 @@ function buildTemple(){
 }
 
 // ================= vehicles =================
+// A bike is two meshes: the painted frame (its own material, so the Moonbeam job can repaint it) and everything else in one
+// mesh whose paint, roughness, metal and neon glow ride along per vertex (fuse.js's format, so from afar fuse.js still makes the
+// whole bike one mesh). The shapes are shared by every bike.
+const BIKE={mat:null,frame:null,base:{},rest:new Map(),fm:new Map()};
+function bikeShape(parts){const geos=parts.map(([geo,sx,sy,sz,x,y,z,rx,ry,rz])=>{const o=M(geo,null,sx,sy,sz,x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.updateMatrix();const g=new THREE.BufferGeometry();g.setAttribute('position',geo.attributes.position.clone());g.setAttribute('normal',geo.attributes.normal.clone());g.setIndex(geo.index.clone());g.applyMatrix4(o.matrix);return g;});
+  const n=geos.map(g=>g.attributes.position.count),mg=mergeGeometries(geos,false);mg.computeBoundingSphere();return{g:mg,n};}
+function bikeRest(n1,n2,basket){
+  const key=n1+'|'+n2+'|'+basket;let geo=BIKE.rest.get(key);if(geo)return geo;
+  let b=BIKE.base[basket];
+  if(!b){const tyre=new THREE.TorusGeometry(.33,.045,8,24),ring=new THREE.TorusGeometry(.25,.018,6,24),H=Math.PI/2;
+    const parts=[[tyre,1,1,1,0,.36,-.55,0,H],[ring,1,1,1,0,.36,-.55,0,H],[tyre,1,1,1,0,.36,.55,0,H],[ring,1,1,1,0,.36,.55,0,H],[G.box,.22,.06,.32,0,.86,-.1],[G.cyl,.025,.62,.025,0,1.0,.45,0,0,H]];
+    if(basket)parts.push([G.box,.36,.25,.28,0,.75,.62]);
+    b=BIKE.base[basket]=bikeShape(parts);tyre.dispose();ring.dispose();}
+  // tyre, neon ring, tyre, neon ring, seat, chrome handlebar, basket: the old materials' color, roughness, metal and glow
+  const tyre={color:new THREE.Color(0x1b1b1b),roughness:.9,metalness:0},ring=c=>({color:new THREE.Color(c).multiplyScalar(.25),roughness:.35,metalness:0,neon:new THREE.Color(c)});
+  const L=[tyre,ring(n1),tyre,ring(n2),tyre,{color:new THREE.Color(0xdddddd),roughness:.15,metalness:1},{color:new THREE.Color(0x6b4f3a),roughness:.85,metalness:0}];
+  geo=new THREE.BufferGeometry();geo.setIndex(b.g.index);for(const k of['position','normal'])geo.setAttribute(k,b.g.attributes[k]);geo.boundingSphere=b.g.boundingSphere;
+  BIKE.mat=FU.finish(geo,b.n.map((n,i)=>Object.assign({n},L[i])));
+  BIKE.rest.set(key,geo);return geo;
+}
 function buildBike(color){
-  const g=new THREE.Group();const fm=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.35});const tm=mat(0x1b1b1b,{roughness:.9});
-  for(const z of[-.55,.55]){const w=new THREE.Mesh(new THREE.TorusGeometry(.33,.045,8,24),tm);w.rotation.y=Math.PI/2;w.position.set(0,.36,z);g.add(w);const el=new THREE.Mesh(new THREE.TorusGeometry(.25,.018,6,24),neon(pick(NEONS)));el.rotation.y=Math.PI/2;el.position.set(0,.36,z);g.add(el);}
-  const bar=(y0,z0,y1,z1)=>{const len=Math.hypot(y1-y0,z1-z0);const b=M(G.cyl,fm,.03,len,.03,0,(y0+y1)/2,(z0+z1)/2);b.rotation.x=Math.atan2(z1-z0,y1-y0);g.add(b);};
-  bar(.36,-.55,.8,-.05);bar(.36,.55,.95,.45);bar(.8,-.05,.95,.45);bar(.36,-.05,.8,-.05);bar(.36,-.05,.36,-.55);
-  g.add(M(G.box,tm,.22,.06,.32,0,.86,-.1),M(G.cyl,chromeMat,.025,.62,.025,0,1.0,.45));g.children[g.children.length-1].rotation.z=Math.PI/2;
-  if(rnd()<.6)g.add(M(G.box,mat(0x6b4f3a),.36,.25,.28,0,.75,.62));
+  // the same random draws in the same order as the old twelve-mesh bike (two neon wheel colors, then the basket), so the city is unchanged
+  const n1=pick(NEONS),n2=pick(NEONS),basket=rnd()<.6;
+  if(!BIKE.frame){const bar=(y0,z0,y1,z1)=>{const len=Math.hypot(y1-y0,z1-z0);return[G.cyl,.03,len,.03,0,(y0+y1)/2,(z0+z1)/2,Math.atan2(z1-z0,y1-y0)];};
+    BIKE.frame=bikeShape([bar(.36,-.55,.8,-.05),bar(.36,.55,.95,.45),bar(.8,-.05,.95,.45),bar(.36,-.05,.8,-.05),bar(.36,-.05,.36,-.55)]).g;}
+  let fm=BIKE.fm.get(color);if(!fm)BIKE.fm.set(color,fm=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.35}));
+  const g=new THREE.Group();g.add(new THREE.Mesh(BIKE.frame,fm),new THREE.Mesh(bikeRest(n1,n2,basket?1:0),BIKE.mat));
   shadowAll(g);return g;
 }
 function chassis(g,len,wid){g.add(M(G.box,mat(0x26221f,{roughness:.6,metalness:.4}),wid,.9,len,0,1.15,0));for(const z of[-len*.35,len*.35])for(const x of[-wid/2-.1,wid/2+.1]){const w=M(G.cyl,mat(0x161616,{roughness:.9}),.75,.5,.75,x,.75,z);w.rotation.z=Math.PI/2;g.add(w);}}
@@ -1045,7 +1065,7 @@ function spotBad(x,z,r){
   _sp.set(x,0,z);collide(_sp,r);return Math.hypot(_sp.x-x,_sp.z-z)>.5;
 }
 function freeSpot(x,z,r){if(!spotBad(x,z,r))return[x,z];for(let t=0;t<48;t++){const a=Math.random()*TAU,d=2+t*.5,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;if(!spotBad(nx,nz,r))return[nx,nz];}return[x,z];}
-function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%STATIONS.length,nextPoof:R(4,12),lod};
+function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%STATIONS.length,nextPoof:R(4,12),lod};
   for(const d of a.dancers){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
   vehicles.push(v);artCars.push(v);return v;}
 function buildRangerTruck(){
@@ -2872,8 +2892,9 @@ function airUpdate(dt,inp){
 // ================= prop compaction: merge a prop's static meshes by material =================
 // Moving parts are found by running the prop's update a few times and seeing which nodes change.
 const _cm=new THREE.Matrix4();
-function compactProp(b,keep){
-  const g=b.g;keep=keep||[];const kept=new Set(keep.filter(Boolean)),moving=new Set();
+// anchors: nodes the game moves itself (an art car's anims); they stay, and their unmoving parts merge into them
+function compactProp(b,keep,anchors){
+  const g=b.g;keep=keep||[];const kept=new Set(keep.filter(Boolean)),moving=new Set((anchors||[]).filter(Boolean));
   const snap=new Map();g.traverse(o=>{o.updateMatrix();snap.set(o,[o.matrix.clone(),o.visible,o.material]);});
   if(b.update){try{b.update(.37,1.3,{night:1,speed:5});b.update(.41,2.9,{night:0,speed:0});b.update(.2,4.4,{night:.5,speed:2});}catch(_){}}
   if(b.setOccupied){try{b.setOccupied(true);b.setOccupied(false);}catch(_){}}
@@ -3862,7 +3883,8 @@ function checkGallery(){
   else if(!state.gallery.done)floatText(`Gallery Walk: ${g.n} of 8 pieces, ${g.artists} of 4 artists`);
 }
 // artist art cars join the fleet
-function artCarKeep(a){return [a.spot,a.lasers,...(a.anims||[]).map(q=>q.o)].filter(Boolean);}
+function artCarKeep(a){return [a.spot,a.lasers].filter(Boolean);}
+function artCarAnchors(a){return (a.anims||[]).map(q=>q.o).filter(Boolean);} // spun, wagged, wiggled by updateArtCars: the parts riding on them merge into them
 // Far version of an art car: every visible part frozen into a handful of merged meshes (plain colors -> one vertex-colored
 // material, glowing parts -> one glow material on the neon night ramp, painted parts keep their texture). Shown past 160 m,
 // which is also where the car's animations stop.
@@ -3898,7 +3920,7 @@ function artCarFarLOD(a){
 }
 function addModuleArtCar(def,x,z){
   let a;try{a=def.build();}catch(e){console.warn('art car',def.type,e);return null;}
-  try{a=compactProp(a,artCarKeep(a));}catch(e){console.warn('art car compact',def.type,e);}
+  try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',def.type,e);}
   let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',def.type,e);}
   a.g.position.set(x,0,z);scene.add(a.g);
   const v={kind:'art',name:def.name,g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat||[0,a.deck||2,3],deck:a.deck||2,crew:[],target:null,wait:0,spot:a.spot||null,poofers:a.poofers||null,anims:a.anims||[],lasers:a.lasers||null,station:artCars.length%STATIONS.length,nextPoof:R(4,12),modUpdate:a.update||null,artist:def.artist,lod};
@@ -4848,6 +4870,7 @@ async function boot(data){
   }
   // build the shaders and draw every shot of the opening once, while the loading screen still covers it
   try{await IN.prewarm(inCtx(),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
+  try{await BC.prebuild(renderer,f=>LS.set(.99,'Raising the far city'));}catch(e){console.warn('far city',e);} // the city's tiles go to the graphics card now, not mid-ride (bigcity.js)
   initAudio();
   // browsers keep the sound off until you press something; the Windows app does not
   await LS.finish(()=>{const c=audio.ctx;return !c||c.state==='running';},()=>{if(audio.ctx)audio.ctx.resume().catch(()=>{});});

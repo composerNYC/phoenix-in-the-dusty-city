@@ -170,17 +170,21 @@ function matFor(m, coarse) {
   const e = m.emissive && m.emissiveIntensity > .3 && m.emissive.r + m.emissive.g + m.emissive.b > .3 && !m.userData.glow; return { u: e || m.isMeshBasicMaterial ? CO.neon : CO.solid, col: e && !m.map ? m.emissive : m.color, tex };
 }
 // keep = leave textures on big flat things like paintings (fewer than 60 triangles)
-function flatten(group, coarse, keep) {
-  const by = new Map(), m4 = new THREE.Matrix4(), list = []; let inv = null;
-  if (Array.isArray(group)) list.push(...group); else { group.updateMatrixWorld(true); inv = new THREE.Matrix4().copy(group.matrixWorld).invert(); group.traverseVisible(o => { if (o.isMesh) list.push(o); }); }
-  for (const o of list) {
-    if (o.isInstancedMesh || o.isSkinnedMesh || o._fused || Array.isArray(o.material)) continue; let q0 = matFor(o.material, coarse); if (!q0) continue; if (keep && q0.tex && (o.geometry.index || o.geometry.attributes.position).count < 180) q0 = { u: null };
+// A generator, so a stand-in can be made a slice at a time (farPass); it yields after each mesh. The meshes and where they sit
+// are taken when it starts, so a moving group (an art car) still comes out in one piece.
+function* flattening(group, coarse, keep) {
+  const by = new Map(), list = [];
+  if (Array.isArray(group)) for (const o of group) list.push([o, o.matrixWorld]); else { group.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(); group.traverseVisible(o => { if (o.isMesh) list.push([o, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)]); }); }
+  for (const [o, rel] of list) {
+    if (o.isInstancedMesh || o.isSkinnedMesh || o._fused || Array.isArray(o.material) || !o.geometry) continue;
+    const tx = coarse > 1 && (o.material.map || o.material.emissiveMap); if (tx && !tinyTex.has(tx)) { yield 'tex'; tiny(tx); yield 'tex'; }   // reading a texture's colors is slow: a slice of its own
+    let q0 = matFor(o.material, coarse); if (!q0) continue; if (keep && q0.tex && (o.geometry.index || o.geometry.attributes.position).count < 180) q0 = { u: null };
     let src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (!src.attributes.normal) src.computeVertexNormals();
-    if (inv) src.applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld));
+    if (!Array.isArray(group)) src.applyMatrix4(rel);
     const u = q0.u ? q0 : null, m = u ? u.u : o.material; if (m.userData && m.userData.glow) X.glowMats.add(m);
     const vc = (!u && m.vertexColors || u && u.vc) && src.attributes.color; let b = by.get(m); if (!b) { b = { m, pos: [], nor: [], uv: [], col: [], n: 0, u: !!u || !!vc, map: !u && !!(m.map || m.emissiveMap) }; by.set(m, b); }
     const n = src.attributes.position.count, P = new Float32Array(n * 3), Q = new Float32Array(n * 3), p = src.attributes.position, q = src.attributes.normal, t = src.attributes.uv;
-    for (let i = 0; i < n; i++) { P[i * 3] = p.getX(i); P[i * 3 + 1] = p.getY(i); P[i * 3 + 2] = p.getZ(i); Q[i * 3] = q.getX(i); Q[i * 3 + 1] = q.getY(i); Q[i * 3 + 2] = q.getZ(i); }
+    for (let i = 0; i < n; i++) { P[i * 3] = p.getX(i); P[i * 3 + 1] = p.getY(i); P[i * 3 + 2] = p.getZ(i); Q[i * 3] = q.getX(i); Q[i * 3 + 1] = q.getY(i); Q[i * 3 + 2] = q.getZ(i); if ((i & 16383) === 16383) yield; }
     b.pos.push(P); b.nor.push(Q); b.n += n;
     if (b.map) { const U = new Float32Array(n * 2); if (t) for (let i = 0; i < n; i++) { U[i * 2] = t.getX(i); U[i * 2 + 1] = t.getY(i); } b.uv.push(U); }
     if (b.u) {
@@ -188,10 +192,11 @@ function flatten(group, coarse, keep) {
       for (let i = 0; i < n; i++) {
         let a = cr, g = cg, d = cb; if (vc) { a *= vc.getX(i); g *= vc.getY(i); d *= vc.getZ(i); }
         if (X2) { const f = i - i % 3, g3 = f + 2 < n, T = X2.t; let x = g3 ? (t.getX(f) + t.getX(f + 1) + t.getX(f + 2)) / 3 : t.getX(i), y = g3 ? (t.getY(f) + t.getY(f + 1) + t.getY(f + 2)) / 3 : t.getY(i); x = x * T.repeat.x + T.offset.x; y = y * T.repeat.y + T.offset.y; x -= Math.floor(x); y -= Math.floor(y); if (X2.flip) y = 1 - y; const e = (Math.min(63, y * 64 | 0) * 64 + Math.min(63, x * 64 | 0)) * 3; a *= X2.d[e]; g *= X2.d[e + 1]; d *= X2.d[e + 2]; }
-        C[i * 3] = a; C[i * 3 + 1] = g; C[i * 3 + 2] = d;
+        C[i * 3] = a; C[i * 3 + 1] = g; C[i * 3 + 2] = d; if ((i & 8191) === 8191) yield;
       }
       b.col.push(C);
     }
+    yield;
   }
   const cat = a => { let n = 0; for (const x of a) n += x.length; const o = new Float32Array(n); n = 0; for (const x of a) { o.set(x, n); n += x.length; } return o; };
   return [...by.values()].map(b => {
@@ -200,6 +205,7 @@ function flatten(group, coarse, keep) {
     return { m: b.m, g, neon: X.neonMats.includes(b.m), glow: !!(b.m.userData && b.m.userData.glow), tris: b.n / 3 };
   });
 }
+function flatten(group, coarse, keep) { const it = flattening(group, coarse, keep); let r; while (!(r = it.next()).done); return r.value; }
 const merged = (group, shadow = true) => { const g = new THREE.Group(); for (const p of flatten(group, 1)) { const o = new THREE.Mesh(p.g, p.m); o.castShadow = shadow; o.receiveShadow = true; g.add(o); } return g; };
 
 // ================= kits: the models that get repeated =================
@@ -462,12 +468,14 @@ export function initFar(me, walkers) {
   for (const g of X.scene.children) {
     if (!g.isGroup || no.has(g) || g.name === 'weapons-fx' || !g.position.x && !g.position.z) continue; let n = 0, sk = false, r = 0; g.updateMatrixWorld(true);
     g.traverse(o => { if (o.isSkinnedMesh) sk = true; else if (o.isMesh && !o.isInstancedMesh) { n++; const m = o.material; if (m.transparent || m.blending === THREE.AdditiveBlending) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.geometry.boundingSphere, q = _s.copy(b.center).applyMatrix4(o.matrixWorld).sub(g.position); r = Math.max(r, q.length() + b.radius * o.matrixWorld.getMaxScaleOnAxis() * .7); } });
-    if (n < 4 || sk && !cars.has(g) && !bikes.has(g)) continue; r = Math.min(r, 40);
+    if (n < 4 && !bikes.has(g) || sk && !cars.has(g) && !bikes.has(g)) continue; r = Math.min(r, 40);   // a bike is two meshes now, and still hides past 190 m
     groups.push({ g, r, bike: bikes.has(g), v: cars.get(g) || null, near: slow.has(g) ? 380 : Math.max(110, r * 9) + r, hide: bikes.has(g) ? 190 : slow.has(g) ? 1e9 : r * 170 + 80, st: 0, list: null, px: null });
   }
 }
 // the static tiles of the old city, the same way: per 80 m cell, everything but the small clutter in two or three meshes
+let bakedRef = null;
 export function initTiles(baked) {
+  bakedRef = baked;
   const by = new Map(); for (const b of baked) { const k = b.cell = Math.floor(b.c.x / 80) + ':' + Math.floor(b.c.z / 80); if (b.tier === 'small' || !b.m.isMesh) continue; let l = by.get(k); if (!l) by.set(k, l = []); l.push(b); }
   for (const [cell, l] of by) {
     if (l.length < 4) continue; const c = new THREE.Vector3(); for (const b of l) c.add(b.c); c.divideScalar(l.length); const px = new THREE.Group(); px.position.copy(c); px.userData.tile = true;
@@ -493,17 +501,52 @@ export function warm(renderer, target) {
   renderer.setRenderTarget(old);
 }
 export const coarse = () => [CO.solid, CO.neon, X.farMat, ...insts.values()];
+// ================= ahead of time, behind the loading screen =================
+// The first trip across the city used to stall on sending tiles to the graphics card: that happens here instead, after
+// warm(), while the loading screen is still up. (Stand-ins, and the texture colors they read with tiny(), are made a slice
+// at a time in farPass: reading all 900-odd textures here would add seconds to every load.)
+// tick(fraction) is awaited now and then so the loading bar keeps moving.
+const PRIME = 6;   // a layer nothing else uses
+// draw things once, unlit, into a 1x1 target: the graphics card gets their numbers, and drop() lets the JavaScript copies go
+function prime(renderer, root, list) {
+  const cam = new THREE.PerspectiveCamera(), rt = new THREE.WebGLRenderTarget(1, 1), over = new THREE.MeshBasicMaterial(), old = renderer.getRenderTarget(), oo = root.overrideMaterial;
+  cam.layers.set(PRIME); cam.updateMatrixWorld(); const was = list.map(o => [o.visible, o.frustumCulled]);
+  for (const o of list) { o.visible = true; o.frustumCulled = false; o.layers.enable(PRIME); }
+  try { root.overrideMaterial = over; renderer.setRenderTarget(rt); renderer.render(root, cam); }
+  finally { root.overrideMaterial = oo; renderer.setRenderTarget(old); list.forEach((o, k) => { o.visible = was[k][0]; o.frustumCulled = was[k][1]; o.layers.disable(PRIME); }); rt.dispose(); over.dispose(); }
+}
+export const prep = {};
+export async function prebuild(renderer, tick) {
+  if (!X) return; let last = performance.now(); const T0 = last; const pause = async f => { if (performance.now() - last > 60) { await tick(f); last = performance.now(); } };
+  // the baked city (fused by fuse.js), the far tiles and the tile stand-ins (initTiles), a few hundred at a time
+  const inScene = (bakedRef || []).map(b => b.m).filter(m => m && m.parent === X.scene); for (const t of tiles.values()) if (t.mesh) inScene.push(t.mesh);
+  for (let i = 0; i < inScene.length; i += 300) { prime(renderer, X.scene, inScene.slice(i, i + 300)); await pause(i / inScene.length * .8); }
+  const loose = groups.filter(e => e.px && !e.px.parent).map(e => e.px), tmp = new THREE.Scene();
+  for (let i = 0; i < loose.length; i += 100) {
+    const part = loose.slice(i, i + 100), meshes = []; for (const px of part) { tmp.add(px); px.traverse(o => { if (o.isMesh) meshes.push(o); }); }
+    try { prime(renderer, tmp, meshes); } finally { for (const px of part) tmp.remove(px); }
+    await pause(.85 + i / loose.length * .15);
+  }
+  prep.total = Math.round(performance.now() - T0);
+}
+// A stand-in is made a slice at a time (STAND_MS a frame); the full model stays until it is ready.
+let job = null; const STAND_MS = 2;
+function standInStep() {
+  const e = job.e, t0 = performance.now(); let r;
+  if (!e.g.parent) { job = null; return; }
+  while (!(r = job.it.next()).done) if (r.value === 'tex' || performance.now() - t0 > STAND_MS) return;
+  e.px = new THREE.Group(); for (const p of r.value) { p.g.computeBoundingSphere(); drop(p.g); const o = new THREE.Mesh(p.g, p.m); o.matrixAutoUpdate = false; e.px.add(o); }
+  job = null;
+}
 function farPass() {
-  const cp = X.camera.position, V = X.VIEW / 200, t0 = performance.now();
+  const cp = X.camera.position, V = X.VIEW / 200;
+  if (job) try { standInStep(); } catch (err) { console.warn('stand-in', err); job.e.px = new THREE.Group(); job = null; }
   for (let j = Math.ceil(groups.length / 6); j > 0; j--) {
     const e = groups[gi = (gi + 1) % groups.length], g = e.g; if (!g.visible || !g.parent) continue;
     const d = Math.hypot(g.position.x - cp.x, g.position.y - cp.y, g.position.z - cp.z), edge = e.st ? -8 : 8;   // 16 m of slack, so nothing flickers at the limit
     const w = e.v && e.v.driven ? 0 : d > e.hide * V + edge ? 2 : d > e.near + edge && !e.bike ? 1 : 0; if (w === e.st) continue;
     if (!e.list) { e.list = []; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o._fused) e.list.push(o); }); }
-    if (w === 1 && !e.px) {
-      if (performance.now() - t0 > 3) continue; for (const o of e.list) o.layers.set(0);
-      e.px = new THREE.Group(); for (const p of flatten(g, 2, !e.v)) { p.g.computeBoundingSphere(); drop(p.g); const o = new THREE.Mesh(p.g, p.m); o.matrixAutoUpdate = false; e.px.add(o); }
-    }
+    if (w === 1 && !e.px) { if (!job) job = { e, it: flattening(g, 2, !e.v) }; continue; }
     e.st = w; g._far = w > 0; for (const o of e.list) o.layers.set(w ? 1 : 0); if (e.px) { if (w === 1) g.add(e.px); else g.remove(e.px); }
   }
 }

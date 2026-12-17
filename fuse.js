@@ -11,7 +11,7 @@ const NEAR = 25;                  // closer than this (meters from the prop's ed
 const K_MAX = 16;                 // glow strengths are stored as 0..1 of this
 const roots = [], uni = { uNeon: { value: 1 }, uNight: { value: 0 } };
 const mats = {}; let G = null, cursor = 0, frame = 0;
-const _inv = new THREE.Matrix4(), _m = new THREE.Matrix4(), _c = new THREE.Vector3(), _n3 = new THREE.Matrix3(), _v = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 function fusedMat(side) {
@@ -34,9 +34,21 @@ function fusedMat(side) {
   return m;
 }
 
+// A model made in this format from the start (game.js: every bike's wheels, neon rings, seat, handlebar and basket in one
+// mesh). parts: [{n: vertex count, color, roughness, metalness, neon: glow color or null}] in vertex order. Seen from far
+// away it still fuses with the prop's plain parts (plain() knows the material).
+export function finish(geo, parts) {
+  const N = geo.attributes.position.count, U = v => Math.round(Math.min(1, Math.max(0, v)) * 65535), col = new Uint16Array(N * 4), em = new Uint16Array(N * 4), k = new Uint16Array(N * 4);
+  let v = 0; for (const q of parts) for (let i = 0; i < q.n; i++, v++) { const c = q.color, e = q.neon; col[v * 4] = U(c.r); col[v * 4 + 1] = U(c.g); col[v * 4 + 2] = U(c.b); col[v * 4 + 3] = U(q.roughness);
+    if (e) { const top = Math.max(1, e.r, e.g, e.b); em[v * 4] = U(e.r / top); em[v * 4 + 1] = U(e.g / top); em[v * 4 + 2] = U(e.b / top); k[v * 4 + 1] = U(top / K_MAX); } em[v * 4 + 3] = U(q.metalness); }
+  geo.setAttribute('fCol', new THREE.BufferAttribute(col, 4, true)); geo.setAttribute('fEm', new THREE.BufferAttribute(em, 4, true)); geo.setAttribute('fK', new THREE.BufferAttribute(k, 4, true));
+  return fusedMat(THREE.FrontSide);
+}
+
 // What a plain material looks like, or null if it can't be expressed per vertex (textures, see-through, custom shaders).
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap', 'lightMap', 'bumpMap', 'displacementMap', 'envMap'];
 function plain(m) {
+  if (m === mats[m.side]) return { fused: true };   // already in this format (finish(): the bikes)
   if (!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.alphaTest > 0 || m.wireframe || m.side === THREE.BackSide) return null;
   if (m.envMapIntensity !== 1 || !m.fog || !m.depthWrite || !m.depthTest || !m.toneMapped || m.polygonOffset || !m.visible) return null;
   for (const k of MAPS) if (m[k]) return null;
@@ -52,17 +64,20 @@ function plain(m) {
 }
 const look = (m, p) => p ? m.color.getHex() + ',' + m.emissive.getHex() + ',' + (p.neon || p.glow ? '' : m.emissiveIntensity) + ',' + m.roughness + ',' + m.metalness : '';
 
-// position, normal (and uv) as plain numbers in the prop's own space
-function shape(o, rel, uv, flat) {
+// position, normal (and uv) as plain numbers in the prop's own space. Generators (they yield every 8192 vertices) so a big
+// part can be fused across frames; shape() and paint() run them in one go.
+const run = it => { let r; while (!(r = it.next()).done); return r.value; };
+const shape = (o, rel, uv, flat) => run(shaping(o, rel, uv, flat)), paint = (g, o, m, p) => run(painting(g, o, m, p));
+function* shaping(o, rel, uv, flat) {
   let src = o.geometry; if (flat && src.index) src = src.toNonIndexed();
   const a = src.attributes, n = a.position.count, pos = new Float32Array(n * 3), g = new THREE.BufferGeometry();
-  for (let i = 0; i < n; i++) { _v.fromBufferAttribute(a.position, i).applyMatrix4(rel); pos[i * 3] = _v.x; pos[i * 3 + 1] = _v.y; pos[i * 3 + 2] = _v.z; }
+  for (let i = 0; i < n; i++) { _v.fromBufferAttribute(a.position, i).applyMatrix4(rel); pos[i * 3] = _v.x; pos[i * 3 + 1] = _v.y; pos[i * 3 + 2] = _v.z; if ((i & 8191) === 8191) yield 'v'; }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const nor = new Int16Array(n * 4);
-  if (flat) g.computeVertexNormals(); else _n3.getNormalMatrix(rel);
+  const n3 = new THREE.Matrix3(); if (flat) g.computeVertexNormals(); else n3.getNormalMatrix(rel);
   for (let i = 0; i < n; i++) {
-    if (flat) _v.fromBufferAttribute(g.attributes.normal, i); else _v.fromBufferAttribute(a.normal, i).applyMatrix3(_n3).normalize();
-    nor[i * 4] = _v.x * 32767; nor[i * 4 + 1] = _v.y * 32767; nor[i * 4 + 2] = _v.z * 32767;
+    if (flat) _v.fromBufferAttribute(g.attributes.normal, i); else _v.fromBufferAttribute(a.normal, i).applyMatrix3(n3).normalize();
+    nor[i * 4] = _v.x * 32767; nor[i * 4 + 1] = _v.y * 32767; nor[i * 4 + 2] = _v.z * 32767; if ((i & 8191) === 8191) yield 'v';
   }
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
   if (uv) { const t = new Float32Array(n * 2); if (a.uv) for (let i = 0; i < n; i++) { t[i * 2] = a.uv.getX(i); t[i * 2 + 1] = a.uv.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(t, 2)); }
@@ -70,7 +85,8 @@ function shape(o, rel, uv, flat) {
   g.setIndex(new THREE.BufferAttribute(ix, 1));
   return g;
 }
-function paint(g, o, m, p) {
+function* painting(g, o, m, p) {
+  if (p.fused) { for (const k of ['fCol', 'fEm', 'fK']) g.setAttribute(k, o.geometry.attributes[k].clone()); return; }
   const n = g.attributes.position.count, sa = o.geometry.attributes, U = v => Math.round(Math.min(1, Math.max(0, v)) * 65535);
   const flat = m.flatShading && o.geometry.index, at = i => flat ? o.geometry.index.getX(i) : i;
   const col = new Uint16Array(n * 4), em = new Uint16Array(n * 4), k = new Uint16Array(n * 4), E = m.emissive, vc = p.vc && sa.color, ve = p.emis && sa.emis;
@@ -80,52 +96,72 @@ function paint(g, o, m, p) {
     let er = E.r, eg = E.g, eb = E.b; if (p.emVc) { er *= r; eg *= gg; eb *= b; } if (ve) { er *= ve.getX(j); eg *= ve.getY(j); eb *= ve.getZ(j); }
     const top = Math.max(1, er, eg, eb);
     em[i * 4] = U(er / top); em[i * 4 + 1] = U(eg / top); em[i * 4 + 2] = U(eb / top); em[i * 4 + 3] = U(m.metalness);
-    k[i * 4] = U(p.base * top / K_MAX); k[i * 4 + 1] = U(p.neon * top / K_MAX); k[i * 4 + 2] = U(p.glow * top / K_MAX);
+    k[i * 4] = U(p.base * top / K_MAX); k[i * 4 + 1] = U(p.neon * top / K_MAX); k[i * 4 + 2] = U(p.glow * top / K_MAX); if ((i & 8191) === 8191) yield 'v';
   }
   g.setAttribute('fCol', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('fEm', new THREE.BufferAttribute(em, 4, true)); g.setAttribute('fK', new THREE.BufferAttribute(k, 4, true));
 }
 
 const usable = o => o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.isBatchedMesh && !Array.isArray(o.material) && o.frustumCulled && o.renderOrder === 0 && o.layers.mask === 1 &&
   !o.morphTargetInfluences && !own(o, 'onBeforeRender') && !o.customDepthMaterial && !o._live && o.geometry.attributes.position && o.geometry.attributes.normal && o.geometry.drawRange.count === Infinity;
-// is this part on show, and has nothing between it and the prop's root ever moved?
-function settled(o, g) { for (let q = o; q !== g; q = q.parent) { if (!q || !q.visible || q._moved || q.isBone) return false; } return true; }
+// Where a part can be fused: under the prop's root if nothing between them has ever moved, or else under the nearest thing
+// that moves (a wheel, a wagging tail), as long as nothing between the part and it moves. null = it can't.
+function anchorOf(o, g) {
+  if (!o.visible || o._moved || o.isBone) return null; let a = null;
+  for (let q = o.parent; q !== g; q = q.parent) { if (!q || !q.visible || q.isBone) return null; if (!a && q._moved) a = q; }
+  return a || g;
+}
+function settled(o, a) { for (let q = o; q !== a; q = q.parent) { if (!q || !q.visible || q._moved || q.isBone) return false; } return true; }
+// matrix from o up to (not including) a, without trusting world matrices of things that were hidden
+function chain(o, a, out) { out.identity(); for (let q = o; q !== a; q = q.parent) { if (q.matrixAutoUpdate) q.updateMatrix(); out.premultiply(q.matrix); } return out; }
 
-function build(R) {
+// Fusing a big prop takes a while, so it is done a little each frame (BUDGET ms) and the original parts draw meanwhile.
+const BUDGET = 2.5; let job = null;
+function* build(R) {
   for (const s of R.src) s.o._fuse = null;
-  for (const m of R.meshes) { m.geometry.dispose(); R.g.remove(m); }
-  R.src = []; R.meshes = []; R.dirty = false; R.on = false; R.built = true;
+  for (const m of R.meshes) { m.geometry.dispose(); if (m.parent) m.parent.remove(m); }
+  R.src = []; R.meshes = []; R.dirty = false; R.on = false; R.built = false;
   const B = new Map();
-  R.g.updateWorldMatrix(true, false); _inv.copy(R.g.matrixWorld).invert();
   R.g.traverse(o => {
     if (o !== R.g) o._root = R;
-    if (o._fused || !usable(o) || !settled(o, R.g)) return;
+    if (o._fused || !usable(o)) return; const a = anchorOf(o, R.g); if (!a) return;
     const m = o.material, p = plain(m);
     if (!p && (m.transparent || m.vertexColors || own(m, 'onBeforeCompile') || !m.visible || o.geometry.attributes.uv1 || o.geometry.attributes.tangent)) return;
-    const key = (p ? 'P' + m.side : m.uuid) + '|' + (o.castShadow ? 1 : 0);
-    if (!B.has(key)) B.set(key, { p: !!p, mat: p ? fusedMat(m.side) : m, cast: o.castShadow, list: [] });
+    const key = a.id + '|' + (p ? 'P' + m.side : m.uuid) + '|' + (o.castShadow ? 1 : 0);
+    if (!B.has(key)) B.set(key, { a, p: !!p, mat: p ? fusedMat(m.side) : m, cast: o.castShadow, list: [] });
     B.get(key).list.push({ o, p });
   });
+  yield 'collect';
+  const made = [];
   for (const b of B.values()) {
     if (b.list.length < 2) continue;
     const geos = [], used = [];
     for (const { o, p } of b.list) {
-      // matrix from the part up to the root, without trusting world matrices of things that were hidden
-      _m.identity(); for (let q = o; q !== R.g; q = q.parent) { if (q.matrixAutoUpdate) q.updateMatrix(); _m.premultiply(q.matrix); }
-      if (_m.determinant() <= 0) continue;
-      const g = shape(o, _m, !p, o.material.flatShading && !!p); if (p) paint(g, o, o.material, p);
-      geos.push(g); used.push({ o, m: o.material, look: look(o.material, p), p: !!p });
+      if (!o.parent || !settled(o, b.a)) continue;
+      chain(o, b.a, _m); if (_m.determinant() <= 0) continue;
+      const rel = _m.clone(), g = yield* shaping(o, rel, !p, o.material.flatShading && !!p); if (p) yield* painting(g, o, o.material, p);
+      geos.push(g); used.push({ o, a: b.a, m: o.material, look: look(o.material, p), p: !!p });
+      yield 'part';
     }
     if (geos.length < 2) continue;
     const mg = mergeGeometries(geos, false); if (!mg) continue;
-    mg.computeBoundingSphere();
-    const mesh = new THREE.Mesh(mg, b.mat); mesh._fused = true; mesh.raycast = () => {}; mesh.castShadow = b.cast; mesh.receiveShadow = true; mesh.visible = false; mesh.name = 'fused';
-    R.g.add(mesh); R.meshes.push(mesh); for (const u of used) { u.o._fuse = R; R.src.push(u); }
+    mg.computeBoundingSphere(); mg.computeBoundingBox(); drop(mg);
+    made.push({ b, mg, used }); yield 'merge';
   }
+  // anything that moved, hid or went away while this was being put together spoils its mesh: try again later
+  for (const { b, mg, used } of made) {
+    if (!b.a.parent && b.a !== R.g || used.some(u => !u.o.parent || u.o.material !== u.m || !settled(u.o, u.a))) { mg.dispose(); R.dirty = true; continue; }
+    const mesh = new THREE.Mesh(mg, b.mat); mesh._fused = true; mesh.raycast = () => {}; mesh.castShadow = b.cast; mesh.receiveShadow = true; mesh.visible = false; mesh.name = 'fused';
+    b.a.add(mesh); R.meshes.push(mesh); for (const u of used) { u.o._fuse = R; R.src.push(u); }
+  }
+  if (R.dirty) R.wait = frame + 45;
+  R.built = true;
   if (R.meshes.length) {
     const s = R.sphere = new THREE.Sphere(); const bx = new THREE.Box3(), t = new THREE.Box3();
-    for (const m of R.meshes) { m.geometry.computeBoundingBox(); bx.union(t.copy(m.geometry.boundingBox)); } bx.getBoundingSphere(s);
+    for (const m of R.meshes) { t.copy(m.geometry.boundingBox); if (m.parent !== R.g) t.applyMatrix4(chain(m.parent, R.g, _m)); bx.union(t); } bx.getBoundingSphere(s);
   }
 }
+// the GPU keeps its own copy of a fused mesh, so the JavaScript one goes once it is uploaded (a rebuild starts from the parts)
+function drop(geo) { for (const a of [...Object.values(geo.attributes), geo.index]) if (a) a.onUpload(function () { this.array = new this.array.constructor(0); }); }
 // the cheap check that catches what movement can't show: hidden parts, swapped or repainted materials
 function verify(R) {
   let bad = false;
@@ -140,7 +176,7 @@ function verify(R) {
 function show(R, on) { R.on = on; for (const m of R.meshes) m.visible = on; }
 
 // called by the matrix pass when something under a fused prop changes place
-export function moved(o) { o._moved = true; const R = o._root; if (R && !R.dirty && R.built) { let hit = false; for (const s of R.src) { for (let q = s.o; q && q !== R.g; q = q.parent) if (q === o) { hit = true; break; } if (hit) break; } if (hit) { R.dirty = true; R.wait = frame + 45; show(R, false); } } }
+export function moved(o) { o._moved = true; const R = o._root; if (R && !R.dirty && R.built) { let hit = false; for (const s of R.src) { for (let q = s.o; q && q !== s.a; q = q.parent) if (q === o) { hit = true; break; } if (hit) break; } if (hit) { R.dirty = true; R.wait = frame + 45; show(R, false); } } }
 
 // The baked city tiles: one mesh per tile and tier instead of one per paint finish.
 function fuseBaked() {
@@ -158,6 +194,9 @@ function fuseBaked() {
     for (const { b } of L) { G.scene.remove(b.m); b.m.geometry.dispose(); G.baked.splice(G.baked.indexOf(b), 1); }
     G.scene.add(m); G.baked.push({ m, c: mg.boundingSphere.center, r: mg.boundingSphere.radius, tier: L[0].b.tier, cell: L[0].b.cell });
   }
+  // Once on the GPU the tiles' numbers are never read again: bigcity.js made its stand-ins from them before this ran, and the
+  // game only culls tiles by their stored centre and radius. So the JavaScript copies go as each tile is uploaded.
+  for (const b of G.baked) { const g = b.m.geometry; if (!g) continue; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); drop(g); }
 }
 
 export function initFuse(ctx) {
@@ -177,11 +216,12 @@ export function update(cam) {
     const shadowOnly = g.name === 'shadowProxy';
     if (!shadowOnly) { let vis = true; for (let q = g; q; q = q.parent) if (!q.visible) { vis = false; break; } if (!vis) continue; }
     else if (!g.userData.want) continue;
+    if (job && job.R === R) continue;
     if (!R.built || R.dirty) {
-      if (made || frame < R.wait || frame < 30) continue;
+      if (made || job || frame < R.wait || frame < 30) continue;
       // props are fused one at a time, the first time they are seen from far enough away
       if (!shadowOnly && Math.hypot(g.matrixWorld.elements[12] - cp.x, g.matrixWorld.elements[14] - cp.z) < NEAR) continue;
-      made = 1; try { build(R); } catch (e) { console.warn('fuse', e); R.built = true; R.dirty = false; R.src = []; }
+      made = 1; job = { R, it: build(R) };
     }
     if (!R.meshes.length) continue;
     let on = true;
@@ -189,6 +229,8 @@ export function update(cam) {
     if (on && !R.on) verify(R); if (R.dirty) continue;
     if (on !== R.on) show(R, on);
   }
+  // a slice of the prop being fused
+  if (job) { const t0 = performance.now(), R = job.R; try { while (!job.it.next().done) if (performance.now() - t0 > BUDGET) break; else if (!R.g.parent) { job.it.return(); R.built = false; break; } if (job && (R.built || !R.g.parent)) job = null; } catch (e) { console.warn('fuse', e); R.built = true; R.dirty = false; R.src = []; job = null; } }
   // look over a few props each frame for parts that were hidden or repainted
   for (let k = 0; k < 8 && roots.length; k++) { cursor = (cursor + 1) % roots.length; const R = roots[cursor]; if (R.on && !R.dirty) verify(R); }
 }
