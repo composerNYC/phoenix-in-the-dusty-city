@@ -2190,7 +2190,8 @@ function buildRamps(){
   // ring with Math.random, so the seeded draws (and so the rest of the world) stay exactly the same.
   const bus=stadWorld(SB.PARK_LOCAL[0],SB.PARK_LOCAL[1]),pads0=padSpots();
   const bad=q=>d2(q,park)<55||Math.hypot(q.x,q.z)<30||d2(q,TEMPLE)<35||artSpots.some(a=>d2(a,q)<14)||soundCamps.some(c=>d2(c.pos,q)<35);
-  const keep=q=>inStadium(q,10)||d2(q,bus)<25||pads0.some(p=>d2(p,q)<25);
+  const road=q=>{const k=Math.max(0,Math.min(1,(q.x*bus.x+q.z*bus.z)/(bus.x*bus.x+bus.z*bus.z||1)));return Math.hypot(q.x-bus.x*k,q.z-bus.z*k)<12;}; // the bus's straight road to the Man
+  const keep=q=>inStadium(q,10)||d2(q,bus)<25||road(q)||pads0.some(p=>d2(p,q)<25);
   let n=0,tries=0;
   while(n<30&&tries<400){tries++;const esp=rnd()<.35;let h=esp?R(2.2,9.8):R(0,12);const r=esp?R(244,252):R(50,235);const q=clockPos(h,r);
     if(bad(q))continue;
