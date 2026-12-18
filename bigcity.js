@@ -9,7 +9,8 @@
 // The old city is not touched: this module has its own random numbers, and game.js only asks it about places past 620 m.
 // game.js calls build(ctx) in buildWorld, update(dt) every frame, lod() before drawing, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as MID from './playa.js?v=2';   // the places between the Temple and the first ring
+import * as MID from './playa.js?v=2';
+import { edge as lakeEdge } from './lake.js?v=1';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -107,7 +108,9 @@ const STATIONS = [[2.5, 'Rocket Base'], [3, 'Neon Alley'], [4, 'Dust Devil Fair'
   .map(([h, name]) => ({ h, name, a: h / 12 * TAU, pos: clockPos(h + 10 / RAIL_R / TAU * 12, RAIL_R + 9) }));
 
 // is this spot kept free of tents?
+const LAKE_VOID = { id: 'lake', R: 0 };
 function voidAt(x, z, m) {
+  if (lakeEdge(x, z) > -34 - m) return LAKE_VOID;
   for (const p of PLACES) { const dx = x - p.x, dz = z - p.z, r = p.R + m; if (dx * dx + dz * dz < r * r) return p; }
   for (const s of STATIONS) { const dx = x - s.pos.x, dz = z - s.pos.z, r = 6.5 + m; if (dx * dx + dz * dz < r * r) return s; }
   return null;
@@ -119,6 +122,7 @@ export const walled = (a, b) => { for (let i = 0; i <= 12; i++) if (Math.hypot(a
 // for the GPS: can you not walk here? (inside a block of tents)
 export function blocked(x, z) {
   const r = Math.hypot(x, z); if (r < R0 + 4 || r > R1 - 4) return false;
+  if (lakeEdge(x, z) > -34) return false;   // the lake and its beach are open ground (and water)
   const h = clockOf(x, z);
   const k = (r - R0) / 52; if (Math.abs(k - Math.round(k)) * 52 < 5) return false;
   const hh = Math.round(h * 2) / 2; if (Math.abs(h - hh) / 12 * TAU * r < 5) return false;
@@ -563,7 +567,7 @@ const _s = new THREE.Vector3();
 export function stroll(x, z) {
   if (!outside(x, z)) { const p = MID.inMiddle(x, z) && placeAt(x, z, 14); if (!p || X.rnd() < .12) return null; const a = X.rnd() * TAU, d = p.R * (.3 + X.rnd() * .6); return _s.set(p.x + Math.sin(a) * d, 0, p.z + Math.cos(a) * d); } const r = Math.hypot(x, z), h = clockOf(x, z); if (r < R0 - 14 || r > R1 + 10) return null;
   const p = placeAt(x, z, 30); if (p && X.rnd() < .8) { const a = X.rnd() * TAU, d = p.R * (.25 + X.rnd() * .6); return _s.set(p.x + Math.sin(a) * d, 0, p.z + Math.cos(a) * d); }
-  const s = STREETS[clamp(Math.round((r - R0) / 52), 0, STREETS.length - 1)][1]; return _s.copy(clockPos(h + (X.rnd() - .5) * 60 / s, s + (X.rnd() - .5) * 6));
+  const s = STREETS[clamp(Math.round((r - R0) / 52), 0, STREETS.length - 1)][1]; _s.copy(clockPos(h + (X.rnd() - .5) * 60 / s, s + (X.rnd() - .5) * 6)); return lakeEdge(_s.x, _s.z) > -4 ? null : _s;
 }
 // someone far from Phoenix turns up nearby instead, out of sight: on these streets when Phoenix is out here, back in the old
 // city when Phoenix has gone home. f = Phoenix, (x, z) = that person. Returns the new spot or null.
