@@ -39,6 +39,7 @@ Progress saves automatically in the browser you play in. The online and download
 | G | Dance (dancing in a crowd hides you from Rangers) |
 | Tab | Phone: jobs, call the plane, shop, gliders, outfits, stats |
 | M · P · K · T | Map, pause and settings, photo mode, skip an hour |
+| Numpad number | Find an art car: it blinks on the map and minimap for a minute (Enter to go now, . to stop). Full Throttle, the pontoon boat, is #1 |
 
 ## New: rocket bikes, the cinema, Fort Confetti and secrets
 
