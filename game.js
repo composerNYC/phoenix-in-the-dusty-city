@@ -1337,7 +1337,7 @@ function handleKey(code){const e={code};
   if(!$('#modal').hidden){if(e.code==='Tab')modalTab();return;}
   if(!state.started||state.paused)return;
   if(MOON.S.on){if(!MOON.key(e.code)&&(e.code==='Escape'||e.code==='KeyP'))openPause();return;}
-  if(state.mapOpen){if(numpadKey(e.code))return;if(e.code==='Escape'||e.code==='KeyM')toggleMap();return;} // only Esc, M and the numpad (find an art car) work while the big map is open
+  if(state.mapOpen){if(numpadKey(/^Digit[0-9]$/.test(e.code)?'Numpad'+e.code.slice(5):e.code==='Enter'?'NumpadEnter':e.code))return;if(e.code==='Escape'||e.code==='KeyM')toggleMap();return;} // only Esc, M and the numpad (find an art car) work while the big map is open
   if(CIN.active()&&CIN.key(e.code))return;
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
@@ -1718,7 +1718,7 @@ function songLevel(){   // 0..1, and pans the song toward the side the boat is o
     FTS.pan.pan.setTargetAtTime(clamp((dx*_ftR.x+dz*_ftR.z)/l,-1,1)*.6*clamp((d-3)/8,0,1),audio.ctx.currentTime,.1);}
   const u=clamp((FTS.FAR-d)/(FTS.FAR-FTS.NEAR),0,1);return u*u;
 }
-// Find an art car: type its number on the numpad (Enter, or wait a moment) and it blinks on the map and minimap.
+// Find an art car: type its number on the numpad, or on the number row while the big map (M) is open (Enter, or wait a moment) and it blinks on the map and minimap.
 // Full Throttle is always #1; the rest follow in the order they were built. Numpad . or - stops the blinking.
 const FIND={buf:'',t:null,v:null,until:0};
 function artCarList(){return FTS.car?[FTS.car,...artCars.filter(v=>v!==FTS.car)]:artCars;}
@@ -1934,7 +1934,7 @@ function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,o
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{extra:()=>[...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{extra:()=>[...(FTS.car?[{id:'fullthrottle',name:'Full Throttle',icon:'🚤',col:'#46f1ff',pos:FTS.car.pos,sub:'the pontoon boat · art car #1 · cruises near the Man'}]:[]),...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
