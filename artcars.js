@@ -1000,7 +1000,7 @@ function buildMask() {
 const FLAG_URL = 'assets/fullthrottle/flag.jpg', FLAG_W = 2.85, FLAG_H = 1.9;
 // the captain: a 3D scan (slimmed to ~9k triangles), face toward +Z, base at y 0, 0.64 m tall. A copy shrunk 6 mm along
 // its normals, coloured from the texture, sits just inside it so the scan's seams never show daylight.
-const CAPTAIN = { glb: 'assets/fullthrottle/captain.glb', tex: 'assets/fullthrottle/captain.jpg', scale: 1.4 };
+const CAPTAIN = { glb: 'assets/fullthrottle/captain.glb', tex: 'assets/fullthrottle/captain.jpg', scale: 2.8, H: .637, W: .469, D: .337 }; // H W D: the scan's size at scale 1
 function addCaptain(parent) {
   const tex = new THREE.TextureLoader().load(CAPTAIN.tex); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const skin = new THREE.MeshStandardMaterial({ map: tex, roughness: .8, side: THREE.DoubleSide });
@@ -1104,12 +1104,16 @@ function buildThrottle() {
   M(G.cylLo, dark, .03, .25, .03, 1.12, deck + 1.04, .18, g).rotation.x = PI / 2 - .5;
   M(G.box, mat(0x0d1018, { roughness: .1, metalness: .4 }), .78, .3, .04, 1.16, deck + 1.18, .78, g).rotation.x = -.45;
   noSh(M(G.box, neon(0x46f1ff, .6), .3, .02, .16, 1.16, deck + 1.06, .38, g)).rotation.x = -.35;
-  // captain's chair on a tall pedestal, so he looks out over the wheel, and the captain in it
-  const SEAT = deck + .7;
-  M(G.cylLo, chrome, .07, SEAT - deck - .08, .07, 1.16, (SEAT + deck) / 2, -.5, g); M(G.box, cushion, .62, .16, .58, 1.16, SEAT - .08, -.5, g);
-  M(G.box, cushion, .64, 1.0, .16, 1.16, SEAT + .45, -.84, g); for (const s of [-1, 1]) M(G.box, cushion, .1, .2, .5, 1.16 + s * .34, SEAT + .12, -.52, g);
-  M(G.sph, mat(0x3f5fa0, { roughness: .9 }), .2 * CAPTAIN.scale / 1.3, .16 * CAPTAIN.scale / 1.3, .12 * CAPTAIN.scale / 1.3, 1.16, SEAT + .15 * CAPTAIN.scale, -.52, g); // closes the open back of the scan
-  const cap = grp(g, 1.16, SEAT, -.52); cap.scale.setScalar(CAPTAIN.scale); keep(cap); addCaptain(cap);
+  // the captain, larger than life, in his chair: sits as high as he can with his head 8 cm under the bimini canvas
+  // (the canvas is an arc of radius 4.2 m topping out 2.35 m above the deck), and moved inboard so his shoulders stay aboard
+  const CS = CAPTAIN.scale, CX = Math.min(1.16, 1.5 - CAPTAIN.W * CS / 2), CZ = -.52;
+  const roofY = (x) => deck + 2.35 - 4.2 + Math.sqrt(4.2 * 4.2 - x * x);
+  const SEAT = Math.min(deck + .7, roofY(Math.abs(CX) + .25) - .08 - CAPTAIN.H * CS);
+  if (SEAT - deck > .2) M(G.cylLo, chrome, .07, SEAT - deck - .08, .07, CX, (SEAT + deck) / 2, CZ, g);
+  M(G.box, cushion, .3 + CAPTAIN.W * CS * .7, .16, .3 + CAPTAIN.D * CS, CX, Math.max(deck + .08, SEAT - .08), CZ, g);
+  const backH = CAPTAIN.H * CS * .75; M(G.box, cushion, .2 + CAPTAIN.W * CS * .85, backH, .16, CX, SEAT + backH / 2, CZ - CAPTAIN.D * CS / 2 - .08, g);
+  const fk = CS / 1.3; M(G.sph, mat(0x3f5fa0, { roughness: .9 }), .2 * fk, .16 * fk, .12 * fk, CX, SEAT + .15 * CS, CZ, g); // closes the open back of the scan
+  const cap = grp(g, CX, SEAT, CZ); cap.scale.setScalar(CS); keep(cap); addCaptain(cap);
   // the red cooler from the poster
   M(G.box, mat(0xc8372d, { roughness: .6 }), .62, .42, .4, .85, deck + .21, -2.1, g); M(G.box, mat(0xf2f2f2, { roughness: .5 }), .64, .06, .42, .85, deck + .45, -2.1, g);
   // bimini top: navy canvas on a silver frame, warm string lights round its hem
@@ -1136,7 +1140,7 @@ function buildThrottle() {
   const fpos = fgeo.attributes.position, fbase = Float32Array.from(fpos.array);
   const flags = [THREE.FrontSide, THREE.BackSide].map((side, i) => { const f = keep(noSh(M(fgeo, flagM(i ? ftexB : ftex, side), 1, 1, 1, 0, PT - .1, PZ, g))); f.rotation.y = PI / 2; return f; });
   return finish('throttle', g, {
-    deck, seat: [.4, deck, -.45], dancers: [[-.55, deck, 2.3], [.55, deck, 1.95], [-.7, deck, -1.9], [.15, deck, -3.1]],
+    deck, seat: [-.45, deck, -.45], dancers: [[-.55, deck, 2.3], [.55, deck, 1.95], [-.7, deck, -1.9], [.15, deck, -3.1]],
     poofers: [[-1.45, deck, -4.4], [1.45, deck, -4.4]], spotColor: 0x2ee5d0, spotZ: -.7, nightMats: nm, wheels, Rw, len: 12.2, height: 7.4,
     update(dt, t, ctx, night, sp) {
       ripple.offset.y = (t * (.04 + sp * .02)) % 1; ripple.offset.x = Math.sin(t * .3) * .05;
