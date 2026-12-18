@@ -122,12 +122,15 @@ function buildPanel() {
 #skyw .btns{display:flex;gap:10px;margin-top:16px}
 #skyw button{flex:1;font:700 16px Rubik,system-ui,sans-serif;padding:11px;border-radius:12px;border:none;cursor:pointer}
 #skyw .go{background:linear-gradient(90deg,#ff4fa8,#ffd23f);color:#1a0f33}
-#skyw .no{background:#2a2545;color:#cfc6ea}`;
+#skyw .no{background:#2a2545;color:#cfc6ea;flex:.6}
+#skyw .go,#skyw .del{font-size:19px;padding:15px 11px;letter-spacing:.06em}
+#skyw .del{background:linear-gradient(90deg,#ff2a3c,#ff6b35);color:#fff;box-shadow:0 0 14px #ff2a3c88}
+#skyw .del:disabled{opacity:.4;cursor:default;box-shadow:none}`;
   document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'skyw'; el.hidden = true;
   el.innerHTML = `<div class="card"><h2>✦ SKY SCRIBE ✦</h2><p>Type a message. It will glow in the night sky over the whole city, for everyone on the playa to see.</p>
 <input id="skywIn" maxlength="${MAX_LEN}" autocomplete="off" spellcheck="false" placeholder="Write something nice…">
-<div class="row" id="skywCols"></div><div class="btns"><button class="no" id="skywNo">Cancel</button><button class="go" id="skywGo">Write it in the sky</button></div></div>`;
+<div class="row" id="skywCols"></div><div class="btns"><button class="no" id="skywNo">Cancel</button><button class="del" id="skywDel">DELETE</button><button class="go" id="skywGo">WRITE</button></div></div>`;
   document.body.appendChild(el); sc.panel = el;
   const cols = el.querySelector('#skywCols'), inp = el.querySelector('#skywIn');
   NEON.forEach((c, i) => { const b = document.createElement('div'); b.className = 'sw' + (i === 0 ? ' on' : ''); b.style.background = c; b.style.color = c; b.dataset.c = c; b.onclick = () => { cols.querySelectorAll('.sw').forEach(s => s.classList.remove('on')); b.classList.add('on'); sc.col = c; inp.focus(); }; cols.appendChild(b); });
@@ -137,6 +140,7 @@ function buildPanel() {
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') submit(); else if (e.key === 'Escape') closePanel(); });
   inp.addEventListener('keyup', e => e.stopPropagation());
   el.querySelector('#skywGo').onclick = submit; el.querySelector('#skywNo').onclick = () => closePanel();
+  el.querySelector('#skywDel').onclick = () => { closePanel(); clearSky(); };
   // Esc closes the panel even after the text box loses focus (clicking the panel focuses it, so its keys land here)
   el.tabIndex = -1; el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePanel(); } });
   sc.upd = upd;
@@ -144,6 +148,7 @@ function buildPanel() {
 function openPanel() {
   sc.open = true; X.releaseLock(); X.clearKeys(); sc.panel.hidden = false; X.syncPause();
   const inp = sc.panel.querySelector('#skywIn'); inp.value = ''; sc.upd(); setTimeout(() => inp.focus(), 40);
+  sc.panel.querySelector('#skywDel').disabled = !sc.msgs.length;
 }
 function closePanel() { if (!sc.open) return; sc.open = false; sc.panel.hidden = true; X.syncPause(); X.clearKeys(); X.canvas.focus(); X.relock(); }
 function submit() {
@@ -161,6 +166,13 @@ export function writeSky(text, col) {
   X.oneShot(X.player, 'Interact', 1); X.addKarma(5, 'sky writing');
   X.toast('The Sky Scribe hums. A beam of light starts writing your words across the sky!');
   X.onSkyWrite && X.onSkyWrite(text);   // eggs.js: magic words
+}
+// DELETE: every message in the sky fades out and drifts away, and the sky stays empty (saved) until someone writes again
+export function clearSky() {
+  if (!sc.msgs.length) return;
+  for (const m of sc.msgs) { m.dying = 1; dying.push(m); }
+  sc.msgs = []; sc.writing = null; sc.beam.visible = false; saveMsgs();
+  X.sfx.whoosh && X.sfx.whoosh(0); X.toast('The Sky Scribe wipes the sky clean. Write something new any time (E).');
 }
 const dying = [];
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);

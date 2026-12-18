@@ -191,10 +191,12 @@ function places() {
   X.pads.forEach((p, i) => add('fun', 'pad' + i, 'Launch pad', '🚀', '#46f1ff', p.pos, { r: 4, small: 1, sub: 'step on it' }));
   RG.racks.forEach((k, i) => add('hide', 'rack' + i, 'Costume closet', '👗', '#ff8fcf', k.pos, { r: 4, small: 1, sub: 'new look, lose a star' }));
   RG.hides.forEach((h, i) => add('hide', 'potty' + i, 'Porta-potty', '🚽', '#2c6fd1', h.pos, { r: 4, small: 1, sub: 'hide from the Rangers' }));
+  // every art car by its number (the numpad / number-row finder uses the same numbers); they drive, so the GPS follows the car itself
+  if (X.artCarList) for (const c of X.artCarList()) add('cars', 'car:' + c.n, `#${c.n} ${c.name}`, c.icon, c.col, c.pos, { r: 8, small: 1, live: c.pos, sub: c.sub });
   if (X.BIG) L.push(...X.BIG.mapPlaces());
   G.listAt = performance.now(); return (G.list = L);
 }
-const CATS = [['main', 'Places'], ['deep', 'Deep Playa'], ['giant', 'Giant City'], ['rail', 'Dust Rail'], ['shop', 'Shops'], ['food', 'Food'], ['jobs', 'Side jobs'], ['music', 'Music'], ['art', 'Art'], ['fun', 'Launch pads'], ['hide', 'Hideouts']];
+const CATS = [['main', 'Places'], ['cars', 'Art cars'], ['deep', 'Deep Playa'], ['giant', 'Giant City'], ['rail', 'Dust Rail'], ['shop', 'Shops'], ['food', 'Food'], ['jobs', 'Side jobs'], ['music', 'Music'], ['art', 'Art'], ['fun', 'Launch pads'], ['hide', 'Hideouts']];
 
 // zoomed out: only the landmarks, so the map stays readable
 const tooFar = (p, z) => p !== G.hover && (p.small && z < .7 || !p.big && p.cat !== 'main' && z < .34);
@@ -202,7 +204,8 @@ const tooFar = (p, z) => p !== G.hover && (p.small && z < .7 || !p.big && p.cat 
 // ================= setting a destination =================
 export function go(p) {
   if (!p || !p.pos) return;
-  G.dest = { name: p.name, icon: p.icon || '📍', col: p.col || ROUTE, pos: { x: p.pos.x, z: p.pos.z }, r: p.r || 8, id: p.id || null, sub: p.sub || '' };
+  G.dest = { name: p.name, icon: p.icon || '📍', col: p.col || ROUTE, pos: { x: p.pos.x, z: p.pos.z }, r: p.r || 8, id: p.id || null, sub: p.sub || '', live: p.live || null };
+  if (p.cat === 'cars' && X.pickCar) X.pickCar(+p.id.slice(4)); // and it blinks on the map, like the numpad finder
   G.endKey = null; G.recalc = 0; computeRoute();
   const d = G.total; X.toast(`GPS: ${G.dest.name}${d > 0 ? `, ${fmtDist(d)} away` : ''}. Follow the blue line.`);
   renderPanel();
@@ -213,6 +216,7 @@ const fmtDist = d => d < 1000 ? `${Math.max(10, Math.round(d / 10) * 10)} m` : `
 function airborne() { const P = X.P; return P.flying || P.sky || P.ride; }
 function computeRoute() {
   if (!G.dest) return;
+  if (G.dest.live) { G.dest.pos.x = G.dest.live.x; G.dest.pos.z = G.dest.live.z; } // an art car keeps driving
   const f = X.focusPos(), S = { x: f.x, z: f.z }, E = G.dest.pos;
   let pieces = airborne() ? [{ pts: [S, E], name: 'the sky', kind: 'sky' }] : findRoute(S, E);
   if (!pieces) pieces = [{ pts: [S, E], name: 'the open playa', kind: 'playa' }];

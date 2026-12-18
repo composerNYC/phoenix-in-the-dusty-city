@@ -14,14 +14,14 @@ import * as EC from './economy.js?v=15';
 import * as ST from './story.js?v=6';
 import * as FR from './friday.js?v=4';
 import * as FC from './flycar.js?v=2';
-import * as GPS from './gps.js?v=8';
+import * as GPS from './gps.js?v=9';
 import * as DJ from './dj.js?v=3';
 import * as CLUBS from './clubs.js?v=3';
 import * as SHOPS from './shops.js?v=3';
 import * as FU from './fuse.js?v=3';
 import * as BC from './bigcity.js?v=5';
 import * as IN from './intro.js?v=1';
-import * as NB from './nightburn.js?v=2';
+import * as NB from './nightburn.js?v=3';
 import * as CR from './crude.js?v=3';
 import * as SB from './stadenco.js?v=3';
 import * as B2B from './b2b.js?v=1';
@@ -1934,7 +1934,7 @@ function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,o
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{extra:()=>[...(FTS.car?[{id:'fullthrottle',name:'Full Throttle',icon:'🚤',col:'#46f1ff',pos:FTS.car.pos,sub:'the pontoon boat · art car #1 · cruises near the Man'}]:[]),...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{artCarList:()=>artCarList().map((v,i)=>({n:i+1,name:v.name,pos:v.pos,icon:v===FTS.car?'🚤':v.stadenco?'🐰':'🚐',col:v===FTS.car?'#46f1ff':v.stadenco?'#ff4fa8':'#ffd23f',sub:v===FTS.car?'the pontoon boat · plays its own song':v.stadenco?"DJ Stadenco's party bus":'art car · climb aboard with E'})),pickCar:n=>{FIND.buf=String(n);findCar();},extra:()=>[...(FTS.car?[{id:'fullthrottle',name:'Full Throttle',icon:'🚤',col:'#46f1ff',pos:FTS.car.pos,sub:'the pontoon boat · art car #1 · cruises near the Man'}]:[]),...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){

@@ -275,3 +275,12 @@ Fable checked the combined build again: all 56 findings above confirmed fixed, a
 | 76 | Start screen | Only the opening film ("Watch the intro"). | **WATCH TEASER #2** (teaser.js): a 99 s trailer filmed in the game (the intro's story lines, then DJ Stadenco's bus and the drop, B2B, rocket bikes, art car turbo, the Ember stolen, the Snuffer Mech, Fort Confetti jets/tank/helicopter, the flying car, Crude Awakening, the Moon, the Starry Night trip, the mansion, the Man burning, the Sky Scribe) plays full screen from the start menu with its own score. Space pauses, Esc / Close / the end returns to the menu; keys never reach the game while it plays. Web copy trailer/teaser2.mp4 (43 MB, 1080p60); the full-quality master and the project to re-cut it are kept outside the repo. Set TEASER_ON = false in teaser.js to hide the button. | done |
 
 **Checked by:** an offscreen run (no window): the button shows between Watch the intro and GAME BIBLE, the video plays, Space pauses, Esc returns to the menu with the game not started. No page errors.
+
+## Finding art cars + Sky Scribe DELETE (owner: "I should be able to locate any art car on the map … how come there is no glossary"; "on sky scribble we need a big DELETE button so it can clear the sign … a write and a DELETE button", 2026-12-17)
+
+| # | Area | Before | Change | Status |
+|---|---|---|---|---|
+| 77 | Map | Art cars could only be found with the numpad (no numpad on a MacBook Air), and nothing on the map listed them. | **Art cars** on the map (gps.js): a new chip and list right after Places with all 46 art cars by number (#1 Full Throttle, the bus, …), nearest first. Clicking one makes it blink on the map and minimap and gives directions; the blue line follows the car as it drives. With the map open, the number row and Enter work like the numpad (M, 1 = Full Throttle). | done |
+| 78 | Sky Scribe | The panel could only add messages; the sky kept the last 8 forever. | **WRITE and DELETE** (nightburn.js): two big buttons. DELETE wipes the whole sky: every message fades and drifts up, and the empty sky is saved until someone writes again. DELETE is greyed out when the sky is already empty. | done |
+
+**Checked by:** an offscreen run (no window): the Art cars list shows 46 cars; clicking #1 Full Throttle sets the route ("170 m by the streets") and the blink; the Sky Scribe at 9:30 PM shows Cancel / DELETE / WRITE, DELETE took the sky from 3 messages to 0 (saved as []), DELETE is off on an empty sky, writing works again after. No page errors.
