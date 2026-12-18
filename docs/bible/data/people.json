@@ -1,0 +1,1603 @@
+{
+  "chapter": "people",
+  "title": "People",
+  "intro": "Everyone in the Dusty City: you, your outfits, your camp, your friends, the Beige Board (who turn out nice), the Rangers, the job givers and the crowd.",
+  "sections": [
+    {
+      "id": "phoenix",
+      "title": "Phoenix (that’s you)",
+      "intro": "A fiery bird-person, and the only one in the city with wings.",
+      "cards": [
+        {
+          "id": "people-phoenix",
+          "name": "Phoenix",
+          "sub": "The hero · a fiery bird-person",
+          "chips": [
+            "3 hearts",
+            "Can fly (V)",
+            "Camp Lost Unicorn"
+          ],
+          "about": "A chunky toy-style hero with a golden beak, a flame crest that flickers on top of the head, five fire-coloured tail feathers and two big wings made of seven fire feathers each. Phoenix is a little taller than everyone else, and glowing embers drift off Phoenix, more when you run.",
+          "does": [
+            "The wings flap slowly when you stand, faster when you run, and hard when you fly.",
+            "You have three hearts. Big falls cost hearts; food, a toasted marshmallow or a hug from the Big Heart bring them back. Lose all three and you burn up and rise again at home.",
+            "A water meter runs down over time. When you are thirsty you are slower, but it never costs a heart.",
+            "Thirteen outfits change the colours of the body, cape, hat and glowing belt. The wings, beak and tail always stay."
+          ],
+          "where": "Starts the week by skydiving out of a plane over the Stone Stadium. Home is Camp Lost Unicorn and the Tent Mansion at 7:26 & Cosmos.",
+          "see": [
+            {
+              "id": "howto-hearts",
+              "label": "Hearts"
+            },
+            {
+              "id": "howto-keys-fly",
+              "label": "Flying"
+            }
+          ],
+          "dev": "game.js · makeCharacter({bird:true, wings:true, crest}) · attachBird() · attachWings() · updatePhoenixLook() · P.hearts",
+          "photo": [
+            {
+              "target": "g.P.pos",
+              "portrait": true,
+              "yaw": 25,
+              "dist": 3,
+              "height": 1.5,
+              "lookY": 1.25,
+              "time": 10.5,
+              "setup": "g.P.flying&&g.toggleFly(),g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z)"
+            },
+            {
+              "setup": "g.P.vehicle&&g.exitVehicle(),g.P.pos.set(clock(12,95).x,0,clock(12,95).z),g.P.flying||g.toggleFly(),g.step(120)",
+              "target": "g.P.pos",
+              "cam": "({x:g.P.pos.x+Math.sin(g.P.heading+.5)*5,y:g.P.pos.y+1.2,z:g.P.pos.z+Math.cos(g.P.heading+.5)*5})",
+              "look": "({x:g.P.pos.x,y:g.P.pos.y+1,z:g.P.pos.z})",
+              "showPlayer": true,
+              "wait": 250,
+              "time": 13
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outfits",
+      "title": "Outfits",
+      "intro": "Change in the phone’s Wardrobe tab (Tab), or grab a random one at a free costume closet. Most unlock with good vibes; the rest are prizes.",
+      "cards": [
+        {
+          "id": "people-outfit-phoenix",
+          "name": "Phoenix Fire",
+          "sub": "Mage look · flame crest",
+          "chips": [
+            "Free",
+            "Start outfit"
+          ],
+          "about": "Orange body, red cape, golden hat and a yellow glowing belt. The one you start with.",
+          "does": [
+            "Shows the flame crest on Phoenix’s head."
+          ],
+          "dev": "game.js · OUTFITS · id phoenix",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z)"
+          }
+        },
+        {
+          "id": "people-outfit-knight",
+          "name": "Chrome Knight",
+          "sub": "Knight look",
+          "chips": [
+            "40 good vibes"
+          ],
+          "about": "Shiny silver-white armour with a cyan cape and a cyan glowing belt.",
+          "dev": "game.js · OUTFITS · id knight",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"knight\"]').click(),document.querySelector('#phClose').click()"
+          }
+        },
+        {
+          "id": "people-outfit-barb",
+          "name": "Pink Fur Barbarian",
+          "sub": "Barbarian look",
+          "chips": [
+            "90 good vibes"
+          ],
+          "about": "Pink fur from head to toe, with a hot-pink cape and belt.",
+          "dev": "game.js · OUTFITS · id barb",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"barb\"]').click(),document.querySelector('#phClose').click()"
+          }
+        },
+        {
+          "id": "people-outfit-wander",
+          "name": "Dust Wanderer",
+          "sub": "Hooded look",
+          "chips": [
+            "150 good vibes"
+          ],
+          "about": "Sandy hooded robes the colour of the playa, with a lime-green glowing belt.",
+          "dev": "game.js · OUTFITS · id wander",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"wander\"]').click(),document.querySelector('#phClose').click()"
+          }
+        },
+        {
+          "id": "people-outfit-disco",
+          "name": "Disco Wizard",
+          "sub": "Mage look",
+          "chips": [
+            "220 good vibes"
+          ],
+          "about": "Pale lilac robes with a purple cape and a purple glowing belt.",
+          "dev": "game.js · OUTFITS · id disco",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"disco\"]').click(),document.querySelector('#phClose').click()"
+          }
+        },
+        {
+          "id": "people-outfit-gold",
+          "name": "Golden Phoenix",
+          "sub": "Mage look · flame crest",
+          "chips": [
+            "320 good vibes"
+          ],
+          "about": "Gold all over, with an amber cape and the flame crest.",
+          "dev": "game.js · OUTFITS · id gold",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"gold\"]').click(),document.querySelector('#phClose').click()"
+          },
+          "does": [
+            "Same costume shape as Phoenix Fire: only the tint and the glowing hoop change (hoop: gold)."
+          ]
+        },
+        {
+          "id": "people-outfit-starry",
+          "name": "Starry Night Wizard",
+          "sub": "Mage look · Gallery Walk prize",
+          "chips": [
+            "Gallery Walk"
+          ],
+          "about": "Deep blue robes with a yellow cape, like Van Gogh’s Starry Night.",
+          "steps": [
+            "Walk up to art by Monet, Van Gogh, Picasso and Dalí and press E to admire it.",
+            "Admire 8 pieces by at least 4 artists.",
+            "Both Gallery Walk outfits unlock (+40 good vibes)."
+          ],
+          "dev": "game.js · OUTFITS · unlock gallery · admire()",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"starry\"]').click(),document.querySelector('#phClose').click()"
+          },
+          "see": [
+            {
+              "id": "art-gallery-walk",
+              "label": "The Gallery Walk"
+            }
+          ],
+          "does": [
+            "Same costume shape as Disco Wizard: only the tint and the glowing hoop change (hoop: gold)."
+          ]
+        },
+        {
+          "id": "people-outfit-harlequin",
+          "name": "Rose Period Harlequin",
+          "sub": "Hooded look · Gallery Walk prize",
+          "chips": [
+            "Gallery Walk"
+          ],
+          "about": "Pink hooded robes with a cyan cape, like Picasso’s harlequins.",
+          "does": [
+            "Unlocks together with the Starry Night Wizard when you finish the Gallery Walk.",
+            "Same costume shape as Dust Wanderer: only the tint and the glowing hoop change (hoop: pink)."
+          ],
+          "dev": "game.js · OUTFITS · unlock gallery",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"harlequin\"]').click(),document.querySelector('#phClose').click()"
+          },
+          "see": [
+            {
+              "id": "art-gallery-walk",
+              "label": "The Gallery Walk"
+            }
+          ]
+        },
+        {
+          "id": "people-outfit-greysuit",
+          "name": "Greyscale Jumpsuit",
+          "sub": "Disguise · story prize",
+          "chips": [
+            "Follow the grey trucks"
+          ],
+          "about": "A plain grey jumpsuit, just like the Greyscales wear. Flat cloth, no pattern.",
+          "does": [
+            "Unlocks when you follow the grey trucks to the Beige Dome (Friday)."
+          ],
+          "dev": "game.js · OUTFITS · unlock greysuit · friday.js trucks reward",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"greysuit\"]').click(),document.querySelector('#phClose').click()"
+          }
+        },
+        {
+          "id": "people-outfit-ember",
+          "name": "Ember Keeper",
+          "sub": "Mage look · flame crest · story prize",
+          "chips": [
+            "Light the Man"
+          ],
+          "about": "Cream robes with an orange cape and an orange glowing belt.",
+          "does": [
+            "Unlocks when you light the Man yourself with the Ember (Saturday).",
+            "Same costume shape as Phoenix Fire: only the tint and the glowing hoop change (hoop: orange)."
+          ],
+          "dev": "game.js · OUTFITS · unlock ember · raid.js lightman reward",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"ember\"]').click(),document.querySelector('#phClose').click()"
+          }
+        },
+        {
+          "id": "people-outfit-rainbow",
+          "name": "Rainbow Phoenix",
+          "sub": "Mage look · flame crest · story prize",
+          "chips": [
+            "Finish the story"
+          ],
+          "about": "Pink body, cyan cape, yellow hat and a lime-green glowing belt.",
+          "does": [
+            "Unlocks when the Temple burns at the very end of the story (Sunday).",
+            "Same costume shape as Phoenix Fire: only the tint and the glowing hoop change (hoop: lime)."
+          ],
+          "dev": "game.js · OUTFITS · unlock rainbow · sunday.js ashes reward",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"rainbow\"]').click(),document.querySelector('#phClose').click()"
+          }
+        },
+        {
+          "id": "people-outfit-wing",
+          "name": "Wing Commander",
+          "sub": "Knight look · Fort Confetti prize",
+          "chips": [
+            "4 Fort badges"
+          ],
+          "about": "Pink armour, a teal cape, a yellow helmet and a pink glowing belt.",
+          "does": [
+            "Unlocks when you earn all four Fort Confetti badges (+$2,000 too)."
+          ],
+          "dev": "fort.js · OUTFIT (pushed into game.js OUTFITS) · unlock wings",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": 25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"wing\"]').click(),document.querySelector('#phClose').click()"
+          },
+          "see": [
+            {
+              "id": "fort-confetti",
+              "label": "Fort Confetti badges"
+            }
+          ]
+        },
+        {
+          "id": "people-outfit-agent",
+          "name": "Secret Agent",
+          "sub": "Rogue look · secrets prize",
+          "chips": [
+            "Find 4 secrets"
+          ],
+          "about": "Black suit, black cape and a cyan glowing belt.",
+          "does": [
+            "Unlocks when you have found 4 secrets."
+          ],
+          "dev": "eggs.js · pushes {id:agent} into OUTFITS · unlock agent",
+          "photo": {
+            "target": "g.P.pos",
+            "portrait": true,
+            "yaw": -25,
+            "dist": 3,
+            "height": 1.5,
+            "lookY": 1.25,
+            "time": 10.5,
+            "setup": "g.P.pos.set(clock(8.3,130).x,0,clock(8.3,130).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.state.karma=Math.max(g.state.karma,999),Object.assign(g.state.unlocks,{gallery:1,greysuit:1,ember:1,rainbow:1,wings:1,agent:1}),g.openPhone(),document.querySelector('#tabWear').click(),document.querySelector('#phBody button[data-act=\"wear\"][data-id=\"agent\"]').click(),document.querySelector('#phClose').click()"
+          },
+          "see": [
+            {
+              "id": "secret-agent-outfit",
+              "label": "The Secret Agent secret"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camp-crew",
+      "title": "Camp Lost Unicorn",
+      "intro": "Your camp family. You meet them on Thursday.",
+      "cards": [
+        {
+          "id": "people-juniper",
+          "name": "Juniper",
+          "sub": "Camp lead · Camp Lost Unicorn",
+          "chips": [
+            "7:12 & 373 m",
+            "Rogue look"
+          ],
+          "about": "Big-sister energy. Green outfit with a yellow cape, standing by the camp rainbow. She nearly knocks you over with a hug when you arrive.",
+          "does": [
+            "Sends you out on story missions and believes you when the Rangers don’t.",
+            "One of the three people with an idea for Grayson’s gift (a kazoo)."
+          ],
+          "where": "7:12 & 373 m, by the camp rainbow",
+          "dev": "story.js · person('juniper') · clockPos(7.205, 373)",
+          "photo": {
+            "target": "clock(7.205, 373)",
+            "portrait": true,
+            "time": 10.5,
+            "yaw": 180
+          }
+        },
+        {
+          "id": "people-tinker",
+          "name": "Tinker",
+          "sub": "The camp’s builder",
+          "chips": [
+            "Paint range",
+            "Barbarian look"
+          ],
+          "about": "Orange outfit with a teal cape. Builds gadgets out of junk and runs a paint range on Dune street. A month ago he built a very quiet jar for a polite stranger…",
+          "does": [
+            "Gives you dust goggles when you reach camp, so you can see in storms.",
+            "Runs Thursday’s three-round target practice and gives you the Kazoo Derringer.",
+            "Keeps your Splatter Blaster topped up at the range.",
+            "Builds the Un-Snuffer from the parts you bring him."
+          ],
+          "where": "His paint range, 7:15 & 380 m (Dune street)",
+          "dev": "story.js · person('tinker') · RANGE_H 7.25, RANGE_R 380",
+          "photo": {
+            "target": "clock(7.238,377.5)",
+            "cam": "(()=>{const a=clock(7.238,377.5),b=clock(7.30,380),d=Math.hypot(b.x-a.x,b.z-a.z);return{x:a.x+(b.x-a.x)/d*3.2,y:1.6,z:a.z+(b.z-a.z)/d*3.2}})()",
+            "look": "({x:clock(7.238,377.5).x,y:1.25,z:clock(7.238,377.5).z})",
+            "inside": true
+          }
+        },
+        {
+          "id": "people-biscuit",
+          "name": "Biscuit",
+          "sub": "The camp dog",
+          "chips": [
+            "Pet him (E)",
+            "Finds secrets"
+          ],
+          "about": "A small sandy box-shaped dog in tiny cyan goggles, with a wagging tail.",
+          "does": [
+            "Press E at camp to pet him and he follows you everywhere. E at camp again sends him home.",
+            "Rides on a bike’s rack or an art car’s deck, but stays out of cars and planes.",
+            "Within 80 m of a secret nobody has found yet, he wags hard and barks: that’s your hint.",
+            "Has his own side story: Biscuit’s buried treasure."
+          ],
+          "where": "Camp Lost Unicorn",
+          "see": [
+            {
+              "id": "mission-bones",
+              "label": "Biscuit’s buried treasure"
+            },
+            {
+              "id": "secret-biscuit-nose",
+              "label": "Biscuit’s nose (a secret)"
+            }
+          ],
+          "dev": "story.js · buildDog() at CAMP + (-1.5, 0, 1.5) · state.story.dog · _dog() (story.js is not on window.__game)",
+          "photo": {
+            "setup": "g.P.pos.set(clock(7.3,372).x,0,clock(7.3,372).z),g.state.story.dog='with',g.step(300)",
+            "target": "(g.P.pos,(()=>{let r=null;g.scene.traverse(o=>{const m=o.material;if(!r&&o.isMesh&&m&&m.color&&m.color.getHex()===0xd9a35a)r=o.getWorldPosition(new g.P.pos.constructor());});return r})())",
+            "cam": "(d=>{const p=g.P.pos,l=Math.hypot(d.x-p.x,d.z-p.z)||1;return{x:d.x+(d.x-p.x)/l*2.6,y:1,z:d.z+(d.z-p.z)/l*2.6}})((()=>{let r=null;g.scene.traverse(o=>{const m=o.material;if(!r&&o.isMesh&&m&&m.color&&m.color.getHex()===0xd9a35a)r=o.getWorldPosition(new g.P.pos.constructor());});return r})())",
+            "look": "(d=>({x:d.x,y:.6,z:d.z}))((()=>{let r=null;g.scene.traverse(o=>{const m=o.material;if(!r&&o.isMesh&&m&&m.color&&m.color.getHex()===0xd9a35a)r=o.getWorldPosition(new g.P.pos.constructor());});return r})())",
+            "wait": 400
+          }
+        },
+        {
+          "id": "people-mansion-ladies",
+          "name": "The ladies of the Tent Mansion",
+          "sub": "Seventeen friends who live at your place",
+          "chips": [
+            "17 ladies",
+            "Flower crowns"
+          ],
+          "about": "Seventeen ladies in bright plain dresses, each with a crown of nine little glowing flowers. Three dance by the pool, three sit on its rim, six lounge on the couches downstairs, and five are upstairs: two lying on the daybeds and three dancing.",
+          "does": [
+            "Walk up to one and she turns to you and says hello: “Welcome home, Phoenix!”, “Phoenix! Come for a swim!”, “Dance with us, Phoenix!”, “Tea is on the tray, help yourself.”",
+            "The first time you wade into the pool, they cheer.",
+            "You only see them when you are within about 130 m of the mansion."
+          ],
+          "where": "Phoenix’s Tent Mansion, 7:26 & 365 m",
+          "see": [
+            {
+              "id": "place-tent-mansion",
+              "label": "The Tent Mansion"
+            }
+          ],
+          "dev": "mansion.js · ladies(), SPOTS (17), DRESS, BLOOM, LINES (8), update(): vis = d < 130",
+          "photo": {
+            "target": "g.MN.places()[0].pos",
+            "cam": "g.MN._test.toWorld(8.6,3.2,8.2)",
+            "look": "g.MN._test.toWorld(-1,0.8,2.5)",
+            "inside": true,
+            "time": 10.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "friends",
+      "title": "Friends round the city",
+      "intro": "The good guys you meet all over the playa.",
+      "cards": [
+        {
+          "id": "people-cinder",
+          "name": "Old Cinder",
+          "sub": "Keeper of the Ember",
+          "chips": [
+            "At the Man",
+            "Mage look"
+          ],
+          "about": "A fire spinner in rusty red and orange, with a beard full of sparks. He stands beside the Man next to the Ember on its plinth.",
+          "does": [
+            "Hosts the Ember Ceremony on Thursday night.",
+            "After you light the Man yourself he says the Ember is yours now."
+          ],
+          "where": "Beside the Man, 6:25 & 22.5 m, next to the Ember on its plinth",
+          "see": [
+            {
+              "id": "mission-ceremony",
+              "label": "The Ember Ceremony"
+            }
+          ],
+          "dev": "story.js · person('cinder') · clockPos(6.42, 22.5) · buildEmber()",
+          "photo": {
+            "target": "clock(6.42, 22.5)",
+            "portrait": true,
+            "time": 10.5,
+            "yaw": 180
+          }
+        },
+        {
+          "id": "people-moonbeam",
+          "name": "Moonbeam",
+          "sub": "Burner · bike owner",
+          "chips": [
+            "9:00 & 251 m",
+            "Rogue look"
+          ],
+          "about": "Lilac outfit with a purple cape. Lost a purple bike with fairy lights.",
+          "does": [
+            "Gives the Lost Bike job.",
+            "The lost bike is also a Saturday mission.",
+            "One of the three people with an idea for Grayson’s gift (a bike bell).",
+            "Makes the Flower Crown Repeater blaster."
+          ],
+          "where": "9:00 & 251 m (the game says “9:00 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-bike",
+              "label": "Lost Bike job"
+            },
+            {
+              "id": "mission-moonbeam",
+              "label": "Moonbeam’s Saturday mission"
+            }
+          ],
+          "dev": "game.js · GIVERS.bike · raid.js 'Find Moonbeam’s bike'",
+          "photo": {
+            "target": "g.GIVERS.bike.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-pebble",
+          "name": "Pebble",
+          "sub": "The stone bookie",
+          "chips": [
+            "Stone Stadium",
+            "Knight look"
+          ],
+          "about": "A stone-grey knight in an orange cape who takes bets outside the long side of the Stone Stadium.",
+          "does": [
+            "Gives the Stone Cup Striker job.",
+            "Secretly bet against the Man with the Baron (a thousand to one), then helps you set it right.",
+            "One of the three people with an idea for Grayson’s gift (a football)."
+          ],
+          "where": "Outside the Stone Stadium",
+          "see": [
+            {
+              "id": "job-cup",
+              "label": "Stone Cup Striker job"
+            },
+            {
+              "id": "mission-bet",
+              "label": "The bet"
+            }
+          ],
+          "dev": "economy.js · JOBS.cup giver · saturday.js 'Talk to Pebble'",
+          "photo": {
+            "target": "g.GIVERS.cup.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-stadenco",
+          "name": "DJ Stadenco",
+          "sub": "The DJ on the biggest art car",
+          "chips": [
+            "Party bus",
+            "Bunny ears"
+          ],
+          "about": "A DJ in a dark purple outfit and a pink cape, with fluffy white bunny ears, on the stage of his 26 m double-decker party bus.",
+          "does": [
+            "His bus waits outside the stadium after you land: ride it to the Man and he drops the beat (+$100).",
+            "Press E at the bus to go back to back with him on the decks, or just drive.",
+            "His four best tunes only play in a B2B set, never on the radio."
+          ],
+          "where": "His bus, parked outside the Stone Stadium at the start",
+          "see": [
+            {
+              "id": "art-stadenco-bus",
+              "label": "His bus"
+            },
+            {
+              "id": "howto-keys-b2b",
+              "label": "B2B keys"
+            }
+          ],
+          "dev": "stadenco.js · buildDJ() · b2b.js",
+          "photo": {
+            "target": "(()=>{const v=new g.P.pos.constructor();g.SB.djRef().g.getWorldPosition(v);return v})()",
+            "portrait": true,
+            "time": 21.5,
+            "cam": "(()=>{const T=g.P.pos.constructor,p=new T(),f=new T(),o=g.SB.djRef().g;o.getWorldPosition(p);o.getWorldDirection(f);return{x:p.x+f.x*3.2,y:p.y+1.5,z:p.z+f.z*3.2}})()",
+            "look": "(()=>{const p=new g.P.pos.constructor();g.SB.djRef().g.getWorldPosition(p);return{x:p.x,y:p.y+1.2,z:p.z}})()"
+          }
+        },
+        {
+          "id": "people-general",
+          "name": "General Glitter",
+          "sub": "Boss of Fort Confetti",
+          "chips": [
+            "Fort Confetti",
+            "Knight look"
+          ],
+          "about": "Pink armour, teal cape, hot-pink helmet and five bottle-cap medals on the chest.",
+          "does": [
+            "Hands out the keys to jets, bombers, helicopters and tanks: free, all paint.",
+            "Won’t hand over keys while Rangers are after you.",
+            "Badge boards by each area start the four badge challenges."
+          ],
+          "where": "Fort Confetti, in the 7:12 fence corner",
+          "see": [
+            {
+              "id": "fort-confetti",
+              "label": "Fort Confetti"
+            }
+          ],
+          "dev": "fort.js · buildGeneral() · local(8, 104)",
+          "photo": {
+            "target": "g.FT.local(8, 104)",
+            "portrait": true,
+            "yaw": 180
+          }
+        },
+        {
+          "id": "people-captain-mesa",
+          "name": "Captain Mesa",
+          "sub": "Head Ranger",
+          "chips": [
+            "Ranger outpost",
+            "Never misses a sunrise"
+          ],
+          "about": "Strict and fair, in a Ranger hat and khaki. At sunrise she wears a fluffy pink coat at the Sunrise Bus.",
+          "does": [
+            "Saturday: find her at the Sunrise Bus at dawn, then bring her your proof photos at the outpost.",
+            "After that the Rangers are on your side, unless you blast one of them."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-dawn",
+              "label": "Sunrise with Captain Mesa"
+            },
+            {
+              "id": "mission-mesa",
+              "label": "Show Captain Mesa"
+            }
+          ],
+          "dev": "saturday.js · buildMesa()",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='grayson'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.mesa.pos",
+            "time": 10.5,
+            "cam": "(o=>{const a=o.c.g.rotation.y,p=o.pos;return{x:p.x+Math.sin(a)*3.2,y:1.6,z:p.z+Math.cos(a)*3.2}})(g.FR._test.S.mesa)",
+            "look": "(o=>({x:o.pos.x,y:1.25,z:o.pos.z}))(g.FR._test.S.mesa)"
+          }
+        },
+        {
+          "id": "people-rex",
+          "name": "Ranger Rex",
+          "sub": "The fastest Ranger · an optional race, not a villain",
+          "chips": [
+            "After the story",
+            "Race"
+          ],
+          "about": "A Ranger in khaki with a bright green cape and a Ranger hat. Loves a race, never catches anyone.",
+          "see": [
+            {
+              "id": "boss-ranger-rex",
+              "label": "Race Ranger Rex"
+            }
+          ],
+          "dev": "sides.js · buildRex()",
+          "photo": {
+            "same": "boss-ranger-rex"
+          }
+        },
+        {
+          "id": "people-shopkeepers",
+          "name": "The shopkeepers",
+          "sub": "One behind every counter",
+          "chips": [
+            "6 shops",
+            "8 branches in the Giant City"
+          ],
+          "about": "Each walk-in shop has its own keeper standing at the counter at the back.",
+          "does": [
+            "Blaster Shop: a rogue in black with a pink cape and a yellow hat.",
+            "Flapjack Shack: Professor Flapjack, a big barbarian in cream with an orange cape and a white hat. He flips you a tall stack with syrup.",
+            "Popsicle Playa: a wizard in icy cyan with a white cape and a pink hat. It is snowing in the shop.",
+            "Grilled Cheese Collective: a knight in cheese yellow with a toasty brown cape and helmet.",
+            "Pickle Palace: His Crunchiness, the Pickle King: a knight in pickle green with a dark red cape and a golden helmet.",
+            "Noodle Nebula: a hooded figure in deep purple with a dark cape.",
+            "The 8 branches in the Giant City are built from the same themes, so the same keepers stand behind their counters."
+          ],
+          "see": [
+            {
+              "id": "place-shop-blaster",
+              "label": "Blaster Shop"
+            },
+            {
+              "id": "place-food-pickle",
+              "label": "Pickle Palace"
+            }
+          ],
+          "dev": "shops.js · DEFS[].keeper · build(): branches = Object.assign(DEFS theme, bigcity.js SHOPS entry)",
+          "photo": {
+            "target": "g.SHOPS._test.list.find(s=>s.id==='pickle').pos",
+            "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='pickle');return g.SHOPS._test.toWorld(s,0,1.7,s.hd-1.5)})()",
+            "look": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='pickle');return g.SHOPS._test.toWorld(s,0,1.3,-s.hd+1)})()",
+            "inside": true
+          }
+        },
+        {
+          "id": "people-lobster",
+          "name": "The Lobster Phone",
+          "sub": "A Dalí sculpture that talks",
+          "chips": [
+            "Melt time (X)"
+          ],
+          "about": "A telephone with a lobster for a handset. In your dream it is a lobster in a tiny top hat with a very fine moustache who whispers “Follow the grey.”",
+          "see": [
+            {
+              "id": "art-lobster-phone",
+              "label": "The Lobster Telephone"
+            },
+            {
+              "id": "mission-lobster",
+              "label": "Answer the lobster"
+            }
+          ],
+          "dev": "dali.js · buildLobsterPhone() · friday.js mission lobster",
+          "model": {
+            "mod": "dali.js",
+            "fn": "buildLobsterPhone",
+            "args": []
+          }
+        },
+        {
+          "id": "people-owl",
+          "name": "The All-Knowing Owl",
+          "sub": "A fortune-teller booth by the Picture Palace",
+          "chips": [
+            "1 riddle, free"
+          ],
+          "about": "A brass owl in a glass case on a painted purple cabinet. It tells you riddles about secrets you haven’t found yet.",
+          "see": [
+            {
+              "id": "all-knowing-owl",
+              "label": "The All-Knowing Owl"
+            }
+          ],
+          "dev": "eggs.js · buildOwl(), askOwl()",
+          "photo": {
+            "same": "all-knowing-owl"
+          }
+        }
+      ]
+    },
+    {
+      "id": "villains",
+      "title": "The Beige Board and the Great Grey",
+      "intro": "The bad guys, in story order, want the festival quieter and greyer. You don’t hurt them: you paint them until they pop back into colour and giggle. Each boss fight is told in full in Missions.",
+      "cards": [
+        {
+          "id": "people-greyscales",
+          "name": "The Greyscales",
+          "sub": "The Baron’s crew",
+          "chips": [
+            "$20 each"
+          ],
+          "about": "Bumbling crew in grey jumpsuits with clipboards and cans of beige spray. Not scary.",
+          "does": [
+            "They spray grey patches over art. Paint the patches to bring the colour back.",
+            "Splash one and their jumpsuit fills with colour; they sit down dizzy, then run off. Lines like “Oh. Purple.” and “Who authorised pink?”",
+            "Getting hit by their beige never costs hearts: the screen just goes grey for a moment."
+          ],
+          "see": [
+            {
+              "id": "mission-trucks",
+              "label": "Follow the grey trucks"
+            },
+            {
+              "id": "people-outfit-greysuit",
+              "label": "Dress like them"
+            }
+          ],
+          "dev": "friday.js · makeGrey() · greyHit() · recolour()",
+          "photo": {
+            "target": "g.FR._test.S.greys[0].pos",
+            "portrait": true,
+            "time": 10.5,
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='contact'),g.step(3)"
+          }
+        },
+        {
+          "id": "people-mute",
+          "name": "Mr. Mute",
+          "sub": "Boss · a mime",
+          "chips": [
+            "Subsonic Dust",
+            "Friday"
+          ],
+          "about": "A big mime in white and black with a beret. He silenced a whole sound camp. Later you can dance with him.",
+          "see": [
+            {
+              "id": "boss-mr-mute",
+              "label": "Mr. Mute boss fight"
+            },
+            {
+              "id": "mission-dance",
+              "label": "Dance with Mr. Mute"
+            }
+          ],
+          "dev": "friday.js · buildMute()",
+          "photo": {
+            "same": "boss-mr-mute"
+          }
+        },
+        {
+          "id": "people-dustmop",
+          "name": "Dame Dustmop",
+          "sub": "Boss · street sweeper driver",
+          "chips": [
+            "The Esplanade",
+            "Friday night"
+          ],
+          "about": "Drives a giant beige street sweeper covered in foam. Its sign says DAME DUSTMOP · Colour-free streets.",
+          "see": [
+            {
+              "id": "boss-dame-dustmop",
+              "label": "Dame Dustmop boss fight"
+            }
+          ],
+          "dev": "saturday.js · buildSweeper()",
+          "photo": {
+            "same": "boss-dame-dustmop"
+          }
+        },
+        {
+          "id": "people-baron",
+          "name": "The Beige Baron (Grayson)",
+          "sub": "The villain",
+          "chips": [
+            "Bowler hat",
+            "Leaf blower"
+          ],
+          "about": "A beige suit, a bowler hat and a leaf blower on his back. He thinks fun is “too loud.”",
+          "does": [
+            "Steals the Ember with his Beige Board and drives the Snuffer Mech.",
+            "On Sunday the Rangers catch him: bring him a cup of tea and he talks.",
+            "In the end he helps you save the Temple, and you bring him a gift."
+          ],
+          "see": [
+            {
+              "id": "mission-grayson",
+              "label": "Talk to the Baron"
+            },
+            {
+              "id": "mission-gift",
+              "label": "A gift for Grayson"
+            }
+          ],
+          "dev": "saturday.js · buildBaron() · missionkit.js GRAYSON · sunday.js grayson()",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='gift'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.gray.pos",
+            "time": 10.5,
+            "cam": "(o=>{const a=o.c.g.rotation.y,p=o.pos;return{x:p.x+Math.sin(a)*4.2,y:1.7,z:p.z+Math.cos(a)*4.2}})(g.FR._test.S.gray)",
+            "look": "(o=>({x:o.pos.x,y:1.3,z:o.pos.z}))(g.FR._test.S.gray)"
+          }
+        },
+        {
+          "id": "people-boulder",
+          "name": "Big Boulder",
+          "sub": "Boss · the Granite Giants’ keeper",
+          "chips": [
+            "Stone Stadium",
+            "Saturday"
+          ],
+          "about": "The Granite Giants’ goalkeeper, grown to almost twice his size, with a wall of five stone slabs in front of his goal.",
+          "see": [
+            {
+              "id": "boss-big-boulder",
+              "label": "Big Boulder boss fight"
+            }
+          ],
+          "dev": "saturday.js · buildFinal(): keeper = C.players.find(p => p.ti === 1 && p.idx === 0), k 1.9",
+          "photo": {
+            "same": "boss-big-boulder"
+          }
+        },
+        {
+          "id": "people-twins",
+          "name": "The Clipboard Twins",
+          "sub": "Boss · Miss Denied and Mr. Approved",
+          "chips": [
+            "Ice Depot",
+            "Saturday"
+          ],
+          "about": "Miss Denied (red) stamps DENIED! and Mr. Approved (green) stamps APPROVED!",
+          "see": [
+            {
+              "id": "boss-clipboard-twins",
+              "label": "The Clipboard Twins boss fight"
+            }
+          ],
+          "dev": "saturday.js · buildTwins() · TW",
+          "photo": {
+            "same": "boss-clipboard-twins"
+          }
+        },
+        {
+          "id": "people-mech",
+          "name": "The Snuffer Mech",
+          "sub": "Boss · the Baron’s walker",
+          "chips": [
+            "Beige Dome",
+            "Saturday"
+          ],
+          "about": "The Baron’s beige walking machine with a vacuum arm.",
+          "see": [
+            {
+              "id": "boss-snuffer-mech",
+              "label": "The Snuffer Mech boss fight"
+            }
+          ],
+          "dev": "raid.js · buildMech()",
+          "photo": {
+            "same": "boss-snuffer-mech"
+          }
+        },
+        {
+          "id": "people-drab",
+          "name": "Captain Drab",
+          "sub": "Boss · flies the stolen blimp",
+          "chips": [
+            "The sky",
+            "Saturday night"
+          ],
+          "about": "Flies the Rangers’ own blimp, painted beige, with QUIET, PLEASE · Beige Air on its sides.",
+          "see": [
+            {
+              "id": "boss-captain-drab",
+              "label": "Captain Drab boss fight"
+            }
+          ],
+          "dev": "raid.js · buildBlimp() · tickDrab()",
+          "photo": {
+            "same": "boss-captain-drab"
+          }
+        },
+        {
+          "id": "people-golem",
+          "name": "The Pale Golem",
+          "sub": "Boss · a giant of stadium stones",
+          "chips": [
+            "Outside the stadium",
+            "Sunday"
+          ],
+          "about": "The stadium’s stones stuck together into one huge grey giant.",
+          "see": [
+            {
+              "id": "boss-pale-golem",
+              "label": "The Pale Golem boss fight"
+            }
+          ],
+          "dev": "sunday.js · buildGolem()",
+          "photo": {
+            "same": "boss-pale-golem"
+          }
+        },
+        {
+          "id": "people-great-grey",
+          "name": "The Great Grey",
+          "sub": "Final boss · a living dust storm",
+          "chips": [
+            "The Temple",
+            "Sunday"
+          ],
+          "about": "All the stolen colour squeezed into one cracked jar woke up as a huge storm of grey clouds over the Temple. The final boss.",
+          "see": [
+            {
+              "id": "boss-great-grey",
+              "label": "The Great Grey boss fight"
+            }
+          ],
+          "dev": "sunday.js · buildGrey()",
+          "photo": {
+            "same": "boss-great-grey"
+          }
+        },
+        {
+          "id": "people-king",
+          "name": "The Dust Devil King",
+          "sub": "Optional boss",
+          "chips": [
+            "Deep playa",
+            "Side story"
+          ],
+          "about": "A giant dust devil with a golden crown, spinning on the deep playa past the Temple. An optional boss.",
+          "see": [
+            {
+              "id": "boss-dust-devil-king",
+              "label": "The Dust Devil King boss fight"
+            }
+          ],
+          "dev": "sides.js · buildKing()",
+          "photo": {
+            "same": "boss-dust-devil-king"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rangers",
+      "title": "The Rangers",
+      "intro": "The Dusty City Rangers just want “a chat” with the fiery bird-person. They never hurt you. Their trucks, drones, helicopter and blimp are in Rides.",
+      "cards": [
+        {
+          "id": "people-ranger",
+          "name": "Rangers",
+          "sub": "Khaki vests and radio antennas",
+          "chips": [
+            "6 Rangers normally",
+            "+2 for every star"
+          ],
+          "about": "Burners in khaki with an orange glowing vest stripe and a radio antenna. One in four is an officer in a knight helmet. A yellow ? floats over them when they’re curious, a red ! when they see you.",
+          "does": [
+            "With no stars they ignore you. Once you have a star they search where you were last seen.",
+            "More Rangers come with each star: 6, plus 2 for every star.",
+            "If one grabs you on foot, mash Space to break free (that gives you more stars).",
+            "If they catch you it’s a “Ranger chat”. Five chats and you go to Ranger jail for one minute.",
+            "From 2 stars a Ranger truck joins in, from 3 stars drones and a helicopter, at 4 stars the SWAT team, at 5 stars the blimp."
+          ],
+          "where": "Ranger outpost, 4:18 & 300 m",
+          "see": [
+            {
+              "id": "howto-stars-levels",
+              "label": "What each star brings"
+            },
+            {
+              "id": "ranger-truck",
+              "label": "Ranger truck"
+            },
+            {
+              "id": "ranger-drone",
+              "label": "Ranger drones"
+            },
+            {
+              "id": "ranger-heli",
+              "label": "Ranger helicopter"
+            },
+            {
+              "id": "ranger-blimp",
+              "label": "Ranger blimp"
+            },
+            {
+              "id": "ranger-search-tower",
+              "label": "Searchlight towers"
+            }
+          ],
+          "dev": "game.js · makeRanger() · RG · updateManhunt(): want = 6 + stars × 2 (spawning stops at 18)",
+          "photo": {
+            "target": "g.RG.list[3].pos",
+            "cam": "(r=>({x:r.pos.x+Math.sin(r.g.rotation.y)*4,y:1.6,z:r.pos.z+Math.cos(r.g.rotation.y)*4}))(g.RG.list[3])",
+            "look": "(r=>({x:r.pos.x,y:1.25,z:r.pos.z}))(g.RG.list[3])",
+            "wait": 300
+          }
+        },
+        {
+          "id": "people-swat",
+          "name": "SWAT team",
+          "sub": "Black van, armoured officers",
+          "chips": [
+            "4★+",
+            "6 officers"
+          ],
+          "about": "A black van races in and six armoured officers pile out.",
+          "does": [
+            "They run faster than Rangers and shake off your blasts sooner."
+          ],
+          "dev": "game.js · SWAT_STARS 4, SWAT_TEAM 6 · buildSwatVan()",
+          "photo": {
+            "same": "ranger-swat-van"
+          }
+        }
+      ]
+    },
+    {
+      "id": "givers",
+      "title": "Job givers",
+      "intro": "People with a side job for you. They stand still with an orange ! over their head; their spots glow orange on the map, and the phone’s Jobs tab sets a waypoint. Each job is told in full in Missions.",
+      "cards": [
+        {
+          "id": "people-giver-ice",
+          "name": "The Ice Depot",
+          "sub": "Ice Run",
+          "chips": [
+            "$100"
+          ],
+          "about": "The crew who hand out bags of ice. Their giver wears icy cyan knight armour.",
+          "does": [
+            "Carry a bag of ice to a camp before it melts (about two and a half minutes). Bikes are fastest.",
+            "They say: “Our ice delivery bike broke. Can you run a bag of ice to a camp across town? It melts in about two and a half minutes out here.”"
+          ],
+          "where": "5:43 & 262 m (the game says “6:00 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-ice",
+              "label": "Ice Run job"
+            }
+          ],
+          "dev": "game.js · GIVERS.ice · JOB_INFO.ice",
+          "photo": {
+            "target": "g.GIVERS.ice.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-lamp",
+          "name": "The Lamplighters",
+          "sub": "Lamplighter",
+          "chips": [
+            "$120"
+          ],
+          "about": "The crew who light the lanterns of the 6:00 promenade every evening. Their giver wears cream and gold robes and is only there from about 5 to 8 PM.",
+          "does": [
+            "Light the lanterns along the 6:00 promenade before dark. Evenings only.",
+            "They say: “Every evening we walk the promenade and light the lanterns by hand. Grab a wick and light the 6:00 route with us?”"
+          ],
+          "where": "6:08 & 248 m (the game says “6:00 promenade”)",
+          "see": [
+            {
+              "id": "job-lamp",
+              "label": "Lamplighter job"
+            }
+          ],
+          "dev": "game.js · GIVERS.lamp (hours 16.9–20.3)",
+          "photo": {
+            "target": "g.GIVERS.lamp.pos",
+            "cam": "(v=>{const a=v.c.g.rotation.y,p=v.pos;return{x:p.x+Math.sin(a)*3.8,y:1.7,z:p.z+Math.cos(a)*3.8}})(g.GIVERS.lamp)",
+            "look": "(v=>({x:v.pos.x,y:1.6,z:v.pos.z}))(g.GIVERS.lamp)",
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-moop",
+          "name": "The Earth Guardians",
+          "sub": "MOOP Sweep",
+          "chips": [
+            "$120"
+          ],
+          "about": "The playa cleaners. Their giver wears a mint-green hood.",
+          "does": [
+            "Pick up stray trash out past the Man before the wind scatters it. MOOP means Matter Out Of Place.",
+            "They say: “MOOP means Matter Out Of Place. A gust scattered a camp’s trash out past the Man. Help us sweep it up before it spreads?”"
+          ],
+          "where": "3:00 & 251 m (the game says “3:00 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-moop",
+              "label": "MOOP Sweep job"
+            }
+          ],
+          "dev": "game.js · GIVERS.moop",
+          "photo": {
+            "target": "g.GIVERS.moop.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-race",
+          "name": "The Gravity Optional crew",
+          "sub": "Dust Derby",
+          "chips": [
+            "$140+"
+          ],
+          "about": "The crew of the Gravity Optional bike park. Their giver wears yellow barbarian furs with an orange cape.",
+          "does": [
+            "Ride a bike through ten gates in order in ninety seconds. Ramps encouraged.",
+            "They say: “Dust Derby! Grab a bike and hit all ten gates in order. Ninety seconds on the clock. Air time is faster, trust us.”"
+          ],
+          "where": "4:37 & 198 m (the game says “bike park, 4:30”)",
+          "see": [
+            {
+              "id": "job-race",
+              "label": "Dust Derby job"
+            }
+          ],
+          "dev": "game.js · GIVERS.race",
+          "photo": {
+            "target": "g.GIVERS.race.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-bike",
+          "name": "Moonbeam",
+          "sub": "Lost Bike",
+          "chips": [
+            "$120"
+          ],
+          "about": "Moonbeam lost a purple bike with fairy lights at some art on the deep playa.",
+          "where": "9:00 & 251 m (the game says “9:00 & Esplanade”)",
+          "see": [
+            {
+              "id": "people-moonbeam",
+              "label": "Moonbeam"
+            },
+            {
+              "id": "job-bike",
+              "label": "Lost Bike job"
+            }
+          ],
+          "dev": "game.js · GIVERS.bike",
+          "photo": {
+            "same": "people-moonbeam"
+          }
+        },
+        {
+          "id": "people-giver-mural",
+          "name": "The Blank Canvas camp",
+          "sub": "Mural Painter",
+          "chips": [
+            "$40 a square",
+            "+$120 done"
+          ],
+          "about": "An art camp with a giant empty wall. Their giver wears white with a pink cape and a cyan hat.",
+          "does": [
+            "Paint each square of their wall with the exact blaster the sketch names.",
+            "They say: “Our wall is blank and the party is tonight! Every square on the sketch names the blaster that paints it. Splash each square with the right one?”"
+          ],
+          "where": "7:00 & 256 m (the game says “7:00 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-mural",
+              "label": "Mural Painter job"
+            }
+          ],
+          "dev": "economy.js · JOBS.mural",
+          "photo": {
+            "target": "g.GIVERS.mural.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-gallery",
+          "name": "The Tin Ranger Carnival",
+          "sub": "Shooting Gallery",
+          "chips": [
+            "$4 + 70¢/m a hit",
+            "+$8 a hit at the end",
+            "45 s"
+          ],
+          "about": "A carnival booth full of pop-up cardboard Rangers. Their giver wears cream barbarian furs with a pink cape and a yellow hat.",
+          "does": [
+            "Splash pop-up cardboard Rangers for 45 seconds. Every hit pays $4 plus 70¢ for each metre away (more for long, sniper and legendary shots), and at the end you get $8 more for every Ranger you hit.",
+            "They say: “Step right up! Cardboard Rangers pop up for 45 seconds. Every splash pays, the far ones pay double. Beat the high score!”"
+          ],
+          "where": "8:06 & 256 m (the game says “8:00 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-gallery",
+              "label": "Shooting Gallery job"
+            }
+          ],
+          "dev": "economy.js · JOBS.gallery: every hit distPay(dist, 4, .7), end earn(score × 8)",
+          "photo": {
+            "target": "g.GIVERS.gallery.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-cup",
+          "name": "Pebble the bookie",
+          "sub": "Stone Cup Striker",
+          "chips": [
+            "$300",
+            "4 minutes"
+          ],
+          "about": "Pebble takes bets outside the Stone Stadium and pays $300 if you score within 4 minutes.",
+          "where": "Outside the long side of the Stone Stadium (1:36 & 112 m)",
+          "see": [
+            {
+              "id": "people-pebble",
+              "label": "Pebble"
+            },
+            {
+              "id": "job-cup",
+              "label": "Stone Cup Striker job"
+            }
+          ],
+          "dev": "economy.js · JOBS.cup",
+          "photo": {
+            "same": "people-pebble"
+          }
+        },
+        {
+          "id": "people-giver-courier",
+          "name": "The Grilled Cheese Collective",
+          "sub": "Sky Courier",
+          "chips": [
+            "$120 + speed bonus"
+          ],
+          "about": "The sandwich crew of the Grilled Cheese Collective. Their giver wears cheese yellow with a toasty brown cape.",
+          "does": [
+            "Rush a hot grilled cheese across the city before it gets cold. Flying (V) is fastest.",
+            "They say: “Order up! A camp way across the city wants a hot grilled cheese, and it goes cold fast. You can fly, right?”"
+          ],
+          "where": "6:33 & 258 m (the game says “6:30 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-courier",
+              "label": "Sky Courier job"
+            }
+          ],
+          "dev": "economy.js · JOBS.courier",
+          "photo": {
+            "target": "g.GIVERS.courier.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-photo",
+          "name": "The Dusty Gazette",
+          "sub": "Playa Photographer",
+          "chips": [
+            "$70 a photo",
+            "+$100 set"
+          ],
+          "about": "The playa’s newspaper. Their giver wears a white hood and a black cape, like a page of newsprint.",
+          "does": [
+            "Photograph three art pieces (K for photo mode). Golden hour, night and dust storms pay extra.",
+            "They say: “Front page needs pictures! Get these three masterpieces in your camera. Sunset shots pay double, and nobody beats a dust-storm photo.”"
+          ],
+          "where": "4:00 & 252 m (the game says “4:00 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-photo",
+              "label": "Playa Photographer job"
+            }
+          ],
+          "dev": "economy.js · JOBS.photo",
+          "photo": {
+            "target": "g.GIVERS.photo.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-devils",
+          "name": "The Weather Watchers",
+          "sub": "Dust Devil Wrangler",
+          "chips": [
+            "$60 each",
+            "+$100 bonus"
+          ],
+          "about": "They keep an eye on the sky. Their giver wears sandy knight armour with a cyan cape.",
+          "does": [
+            "Blast three dust devils apart. The Neon Beam shreds them.",
+            "They say: “Dust devils keep spinning up and knocking over our shade. Blast them apart for us? Three should calm the sky down.”"
+          ],
+          "where": "2:24 & 252 m (the game says “2:30 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-devils",
+              "label": "Dust Devil Wrangler job"
+            }
+          ],
+          "dev": "economy.js · JOBS.devils",
+          "photo": {
+            "target": "g.GIVERS.devils.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "people-giver-janitor",
+          "name": "The Sanitation Station",
+          "sub": "Porta-Potty Patrol",
+          "chips": [
+            "$35 each",
+            "+$100 bonus"
+          ],
+          "about": "The potty crew. Their giver wears cyan with a blue cape and a white hat.",
+          "does": [
+            "Scrub five porta-potties marked CLEAN ME. Then one becomes your VIP potty: Rangers never see you go in.",
+            "They say: “Glamorous work, we know. Five potties need a scrub. Do it and we’ll give you a VIP potty: gold star, and no Ranger will ever see you slip inside.”"
+          ],
+          "where": "9:36 & 252 m (the game says “9:30 & Esplanade”)",
+          "see": [
+            {
+              "id": "job-janitor",
+              "label": "Porta-Potty Patrol job"
+            }
+          ],
+          "dev": "economy.js · JOBS.janitor",
+          "photo": {
+            "target": "g.GIVERS.janitor.pos",
+            "yaw": 20,
+            "dist": 3.8,
+            "height": 1.7,
+            "lookY": 1.6,
+            "time": 10.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "crowd",
+      "title": "The crowd",
+      "intro": "Everybody else: thousands of burners in costume, and they all like a high-five.",
+      "cards": [
+        {
+          "id": "people-stone-cup-teams",
+          "name": "The Lava Rocks and the Granite Giants",
+          "sub": "The two teams of the Stone Cup",
+          "chips": [
+            "5 a side",
+            "Stone Stadium"
+          ],
+          "about": "Ten athletes who play soccer all day. The Lava Rocks wear orange shirts and dark shorts (their keeper wears lime green); the Granite Giants wear blue shirts and white shorts (their keeper wears pink).",
+          "does": [
+            "Lava Rocks: Red Jasper (keeper, number 1), Sandstone (4), Amber (5), Terracotta (9) and Pumice (10).",
+            "Granite Giants: Granite (keeper, number 1), Basalt (3), Jade (6), Slate (7) and Marble (11).",
+            "Each team has a keeper, two defenders and two forwards.",
+            "In the Saturday final the Granite keeper becomes Big Boulder.",
+            "The stands are full of little pebble fans in all the stone colours. Their eyes glow orange on the Lava side and blue on the Granite side."
+          ],
+          "where": "The Stone Stadium, 1:36 & 112 m",
+          "see": [
+            {
+              "id": "place-stone-stadium",
+              "label": "The Stone Stadium"
+            },
+            {
+              "id": "people-boulder",
+              "label": "Big Boulder"
+            }
+          ],
+          "dev": "stadium.js · TEAMS, KITS, NUMBERS, HOMES, buildBaller(team, idx, ti), fan eyes TEAMS[side].glow",
+          "photo": {
+            "target": "g.STADIUM.pos",
+            "cam": "(()=>{const w=g.stadWorld(-12,-14);return{x:w.x,y:2.2,z:w.z}})()",
+            "look": "(()=>{const b=g.STADIUM.S.ball.p,w=g.stadWorld(b.x,b.z);return{x:w.x,y:.5,z:w.z}})()",
+            "time": 13
+          }
+        },
+        {
+          "id": "people-burners",
+          "name": "Burners",
+          "sub": "72 walking people + a 1,500-person crowd",
+          "chips": [
+            "Gifts",
+            "High-fives"
+          ],
+          "about": "Everyone in costumes: random colours, hats, glowing belts, and sometimes a cubist mask. They have playa names like Sparkle Pony, Captain Glitter, Professor Flapjack, Lady Wombat and Disco Stu.",
+          "does": [
+            "A pink bubble means they want a gift: press E to give one (+10 good vibes).",
+            "Press E near the crowd to high-five.",
+            "Dance (G) and burners nearby join in. Dancing in a crowd hides you from Rangers.",
+            "They gather to watch the Man and Temple burns, follow DJ Stadenco’s bus, and dance at your DJ sets."
+          ],
+          "dev": "game.js · buildPeople() (72 npcs) · CROWD_MAX 1500 instanced crowd · NAMES",
+          "photo": {
+            "target": "clock(6,251)",
+            "dist": 14,
+            "height": 2.2,
+            "lookY": 1.3,
+            "inside": true
+          }
+        },
+        {
+          "id": "people-cyclists",
+          "name": "Cyclists",
+          "sub": "People riding by",
+          "chips": [
+            "14 cyclists",
+            "Borrow a bike (E)"
+          ],
+          "about": "Fourteen burners pedalling round the ring streets on decorated bikes.",
+          "does": [
+            "Press E by a passing cyclist to borrow their bike."
+          ],
+          "dev": "game.js · cyclists",
+          "photo": {
+            "setup": "g.cyclists[0].speed=0,g.cyclists[0].v2=0",
+            "target": "g.cyclists[0].g.position",
+            "dist": 5,
+            "height": 1.6,
+            "lookY": 1.1
+          }
+        },
+        {
+          "id": "people-crowd-others",
+          "name": "Who else is out there",
+          "sub": "DJs, dancers, film fans, art-car crews and skydivers",
+          "chips": [
+            "Everywhere",
+            "All friendly"
+          ],
+          "about": "Everybody who keeps the city busy without ever giving you a job.",
+          "does": [
+            "Every sound camp has a resident DJ and twenty dancers (the Sunrise Bus has fourteen) once the music starts.",
+            "Every night club has sixteen regulars on the LED floor, a DJ in the booth and two staff, one of them at the door.",
+            "At the Picture Palace a popcorn seller in red with a yellow hat runs the Pop Star Popcorn cart, and twelve film fans fill the seats in the evening (never the front-row middle seat).",
+            "Art cars carry crews of dancers on their decks.",
+            "Skydivers float down under their canopies all over the inner playa and cheer when they land."
+          ],
+          "dev": "game.js · buildSoundCamps() dancers (20, bus 14) + dj · clubs.js people() dj, staff ×2, regulars ×16 · cinema.js vendor, audience ×12 · game.js addArt() crew from a.dancers · spawnDiver()",
+          "photo": {
+            "target": "g.soundCamps.find(c=>c.name==='Disco Oasis').pos",
+            "yaw": 15,
+            "dist": 24,
+            "height": 4.5,
+            "lookY": 3,
+            "time": 22
+          }
+        }
+      ]
+    }
+  ]
+}

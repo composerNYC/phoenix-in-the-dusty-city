@@ -1,0 +1,2806 @@
+{
+  "chapter": "places",
+  "title": "Places",
+  "intro": "Every spot on the map: how addresses work, the big landmarks, the Giant City and the Deep Playa, where the music is, and where to eat and shop.",
+  "sections": [
+    {
+      "id": "streets",
+      "title": "Streets and addresses",
+      "intro": "Every address in the game is a clock hour and a distance from the Man. Read this first and the rest of the map makes sense.",
+      "cards": [
+        {
+          "id": "place-addresses",
+          "name": "How addresses work",
+          "sub": "Clock hour & distance",
+          "chips": [
+            "12:00 = the Temple",
+            "6:00 = Center Camp"
+          ],
+          "about": "The city is a giant clock face with the Man in the middle. An address is the hour you walk out along, plus how far you go.",
+          "does": [
+            "12:00 points at the Temple. The old city is the ring of camps from about 2:00 round to 10:00; the open playa at the top (10:00 to 2:00) has no streets.",
+            "“7:15 & Cosmos” means: walk out from the Man toward 7:15 until you reach the street called Cosmos.",
+            "Out on the open desert there are no streets, so an address is just metres: “10:45 & 230 m”.",
+            "The streets go in alphabet order as you walk out: Esplanade, Aether, Bazaar, Cosmos… all the way to Twilight. A letter near the start of the alphabet means close to the Man.",
+            "The game also uses names like “Inner playa”, “Deep playa”, “Walk-in Camping” or the name of a place.",
+            "The big map (M) shows all of this; your own address is always under the clock, top left."
+          ],
+          "dev": "game.js · clockPos(h, r), clockOf(), address(); bigcity.js address()",
+          "photo": {
+            "target": "g.MAN",
+            "cam": "({x:0,y:900,z:1})",
+            "look": "({x:0,y:0,z:0})",
+            "time": 13
+          }
+        },
+        {
+          "id": "place-city-streets",
+          "name": "City ring streets",
+          "sub": "The old city, Esplanade to Fable",
+          "chips": [
+            "7 streets",
+            "260–440 m"
+          ],
+          "about": "Seven ring streets go round the old city from 2:00 to 10:00, in alphabet order going out.",
+          "does": [
+            "Esplanade 260 m · Aether 290 m · Bazaar 320 m · Cosmos 350 m · Dune 380 m · Ember 410 m · Fable 440 m.",
+            "The Esplanade is the street nearest the Man. The Blaster Shop and the five walk-in food places stand on it.",
+            "Straight streets run out along 3:00, 6:00, 9:00 and 12:00 from the Man."
+          ],
+          "where": "Esplanade (260 m) to Fable (440 m)",
+          "dev": "game.js · STREETS, ESP"
+        },
+        {
+          "id": "place-giant-streets",
+          "name": "Giant City ring streets",
+          "sub": "Gypsum to Twilight",
+          "chips": [
+            "14 streets",
+            "650–1,326 m"
+          ],
+          "about": "Past Walk-in Camping, fourteen more ring streets keep the alphabet going, every 52 m.",
+          "does": [
+            "Gypsum 650 · Halo 702 · Indigo 754 · Jubilee 806 · Kismet 858 · Lantern 910 · Mirage 962 · Nomad 1,014 · Oasis 1,066 · Pilgrim 1,118 · Quartz 1,170 · Rhythm 1,222 · Stardust 1,274 · Twilight 1,326 (metres).",
+            "The Dust Rail runs along Mirage.",
+            "A strip at 4:33 to 5:03 is kept clear of tents for planes taking off."
+          ],
+          "where": "Gypsum (650 m) to Twilight (1,326 m)",
+          "dev": "bigcity.js · STREETS, RUNWAY"
+        },
+        {
+          "id": "place-walk-in-camping",
+          "name": "Walk-in Camping",
+          "sub": "The outer ring of tents round the old city",
+          "chips": [
+            "505–604 m",
+            "Gap at 4:48"
+          ],
+          "about": "Rows of tents in an outer ring just past Fable, with a road at 495 m and lanes at 545 m and 585 m. There is a gap at 4:48 so planes can take off from the airport.",
+          "where": "2:09 to 9:51, 505–604 m",
+          "dev": "game.js · const WALKIN, buildWalkIn()",
+          "photo": {
+            "target": "clock(6, 545)",
+            "size": 60
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-middle",
+      "title": "The middle",
+      "intro": "The open playa round the Man: the biggest landmarks, the stadium, the cinema and the art.",
+      "cards": [
+        {
+          "id": "place-the-man",
+          "name": "The Man",
+          "sub": "The giant wooden figure in the middle of everything",
+          "chips": [
+            "0 m",
+            "Burns at night"
+          ],
+          "about": "A huge wooden man, about 46 m tall from the ground to his raised hands, with glowing blue neon lines, standing on a tall wooden base right in the middle of the playa. Every address in the game is measured from him.",
+          "does": [
+            "The big story burn on Saturday night sets him on fire, and the whole crowd comes to watch.",
+            "Any night (8 PM to 5:30 AM) when no story burn is on, you can light him yourself with a gas can from the fuel depot (see Burn fuel).",
+            "His base is a ramp: you can run right up it."
+          ],
+          "where": "The middle of the map (0 m)",
+          "dev": "game.js · buildMan(), const MAN",
+          "photo": [
+            {
+              "target": "g.MAN",
+              "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
+              "look": "({x:0,y:23,z:0})",
+              "time": 10.5
+            },
+            {
+              "target": "g.MAN",
+              "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
+              "look": "({x:0,y:23,z:0})",
+              "time": 21.5
+            }
+          ]
+        },
+        {
+          "id": "place-temple",
+          "name": "The Temple",
+          "sub": "A quiet wooden temple at 12:00",
+          "chips": [
+            "12:00 & 190 m",
+            "Burns on the last night"
+          ],
+          "about": "A tall wooden temple with twelve pillars, arches and four stacked roofs, topped with a glowing orange light.",
+          "does": [
+            "People write names on its walls.",
+            "When its burn comes, people sit down around it in silence, then it burns.",
+            "Driving an art car here finishes one of the early missions (+20 good vibes)."
+          ],
+          "where": "12:00 & 190 m",
+          "dev": "game.js · buildTemple(), const TEMPLE",
+          "photo": {
+            "target": "g.TEMPLE",
+            "yaw": -35,
+            "dist": 60,
+            "height": 10,
+            "lookY": 16,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "place-stone-stadium",
+          "name": "The Stone Stadium",
+          "sub": "A stone colosseum next to the Man · home of the Stone Cup",
+          "chips": [
+            "$100 a goal",
+            "+15 good vibes a goal",
+            "1:36 & 112 m"
+          ],
+          "about": "A stadium of big stone blocks with five rows of stone seats full of little pebble fans with glowing eyes, a green pitch 64 m long and 40 m wide, and a scoreboard over each end. Two teams of five play all day: the Lava Rocks in orange and the Granite Giants in blue. Every player is named after a stone (Red Jasper, Amber, Basalt, Jade, Marble…). The ball is carved from stone and comes up to their knees.",
+          "does": [
+            "Every week starts here: you skydive out of the plane and land on the pitch.",
+            "Run into the stone ball to push it. Get it into either net to score.",
+            "Every goal you score pays $100 and +15 good vibes.",
+            "Pebble, outside, gives the Stone Cup Striker job: score within 4 minutes and the goal pays $300 instead.",
+            "The corners are open: walk in and out through the corner gates."
+          ],
+          "where": "1:36 & 112 m",
+          "see": [
+            {
+              "id": "people-stone-cup-teams",
+              "label": "The two teams"
+            }
+          ],
+          "dev": "stadium.js · buildStadium(), TEAMS, PITCH {hx:32, hz:20}, BALL_R 0.27, TIERS 5; game.js const STADIUM, onGoal() addKarma(15)",
+          "photo": [
+            {
+              "target": "g.STADIUM.pos",
+              "cam": "(()=>{const w=g.stadWorld(-50,46);return{x:w.x,y:34,z:w.z}})()",
+              "look": "(()=>{const w=g.stadWorld(0,0);return{x:w.x,y:1,z:w.z}})()",
+              "time": 13
+            },
+            {
+              "target": "g.STADIUM.pos",
+              "cam": "(()=>{const w=g.stadWorld(-12,-14);return{x:w.x,y:2.2,z:w.z}})()",
+              "look": "(()=>{const b=g.STADIUM.S.ball.p,w=g.stadWorld(b.x,b.z);return{x:w.x,y:.5,z:w.z}})()",
+              "time": 13
+            }
+          ]
+        },
+        {
+          "id": "place-center-camp",
+          "name": "Center Camp",
+          "sub": "A giant shade tent at 6:00 on the Esplanade",
+          "chips": [
+            "6:00 & 286 m",
+            "Safe spot"
+          ],
+          "about": "A huge round shade tent: a cream canvas roof like a flat cone, held up by a ring of 18 wooden poles and one tall pole in the middle. It is about 50 m across and people hang out underneath.",
+          "does": [
+            "In the rescue job you can bring a lost burner here, and the Center Camp volunteers give them a hug."
+          ],
+          "where": "6:00 & 286 m",
+          "dev": "game.js · const CENTER, buildCity(): 18 poles on a 22 m ring, 12 m centre pole, cone canvas",
+          "photo": {
+            "target": "g.CENTER",
+            "yaw": 200,
+            "dist": 46,
+            "height": 8,
+            "lookY": 5
+          }
+        },
+        {
+          "id": "place-sky-scribe",
+          "name": "Sky Scribe",
+          "sub": "Write on the night sky",
+          "chips": [
+            "+5 good vibes",
+            "8 PM to 5:30 AM",
+            "4:30 & 34 m"
+          ],
+          "about": "A neon projector on a round plinth in a glowing circle of posts and coloured bulbs, beside the Man.",
+          "does": [
+            "From 8 PM to 5:30 AM, step into the circle and press E.",
+            "Type a message (28 letters at most) and a beam writes it across the night sky in neon letters: +5 good vibes.",
+            "The sky keeps the newest 8 messages, newest above the Man. On your first night three are already up: WELCOME HOME, DUST IS LOVE and HI PHOENIX ♥.",
+            "It also knows five magic words."
+          ],
+          "where": "4:30 & 34 m",
+          "see": [
+            {
+              "id": "secret-words",
+              "label": "The magic words (a secret)"
+            }
+          ],
+          "dev": "nightburn.js · SCRIBE_AT {h:4.5, r:34}, isNight (h ≥ 20 or < 5.5), MAX_LEN 28, MAX_MSG 8, SEED, writeSky()",
+          "photo": {
+            "target": "g.NB._dbg.sc.pos",
+            "dist": 11,
+            "height": 2.5,
+            "lookY": 4,
+            "time": 21.5,
+            "setup": "g.NB._dbg.writeSky('HI PHOENIX','#46f1ff')",
+            "wait": 3000
+          }
+        },
+        {
+          "id": "place-fuel-depot",
+          "name": "Burn fuel (gas-can depot)",
+          "sub": "Light the Man yourself",
+          "chips": [
+            "+20 good vibes",
+            "8 PM to 5:30 AM",
+            "7:30 & 30 m"
+          ],
+          "about": "A pallet of red gas cans by the Man, locked in a cage during the day.",
+          "does": [
+            "From 8 PM to 5:30 AM the cage is open: grab a gas can and carry it to the Man.",
+            "Press E at the Man: a fuse races to the base and he goes up in a huge fire (+20 good vibes).",
+            "The whole crowd runs in to dance and fireworks fill the sky for 3 minutes, then the builders patch him up for the next night.",
+            "The depot stays shut while a mission or a story burn is using the Man."
+          ],
+          "where": "7:30 & 30 m",
+          "dev": "nightburn.js · DEPOT_AT {h:7.5, r:30}, depotOpen() = isNight && !storyOwnsMan, PARTY 180, light() addKarma(20)",
+          "photo": {
+            "target": "g.NB._dbg.fd.pos",
+            "yaw": 180,
+            "dist": 9,
+            "height": 2.4,
+            "lookY": 1.2,
+            "time": 21.5
+          }
+        },
+        {
+          "id": "place-picture-palace",
+          "name": "Phoenix Picture Palace",
+          "sub": "Open-air cinema · films all day",
+          "chips": [
+            "10 films",
+            "7:07 & 141 m"
+          ],
+          "about": "A 20 by 10 m screen, five rows of beanbags, couches and deck chairs, a projector tower with a beam you can see at night, a marquee with chaser bulbs, and the Pop Star Popcorn cart.",
+          "does": [
+            "Press E at a seat to sit down. 1–9 pick a film, ← → next, Space pauses, F goes full screen, E stands up.",
+            "O plays your own video file from this computer (nothing is uploaded or kept).",
+            "Films: 1 Phoenix and the Runaway Balloon · 2 The Ranger Who Couldn’t Catch Anything · 3 The Slowest Race on the Playa · 4 How the Man Got His Hat · 5 Moo Are Not Alone 2: The Cow Comes Home · 6 Night Flight · 7 The Phoenix Who Was Late for Dinner · 8 Moo Are Not Alone · 9 The Runaway Wheel.",
+            "Secret 10th film: The Making of Phoenix in the Dusty City. Watch a whole film from the front-row middle seat (or find 12 secrets) to unlock it."
+          ],
+          "where": "7:07 & 141 m (between your camp and the Man)",
+          "see": [
+            {
+              "id": "cinema-secret-reel",
+              "label": "The secret 10th film"
+            },
+            {
+              "id": "all-knowing-owl",
+              "label": "The All-Knowing Owl by the marquee"
+            }
+          ],
+          "dev": "cinema.js · FILMS (F1–F10), places(); eggs.js onFilmEnd()",
+          "photo": {
+            "target": "g.CIN.places()[0].pos",
+            "cam": "(()=>{const v=g.CIN._test.W3(-15,0,-38);return{x:v.x,y:8,z:v.z}})()",
+            "look": "(()=>{const v=g.CIN._test.W3(0,0,30);return{x:v.x,y:6,z:v.z}})()",
+            "time": 20.5
+          }
+        },
+        {
+          "id": "place-crude-awakening",
+          "name": "Crude Awakening",
+          "sub": "Oil-rig art on the deep playa",
+          "chips": [
+            "Every 5 minutes",
+            "10:45 & 230 m"
+          ],
+          "about": "A 36 m steel oil derrick with a nodding pumpjack, oil barrels and eight giant rusted-steel figures kneeling and reaching up to it. A neon board counts down to the next eruption.",
+          "does": [
+            "Every 5 minutes of play the rig erupts: a white flash, a fireball and a mushroom cloud about 420 m tall.",
+            "The shockwave races out about 950 m, shoving cars and throwing you back.",
+            "It is art: nobody gets hurt and the rig stays standing."
+          ],
+          "where": "10:45 & 230 m",
+          "dev": "crude.js · AT, EVERY = 300, erupt()",
+          "photo": {
+            "target": "g.CR._dbg.C.pos",
+            "yaw": 20,
+            "dist": 58,
+            "height": 10,
+            "lookY": 15,
+            "time": 10.5
+          }
+        },
+        {
+          "id": "place-gravity-optional",
+          "name": "Gravity Optional bike park",
+          "sub": "Ramps on the inner playa",
+          "chips": [
+            "4:30 & 170 m",
+            "Ramps"
+          ],
+          "about": "A park on the inner playa with one huge ramp (16 m long, 5.5 m high), a smaller kicker and little ramps for bikes and cars. The Gravity Optional crew hand out the Dust Derby job nearby (4:37 & 198 m).",
+          "does": [
+            "Hit the ramps on a bike or in a car for big air."
+          ],
+          "where": "4:30 & 170 m",
+          "see": [
+            {
+              "id": "ride-bike-park",
+              "label": "Bike park and the Dust Derby"
+            }
+          ],
+          "dev": "game.js · buildRamps(), parkPos",
+          "photo": {
+            "target": "g.parkPos",
+            "yaw": 0,
+            "dist": 60,
+            "height": 18,
+            "lookY": 2
+          }
+        },
+        {
+          "id": "place-magic-mushrooms",
+          "name": "Magic mushrooms",
+          "sub": "Seven glowing patches round the Man",
+          "chips": [
+            "7 patches",
+            "Glow at night"
+          ],
+          "about": "Patches of glowing toadstools on the open playa. Eat one and for a minute the whole game trips.",
+          "does": [
+            "Patches at 1:12 & 70 m, 3:24 & 120 m, 5:18 & 92 m, 7:00 & 150 m, 8:36 & 64 m, 10:12 & 135 m and 11:36 & 105 m."
+          ],
+          "where": "7 patches round the Man, 64–150 m out",
+          "see": [
+            {
+              "id": "magic-mushrooms",
+              "label": "What happens when you eat one"
+            }
+          ],
+          "dev": "trip.js · SPOTS",
+          "photo": {
+            "same": "magic-mushrooms"
+          }
+        },
+        {
+          "id": "place-small-spots",
+          "name": "Small spots on the playa",
+          "sub": "Five places you will hear about in missions and jobs",
+          "chips": [
+            "5 spots",
+            "Always there"
+          ],
+          "about": "Little places that are always there, even when nothing is happening at them.",
+          "does": [
+            "The Ember on its plinth, right beside the Man at 6:37 & 20.5 m. Old Cinder stands next to it.",
+            "Tinker’s paint range at 7:15 & 380 m, on Dune street behind your camp: the target practice of Thursday.",
+            "The Blank Canvas wall at 7:00 & 238 m, just inside the Esplanade: the big wall of the Mural Painter job.",
+            "The Tin Ranger Carnival booth at 8:06 & 263 m: the Shooting Gallery job.",
+            "The 3:00 plaza and the 9:00 plaza, both at 262 m: open squares on the straight streets, each with a launch pad."
+          ],
+          "dev": "story.js · buildEmber(clockPos(6.62, 20.5)), RANGE_H 7.25, RANGE_R 380 · economy.js buildMural() clockPos(7.0, 238), buildGallery() clockPos(8.1, 263) · game.js landmarks() 3:00 / 9:00 plaza, padSpots()",
+          "photo": {
+            "target": "clock(6.62, 20.5)",
+            "dist": 6,
+            "height": 2,
+            "lookY": 1.2,
+            "time": 10.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "title": "Home",
+      "intro": "Your camp and your Tent Mansion, side by side at 7:15 & Cosmos.",
+      "cards": [
+        {
+          "id": "place-camp-lost-unicorn",
+          "name": "Camp Lost Unicorn",
+          "sub": "Your camp",
+          "chips": [
+            "7:15 & 366 m",
+            "Home"
+          ],
+          "about": "A neon rainbow arch, a white unicorn statue, a blue water tank, a dome, a shade and a big box truck, with rainbow light strings along the street and a CAMP LOST UNICORN sign.",
+          "does": [
+            "It is your home camp, right next door to your Tent Mansion.",
+            "Friends sit around here."
+          ],
+          "where": "7:15 & 366 m (between Cosmos and Dune)",
+          "dev": "game.js · buildCamp(), const CAMP",
+          "photo": {
+            "target": "g.CAMP",
+            "yaw": -70,
+            "dist": 30,
+            "height": 7,
+            "lookY": 3.5
+          }
+        },
+        {
+          "id": "place-tent-mansion",
+          "name": "Phoenix’s Tent Mansion",
+          "sub": "Your oasis, along the street from the rainbow",
+          "chips": [
+            "7:26 & 365 m",
+            "Sleep · drink · respawn",
+            "Pool"
+          ],
+          "about": "A sand-coloured palace, 30 m wide and 19 m deep on two floors, with horseshoe arches, tiled fountains, palm trees and towers with onion domes. Inside is a courtyard with a pool, two grand stairs, an upstairs gallery with striped tent pavilions, and a long room full of couches and lanterns.",
+          "does": [
+            "Sleep and drink anywhere inside the walls.",
+            "You wake up here after you burn up.",
+            "Wade into the pool: the water comes up to your knees, and it fills your water too. The first time, the ladies cheer.",
+            "Seventeen ladies in flower crowns live here: they dance by the pool, sit on its rim and lounge on the couches and daybeds. Walk up to one and she says hello: “Welcome home, Phoenix!”, “Nice feathers, Phoenix.”, “Best tent on the playa.”"
+          ],
+          "where": "7:26 & 365 m (Cosmos)",
+          "see": [
+            {
+              "id": "people-mansion-ladies",
+              "label": "The ladies of the Tent Mansion"
+            }
+          ],
+          "dev": "mansion.js · build(), places(), HW 15 / HD 9.5 / F 4.2, inPool → P.water = 100, ladies() SPOTS (17), LINES (8)",
+          "photo": [
+            {
+              "target": "g.MN.places()[0].pos",
+              "cam": "g.MN._test.toWorld(15,8,31)",
+              "look": "g.MN._test.toWorld(0,4,0)"
+            },
+            {
+              "target": "g.MN.places()[0].pos",
+              "cam": "g.MN._test.toWorld(8.6,3.2,8.2)",
+              "look": "g.MN._test.toWorld(-1,0.8,2.5)",
+              "inside": true
+            },
+            {
+              "target": "g.MN.places()[0].pos",
+              "cam": "g.MN._test.toWorld(0,6,-3)",
+              "look": "g.MN._test.toWorld(0,0.5,4)",
+              "inside": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "getting-around",
+      "title": "Getting around",
+      "intro": "Planes, pads and a train: the fast ways across the city, and the fence at the edge of everything.",
+      "cards": [
+        {
+          "id": "place-airport",
+          "name": "Playa Airport",
+          "sub": "Jump plane · skydives all day",
+          "chips": [
+            "4:48 & 478 m",
+            "Fly the plane"
+          ],
+          "about": "A runway out past the city at 4:48 with a parked plane, a windsock, a hangar shade and a PLAYA AIRPORT sign.",
+          "does": [
+            "Walk up to the plane and press E to fly it yourself.",
+            "Once you are up: A/D or the mouse steer, W faster, S slower, Space jumps out.",
+            "Skydivers jump from the plane all day."
+          ],
+          "where": "4:48 & 478 m (runway out to 655 m)",
+          "see": [
+            {
+              "id": "air-airport-plane",
+              "label": "The plane"
+            },
+            {
+              "id": "howto-keys-sky",
+              "label": "Skydiving keys"
+            }
+          ],
+          "dev": "game.js · buildAirport(), boardPlane()",
+          "photo": {
+            "target": "g.airport.plane.g.position",
+            "yaw": 100,
+            "dist": 20,
+            "height": 4.5,
+            "lookY": 2
+          }
+        },
+        {
+          "id": "place-launch-pads",
+          "name": "Launch pads",
+          "sub": "Eighteen glowing pads: nine in the old city, nine in the Giant City",
+          "chips": [
+            "18 pads",
+            "Launch!"
+          ],
+          "about": "Round pads with glowing pink, blue and yellow rings and an updraft of rising rings and sparks.",
+          "does": [
+            "Step on one on foot and it fires you straight up into the sky. Space opens your glider.",
+            "A pad needs 3 seconds to recharge.",
+            "Old city: 3:00 & 262 m, 9:00 & 262 m, 6:00 & 300 m, 7:15 & 392 m, 12:00 & 120 m, 1:30 & 420 m, 10:30 & 420 m, 4:30 & 214 m and 7:30 & 200 m.",
+            "Nine more stand in the Giant City: at Phoenix Square, Balloon Harbor, Velvet Row, Neon Alley, the Boneyard, Midnight Market, Pirate Cove, the Stone Circle and the Lighthouse."
+          ],
+          "where": "9 in the old city, 9 in the Giant City",
+          "dev": "game.js · padSpots(), updatePads() pd.cool = 3, launchUp() · bigcity.js late() X.pads([...9]) · props.js buildLaunchPad()",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildLaunchPad",
+            "args": []
+          }
+        },
+        {
+          "id": "place-dust-rail",
+          "name": "The Dust Rail",
+          "sub": "A train that circles the whole city",
+          "chips": [
+            "12 stations",
+            "Mirage (962 m)"
+          ],
+          "about": "An elevated railway about 10 m up, running all the way round the Giant City along Mirage. Three trains of four cars circle all the time.",
+          "steps": [
+            "Walk onto a station platform (a small white shelter with an orange roof and a blue DUST RAIL sign).",
+            "Turn the camera to look along the track in the direction you want to go, then press E. A train picks you up.",
+            "The train races round the city. The bottom of the screen shows the next stop.",
+            "Press E once and it stops at the next station and lets you off. “Mind the gap.”"
+          ],
+          "does": [
+            "Stations: Rocket Base (2:30), Neon Alley (3:00), Dust Devil Fair (4:00), Skate Canyon (5:00), Phoenix Square (6:00), The Boneyard (7:00), Midnight Market (8:00), Velvet Row (9:00), Pirate Cove (9:30), Dust Devil Express (10:48), Midnight Crossing (12:00) and The Great Pyramid (1:12)."
+          ],
+          "where": "Mirage ring, 962 m",
+          "dev": "bigcity.js · STATIONS, RAIL_R = 962, boardRail()",
+          "photo": {
+            "target": "clock(6.0, 962)",
+            "cam": "({x:clock(6.14,934).x,y:8,z:clock(6.14,934).z})",
+            "look": "({x:clock(6,964).x,y:9.5,z:clock(6,964).z})",
+            "time": 10.5
+          }
+        },
+        {
+          "id": "place-trash-fence",
+          "name": "The trash fence",
+          "sub": "The edge of the city",
+          "chips": [
+            "1,760 m out",
+            "5 sides"
+          ],
+          "about": "A low fence of wooden posts in the shape of a pentagon (five sides) that goes round everything. Its corners are 1,760 m from the Man, at 12:00, 2:24, 4:48, 7:12 and 9:36. Past it is only empty desert and the mountains.",
+          "does": [
+            "Nothing gets past it: not walking, not cars, not flying cars, not wings, not a skydive.",
+            "Fort Confetti sits in the fence corner at 7:12."
+          ],
+          "where": "All the way round, corners at 1,760 m",
+          "dev": "game.js · FENCE_R = BC.FENCE (1760), FENCE_IN, fenceClamp(), buildCity() fence posts · bigcity.js FENCE",
+          "photo": {
+            "target": "clock(2.4, 1755)",
+            "yaw": 0,
+            "dist": 25,
+            "height": 3,
+            "lookY": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ranger-places",
+      "title": "Ranger places",
+      "intro": "Where the Rangers work, and the spots that help you get away from them.",
+      "cards": [
+        {
+          "id": "place-ranger-outpost",
+          "name": "Ranger Outpost",
+          "sub": "Where the Rangers work from",
+          "chips": [
+            "4:18 & 300 m",
+            "Rangers"
+          ],
+          "about": "The Rangers’ base in the city, between Aether and Bazaar.",
+          "does": [
+            "Ranger patrols start out around the city from here."
+          ],
+          "where": "4:18 & 300 m",
+          "see": [
+            {
+              "id": "people-ranger",
+              "label": "The Rangers"
+            }
+          ],
+          "dev": "game.js · buildManhunt(); props.js buildRangerOutpost()",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildRangerOutpost",
+            "args": [],
+            "fit": 1.25
+          },
+          "photo": {
+            "target": "g.RG.outpostSpot",
+            "size": 24
+          }
+        },
+        {
+          "id": "place-ranger-jail",
+          "name": "Ranger jail",
+          "sub": "The holding pen next to the outpost",
+          "chips": [
+            "1 minute",
+            "4:08 & 305 m"
+          ],
+          "about": "A round holding pen of orange snow fence with a RANGER JAIL sign, its gate facing the Ranger Outpost.",
+          "does": [
+            "Every fifth time a Ranger has a chat with you, you sit here for one real minute.",
+            "No flying while you are inside."
+          ],
+          "where": "4:08 & 305 m",
+          "see": [
+            {
+              "id": "howto-jail",
+              "label": "Ranger chats and jail"
+            }
+          ],
+          "dev": "game.js · buildJailPen(), JAIL_STRIKES = 5, JAIL_TIME = 60",
+          "photo": {
+            "target": "g.JAIL.c",
+            "cam": "({x:g.JAIL.c.x+g.JAIL.gateDir.x*13,y:6.5,z:g.JAIL.c.z+g.JAIL.gateDir.z*13})",
+            "look": "({x:g.JAIL.c.x,y:1,z:g.JAIL.c.z})"
+          }
+        },
+        {
+          "id": "place-search-towers",
+          "name": "Searchlight towers",
+          "sub": "The Rangers keep watch",
+          "chips": [
+            "7 towers"
+          ],
+          "about": "Tall towers with a platform, a ladder and a big searchlight that sweeps the ground at night, or by day once you have 2 stars.",
+          "does": [
+            "Towers at 2:30 & 470 m, 5:00 & 480 m, 7:00 & 480 m, 9:30 & 470 m, 12:00 & 250 m, 3:00 & 150 m and 9:00 & 150 m."
+          ],
+          "where": "12:00 & 250 m (and six more)",
+          "see": [
+            {
+              "id": "ranger-search-tower",
+              "label": "Searchlight tower"
+            }
+          ],
+          "dev": "game.js · buildManhunt() RG.towers; props.js buildSearchTower()",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildSearchTower",
+            "args": [],
+            "fit": 1.25
+          }
+        },
+        {
+          "id": "place-porta-potties",
+          "name": "Porta-potty hiding spots",
+          "sub": "Hide from the Rangers, all over the city",
+          "chips": [
+            "22 in the old city",
+            "One at every Giant City place"
+          ],
+          "about": "Teal porta-potties covered in stickers, with a door that swings open.",
+          "does": [
+            "Press E to step inside. If no Ranger saw you go in, they lose your trail.",
+            "Press E again to step out.",
+            "The old city has 22 along its streets (2:18 to 9:22), two more stand by the Man (6:54 and 6:58 & 70 m), more line the Giant City streets, and every place in the Giant City and the Deep Playa has one near its edge.",
+            "After the Porta-Potty Patrol job one of them is your VIP potty (gold ★ VIP sign): Rangers never see you go in."
+          ],
+          "where": "Old city streets, by the Man, and all over the Giant City",
+          "see": [
+            {
+              "id": "art-porta-potty",
+              "label": "The porta-potty up close"
+            }
+          ],
+          "dev": "game.js · buildManhunt() RG.hides (22) · story.js potty() ×2 at clockPos(6.9 / 6.96, 70) · bigcity.js hideouts() (up to 15 + 30 street potties, one per place); exact total: __game.RG.hides.length · props.js buildPorta()",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildPorta",
+            "args": []
+          },
+          "photo": {
+            "target": "g.RG.hides[0].pos",
+            "cam": "(()=>{const h=g.RG.hides[0];return{x:h.pos.x+(h.front.x-h.pos.x)*3.6,y:1.7,z:h.pos.z+(h.front.z-h.pos.z)*3.6}})()",
+            "look": "(()=>{const h=g.RG.hides[0];return{x:h.pos.x,y:1.3,z:h.pos.z}})()"
+          }
+        },
+        {
+          "id": "place-costume-racks",
+          "name": "Free costume closets",
+          "sub": "Gold racks of costumes · the game calls them the free closet",
+          "chips": [
+            "18 racks",
+            "Free",
+            "One star off"
+          ],
+          "about": "Shiny gold clothes racks hung with costumes and tutus, standing out in the open.",
+          "does": [
+            "Press E (“Grab a new costume from the free closet”): Phoenix changes into a random outfit you have unlocked.",
+            "For the next 60 seconds you are disguised and much harder for Rangers to spot.",
+            "If no chasing Ranger is looking at you, you also lose one star.",
+            "A rack needs 40 seconds to restock before you can use it again.",
+            "Old city racks at 2:30 & 305 m, 4:00 & 335 m, 5:30 & 395 m, 6:30 & 305 m, 8:00 & 335 m, 9:30 & 395 m, 7:15 & 350 m, 3:00 & 425 m and 9:00 & 425 m.",
+            "Giant City racks at Phoenix Square, Dust Devil Fair, Midnight Market, Neon Alley, Velvet Row, Balloon Harbor, Rocket Base, Pirate Cove and the Stone Circle."
+          ],
+          "where": "9 in the old city, 9 at Giant City plazas",
+          "dev": "game.js · buildManhunt() RG.racks, useRack(): k.cool = 40, RG.disguise = 60, one star off if !seen · bigcity.js hideouts() X.rack ×9 · props.js buildCostumeRack()",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildCostumeRack",
+            "args": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "giant-city",
+      "title": "The Giant City",
+      "intro": "Twenty plazas out past Walk-in Camping, in clock order from 12:00. The first time you step into each one: +$250 and +5 good vibes.",
+      "cards": [
+        {
+          "id": "place-giant-city",
+          "name": "The Giant City",
+          "sub": "28,000 tents · 14 more rings of streets",
+          "chips": [
+            "28,000 tents",
+            "650–1,326 m",
+            "$10,000 for all 35 places"
+          ],
+          "about": "Past Walk-in Camping the city keeps going: fourteen more ring streets, Gypsum to Twilight, with twenty big plazas full of clubs, shops, rides and art. Every single tent shows on the skyline.",
+          "does": [
+            "Each place you discover in the Giant City and the Deep Playa pays +$250 and +5 good vibes.",
+            "See all 35 places: +$10,000.",
+            "Golden chests are hidden in 29 places: +$1,000 and +15 good vibes each, and +$25,000 when you have opened every one.",
+            "You can step inside any tent: each new one is +1 good vibe and counts toward the tent prizes."
+          ],
+          "where": "From Gypsum (650 m) out to Twilight (1,326 m); the fence is at 1,760 m",
+          "see": [
+            {
+              "id": "howto-tents",
+              "label": "Tent prizes"
+            },
+            {
+              "id": "golden-chest-all",
+              "label": "All the golden chests"
+            }
+          ],
+          "dev": "bigcity.js · TOTAL = 28000, STREETS, PLACES, discover() earn(250) addKarma(5), chest() earn(1000) addKarma(15)",
+          "photo": {
+            "target": "clock(6, 1000)",
+            "cam": "({x:clock(6,560).x,y:170,z:clock(6,560).z})",
+            "look": "({x:clock(6,1000).x,y:0,z:clock(6,1000).z})",
+            "time": 13
+          }
+        },
+        {
+          "id": "place-big-light",
+          "name": "The Lighthouse",
+          "sub": "Guides ships through the dust",
+          "chips": [
+            "Golden chest",
+            "12:00 & 1,290 m"
+          ],
+          "about": "A red and white striped lighthouse 47 m tall. At night two beams sweep round from the top.",
+          "does": [
+            "The game says: “In ten years it has not lost a single ship.”"
+          ],
+          "where": "12:00 & 1,290 m",
+          "see": [
+            {
+              "id": "golden-chest-light",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF light",
+          "photo": {
+            "target": "g.BC._test.PL.light",
+            "dist": 55,
+            "height": 12,
+            "lookY": 23,
+            "time": 21.5
+          }
+        },
+        {
+          "id": "place-landing-site",
+          "name": "The Landing Site",
+          "sub": "Stand in the beam · a ride to the Moon",
+          "chips": [
+            "$10,000 on the Moon",
+            "Golden chest",
+            "12:15 & 790 m"
+          ],
+          "about": "A silver flying saucer with a green glowing dome hovers 26 m up over a green ring, shining a beam down to the ground.",
+          "does": [
+            "Walk into the beam on foot: it beams you up and flies you to the Moon, where $10,000 waits once a week."
+          ],
+          "where": "12:15 & 790 m",
+          "see": [
+            {
+              "id": "moon-trip",
+              "label": "Trip to the Moon (full how-to)"
+            },
+            {
+              "id": "golden-chest-ufo",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF ufo, ufo(p); moon.js",
+          "photo": {
+            "target": "g.BC._test.PL.ufo",
+            "dist": 46,
+            "height": 7,
+            "lookY": 14,
+            "time": 20.3
+          }
+        },
+        {
+          "id": "place-big-duck",
+          "name": "The Duck",
+          "sub": "It is a very big duck",
+          "chips": [
+            "Golden chest",
+            "12:45 & 1,150 m"
+          ],
+          "about": "A yellow rubber duck about 14 m tall.",
+          "does": [
+            "Honk your horn (H) three times nearby and see what happens (a secret).",
+            "The game says: “Quack.”"
+          ],
+          "where": "12:45 & 1,150 m",
+          "see": [
+            {
+              "id": "golden-chest-duck",
+              "label": "Its golden chest"
+            },
+            {
+              "id": "secret-quack",
+              "label": "The Quack secret"
+            },
+            {
+              "id": "art-the-duck",
+              "label": "The art piece"
+            }
+          ],
+          "dev": "bigcity.js · DEF duck",
+          "photo": {
+            "target": "g.BC._test.PL.duck",
+            "yaw": 35,
+            "dist": 26,
+            "height": 6,
+            "lookY": 7
+          }
+        },
+        {
+          "id": "place-big-pyramid",
+          "name": "The Great Pyramid",
+          "sub": "Climb to the top",
+          "chips": [
+            "Golden chest",
+            "1:06 & 835 m",
+            "Dust Rail stop"
+          ],
+          "about": "A sand-coloured pyramid 80 m wide and 32 m tall with glowing neon lines, and a golden gem spinning in the air over the top.",
+          "does": [
+            "Walk up the side. A golden chest waits at the very top under a spinning golden gem.",
+            "The game says: “You can walk right up the side. Somebody left something at the top.”"
+          ],
+          "where": "1:06 & 835 m",
+          "see": [
+            {
+              "id": "golden-chest-pyramid",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF pyramid",
+          "photo": {
+            "target": "g.BC._test.PL.pyramid",
+            "yaw": 30,
+            "dist": 105,
+            "height": 20,
+            "lookY": 17
+          }
+        },
+        {
+          "id": "place-big-chess",
+          "name": "The Giant Chessboard",
+          "sub": "White to move, since 1998",
+          "chips": [
+            "Golden chest",
+            "1:36 & 1,130 m"
+          ],
+          "about": "A chessboard 45 m across with all 32 pieces on it, the tallest about 9 m. One white pawn and one black pawn have moved.",
+          "does": [
+            "Walk between pieces taller than you.",
+            "The game says: “The same game has been going on for years. It is still the opening.”"
+          ],
+          "where": "1:36 & 1,130 m",
+          "see": [
+            {
+              "id": "golden-chest-chess",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF chess",
+          "photo": {
+            "target": "g.BC._test.PL.chess",
+            "yaw": 90,
+            "dist": 44,
+            "height": 13,
+            "lookY": 3
+          }
+        },
+        {
+          "id": "place-big-rocket",
+          "name": "Rocket Base",
+          "sub": "Get launched into the sky",
+          "chips": [
+            "Golden chest",
+            "2:30 & Kismet (858 m)",
+            "Dust Rail stop"
+          ],
+          "about": "A red and white rocket about 44 m tall with a steel launch tower beside it and a big red button at the bottom.",
+          "does": [
+            "Press the big red button: LIFTOFF! You fly high into the sky. Space opens your glider, V spreads your wings.",
+            "The game says: “The launch button is big, red and not locked. Press E at the bottom of the rocket.”"
+          ],
+          "where": "2:30 & Kismet (858 m)",
+          "see": [
+            {
+              "id": "golden-chest-rocket",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF rocket",
+          "photo": {
+            "target": "g.BC._test.at(g.BC._test.PL.rocket,0,-6)",
+            "yaw": 40,
+            "dist": 52,
+            "height": 9,
+            "lookY": 22
+          }
+        },
+        {
+          "id": "place-big-alley",
+          "name": "Neon Alley",
+          "sub": "Two night clubs, door to door",
+          "chips": [
+            "Golden chest",
+            "3:00 & Oasis (1,066 m)",
+            "Dust Rail stop"
+          ],
+          "about": "Two night clubs facing each other across a tunnel of eleven glowing neon arches.",
+          "does": [
+            "Electric Cactus and Ultraviolet face each other here.",
+            "The game says: “Two clubs facing each other across a tunnel of light. Neither will turn the music down.”"
+          ],
+          "where": "3:00 & Oasis (1,066 m)",
+          "see": [
+            {
+              "id": "golden-chest-alley",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF alley",
+          "photo": {
+            "target": "g.BC._test.PL.alley",
+            "cam": "(()=>{const v=g.BC._test.at(g.BC._test.PL.alley,0,44);return{x:v.x,y:3,z:v.z}})()",
+            "look": "(()=>{const v=g.BC._test.at(g.BC._test.PL.alley,0,-30);return{x:v.x,y:3.5,z:v.z}})()",
+            "time": 21.5
+          }
+        },
+        {
+          "id": "place-big-canyon",
+          "name": "Bass Canyon",
+          "sub": "Open-air stage · nights",
+          "chips": [
+            "Golden chest",
+            "3:30 & 1,248 m"
+          ],
+          "about": "A music stage in front of a curved wall of sixteen red rock towers, 7 to 17 m tall, with glowing orange cracks.",
+          "does": [
+            "An open-air stage from 6 PM to 7 AM. You can DJ here.",
+            "Canyon Shakes sells milkshakes.",
+            "The game says: “You can feel this stage two streets away.”"
+          ],
+          "where": "3:30 & 1,248 m",
+          "see": [
+            {
+              "id": "golden-chest-canyon",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF canyon",
+          "photo": [
+            {
+              "target": "g.BC._test.PL.canyon",
+              "yaw": 0,
+              "dist": 40,
+              "height": 8,
+              "lookY": 6,
+              "time": 17.3
+            },
+            {
+              "target": "g.BC._test.PL.canyon",
+              "yaw": 0,
+              "dist": 34,
+              "height": 6,
+              "lookY": 6,
+              "time": 21.5
+            }
+          ]
+        },
+        {
+          "id": "place-big-fair",
+          "name": "Dust Devil Fair",
+          "sub": "Ferris wheel · carousel · trampolines",
+          "chips": [
+            "Golden chest",
+            "4:00 & Jubilee (806 m)",
+            "Dust Rail stop"
+          ],
+          "about": "A fairground: a Ferris wheel, a carousel, three trampolines and a big DUST DEVIL FAIR sign over the way in.",
+          "does": [
+            "Press E to ride the Ferris wheel. At the top you can jump off with your wings out.",
+            "Press E to ride the carousel (you get the unicorn).",
+            "Step on a trampoline (a black disc with a neon ring): it bounces you high into the air.",
+            "Popsicle Fairground, Churro Cloud and Cotton Candy Nebula sell food here.",
+            "The game says: “A whole fairground in the middle of the desert. Ride the big wheel, then the carousel.”"
+          ],
+          "where": "4:00 & Jubilee (806 m)",
+          "see": [
+            {
+              "id": "golden-chest-fair",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF fair",
+          "photo": {
+            "target": "g.BC._test.PL.fair",
+            "yaw": 0,
+            "dist": 72,
+            "height": 12,
+            "lookY": 14,
+            "time": 20.5
+          }
+        },
+        {
+          "id": "place-big-skate",
+          "name": "Skate Canyon",
+          "sub": "Giant ramps · free bikes",
+          "chips": [
+            "Golden chest",
+            "5:00 & Pilgrim (1,118 m)",
+            "Dust Rail stop"
+          ],
+          "about": "Ten ramps, the biggest 9 m high, plus two trampolines, free bikes and a SKATE CANYON sign.",
+          "does": [
+            "Hit the big ramps on a free bike.",
+            "Step on a trampoline (a black disc with a neon ring): it bounces you high into the air.",
+            "The game says: “Grab a bike and hit the big ramp flat out. Helmets are a state of mind.”"
+          ],
+          "where": "5:00 & Pilgrim (1,118 m)",
+          "see": [
+            {
+              "id": "golden-chest-skate",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF skate",
+          "photo": {
+            "target": "g.BC._test.at(g.BC._test.PL.skate,0,-40)",
+            "yaw": 25,
+            "dist": 62,
+            "height": 15,
+            "lookY": 3
+          }
+        },
+        {
+          "id": "place-big-square",
+          "name": "Phoenix Square",
+          "sub": "The golden phoenix · shops · food",
+          "chips": [
+            "Golden chest",
+            "6:00 & Kismet (858 m)",
+            "Dust Rail stop"
+          ],
+          "about": "A round plaza with a golden phoenix statue about 19 m tall on a stone base in the middle, and shops and a club round the edge.",
+          "does": [
+            "Club Ember, a Blaster Shop branch, Flapjack Shack Two and Noodle Nebula Two stand round the square.",
+            "The game says: “A golden phoenix as tall as a house. They built it for you. Mostly.”"
+          ],
+          "where": "6:00 & Kismet (858 m)",
+          "see": [
+            {
+              "id": "golden-chest-square",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF square",
+          "photo": {
+            "target": "g.BC._test.PL.square",
+            "yaw": 15,
+            "dist": 34,
+            "height": 7,
+            "lookY": 9
+          }
+        },
+        {
+          "id": "place-big-harbor",
+          "name": "Balloon Harbor",
+          "sub": "Hot-air balloon rides",
+          "chips": [
+            "Golden chest",
+            "6:00 & Rhythm (1,222 m)"
+          ],
+          "about": "Striped hot-air balloons tied up over a wooden dock with a BALLOON RIDES sign.",
+          "does": [
+            "Press E to ride the balloon up to 170 m. Jump out whenever you like.",
+            "The Dusty Rhino club, Grilled Cheese Harbor and a Blaster Shop branch are here.",
+            "The game says: “Step into the striped balloon by the dock. Jump out whenever you like.”"
+          ],
+          "where": "6:00 & Rhythm (1,222 m)",
+          "see": [
+            {
+              "id": "golden-chest-harbor",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF harbor",
+          "photo": {
+            "target": "g.BC._test.at(g.BC._test.PL.harbor,0,15)",
+            "yaw": 0,
+            "dist": 40,
+            "height": 5,
+            "lookY": 10
+          }
+        },
+        {
+          "id": "place-big-bones",
+          "name": "The Boneyard",
+          "sub": "A dinosaur you can walk under",
+          "chips": [
+            "Golden chest",
+            "7:00 & Pilgrim (1,118 m)",
+            "Dust Rail stop"
+          ],
+          "about": "The skeleton of a giant dinosaur, about 45 m long, with glowing orange eyes. You can walk under its ribs.",
+          "does": [
+            "Bone Broth Bar sells mugs of broth.",
+            "The game says: “It is made of wood. Probably. It was here before the city was.”"
+          ],
+          "where": "7:00 & Pilgrim (1,118 m)",
+          "see": [
+            {
+              "id": "golden-chest-bones",
+              "label": "Its golden chest"
+            },
+            {
+              "id": "art-boneyard",
+              "label": "The art piece"
+            }
+          ],
+          "dev": "bigcity.js · DEF bones",
+          "photo": {
+            "target": "g.BC._test.PL.bones",
+            "yaw": 90,
+            "dist": 40,
+            "height": 7,
+            "lookY": 8
+          }
+        },
+        {
+          "id": "place-big-market",
+          "name": "Midnight Market",
+          "sub": "Food stalls · mystery gifts",
+          "chips": [
+            "Golden chest",
+            "8:00 & Jubilee (806 m)",
+            "Dust Rail stop"
+          ],
+          "about": "Rows of market stalls with striped roofs under strings of lanterns, round a five-storey red pagoda.",
+          "does": [
+            "A stall sells mystery gifts for $25: somebody out there would love one.",
+            "Food: Taco Comet, Dusty Donuts, Lava Coffee, Pizza Planet Nine and Pickle Palace East.",
+            "The game says: “Rows of stalls under a thousand lanterns. Follow your nose.”"
+          ],
+          "where": "8:00 & Jubilee (806 m)",
+          "see": [
+            {
+              "id": "golden-chest-market",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF market",
+          "photo": {
+            "target": "g.BC._test.PL.market",
+            "yaw": 20,
+            "dist": 38,
+            "height": 8,
+            "lookY": 6,
+            "time": 20.5
+          }
+        },
+        {
+          "id": "place-big-lotus",
+          "name": "Lotus Garden",
+          "sub": "Open-air stage · nights",
+          "chips": [
+            "Golden chest",
+            "8:30 & 1,248 m"
+          ],
+          "about": "A music stage inside a half circle of nine glowing lotus flowers on stalks 5 to 11 m tall.",
+          "does": [
+            "An open-air stage from 6 PM to 7 AM. You can DJ here.",
+            "Lotus Tea House sells pots of lotus tea.",
+            "The game says: “Glowing flowers taller than the tents. The music is slower here.”"
+          ],
+          "where": "8:30 & 1,248 m",
+          "see": [
+            {
+              "id": "golden-chest-lotus",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF lotus",
+          "photo": {
+            "target": "g.BC._test.PL.lotus",
+            "yaw": 0,
+            "dist": 30,
+            "height": 5,
+            "lookY": 5,
+            "time": 21.5
+          }
+        },
+        {
+          "id": "place-big-row",
+          "name": "Velvet Row",
+          "sub": "Two night clubs and the biggest mirror ball",
+          "chips": [
+            "Golden chest",
+            "9:00 & Oasis (1,066 m)",
+            "Dust Rail stop"
+          ],
+          "about": "A mirror ball 14 m across, slowly turning high up in a steel frame, with a night club on each side.",
+          "does": [
+            "The Golden Hour and Midnight Mermaid are here.",
+            "The game says: “That mirror ball is fourteen meters across. Nobody remembers how it got up there.”"
+          ],
+          "where": "9:00 & Oasis (1,066 m)",
+          "see": [
+            {
+              "id": "golden-chest-row",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF row",
+          "photo": {
+            "target": "g.BC._test.PL.row",
+            "yaw": 0,
+            "dist": 42,
+            "height": 6,
+            "lookY": 15,
+            "time": 21.5
+          }
+        },
+        {
+          "id": "place-big-cove",
+          "name": "Pirate Cove",
+          "sub": "A shipwreck, a long way from any sea",
+          "chips": [
+            "Golden chest",
+            "9:30 & Kismet (858 m)",
+            "Dust Rail stop"
+          ],
+          "about": "A wooden pirate ship with three masts and cream sails, leaning over, stuck in the dust.",
+          "does": [
+            "A pirate ship stuck in the dust.",
+            "The Dry Dock sells fish that never saw water.",
+            "The game says: “The nearest ocean is three hundred miles away. The crew is still looking for it.”"
+          ],
+          "where": "9:30 & Kismet (858 m)",
+          "see": [
+            {
+              "id": "golden-chest-cove",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF cove",
+          "photo": {
+            "target": "g.BC._test.PL.cove",
+            "yaw": 60,
+            "dist": 40,
+            "height": 8,
+            "lookY": 11
+          }
+        },
+        {
+          "id": "place-big-maze",
+          "name": "The Dust Maze",
+          "sub": "Something shiny in the middle",
+          "chips": [
+            "Golden chest",
+            "10:24 & 1,130 m"
+          ],
+          "about": "A square maze 75 m across with sandy walls taller than you and one way in.",
+          "does": [
+            "Find your way to the middle: a golden chest waits under a glowing flag.",
+            "The game says: “Right hand on the wall and keep walking. Flying over it is cheating. Nobody is checking.”"
+          ],
+          "where": "10:24 & 1,130 m",
+          "see": [
+            {
+              "id": "golden-chest-maze",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "bigcity.js · DEF maze",
+          "photo": {
+            "target": "g.BC._test.PL.maze",
+            "dist": 60,
+            "height": 55,
+            "lookY": 0
+          }
+        },
+        {
+          "id": "place-big-coaster",
+          "name": "The Dust Devil Express",
+          "sub": "Roller coaster with a real loop",
+          "chips": [
+            "+$50 a ride",
+            "10:57 & 815 m",
+            "Dust Rail stop"
+          ],
+          "about": "A roller coaster with a full loop and its own station.",
+          "does": [
+            "Press E at the station to ride. Finish the ride: +$50. You can bail out with your wings.",
+            "The game says: “Arms up, wings in. Press E at the station to ride.”"
+          ],
+          "where": "10:57 & 815 m",
+          "dev": "bigcity.js · DEF coaster",
+          "photo": {
+            "target": "g.BC._test.PL.coaster",
+            "dist": 95,
+            "height": 28,
+            "lookY": 10
+          }
+        },
+        {
+          "id": "place-big-henge",
+          "name": "The Stone Circle",
+          "sub": "Older than the festival",
+          "chips": [
+            "Golden chest",
+            "11:36 & 1,120 m"
+          ],
+          "about": "A ring of 16 standing stones 8 m tall with stone beams across their tops, around five taller stones with glowing blue lines.",
+          "does": [
+            "The game says: “The stones hum a little at night. Nobody has been brave enough to ask why.”"
+          ],
+          "where": "11:36 & 1,120 m",
+          "see": [
+            {
+              "id": "golden-chest-henge",
+              "label": "Its golden chest"
+            },
+            {
+              "id": "art-stone-circle",
+              "label": "The art piece"
+            }
+          ],
+          "dev": "bigcity.js · DEF henge",
+          "photo": {
+            "target": "g.BC._test.PL.henge",
+            "dist": 44,
+            "height": 6,
+            "lookY": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "deep-playa",
+      "title": "The Deep Playa",
+      "intro": "Fifteen giant art pieces on the open desert at the top of the map, in clock order from 12:00. First visit to each: +$250 and +5 good vibes.",
+      "cards": [
+        {
+          "id": "place-deep-playa",
+          "name": "The Deep Playa",
+          "sub": "Giant art on the open desert at the top of the map",
+          "chips": [
+            "15 places",
+            "300–582 m",
+            "No streets"
+          ],
+          "about": "Fifteen huge art pieces stand on the open desert from about 10:00 round to 2:00, between 300 and 582 m from the Man: no streets and no tents, just art, rides and a campfire.",
+          "does": [
+            "Each one you discover pays +$250 and +5 good vibes and counts toward the 35 places (+$10,000 for all).",
+            "Ten of them hide a golden chest."
+          ],
+          "where": "10:00 to 2:00, 300–582 m",
+          "dev": "playa.js · DEF (merged into bigcity.js PLACES with mid: true)",
+          "photo": {
+            "target": "clock(12, 450)",
+            "cam": "({x:clock(12,200).x,y:90,z:clock(12,200).z})",
+            "look": "({x:clock(12,520).x,y:0,z:clock(12,520).z})",
+            "time": 17
+          }
+        },
+        {
+          "id": "place-big-piano",
+          "name": "The Giant Piano",
+          "sub": "Play it with your feet",
+          "chips": [
+            "Golden chest",
+            "12:04 & 450 m"
+          ],
+          "about": "A piano keyboard lying on the ground, big enough to run along.",
+          "does": [
+            "Every key you step on plays a note and lights up.",
+            "Step on every white key in order: Bravo! +$100.",
+            "The game says: “Run up and down it. That counts as practice.”"
+          ],
+          "where": "12:04 & 450 m",
+          "see": [
+            {
+              "id": "golden-chest-piano",
+              "label": "Its golden chest"
+            },
+            {
+              "id": "art-giant-piano",
+              "label": "The art piece"
+            }
+          ],
+          "dev": "playa.js · DEF piano",
+          "photo": {
+            "target": "g.BC._test.PL.piano",
+            "yaw": 0,
+            "dist": 30,
+            "height": 14,
+            "lookY": 0
+          }
+        },
+        {
+          "id": "place-big-oasis",
+          "name": "The Oasis",
+          "sub": "Palm trees · a waterfall · cold water",
+          "chips": [
+            "Golden chest",
+            "12:06 & 575 m"
+          ],
+          "about": "A round green lawn with palm trees, a blue pool 40 m across and a waterfall running over a pile of rocks.",
+          "does": [
+            "Wade into the pool: your water fills right up.",
+            "Coconut Corner sells fresh coconuts.",
+            "The game says: “Real water. Real palm trees. Nobody can explain either of them.”"
+          ],
+          "where": "12:06 & 575 m",
+          "see": [
+            {
+              "id": "golden-chest-oasis",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "playa.js · DEF oasis, in the pool (x²+z² < 380, feet under 0.6 m) → P.water = 100",
+          "photo": {
+            "target": "g.BC._test.PL.oasis",
+            "yaw": 0,
+            "dist": 46,
+            "height": 11,
+            "lookY": 3
+          }
+        },
+        {
+          "id": "place-big-swing",
+          "name": "Sky High",
+          "sub": "Swing ride · drop tower",
+          "chips": [
+            "12:32 & 530 m"
+          ],
+          "about": "A chair-swing ride and a drop tower about 60 m tall, side by side.",
+          "does": [
+            "Ride the swings, and let go to fly off.",
+            "Ride the drop tower: sixty meters straight down, +$25. You can jump out with your wings.",
+            "The game says: “Two ways to lose your lunch, side by side.”"
+          ],
+          "where": "12:32 & 530 m",
+          "dev": "playa.js · DEF swing",
+          "photo": {
+            "target": "g.BC._test.PL.swing",
+            "dist": 70,
+            "height": 14,
+            "lookY": 28
+          }
+        },
+        {
+          "id": "place-big-mush",
+          "name": "Mushroom Forest",
+          "sub": "Glows at night · bouncy caps",
+          "chips": [
+            "Golden chest",
+            "12:56 & 580 m"
+          ],
+          "about": "A forest of giant mushrooms in every colour, with five trampolines among them. At night little lights float between them.",
+          "does": [
+            "Step on a trampoline (a black disc with a neon ring): it bounces you high into the air.",
+            "Toadstool Soup sells glowing soup.",
+            "The game says: “The small ones are bouncy. The big ones are just big.”"
+          ],
+          "where": "12:56 & 580 m",
+          "see": [
+            {
+              "id": "golden-chest-mush",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "playa.js · DEF mush",
+          "photo": {
+            "target": "g.BC._test.PL.mush",
+            "dist": 46,
+            "height": 8,
+            "lookY": 7,
+            "time": 21.5
+          }
+        },
+        {
+          "id": "place-big-jet",
+          "name": "The Jumbo Jet",
+          "sub": "It never took off again · night club",
+          "chips": [
+            "Golden chest",
+            "1:08 & 450 m"
+          ],
+          "about": "A full-size jumbo jet parked on the playa, with stairs up to the door.",
+          "does": [
+            "The Cloud Nine night club is right beside it.",
+            "The game says: “It landed here for one night. That was eleven years ago.”"
+          ],
+          "where": "1:08 & 450 m",
+          "see": [
+            {
+              "id": "golden-chest-jet",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "playa.js · DEF jet",
+          "photo": {
+            "target": "g.BC._test.PL.jet",
+            "yaw": 0,
+            "dist": 52,
+            "height": 8,
+            "lookY": 6
+          }
+        },
+        {
+          "id": "place-big-cards",
+          "name": "The Toy Box",
+          "sub": "Somebody enormous forgot to tidy up",
+          "chips": [
+            "Golden chest",
+            "1:23 & 560 m"
+          ],
+          "about": "Giant toys left out on the playa: a house of cards, a teddy bear, toy bricks and a jack-in-the-box.",
+          "does": [
+            "A house of cards and a jack-in-the-box: turn the crank and BOING, it throws you into the air.",
+            "The game says: “Do not step on the bricks with bare feet.”"
+          ],
+          "where": "1:23 & 560 m",
+          "see": [
+            {
+              "id": "golden-chest-toys",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "playa.js · DEF cards",
+          "photo": {
+            "target": "g.BC._test.PL.cards",
+            "dist": 40,
+            "height": 9,
+            "lookY": 5
+          }
+        },
+        {
+          "id": "place-big-whale",
+          "name": "The Sky Whale",
+          "sub": "Stand on the blowhole",
+          "chips": [
+            "Golden chest",
+            "1:44 & 470 m"
+          ],
+          "about": "A blue whale sculpture caught in the middle of a jump.",
+          "does": [
+            "Stand on the blowhole and press E: Thar she blows! It shoots you up into the sky. V spreads your wings.",
+            "The game says: “It is mid-jump and has been for years. Very patient animal.”"
+          ],
+          "where": "1:44 & 470 m",
+          "see": [
+            {
+              "id": "golden-chest-whale",
+              "label": "Its golden chest"
+            },
+            {
+              "id": "art-sky-whale",
+              "label": "The art piece"
+            }
+          ],
+          "dev": "playa.js · DEF whale",
+          "photo": {
+            "target": "g.BC._test.PL.whale",
+            "yaw": 60,
+            "dist": 30,
+            "height": 6,
+            "lookY": 9
+          }
+        },
+        {
+          "id": "place-big-heart",
+          "name": "The Big Heart",
+          "sub": "Give it a hug",
+          "chips": [
+            "All hearts, free",
+            "+10 good vibes",
+            "1:56 & 580 m"
+          ],
+          "about": "A giant red heart that beats.",
+          "does": [
+            "Press E to hug the heart: all three hearts come back, for free.",
+            "The hug also gives +10 good vibes, at most once every 6 game hours. “It hugs back, somehow.”",
+            "The game says: “It beats. Put your hand on it.”"
+          ],
+          "where": "1:56 & 580 m",
+          "dev": "playa.js · DEF heart, act(): P.hearts = max(hearts, 3), addKarma(10) once per 6 game hours",
+          "photo": {
+            "target": "g.BC._test.PL.heart",
+            "dist": 24,
+            "height": 4,
+            "lookY": 7
+          }
+        },
+        {
+          "id": "place-big-drive",
+          "name": "The Dust Drive-In",
+          "sub": "Films all day and all night",
+          "chips": [
+            "10:02 & 572 m"
+          ],
+          "about": "A drive-in cinema: a big screen with parked cars facing it.",
+          "does": [
+            "Press E to change the film: The Phoenix Who Was Late for Dinner, Moo Are Not Alone, or The Runaway Wheel (silent film, 1926).",
+            "Popcorn Palace sells buckets of popcorn.",
+            "The game says: “Pick a car, any car. The film started an hour ago, or an hour from now.”"
+          ],
+          "where": "10:02 & 572 m",
+          "dev": "playa.js · DEF drive",
+          "photo": {
+            "target": "g.BC._test.PL.drive",
+            "yaw": 0,
+            "dist": 34,
+            "height": 5,
+            "lookY": 8,
+            "time": 21.5
+          }
+        },
+        {
+          "id": "place-big-town",
+          "name": "Tumbleweed Town",
+          "sub": "Saloon · Blaster Shop · trouble",
+          "chips": [
+            "Golden chest",
+            "10:11 & 440 m"
+          ],
+          "about": "A Wild West main street with a saloon and a bell you can ring. A Blaster Shop stands at the far end.",
+          "does": [
+            "Ring the bell: “High noon! It is always high noon somewhere.”",
+            "A Blaster Shop closes the end of the street. Cowboy Beans sells bowls of beans.",
+            "The game says: “This town is big enough for everybody. There is a sign that says so.”"
+          ],
+          "where": "10:11 & 440 m",
+          "see": [
+            {
+              "id": "golden-chest-town",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "playa.js · DEF town",
+          "photo": {
+            "target": "g.BC._test.PL.town",
+            "cam": "(()=>{const v=g.BC._test.at(g.BC._test.PL.town,0,44);return{x:v.x,y:4,z:v.z}})()",
+            "look": "(()=>{const v=g.BC._test.at(g.BC._test.PL.town,0,-30);return{x:v.x,y:4,z:v.z}})()"
+          }
+        },
+        {
+          "id": "place-big-fire",
+          "name": "The Great Campfire",
+          "sub": "Marshmallows · stories",
+          "chips": [
+            "+1 heart, free",
+            "10:20 & 300 m"
+          ],
+          "about": "A big campfire in a ring of seats.",
+          "does": [
+            "Press E to toast a marshmallow: +1 heart and +1 good vibe, free. You can toast another one every 4 seconds.",
+            "You also hear a story.",
+            "The game says: “There is always a seat free, and there is always one more marshmallow.”"
+          ],
+          "where": "10:20 & 300 m",
+          "dev": "playa.js · DEF fire, act(): hearts +1 (max 3), addKarma(1), 4 s between",
+          "photo": {
+            "target": "g.BC._test.PL.fire",
+            "yaw": 180,
+            "dist": 20,
+            "height": 4,
+            "lookY": 2,
+            "time": 21.5
+          }
+        },
+        {
+          "id": "place-big-bowl",
+          "name": "Thunder Lanes",
+          "sub": "Bowling, for giants",
+          "chips": [
+            "10:28 & 550 m"
+          ],
+          "about": "A giant bowling lane with ten pins and a ball.",
+          "does": [
+            "Roll the giant ball from where you stand. A strike pays $100 (and +5 good vibes if it is the first roll where you knock anything down); otherwise $4 a pin.",
+            "The game says: “The pins are taller than you are. So is the ball.”"
+          ],
+          "where": "10:28 & 550 m",
+          "dev": "playa.js · DEF bowl, strike earn(100), +5 good vibes only while best === 0, else $4 a pin",
+          "photo": {
+            "target": "g.BC._test.PL.bowl",
+            "cam": "(()=>{const v=g.BC._test.at(g.BC._test.PL.bowl,0,40);return{x:v.x,y:5,z:v.z}})()",
+            "look": "(()=>{const v=g.BC._test.at(g.BC._test.PL.bowl,0,-10);return{x:v.x,y:3,z:v.z}})()"
+          }
+        },
+        {
+          "id": "place-big-castle",
+          "name": "The Sandcastle",
+          "sub": "Walk in through the gate",
+          "chips": [
+            "Golden chest",
+            "10:54 & 550 m"
+          ],
+          "about": "A sandcastle as big as a real castle, with towers, a blue moat and a giant red bucket lying on its side.",
+          "does": [
+            "A keep, a moat and a very large bucket. Walk in through the gate.",
+            "The game says: “Somebody started with a bucket and did not stop.”"
+          ],
+          "where": "10:54 & 550 m",
+          "see": [
+            {
+              "id": "golden-chest-castle",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "playa.js · DEF castle",
+          "photo": {
+            "target": "g.BC._test.PL.castle",
+            "yaw": 20,
+            "dist": 44,
+            "height": 11,
+            "lookY": 6
+          }
+        },
+        {
+          "id": "place-big-moon",
+          "name": "The Moon (on the playa)",
+          "sub": "It landed here. Bounce around",
+          "chips": [
+            "Golden chest",
+            "11:23 & 410 m"
+          ],
+          "about": "A big glowing moon with craters and a little pink flag, with six trampolines round it.",
+          "does": [
+            "Step on a trampoline (a black disc with a neon ring): it bounces you high into the air.",
+            "The game says: “One small step, and then a very big bounce.”"
+          ],
+          "where": "11:23 & 410 m",
+          "see": [
+            {
+              "id": "golden-chest-moon",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "playa.js · DEF moon, trampolines(p, 6 spots) · bigcity.js update() P.vy = 15.5",
+          "photo": [
+            {
+              "target": "g.BC._test.PL.moon",
+              "dist": 45,
+              "height": 6,
+              "lookY": 10,
+              "yaw": 40,
+              "time": 13
+            },
+            {
+              "target": "g.BC._test.PL.moon",
+              "dist": 45,
+              "height": 6,
+              "lookY": 10,
+              "yaw": -60,
+              "time": 21.5
+            }
+          ]
+        },
+        {
+          "id": "place-big-octo",
+          "name": "The Fire Octopus",
+          "sub": "Eight arms, all of them on fire",
+          "chips": [
+            "Golden chest",
+            "11:40 & 582 m"
+          ],
+          "about": "A giant octopus built from rusty scrap metal, with a lever next to it.",
+          "does": [
+            "Pull the lever: FWOOOSH! All eight arms shoot fire (+1 good vibe).",
+            "The game says: “It is made of scrap metal and it loves attention. There is a lever.”"
+          ],
+          "where": "11:40 & 582 m",
+          "see": [
+            {
+              "id": "golden-chest-octo",
+              "label": "Its golden chest"
+            }
+          ],
+          "dev": "playa.js · DEF octo",
+          "photo": {
+            "target": "g.BC._test.PL.octo",
+            "dist": 30,
+            "height": 6,
+            "lookY": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "far-out",
+      "title": "Far out",
+      "intro": "Two places at the very edge: Fort Confetti in the fence corner, and the actual Moon.",
+      "cards": [
+        {
+          "id": "place-fort-confetti",
+          "name": "Fort Confetti",
+          "sub": "Home of the Glitter Wing · in the 7:12 fence corner",
+          "chips": [
+            "$2,000 Wing Commander",
+            "7:12 & 1,500 m"
+          ],
+          "about": "A military base in the fence corner where everything fires paint, glitter, confetti and bubbles. Every target is plywood and nobody gets hurt. Jets, bombers, helicopters and tanks are parked on the field and General Glitter hands out the keys.",
+          "does": [
+            "Four badge challenges, and all four make you Wing Commander Phoenix ($2,000 and the Wing Commander outfit).",
+            "Paint the Big Canvas on the Splat Range into a masterpiece: $100.",
+            "The Homeward Cannon fires you home to camp. The Blue Loo flushes you between the fort and camp.",
+            "Sprinkle Canteen sells ration cupcakes."
+          ],
+          "where": "7:12 & 1,500 m (the fence corner past the Giant City)",
+          "see": [
+            {
+              "id": "fort-confetti",
+              "label": "Fort Confetti: vehicles and badges"
+            },
+            {
+              "id": "people-general",
+              "label": "General Glitter"
+            }
+          ],
+          "dev": "fort.js · F0, local(), places() pos local(0, 128), BADGE, award()",
+          "photo": [
+            {
+              "target": "g.FT.local(0,128)",
+              "cam": "g.FT.local(-70,190,55)",
+              "look": "g.FT.local(0,40,8)",
+              "time": 10.5
+            },
+            {
+              "target": "g.FT.local(0,128)",
+              "cam": "g.FT.local(0,150,4)",
+              "look": "g.FT.local(0,100,6)",
+              "time": 10.5
+            }
+          ]
+        },
+        {
+          "id": "place-the-moon",
+          "name": "The Moon",
+          "sub": "The real one · you get there from the Landing Site",
+          "chips": [
+            "$10,000 once a week",
+            "Low gravity"
+          ],
+          "about": "A small grey world of its own: low gravity, craters, and a horizon so close you can see it curve. A giant $10,000 note stands on two towers of gold coins and says IN PHOENIX WE TRUST, and a rocket base waits far over the horizon to fly you home.",
+          "does": [
+            "Space is a huge moon jump.",
+            "The $10,000 waits under the note, once a week.",
+            "Press E at the rocket base door: lift-off, and you drop out of the sky over the Man."
+          ],
+          "where": "Up the beam at the Landing Site, 12:15 & 790 m",
+          "see": [
+            {
+              "id": "moon-trip",
+              "label": "Trip to the Moon (full how-to)"
+            },
+            {
+              "id": "howto-keys-moon",
+              "label": "Keys on the Moon"
+            }
+          ],
+          "dev": "moon.js · PRIZE 10000, BILL, BASE, DOOR, MR 2600, EDGE 640",
+          "photo": {
+            "same": "moon-trip--2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "camps-and-music",
+      "title": "Camps and music",
+      "intro": "Three sound camps, two open-air stages and nine night clubs. You can take the decks at every one (see Be the DJ in How it works), and G dances anywhere. The first time you walk into each night club: +10 good vibes.",
+      "cards": [
+        {
+          "id": "place-subsonic-dust",
+          "name": "Subsonic Dust",
+          "sub": "Sound camp · Dust Devil Radio (techno)",
+          "chips": [
+            "7 PM–7 AM",
+            "2:09 & 236 m",
+            "DJ here"
+          ],
+          "about": "A wooden stage with speaker stacks, a truss frame and cyan and purple neon. Lasers and a searchlight fire up when it opens.",
+          "does": [
+            "From 7 PM to 7 AM twenty dancers and a resident DJ are on the floor."
+          ],
+          "where": "2:09 & 236 m",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            },
+            {
+              "id": "boss-mr-mute",
+              "label": "Mr. Mute boss fight"
+            }
+          ],
+          "dev": "game.js · buildSoundCamps()",
+          "photo": {
+            "target": "g.soundCamps.find(c=>c.name==='Subsonic Dust').pos",
+            "yaw": 15,
+            "dist": 24,
+            "height": 4.5,
+            "lookY": 4,
+            "time": 22
+          }
+        },
+        {
+          "id": "place-disco-oasis",
+          "name": "Disco Oasis",
+          "sub": "Sound camp · Funk Camp (disco)",
+          "chips": [
+            "7 PM–7 AM",
+            "9:51 & 236 m",
+            "DJ here"
+          ],
+          "about": "A wooden stage with speaker stacks, a truss frame and pink, yellow and orange neon.",
+          "does": [
+            "From 7 PM to 7 AM twenty dancers and a resident DJ are on the floor."
+          ],
+          "where": "9:51 & 236 m",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "game.js · buildSoundCamps()",
+          "photo": {
+            "target": "g.soundCamps.find(c=>c.name==='Disco Oasis').pos",
+            "yaw": 15,
+            "dist": 24,
+            "height": 4.5,
+            "lookY": 4,
+            "time": 22
+          }
+        },
+        {
+          "id": "place-sunrise-bus",
+          "name": "The Sunrise Bus",
+          "sub": "Sound camp on a bus · Sunrise Set (downtempo)",
+          "chips": [
+            "10 PM–9:30 AM",
+            "12:42 & 430 m",
+            "DJ here"
+          ],
+          "about": "A cream and red bus with speakers stacked on its roof, parked out on the deep playa for the sunrise set.",
+          "does": [
+            "Be within 45 m while it plays between about 5:20 and 6:35 AM: the sun comes up, everyone hugs, +20 good vibes (once a day).",
+            "Fourteen dancers and a resident DJ."
+          ],
+          "where": "12:42 & 430 m",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "game.js · buildSoundCamps() (bus:true), sunrise check addKarma(20, sunrise at the bus)",
+          "photo": {
+            "target": "g.soundCamps.find(c=>c.name==='the Sunrise Bus').pos",
+            "yaw": 15,
+            "dist": 24,
+            "height": 4.5,
+            "lookY": 4,
+            "time": 5.9
+          }
+        },
+        {
+          "id": "place-bass-canyon-stage",
+          "name": "Bass Canyon stage",
+          "sub": "Giant City open-air stage · 6 PM to 7 AM",
+          "about": "The stage in front of the red rock wall at Bass Canyon.",
+          "where": "3:30 & 1,248 m",
+          "see": [
+            {
+              "id": "place-big-canyon",
+              "label": "Bass Canyon"
+            },
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "photo": {
+            "same": "place-big-canyon"
+          },
+          "dev": "bigcity.js · STAGES"
+        },
+        {
+          "id": "place-lotus-garden-stage",
+          "name": "Lotus Garden stage",
+          "sub": "Giant City open-air stage · 6 PM to 7 AM",
+          "about": "The stage inside the ring of glowing lotus flowers.",
+          "where": "8:30 & 1,248 m",
+          "see": [
+            {
+              "id": "place-big-lotus",
+              "label": "Lotus Garden"
+            },
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "photo": {
+            "same": "place-big-lotus"
+          },
+          "dev": "bigcity.js · STAGES"
+        },
+        {
+          "id": "place-club-underglow",
+          "name": "Club Underglow",
+          "sub": "Night club · techno, always open",
+          "chips": [
+            "Open 24 h",
+            "3:45 & 467 m",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “Bass in the walls, light in the floor.”"
+          ],
+          "where": "3:45 & 467 m",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "clubs.js · DEFS",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Club Underglow').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Club Underglow'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Club Underglow'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Club Underglow').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Club Underglow'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Club Underglow'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-velvet-mirage",
+          "name": "The Velvet Mirage",
+          "sub": "Night club · disco, always open",
+          "chips": [
+            "Open 24 h",
+            "8:15 & 467 m",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “A mirror ball, red velvet and a floor that lights up.”"
+          ],
+          "where": "8:15 & 467 m",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "clubs.js · DEFS",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='The Velvet Mirage').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Velvet Mirage'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Velvet Mirage'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='The Velvet Mirage').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Velvet Mirage'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Velvet Mirage'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-club-electric-cactus",
+          "name": "Electric Cactus",
+          "sub": "Giant City night club · techno, always open",
+          "chips": [
+            "Open 24 h",
+            "At Neon Alley",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “Everything in here glows green, including the bouncer.”"
+          ],
+          "where": "On the rim of Neon Alley, 3:00 & Oasis (1,066 m)",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Electric Cactus').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Electric Cactus'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Electric Cactus'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Electric Cactus').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Electric Cactus'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Electric Cactus'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-club-ultraviolet",
+          "name": "Ultraviolet",
+          "sub": "Giant City night club · deep house, always open",
+          "chips": [
+            "Open 24 h",
+            "At Neon Alley",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “Deep house and deeper purple. Press G to dance.”"
+          ],
+          "where": "On the rim of Neon Alley, 3:00 & Oasis (1,066 m)",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Ultraviolet').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Ultraviolet'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Ultraviolet'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Ultraviolet').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Ultraviolet'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Ultraviolet'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-club-golden-hour",
+          "name": "The Golden Hour",
+          "sub": "Giant City night club · disco, always open",
+          "chips": [
+            "Open 24 h",
+            "At Velvet Row",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “It is always sunset in here.”"
+          ],
+          "where": "On the rim of Velvet Row, 9:00 & Oasis (1,066 m)",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='The Golden Hour').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Golden Hour'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Golden Hour'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='The Golden Hour').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Golden Hour'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Golden Hour'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-club-midnight-mermaid",
+          "name": "Midnight Mermaid",
+          "sub": "Giant City night club · slow and dreamy, always open",
+          "chips": [
+            "Open 24 h",
+            "At Velvet Row",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “An underwater disco, in a desert. The decks are yours if you want them.”"
+          ],
+          "where": "On the rim of Velvet Row, 9:00 & Oasis (1,066 m)",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Midnight Mermaid').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Midnight Mermaid'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Midnight Mermaid'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Midnight Mermaid').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Midnight Mermaid'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Midnight Mermaid'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-club-ember",
+          "name": "Club Ember",
+          "sub": "Giant City night club · techno, always open",
+          "chips": [
+            "Open 24 h",
+            "At Phoenix Square",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “Named after somebody you know. It is warm in here.”"
+          ],
+          "where": "On the rim of Phoenix Square, 6:00 & Kismet (858 m)",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Club Ember').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Club Ember'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Club Ember'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Club Ember').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Club Ember'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Club Ember'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-club-dusty-rhino",
+          "name": "The Dusty Rhino",
+          "sub": "Giant City night club · funk, always open",
+          "chips": [
+            "Open 24 h",
+            "At Balloon Harbor",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “Loud, sweaty and very friendly. Mind the horn.”"
+          ],
+          "where": "On the rim of Balloon Harbor, 6:00 & Rhythm (1,222 m)",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='The Dusty Rhino').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Dusty Rhino'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Dusty Rhino'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='The Dusty Rhino').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Dusty Rhino'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='The Dusty Rhino'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-club-cloud-nine",
+          "name": "Cloud Nine",
+          "sub": "Giant City night club · cruising altitude, always open",
+          "chips": [
+            "Open 24 h",
+            "At the Jumbo Jet",
+            "DJ here"
+          ],
+          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "does": [
+            "The game says: “Please return your seat to the upright position and dance.”"
+          ],
+          "where": "On the rim of the Jumbo Jet, 1:08 & 450 m",
+          "see": [
+            {
+              "id": "howto-keys-dj",
+              "label": "Be the DJ"
+            }
+          ],
+          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "photo": [
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Cloud Nine').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Cloud Nine'),7,4,27)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Cloud Nine'),0,3.5,10)",
+              "time": 21.5
+            },
+            {
+              "target": "g.CLUBS._test.list.find(c=>c.name==='Cloud Nine').pos",
+              "cam": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Cloud Nine'),7.5,4.6,11)",
+              "look": "g.CLUBS._test.toWorld(g.CLUBS._test.list.find(c=>c.name==='Cloud Nine'),-1,1.4,-6)",
+              "inside": true,
+              "time": 23
+            }
+          ]
+        },
+        {
+          "id": "place-camp-names",
+          "name": "Camp signs",
+          "sub": "Named camps all over the city",
+          "chips": [
+            "14 camp names"
+          ],
+          "about": "Wooden signs in front of the camps along the streets carry camp names.",
+          "does": [
+            "Camp Sparkle Pony Rescue · The Lost Sock Embassy · Dusty Llama Lounge · Camp Snack Attack · Glitter & Grit · The Thirsty Cactus · Bureau of Unnecessary Hugs · Camp Nap Forever · The Very Serious Disco · Camp Wobbly Yurt · Dept. of Dance Emergencies · Pancake Temple · Camp Feather Boa Constrictor · The Moist Towelette Society"
+          ],
+          "where": "Camp districts, 2:00 to 10:00",
+          "dev": "props.js · CAMP_NAMES, buildCampDecor(\"sign\")",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildCampDecor",
+            "args": [
+              "sign",
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "food-and-shops",
+      "title": "Food and shops",
+      "intro": "Eating brings hearts back. Water is free at every food place. The first time you walk into each walk-in shop or food place: +5 good vibes.",
+      "cards": [
+        {
+          "id": "place-shop-blaster",
+          "name": "Blaster Shop",
+          "sub": "WALK IN · TRY ONE · DUSTY DOLLARS WELCOME",
+          "chips": [
+            "4 shops",
+            "Blasters · ammo · wraps · lemonade"
+          ],
+          "about": "A walk-in shop with sliding glass doors and pink neon. Every blaster floats on its own pedestal. The keeper, a rogue in black with a pink cape and a yellow hat, stands at the counter at the back.",
+          "does": [
+            "Walk up to a blaster and press E to buy it or hold it.",
+            "Ammo crates, a wrap bar for blasters and cars, a lemonade cart, and a car on a turntable for Playa Motors.",
+            "The counter opens the whole Shop tab.",
+            "All four Blaster Shops sell the same things."
+          ],
+          "where": "5:18 on the Esplanade (front wall 245 m from the Man) · Phoenix Square (6:00 & Kismet) · Balloon Harbor (6:00 & Rhythm) · the end of the street in Tumbleweed Town (10:11 & 440 m)",
+          "see": [
+            {
+              "id": "blasting-shops",
+              "label": "What the shop sells"
+            },
+            {
+              "id": "howto-stars-lose",
+              "label": "Lemonade prices"
+            }
+          ],
+          "dev": "shops.js · DEFS blaster (h 5.3), blasterRoom() · bigcity.js SHOPS blaster2/3/4 (theme blaster) · economy.js SHOP, SHOP_BRANCHES",
+          "photo": [
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='blaster').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='blaster');return g.SHOPS._test.toWorld(s,5,3.5,s.hd+13)})()",
+              "look": "g.SHOPS._test.toWorld(g.SHOPS._test.list.find(s=>s.id==='blaster'),0,2.6,0)"
+            },
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='blaster').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='blaster');return g.SHOPS._test.toWorld(s,s.hw-1.2,3.4,s.hd-1.2)})()",
+              "look": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='blaster');return g.SHOPS._test.toWorld(s,-1.5,1.4,-s.hd+2)})()",
+              "inside": true
+            }
+          ]
+        },
+        {
+          "id": "place-food-flapjack",
+          "name": "Flapjack Shack",
+          "sub": "Walk-in food place · 2 of them",
+          "chips": [
+            "$40",
+            "+2 hearts",
+            "2 places"
+          ],
+          "about": "Professor Flapjack flips you a tall stack with syrup. Pancake stools, and a fountain that runs on syrup.",
+          "does": [
+            "Press E at the counter to eat. If you are thirsty you get a free drink. With full hearts they won’t sell you food: “Phoenix is full.”"
+          ],
+          "where": "2:33 on the Esplanade · Flapjack Shack Two (Phoenix Square, 6:00 & Kismet)",
+          "see": [
+            {
+              "id": "people-shopkeepers",
+              "label": "The shopkeeper"
+            }
+          ],
+          "dev": "economy.js · FOOD flapjack · shops.js DEFS flapjack · bigcity.js SHOPS flapjack2 (theme flapjack)",
+          "photo": [
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='flapjack').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='flapjack');return g.SHOPS._test.toWorld(s,5,3.5,s.hd+13)})()",
+              "look": "g.SHOPS._test.toWorld(g.SHOPS._test.list.find(s=>s.id==='flapjack'),0,2.6,0)"
+            },
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='flapjack').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='flapjack');return g.SHOPS._test.toWorld(s,s.hw-1.2,3.4,s.hd-1.2)})()",
+              "look": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='flapjack');return g.SHOPS._test.toWorld(s,-1.5,1.4,-s.hd+2)})()",
+              "inside": true
+            }
+          ]
+        },
+        {
+          "id": "place-food-popsicle",
+          "name": "Popsicle Playa",
+          "sub": "Walk-in food place · 2 of them",
+          "chips": [
+            "$10",
+            "+1 heart",
+            "2 places"
+          ],
+          "about": "Ice cold. Brain freeze. Worth it. It is snowing indoors.",
+          "does": [
+            "Press E at the counter to eat. If you are thirsty you get a free drink. With full hearts they won’t sell you food: “Phoenix is full.”"
+          ],
+          "where": "4:09 on the Esplanade · Popsicle Fairground (Dust Devil Fair, 4:00 & Jubilee)",
+          "see": [
+            {
+              "id": "people-shopkeepers",
+              "label": "The shopkeeper"
+            }
+          ],
+          "dev": "economy.js · FOOD popsicle · shops.js DEFS popsicle · bigcity.js SHOPS popsicle2 (theme popsicle)",
+          "photo": [
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='popsicle').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='popsicle');return g.SHOPS._test.toWorld(s,5,3.5,s.hd+13)})()",
+              "look": "g.SHOPS._test.toWorld(g.SHOPS._test.list.find(s=>s.id==='popsicle'),0,2.6,0)"
+            },
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='popsicle').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='popsicle');return g.SHOPS._test.toWorld(s,s.hw-1.2,3.4,s.hd-1.2)})()",
+              "look": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='popsicle');return g.SHOPS._test.toWorld(s,-1.5,1.4,-s.hd+2)})()",
+              "inside": true
+            }
+          ]
+        },
+        {
+          "id": "place-food-grilled",
+          "name": "Grilled Cheese Collective",
+          "sub": "Walk-in food place · 2 of them",
+          "chips": [
+            "$20",
+            "+1 heart",
+            "2 places"
+          ],
+          "about": "Crispy outside, gooey inside. The walls are cheese and the toaster is taller than you. The ceiling drips.",
+          "does": [
+            "Press E at the counter to eat. If you are thirsty you get a free drink. With full hearts they won’t sell you food: “Phoenix is full.”"
+          ],
+          "where": "6:27 on the Esplanade · Grilled Cheese Harbor (Balloon Harbor, 6:00 & Rhythm)",
+          "see": [
+            {
+              "id": "people-shopkeepers",
+              "label": "The shopkeeper"
+            }
+          ],
+          "dev": "economy.js · FOOD grilled · shops.js DEFS grilled · bigcity.js SHOPS grilled2 (theme grilled)",
+          "photo": [
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='grilled').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='grilled');return g.SHOPS._test.toWorld(s,5,3.5,s.hd+13)})()",
+              "look": "g.SHOPS._test.toWorld(g.SHOPS._test.list.find(s=>s.id==='grilled'),0,2.6,0)"
+            },
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='grilled').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='grilled');return g.SHOPS._test.toWorld(s,s.hw-1.2,3.4,s.hd-1.2)})()",
+              "look": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='grilled');return g.SHOPS._test.toWorld(s,-1.5,1.4,-s.hd+2)})()",
+              "inside": true
+            }
+          ]
+        },
+        {
+          "id": "place-food-pickle",
+          "name": "Pickle Palace",
+          "sub": "Walk-in food place · 2 of them",
+          "chips": [
+            "$15",
+            "+1 heart",
+            "2 places"
+          ],
+          "about": "Crunchy, salty, very green. All rise for His Crunchiness, the Pickle King. Please do not tap the tanks.",
+          "does": [
+            "Press E at the counter to eat. If you are thirsty you get a free drink. With full hearts they won’t sell you food: “Phoenix is full.”"
+          ],
+          "where": "8:33 on the Esplanade · Pickle Palace East (Midnight Market, 8:00 & Jubilee)",
+          "see": [
+            {
+              "id": "people-shopkeepers",
+              "label": "The shopkeeper"
+            }
+          ],
+          "dev": "economy.js · FOOD pickle · shops.js DEFS pickle · bigcity.js SHOPS pickle2 (theme pickle)",
+          "photo": [
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='pickle').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='pickle');return g.SHOPS._test.toWorld(s,5,3.5,s.hd+13)})()",
+              "look": "g.SHOPS._test.toWorld(g.SHOPS._test.list.find(s=>s.id==='pickle'),0,2.6,0)"
+            },
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='pickle').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='pickle');return g.SHOPS._test.toWorld(s,s.hw-1.2,3.4,s.hd-1.2)})()",
+              "look": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='pickle');return g.SHOPS._test.toWorld(s,-1.5,1.4,-s.hd+2)})()",
+              "inside": true
+            }
+          ]
+        },
+        {
+          "id": "place-food-noodle",
+          "name": "Noodle Nebula",
+          "sub": "Walk-in food place · 2 of them",
+          "chips": [
+            "$60",
+            "All hearts",
+            "2 places"
+          ],
+          "about": "A whole galaxy of noodles. Every heart comes back. Mind your head on Saturn. The planets go round, the broth stays hot.",
+          "does": [
+            "Press E at the counter to eat. If you are thirsty you get a free drink. With full hearts they won’t sell you food: “Phoenix is full.”"
+          ],
+          "where": "9:15 on the Esplanade · Noodle Nebula Two (Phoenix Square, 6:00 & Kismet)",
+          "see": [
+            {
+              "id": "people-shopkeepers",
+              "label": "The shopkeeper"
+            }
+          ],
+          "dev": "economy.js · FOOD noodle · shops.js DEFS noodle · bigcity.js SHOPS noodle2 (theme noodle)",
+          "photo": [
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='noodle').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='noodle');return g.SHOPS._test.toWorld(s,5,3.5,s.hd+13)})()",
+              "look": "g.SHOPS._test.toWorld(g.SHOPS._test.list.find(s=>s.id==='noodle'),0,2.6,0)"
+            },
+            {
+              "target": "g.SHOPS._test.list.find(s=>s.id==='noodle').pos",
+              "cam": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='noodle');return g.SHOPS._test.toWorld(s,s.hw-1.2,3.4,s.hd-1.2)})()",
+              "look": "(()=>{const s=g.SHOPS._test.list.find(s=>s.id==='noodle');return g.SHOPS._test.toWorld(s,-1.5,1.4,-s.hd+2)})()",
+              "inside": true
+            }
+          ]
+        },
+        {
+          "id": "place-food-stalls",
+          "name": "Food stalls",
+          "sub": "16 little counters with striped roofs",
+          "chips": [
+            "16 stalls",
+            "$8–$35",
+            "+1 or +2 hearts"
+          ],
+          "about": "Small kiosks with a counter and a striped roof, out at the plazas of the Giant City and the Deep Playa, plus a popcorn cart at the cinema and the canteen at Fort Confetti. Water is free at every one.",
+          "does": [
+            "Taco Comet (Midnight Market): a comet taco, $35, +2 hearts. It leaves a trail. Of salsa.",
+            "Dusty Donuts (Midnight Market): a dusty donut, $12, +1 heart. That is powdered sugar. Mostly.",
+            "Lava Coffee (Midnight Market): a cup of lava, $8, +1 heart. You can hear colors now.",
+            "Pizza Planet Nine (Midnight Market): a slice of the ninth planet, $30, +2 hearts. Out of this world, and folded in half.",
+            "Churro Cloud (Dust Devil Fair): a churro, $15, +1 heart. Crunchy, warm, gone in three bites.",
+            "Cotton Candy Nebula (Dust Devil Fair): a cloud on a stick, $10, +1 heart. Like eating a cloud that loves you.",
+            "Bone Broth Bar (The Boneyard): a mug of broth, $25, +2 hearts. Not made from the dinosaur. They checked.",
+            "The Dry Dock (Pirate Cove): a fish that never saw water, $28, +2 hearts. Caught fresh in a freezer truck.",
+            "Canyon Shakes (Bass Canyon): a milkshake, $14, +1 heart. The bass shakes it for you.",
+            "Lotus Tea House (Lotus Garden): a pot of lotus tea, $22, +2 hearts. Everything slows down. In a good way.",
+            "Popcorn Palace (The Dust Drive-In): a bucket of popcorn, $10, +1 heart. One bucket is never enough. Two is too many.",
+            "Coconut Corner (The Oasis): a fresh coconut, $18, +2 hearts. Picked this morning. By a very tall camel.",
+            "Cowboy Beans (Tumbleweed Town): a bowl of beans, $16, +2 hearts. Beans again. Nobody complains twice.",
+            "Toadstool Soup (Mushroom Forest): a glowing soup, $20, +2 hearts. It is supposed to glow. Probably.",
+            "Pop Star Popcorn (Phoenix Picture Palace): a bucket of popcorn, $8, +1 heart. A striped popcorn cart at the Phoenix Picture Palace.",
+            "Sprinkle Canteen (Fort Confetti): a ration cupcake, $25, +2 hearts. General Glitter’s own recipe. Sprinkles are mandatory."
+          ],
+          "where": "Midnight Market, Dust Devil Fair, the Boneyard, Pirate Cove, Bass Canyon, Lotus Garden, the Drive-In, the Oasis, Tumbleweed Town, Mushroom Forest, the Picture Palace and Fort Confetti",
+          "dev": "bigcity.js · KIOSKS, MID_KIOSKS (ids taco … shroom; The Dry Dock is id rum) · cinema.js popcorn vendor (popstar) · fort.js Sprinkle Canteen (cupcake) · economy.js FOOD, eatAt()",
+          "photo": [
+            {
+              "target": "g.EC.FOOD.find(f=>f.id==='taco').pos",
+              "cam": "(()=>{const f=g.EC.FOOD.find(f=>f.id==='taco'),dx=f.counter.x-f.pos.x,dz=f.counter.z-f.pos.z,l=Math.hypot(dx,dz)||1;return{x:f.pos.x+dx/l*7,y:2.2,z:f.pos.z+dz/l*7}})()",
+              "look": "(()=>{const f=g.EC.FOOD.find(f=>f.id==='taco');return{x:f.pos.x,y:1.6,z:f.pos.z}})()"
+            },
+            {
+              "target": "g.EC.FOOD.find(f=>f.id==='cotton').pos",
+              "cam": "(()=>{const f=g.EC.FOOD.find(f=>f.id==='cotton'),dx=f.counter.x-f.pos.x,dz=f.counter.z-f.pos.z,l=Math.hypot(dx,dz)||1;return{x:f.pos.x+dx/l*7,y:2.2,z:f.pos.z+dz/l*7}})()",
+              "look": "(()=>{const f=g.EC.FOOD.find(f=>f.id==='cotton');return{x:f.pos.x,y:1.6,z:f.pos.z}})()"
+            },
+            {
+              "target": "g.EC.FOOD.find(f=>f.id==='coco').pos",
+              "cam": "(()=>{const f=g.EC.FOOD.find(f=>f.id==='coco'),dx=f.counter.x-f.pos.x,dz=f.counter.z-f.pos.z,l=Math.hypot(dx,dz)||1;return{x:f.pos.x+dx/l*7,y:2.2,z:f.pos.z+dz/l*7}})()",
+              "look": "(()=>{const f=g.EC.FOOD.find(f=>f.id==='coco');return{x:f.pos.x,y:1.6,z:f.pos.z}})()"
+            },
+            {
+              "target": "g.EC.FOOD.find(f=>f.id==='popstar').pos",
+              "cam": "(()=>{const f=g.EC.FOOD.find(f=>f.id==='popstar'),dx=f.counter.x-f.pos.x,dz=f.counter.z-f.pos.z,l=Math.hypot(dx,dz)||1;return{x:f.pos.x+dx/l*7,y:2.2,z:f.pos.z+dz/l*7}})()",
+              "look": "(()=>{const f=g.EC.FOOD.find(f=>f.id==='popstar');return{x:f.pos.x,y:1.6,z:f.pos.z}})()"
+            }
+          ]
+        },
+        {
+          "id": "place-shop-mystery-gift",
+          "name": "Mystery gift stall",
+          "sub": "Midnight Market",
+          "chips": [
+            "$25"
+          ],
+          "about": "A stall that sells wrapped mystery gifts.",
+          "does": [
+            "Press E to buy one. The vendor hands you a gift that somebody out there would love."
+          ],
+          "where": "Midnight Market, 8:00 & Jubilee (806 m)",
+          "see": [
+            {
+              "id": "howto-gifts",
+              "label": "Gifts"
+            }
+          ],
+          "dev": "bigcity.js · market(p)",
+          "photo": {
+            "target": "(()=>{const v=g.BC._test.at(g.BC._test.PL.market,40,20);return{x:v.x,y:0,z:v.z}})()",
+            "dist": 7,
+            "height": 2.2,
+            "lookY": 2,
+            "yaw": 0
+          }
+        },
+        {
+          "id": "place-shop-playa-motors",
+          "name": "Playa Motors",
+          "sub": "Cars delivered to wherever you stand",
+          "chips": [
+            "$1,500–$5,000",
+            "5 cars"
+          ],
+          "about": "Buy a real car in the phone’s Shop tab and a valet drops it off right next to you.",
+          "does": [
+            "Five cars from $1,500 to $5,000.",
+            "Call a car you own and a valet brings it."
+          ],
+          "where": "Shop tab (the car on the turntable in the Blaster Shop)",
+          "see": [
+            {
+              "id": "car-sedan",
+              "label": "The cars"
+            },
+            {
+              "id": "howto-keys-car",
+              "label": "Driving keys"
+            }
+          ],
+          "dev": "economy.js · CAR_DEFS, deliverCar()",
+          "photo": {
+            "same": "car-sedan"
+          }
+        },
+        {
+          "id": "place-shop-wraps",
+          "name": "The wrap bar",
+          "sub": "Paint jobs for blasters and cars",
+          "chips": [
+            "$100–$2,500",
+            "17 wraps + factory finish"
+          ],
+          "about": "Buy a wrap once and use it on any blaster or car. Each blaster remembers its own wrap.",
+          "does": [
+            "Factory finish is free.",
+            "Colours $100 each: Playa Pink, Electric Blue, Lime Zest, Sunset Orange, Midnight Black, Pearl White.",
+            "Playa Zebra $250 · Polka Party $300 · Pink Camo $300 · Rainbow Road $450 · Midnight Galaxy $600 · Hot Rod Flames $650 · Glow Stick $700 · Lava Lamp $900 · Gold Rush $1,200 · Mirror Chrome $1,500 · Phoenix Feather $2,500."
+          ],
+          "where": "Blaster Shop, or the Shop tab",
+          "see": [
+            {
+              "id": "car-wraps",
+              "label": "Wraps on cars"
+            },
+            {
+              "id": "blasting-wraps",
+              "label": "Wraps on blasters"
+            }
+          ],
+          "dev": "economy.js · WRAPS"
+        }
+      ]
+    }
+  ]
+}

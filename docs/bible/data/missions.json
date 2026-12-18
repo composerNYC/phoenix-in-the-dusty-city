@@ -1,0 +1,2782 @@
+{
+  "chapter": "missions",
+  "title": "Missions",
+  "intro": "Every mission in the exact order you play them: 63 objectives from jumping out of the plane to the family photo, then every side job and every boss fight. 1–14 are your first week, 15–49 are the big story (Follow the grey), 50–63 are silly extras for after the ending. New words are explained in the first card.",
+  "sections": [
+    {
+      "id": "thursday",
+      "title": "Thursday: welcome home",
+      "intro": "You land, meet your camp, and the Ember is stolen. Everyone thinks you did it.",
+      "cards": [
+        {
+          "id": "mission-how",
+          "name": "How missions work",
+          "sub": "Read this first",
+          "chips": [
+            "63 objectives",
+            "Blue light",
+            "T skips an hour"
+          ],
+          "about": "The box in the corner of your screen always shows your next objective, and a tall blue light in the world marks where to go.",
+          "does": [
+            "Missions come one at a time. Finish one and the next appears.",
+            "Night missions (the Ember Ceremony, the burns, the Starry Night, the grey trucks, the lanterns, the dancing figures, the screaming tent) only work after 8 PM, until about 4 or 5 in the morning. Too early? Press T to skip one hour. T only works when your mission is waiting for a later time.",
+            "Sunrise missions: sleep in your tent and your alarm wakes you at 5 AM.",
+            "Every story mission from 15 on tops up your Splatter Blaster to 120 paint when it starts, and if you run almost dry in a fight Tinker's drone drops off 60 more.",
+            "During the story every Greyscale you splash pays $20 and every grey patch you paint pays $15.",
+            "Win a blaster you already own and you get a full refill and $200 instead.",
+            "Every mission in the game in the exact order you play them: 63 objectives from jumping out of the plane to the family photo, then every side job. Bosses are marked BOSS. The game has two layers. Objectives 1 to 14 are your first week: you arrive, the Ember is stolen, and you still see the Man and the Temple burn (lit with a plain match). Objectives 15 to 49 are the big story, \"Follow the grey\": the days count Friday, Saturday, Sunday again while you chase the real Ember. Objectives 50 to 63 are silly extras for after the ending. Words you'll see: good vibes = the game's karma points · stars = how hard the Rangers are looking for you · the blue light = the tall beam that marks where your mission wants you · Greyscales = the Baron's helpers in grey suits · the Esplanade = the street on the inside edge of the city, facing the Man · clock addresses like \"7:15 & 380 m\" = which way from the Man (like a clock face, 12:00 is the Temple side) and how many metres out."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "howto-keys-fly",
+              "label": "Flying keys"
+            },
+            {
+              "id": "howto-vibes",
+              "label": "Good vibes"
+            }
+          ],
+          "dev": "game.js · QUESTS, updateQuest(), MISSION_HOURS, skipHour() · friday.js start(), winGun() · For Chase: STORY.md numbers the story missions S1–S57; all are built. S8 (the dream) has no objective number; objectives 2 and 9–14 have no S-number."
+        },
+        {
+          "id": "mission-stadium",
+          "num": 1,
+          "name": "Land in the stadium",
+          "sub": "Thursday · Phoenix Air",
+          "chips": [
+            "+25 good vibes",
+            "Skydive"
+          ],
+          "about": "You jump out of Phoenix Air and drop onto the playa. The blue light points at the Stone Stadium.",
+          "steps": [
+            "You start in the Phoenix Air plane. Fly toward the blue light that shines up from the Stone Stadium.",
+            "When you are above the stadium, press Space to jump out.",
+            "Steer toward the blue light and land on the grass.",
+            "Missed? No problem: walk to the stadium and go in through a corner gate."
+          ],
+          "where": "The Stone Stadium",
+          "reward": "+25 good vibes",
+          "status": "built",
+          "see": [
+            {
+              "id": "howto-keys-sky",
+              "label": "Skydiving keys"
+            }
+          ],
+          "dev": "game.js · QUESTS id 'stadium' · STORY.md S1",
+          "photo": {
+            "same": "place-stone-stadium"
+          }
+        },
+        {
+          "id": "mission-bus",
+          "num": 2,
+          "name": "Ride with DJ Stadenco",
+          "sub": "Thursday · DJ Stadenco",
+          "chips": [
+            "+25 good vibes",
+            "$100",
+            "Biggest art car"
+          ],
+          "about": "DJ Stadenco's giant double-decker party bus is parked right outside the stadium, bass pumping.",
+          "steps": [
+            "Leave the stadium through a corner gate.",
+            "Walk up to the bus and press E to climb aboard.",
+            "Drive the bus to the Man, slowly (art cars crawl at 5 mph), or go back to back with DJ Stadenco and his crew drives.",
+            "At the Man, DJ Stadenco drops the beat: lasers, fireworks, confetti."
+          ],
+          "where": "Outside the Stone Stadium, then the Man",
+          "reward": "+25 good vibes · $100 · the bus is yours to drive any time after",
+          "status": "built",
+          "see": [
+            {
+              "id": "art-stadenco-bus",
+              "label": "The DJ Stadenco Bus"
+            },
+            {
+              "id": "howto-keys-b2b",
+              "label": "Back to back keys"
+            }
+          ],
+          "dev": "stadenco.js · quest() id 'bus' · not in STORY.md",
+          "photo": {
+            "target": "g.SB._dbg().bus.pos",
+            "size": 30
+          }
+        },
+        {
+          "id": "mission-match",
+          "num": 3,
+          "name": "Score a goal",
+          "sub": "Thursday · Pebble the stone bookie",
+          "chips": [
+            "+15 good vibes",
+            "$100",
+            "Stone Cup"
+          ],
+          "about": "The Lava Rocks and the Granite Giants are playing the Stone Cup with a giant stone ball.",
+          "steps": [
+            "Go back into the Stone Stadium (the blue light follows the ball).",
+            "Run into the stone ball to push it.",
+            "Get it into either goal."
+          ],
+          "where": "The Stone Stadium",
+          "reward": "+15 good vibes · $100 (every goal you score yourself pays the $100 Stone Cup goal prize) · Pebble: \"Not bad, kid. Come back Saturday. Big money match.\"",
+          "status": "built",
+          "dev": "story.js · quests().match · STORY.md S2 · economy.js goal prize earn(100)",
+          "photo": {
+            "target": "g.STADIUM.pos",
+            "cam": "(()=>{const w=g.stadWorld(4,6);return{x:w.x,y:3.2,z:w.z}})()",
+            "look": "(()=>{const w=g.stadWorld(32,0);return{x:w.x,y:2.2,z:w.z}})()",
+            "time": 13
+          }
+        },
+        {
+          "id": "mission-camp",
+          "num": 4,
+          "name": "Find your camp",
+          "sub": "Thursday · Juniper, Tinker and Biscuit",
+          "chips": [
+            "+15 good vibes",
+            "Dust goggles"
+          ],
+          "about": "Go home to Camp Lost Unicorn. Look for the rainbow.",
+          "steps": [
+            "Walk to Camp Lost Unicorn (the rainbow arch). You only need to get within 16 m.",
+            "Juniper hugs you, Tinker gives you dust goggles, Biscuit sniffs your tail feathers."
+          ],
+          "where": "Camp Lost Unicorn (look for the rainbow arch) · 7:15 & 366 m",
+          "reward": "+15 good vibes · dust goggles",
+          "status": "built",
+          "see": [
+            {
+              "id": "place-camp-lost-unicorn",
+              "label": "Camp Lost Unicorn"
+            }
+          ],
+          "dev": "game.js · QUESTS id 'camp' (story.js campWelcome()) · STORY.md S3",
+          "photo": {
+            "same": "place-camp-lost-unicorn"
+          }
+        },
+        {
+          "id": "mission-range",
+          "num": 5,
+          "name": "Target practice with Tinker",
+          "sub": "Thursday · Tinker",
+          "chips": [
+            "+15 good vibes",
+            "Kazoo Derringer",
+            "3 rounds"
+          ],
+          "about": "Tinker's paint range on Dune street, full of cardboard Rangers.",
+          "steps": [
+            "Talk to Tinker next to camp (E). He hands you a Splatter Blaster if you have none.",
+            "Round 1: shoot 5 standing cardboard Rangers (left mouse).",
+            "Round 2: stand behind the pink line and hit 2 far targets. Hold right mouse to aim, aim a little above them.",
+            "Round 3: hit 3 moving targets. Aim a little ahead of them."
+          ],
+          "where": "7:15 & 380 m, next to camp",
+          "reward": "+15 good vibes · Kazoo Derringer (anyone you hit has to do a little dance)",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-kazoo",
+              "label": "Kazoo Derringer"
+            }
+          ],
+          "dev": "story.js · quests().range · STORY.md S4",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='range'),g.step(3)",
+            "target": "clock(7.25,380)",
+            "size": 30
+          }
+        },
+        {
+          "id": "mission-gifts",
+          "num": 6,
+          "name": "Give away 3 gifts",
+          "sub": "Thursday",
+          "chips": [
+            "+20 good vibes",
+            "A clue"
+          ],
+          "about": "The playa runs on gifts. Find glowing gift boxes and hand them out.",
+          "steps": [
+            "Walk into a glowing box to pick up a gift.",
+            "Find a person with a pink gift bubble and press E.",
+            "Do it 3 times."
+          ],
+          "where": "Anywhere in the city: gift boxes glow on the ground, and people who want one have a pink bubble over their head.",
+          "reward": "+20 good vibes · the last burner tells you about people in grey jumpsuits handing out beige stickers, and gives you a DUST IS LOVE sticker",
+          "status": "built",
+          "dev": "game.js · QUESTS id 'gifts' (story.js GIFT_RUMOUR) · STORY.md S5",
+          "photo": {
+            "same": "people-burners"
+          }
+        },
+        {
+          "id": "mission-ceremony",
+          "num": 7,
+          "name": "Go to the Ember Ceremony",
+          "sub": "Thursday night · Old Cinder",
+          "chips": [
+            "No prize",
+            "After 8 PM",
+            "The Ember is stolen"
+          ],
+          "about": "Old Cinder keeps the Ember, the spark that lights the Man. Only a Phoenix can wake it.",
+          "steps": [
+            "After 8 PM, go to Old Cinder next to the Man and press E.",
+            "Touch the Ember: it flares gold.",
+            "The lights flicker, grey dust rolls in, and the Ember is GONE.",
+            "Everyone stares at the only thing still glowing: you. Captain Mesa's Rangers come running."
+          ],
+          "where": "6:25 & 22 m, beside the Man",
+          "reward": "No prize: the story begins!",
+          "status": "built",
+          "dev": "story.js · quests().ceremony · STORY.md S6",
+          "photo": {
+            "target": "clock(6.42,22.5)",
+            "yaw": 180,
+            "dist": 10,
+            "height": 2.2,
+            "lookY": 5,
+            "time": 20.5
+          }
+        },
+        {
+          "id": "mission-getaway",
+          "num": 8,
+          "name": "Escape the Rangers",
+          "sub": "Thursday night",
+          "chips": [
+            "+20 good vibes",
+            "$150",
+            "2 stars",
+            "Only if never caught"
+          ],
+          "about": "You start with 2 wanted stars and three Rangers running at you.",
+          "steps": [
+            "Run until the Rangers can't see you.",
+            "Hide in a porta-potty at the blue light (E) and wait until your stars are gone.",
+            "Tips pop up one at a time: dance (G) in a crowd, duck into a porta-potty, use a costume closet."
+          ],
+          "where": "Starts at the Man; two porta-potties wait at 6:54 and 6:58 & 70 m",
+          "reward": "If the Rangers never catch you: +20 good vibes and $150 (\"You got away!\"). If they catch you, Captain Mesa lets you go with a warning and there is no prize. Either way Juniper calls: \"Tomorrow we follow the grey dust.\"",
+          "status": "built",
+          "see": [
+            {
+              "id": "howto-stars-lose",
+              "label": "Losing stars"
+            }
+          ],
+          "dev": "story.js · quests().getaway · STORY.md S7",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildPorta",
+            "args": []
+          }
+        },
+        {
+          "id": "mission-dream",
+          "name": "Sleep at camp (the dream)",
+          "sub": "Thursday night · not a numbered objective",
+          "chips": [
+            "+10 good vibes"
+          ],
+          "about": "The first time you sleep in your tent after the getaway, you dream of a lobster in a tiny top hat whispering \"Follow the grey.\"",
+          "steps": [
+            "Sleep in your tent at Camp Lost Unicorn (7 PM to 5:30 AM)."
+          ],
+          "where": "Phoenix's tent, Camp Lost Unicorn",
+          "reward": "+10 good vibes",
+          "status": "built",
+          "dev": "story.js · sleepDream() · STORY.md S8",
+          "photo": {
+            "same": "place-tent-mansion"
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-week",
+      "title": "Your first week",
+      "intro": "Look at the art, do a job, ride an art car, catch a sunrise and watch both burns. The Man is lit with a plain match: the real Ember is still missing.",
+      "cards": [
+        {
+          "id": "mission-gallery",
+          "num": 9,
+          "name": "Look at 4 artworks",
+          "sub": "Friday",
+          "chips": [
+            "+20 good vibes"
+          ],
+          "about": "The city is full of giant masterpieces by Monet, Van Gogh, Picasso and Dalí.",
+          "steps": [
+            "Walk up to an artwork and press E to look at it.",
+            "Do it for 4 different pieces."
+          ],
+          "where": "Any 4 of the masterpieces (see Art → Masterpieces). The blue light shows the nearest one you haven't looked at yet.",
+          "reward": "+20 good vibes · a docent in a feather boa salutes you",
+          "status": "built",
+          "see": [
+            {
+              "id": "art-gallery-walk",
+              "label": "How admiring works"
+            }
+          ],
+          "dev": "game.js · QUESTS id 'gallery'",
+          "model": {
+            "mod": "masters.js",
+            "list": "MASTER_PIECES",
+            "type": "vg_starry"
+          }
+        },
+        {
+          "id": "mission-job",
+          "num": 10,
+          "name": "Do one side job",
+          "sub": "Friday",
+          "chips": [
+            "+20 good vibes"
+          ],
+          "about": "Help out a camp. Every side job is listed in your phone (Tab).",
+          "steps": [
+            "Talk to the person at the blue light (E) and say yes to their job.",
+            "Finish it."
+          ],
+          "where": "Any job giver with an orange light over their head (see Side jobs for where each one stands).",
+          "reward": "+20 good vibes (plus whatever the job pays)",
+          "status": "built",
+          "dev": "game.js · QUESTS id 'job'",
+          "photo": {
+            "same": "people-giver-ice"
+          }
+        },
+        {
+          "id": "mission-artcar",
+          "num": 11,
+          "name": "Drive an art car to the Temple",
+          "sub": "Friday",
+          "chips": [
+            "+20 good vibes",
+            "5 mph"
+          ],
+          "about": "Take an art car on a slow cruise to the Temple.",
+          "steps": [
+            "Find an art car, stand next to it and press E.",
+            "Drive to the Temple. Go slowly: art cars may only crawl. Go faster than 5 mph and the Rangers get interested."
+          ],
+          "where": "The Temple",
+          "reward": "+20 good vibes",
+          "status": "built",
+          "see": [
+            {
+              "id": "howto-keys-artcar",
+              "label": "Art car keys"
+            }
+          ],
+          "dev": "game.js · QUESTS id 'artcar'",
+          "model": {
+            "mod": "artcars.js",
+            "list": "ART_CAR_TYPES",
+            "type": "sunflower"
+          }
+        },
+        {
+          "id": "mission-sunrise",
+          "num": 12,
+          "name": "Watch the sunrise",
+          "sub": "Saturday dawn",
+          "chips": [
+            "+20 good vibes",
+            "5:30–6:30 AM"
+          ],
+          "about": "The Sunrise Bus plays its last track as the sun comes up.",
+          "steps": [
+            "Be at the Sunrise Bus between 5:30 and 6:30 in the morning."
+          ],
+          "where": "The Sunrise Bus, 12:42 & 430 m",
+          "reward": "+20 good vibes (from the bus) · everyone hugs",
+          "status": "built",
+          "dev": "game.js · QUESTS id 'sunrise'",
+          "photo": {
+            "same": "place-sunrise-bus"
+          }
+        },
+        {
+          "id": "mission-man",
+          "num": 13,
+          "name": "Watch the Man burn",
+          "sub": "Saturday night",
+          "chips": [
+            "+50 good vibes",
+            "After 8 PM"
+          ],
+          "about": "The big burn. It will not start without you: come within 120 m of the Man any time after 8 PM while this is your mission, the crowd gathers, and half an hour later he burns.",
+          "steps": [
+            "Go to the Man after 8 PM.",
+            "Stay close. The fire starts soon!"
+          ],
+          "where": "The Man",
+          "reward": "+50 good vibes",
+          "status": "built",
+          "see": [
+            {
+              "id": "howto-burns",
+              "label": "The burns"
+            }
+          ],
+          "dev": "game.js · QUESTS id 'man'",
+          "photo": {
+            "setup": "g.setWanted(0),g.setBurns(21.3,g.TB),g.step(20)",
+            "target": "g.MAN",
+            "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
+            "look": "({x:0,y:23,z:0})",
+            "time": 21.5,
+            "wait": 5000
+          }
+        },
+        {
+          "id": "mission-temple",
+          "num": 14,
+          "name": "Watch the Temple burn",
+          "sub": "Sunday night",
+          "chips": [
+            "+50 good vibes",
+            "After 8 PM",
+            "Week summary"
+          ],
+          "about": "The quiet burn. It will not start without you: come within 110 m of the Temple any time after 8 PM while this is your mission, the crowd gathers, and half an hour later it burns. Then your week summary pops up, and Tinker says the Ember is still missing.",
+          "steps": [
+            "Go to the Temple after 8 PM.",
+            "Stay close and watch."
+          ],
+          "where": "The Temple",
+          "reward": "+50 good vibes · week summary",
+          "status": "built",
+          "see": [
+            {
+              "id": "howto-burns",
+              "label": "The burns"
+            }
+          ],
+          "dev": "game.js · QUESTS id 'temple'",
+          "photo": {
+            "same": "art-the-temple"
+          }
+        }
+      ]
+    },
+    {
+      "id": "friday",
+      "title": "Follow the grey: Friday",
+      "intro": "Tinker's Colour Compass leads you to the Greyscales, four ruined masterpieces, your first two bosses and the Beige Dome.",
+      "cards": [
+        {
+          "id": "mission-compass",
+          "num": 15,
+          "name": "Get the Colour Compass",
+          "sub": "Friday · Tinker",
+          "chips": [
+            "+15 good vibes",
+            "$50",
+            "Colour Compass"
+          ],
+          "about": "They lit the Man with a plain old match. The real Ember is still missing, and something is sucking the colour out of the city.",
+          "steps": [
+            "Talk to Tinker next to camp (E).",
+            "Tinker turns your goggles into a Colour Compass.",
+            "Shoot the grey patch outside camp with any blaster until its colours come back."
+          ],
+          "where": "Camp Lost Unicorn",
+          "reward": "+15 good vibes · $50 · Colour Compass (10 more grey patches appear around the city: see \"Paint the 10 grey patches\" in Money jobs)",
+          "status": "built",
+          "dev": "friday.js · M.compass · STORY.md S9",
+          "photo": {
+            "same": "extra-grey-patches"
+          }
+        },
+        {
+          "id": "mission-contact",
+          "num": 16,
+          "name": "Save Center Camp",
+          "sub": "Friday · first fight with the Greyscales",
+          "chips": [
+            "+20 good vibes",
+            "Bubble Gun"
+          ],
+          "about": "People in grey suits are spraying Center Camp beige.",
+          "steps": [
+            "Splash all 5 Greyscales.",
+            "Shoot the 3 grey patches on the ground until their colour comes back."
+          ],
+          "where": "Center Camp · patches at 5:52 & 246 m, 6:00 & 238 m and 6:10 & 238 m",
+          "reward": "+20 good vibes · Bubble Gun · the barista finds a note: \"Next: the pond. Too many flowers.\"",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-bubble",
+              "label": "Bubble Gun"
+            }
+          ],
+          "dev": "friday.js · M.contact · STORY.md S10",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='contact'),g.step(3)",
+            "target": "g.CENTER",
+            "size": 30
+          }
+        },
+        {
+          "id": "mission-lilies",
+          "num": 17,
+          "name": "Find the lilies in the fog",
+          "sub": "Friday · Monet",
+          "chips": [
+            "+20 good vibes",
+            "Water Lily Marksman"
+          ],
+          "about": "Grey fog covers Monet's pond. Two Greyscales guard it.",
+          "steps": [
+            "Look for faint glows in the fog.",
+            "Paint all 6 water lilies. The fog thins with each one."
+          ],
+          "where": "Monet's pond (Water Lilies & the Japanese Bridge)",
+          "reward": "+20 good vibes · Water Lily Marksman",
+          "status": "built",
+          "see": [
+            {
+              "id": "art-monet-pond",
+              "label": "Water Lilies & the Japanese Bridge"
+            },
+            {
+              "id": "blaster-lily",
+              "label": "Water Lily Marksman"
+            }
+          ],
+          "dev": "friday.js · M.lilies · STORY.md S11",
+          "photo": {
+            "target": "g.masters.pieces.find(p=>p.def.id==='monet_pond').pos",
+            "size": 30
+          }
+        },
+        {
+          "id": "mission-faces",
+          "num": 18,
+          "name": "Put the face back together",
+          "sub": "Friday · Picasso",
+          "chips": [
+            "+20 good vibes",
+            "Cubist Scattergun",
+            "5 pieces"
+          ],
+          "about": "The wind blew Picasso's Cubist Head apart. Biscuit sniffed out where the pieces landed.",
+          "steps": [
+            "Walk into the 5 floating face pieces around the deep playa (the blue light leads you).",
+            "The pieces float 10 to 150 m around the Cubist Head, four of them farther from the Man than the Head and one 60 m closer. Two are guarded by a Greyscale.",
+            "Go back to the Cubist Head and press E to put the face back together."
+          ],
+          "where": "Picasso's Cubist Head",
+          "reward": "+20 good vibes · Cubist Scattergun",
+          "status": "built",
+          "see": [
+            {
+              "id": "art-pic-head",
+              "label": "Cubist Head"
+            },
+            {
+              "id": "blaster-cubist",
+              "label": "Cubist Scattergun"
+            }
+          ],
+          "dev": "friday.js · M.faces · STORY.md S12",
+          "photo": {
+            "target": "g.masters.pieces.find(p=>p.def.id==='pic_head').pos",
+            "size": 20
+          }
+        },
+        {
+          "id": "mission-stars",
+          "num": 19,
+          "name": "Light the Starry Night",
+          "sub": "Friday night · Van Gogh",
+          "chips": [
+            "+20 good vibes",
+            "Starry Night Rifle",
+            "Night only"
+          ],
+          "about": "The Starry Night's stars have gone dark. Two Greyscale lookouts walk around it with flashlights.",
+          "steps": [
+            "Come after 8 PM.",
+            "The 7 stars hang in a ring around the painting. The two lookouts walk round it the whole time with a 13 m flashlight beam.",
+            "Shoot the 7 dark stars to light them.",
+            "Stay out of the flashlight beams, or a lit star goes dark again."
+          ],
+          "where": "Van Gogh's Starry Night",
+          "reward": "+20 good vibes · Starry Night Rifle",
+          "status": "built",
+          "see": [
+            {
+              "id": "art-vg-starry",
+              "label": "The Starry Night"
+            },
+            {
+              "id": "blaster-starry",
+              "label": "Starry Night Rifle"
+            }
+          ],
+          "dev": "friday.js · M.stars · STORY.md S13",
+          "photo": {
+            "target": "g.masters.pieces.find(p=>p.def.id==='vg_starry').pos",
+            "size": 30,
+            "time": 22
+          }
+        },
+        {
+          "id": "mission-lobster",
+          "num": 20,
+          "name": "Answer the lobster",
+          "sub": "Friday · the Lobster Phone (Dalí)",
+          "chips": [
+            "+20 good vibes",
+            "Melting Clock Cannon",
+            "Melt time (X)"
+          ],
+          "about": "The Lobster Phone is ringing. The thief bent time to get away, and it wants you to bend it back.",
+          "steps": [
+            "Go to the Lobster Phone and press E to answer.",
+            "Find the 7 melting clocks and press E on each.",
+            "Go back to the Lobster Phone.",
+            "Already collected the 7 clocks before this mission? Then just go back to the phone."
+          ],
+          "where": "The Lobster Phone, out past the Temple · 11:33 & 330 m",
+          "reward": "+20 good vibes · Melting Clock Cannon · melt-time power (X) · tip: Dust Devil Radio has gone silent",
+          "status": "built",
+          "see": [
+            {
+              "id": "art-lobster-phone",
+              "label": "Lobster Telephone"
+            },
+            {
+              "id": "blaster-clock",
+              "label": "Melting Clock Cannon"
+            }
+          ],
+          "dev": "friday.js · M.lobster · STORY.md S14",
+          "model": {
+            "mod": "dali.js",
+            "fn": "buildLobsterPhone",
+            "args": []
+          }
+        },
+        {
+          "id": "mission-mute",
+          "num": 21,
+          "name": "BOSS: Mr. Mute",
+          "sub": "Friday · first boss",
+          "chips": [
+            "+40 good vibes",
+            "$300",
+            "Bass Drop Subwoofer"
+          ],
+          "about": "A mime has pulled the music out of Subsonic Dust's speakers and into his pocket. The dancers are frozen.",
+          "steps": [
+            "Walk onto the dance floor at Subsonic Dust.",
+            "You must be on foot: hop off your bike or car (E).",
+            "The Rangers can't arrest you during this fight: it is so quiet their radios are dead.",
+            "Paint Mr. Mute until his bar is full of colour.",
+            "Paint his invisible walls to see them, then break them.",
+            "Roll (Z) to dodge the beige."
+          ],
+          "where": "Subsonic Dust, 2:09 & 236 m",
+          "reward": "+40 good vibes · $300 · Bass Drop Subwoofer · he tells you about the Board of five",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-mr-mute",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-subwoofer",
+              "label": "Bass Drop Subwoofer"
+            }
+          ],
+          "dev": "friday.js · M.mute (buildMute) · STORY.md S15",
+          "photo": {
+            "same": "boss-mr-mute"
+          }
+        },
+        {
+          "id": "mission-rumour",
+          "num": 22,
+          "name": "Ask around",
+          "sub": "Friday",
+          "chips": [
+            "+15 good vibes"
+          ],
+          "about": "The camps see things at night. Help someone out and ask about the grey people.",
+          "steps": [
+            "Finish one more side job (any job, old or new). The person you helped tells you the rumour."
+          ],
+          "where": "Any job giver with an orange light over their head (see Side jobs for where each one stands).",
+          "reward": "+15 good vibes · rumour: grey trucks drive out past the Temple every night with no lights",
+          "status": "built",
+          "dev": "friday.js · M.rumour · STORY.md S16",
+          "photo": {
+            "same": "people-burners"
+          }
+        },
+        {
+          "id": "mission-sign",
+          "num": 23,
+          "name": "Find the sign at the Temple",
+          "sub": "Friday",
+          "chips": [
+            "+15 good vibes"
+          ],
+          "about": "The road to the Temple is watched, so you blend in on an art car.",
+          "steps": [
+            "Get in an art car (E).",
+            "Drive to the Temple. Art cars may only crawl: go faster than 5 mph and the Rangers get interested.",
+            "The sign only counts after you have rolled up in an art car (within 60 m of the Temple).",
+            "Hop off and read the beige sign (E): \"THE BEIGE BARON: Making Fun Quieter Since Forever.\""
+          ],
+          "where": "Next to the Temple, 12:00 & 160 m (30 m on the Man's side of the Temple)",
+          "reward": "+15 good vibes",
+          "status": "built",
+          "dev": "friday.js · M.sign · STORY.md S17",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='sign'),g.step(3)",
+            "target": "g.FR._test.S.sign",
+            "size": 6
+          }
+        },
+        {
+          "id": "mission-trucks",
+          "num": 24,
+          "name": "Follow the grey trucks",
+          "sub": "Friday night",
+          "chips": [
+            "+40 good vibes",
+            "$400",
+            "Greyscale Jumpsuit"
+          ],
+          "about": "Three grey trucks drive out with their lights off. They lead to the Beige Dome.",
+          "steps": [
+            "After 8 PM, wait behind the Temple (not too close).",
+            "Follow the trucks about 40 m behind. Stay out of their flashlight beam.",
+            "Sneak to the Dome's bright round window and press E to listen.",
+            "The Baron plans to put the Ember in the Snuffer. And the machine has Tinker's maker's mark on it!"
+          ],
+          "where": "The Beige Dome, 11:18 & 610 m",
+          "reward": "+40 good vibes · $400 · Greyscale Jumpsuit outfit",
+          "status": "built",
+          "see": [
+            {
+              "id": "people-outfit-greysuit",
+              "label": "Greyscale Jumpsuit"
+            }
+          ],
+          "dev": "friday.js · M.trucks · STORY.md S18",
+          "photo": {
+            "same": "grey-trucks"
+          }
+        },
+        {
+          "id": "mission-jar",
+          "num": 25,
+          "name": "Tell Tinker",
+          "sub": "Friday · Tinker · a twist!",
+          "chips": [
+            "+20 good vibes",
+            "$100",
+            "3 parts"
+          ],
+          "about": "Tinker built the Snuffer! A polite man in grey ordered \"a very quiet jar\" a month ago. So Tinker will build an Un-Snuffer.",
+          "steps": [
+            "Ask Tinker about the machine (E).",
+            "Find the three loudest things in the city: a disco ball, a megaphone and a brass horn. Walk into them.",
+            "Bring them to Tinker (E)."
+          ],
+          "where": "Disco ball 8:54 & 236 m · megaphone 2:24 & 170 m · brass horn 5:12 & 228 m",
+          "reward": "+20 good vibes · $100",
+          "status": "built",
+          "dev": "saturday.js · missions().jar · STORY.md S19",
+          "photo": {
+            "same": "people-tinker"
+          }
+        },
+        {
+          "id": "mission-dustmop",
+          "num": 26,
+          "name": "BOSS: Dame Dustmop",
+          "sub": "Friday · the Beige Board",
+          "chips": [
+            "+40 good vibes",
+            "$350",
+            "Foam Party Cannon"
+          ],
+          "about": "A beige street sweeper is scrubbing the Esplanade grey, covered in a foam shield that washes paint off.",
+          "steps": [
+            "Get in an art car (you need its flame cannons). Not every art car has them: the blue light picks one that does.",
+            "She drives up and down the Esplanade. Get within 24 m and press F to burn the foam away. Four good flame blasts burn all the foam.",
+            "When her brushes jam, hop off (E) and paint the sweeper fast: you have 16 seconds before the foam grows back.",
+            "Too slow? Flame her again."
+          ],
+          "where": "The Esplanade",
+          "reward": "+40 good vibes · $350 · Foam Party Cannon · tip: Captain Mesa never misses a sunrise",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-dame-dustmop",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-foam",
+              "label": "Foam Party Cannon"
+            }
+          ],
+          "dev": "saturday.js · missions().dustmop (buildSweeper) · STORY.md S20",
+          "photo": {
+            "same": "boss-dame-dustmop"
+          }
+        }
+      ]
+    },
+    {
+      "id": "saturday",
+      "title": "Clear your name: Saturday",
+      "intro": "Get proof, win the Stone Cup, make friends with the Rangers, gather five groups of friends, raid the Dome and light the Man.",
+      "cards": [
+        {
+          "id": "mission-dawn",
+          "num": 27,
+          "name": "Sunrise with Captain Mesa",
+          "sub": "Saturday dawn · Captain Mesa",
+          "chips": [
+            "+20 good vibes",
+            "5:12 to 7:30 AM"
+          ],
+          "about": "The head Ranger is off duty in a fluffy pink coat with a cup of tea.",
+          "steps": [
+            "Be at the Sunrise Bus between 5:12 and 7:30 in the morning. Captain Mesa is only there then. (Sleep in your tent: the alarm wakes you at 5.)",
+            "Find Captain Mesa and press E.",
+            "She gives you until sunset to bring her pictures."
+          ],
+          "where": "The Sunrise Bus, 12:42 & 430 m",
+          "reward": "+20 good vibes · your wanted stars drop to 0",
+          "status": "built",
+          "dev": "saturday.js · missions().dawn · STORY.md S21",
+          "photo": {
+            "same": "people-captain-mesa"
+          }
+        },
+        {
+          "id": "mission-proof",
+          "num": 28,
+          "name": "Take photos as proof",
+          "sub": "Saturday",
+          "chips": [
+            "+20 good vibes",
+            "$330 in all",
+            "4 photos"
+          ],
+          "about": "Get real proof: photos of the Greyscales spraying, and one of their boss.",
+          "steps": [
+            "Find the 3 groups of Greyscales spraying (4:09 & 232 m, 8:15 & 232 m, 10:30 & 176 m).",
+            "Stand about 30 m away on foot, turn so they are in the middle of your screen, and press E (K also works). Don't splash them first: \"Not yet! Take their picture first.\"",
+            "Then go to the Stone Stadium. The Beige Baron stands next to Pebble outside. Stay more than 12 m away or he blows dust and vanishes; if he does, back off past 28 m and he comes back."
+          ],
+          "reward": "$60 and +3 good vibes for each of the 3 Greyscale photos · then +20 good vibes and $150 · the Baron's photo shows him handing a betting slip to Pebble!",
+          "status": "built",
+          "dev": "saturday.js · missions().proof · STORY.md S22 · SPOTS, earn(60) per proof photo",
+          "photo": {
+            "same": "people-greyscales"
+          }
+        },
+        {
+          "id": "mission-bet",
+          "num": 29,
+          "name": "Talk to Pebble",
+          "sub": "Saturday · Pebble · a twist!",
+          "chips": [
+            "+10 good vibes"
+          ],
+          "about": "Pebble bet all his money that the Man never gets a real burn again.",
+          "steps": [
+            "Go to Pebble outside the Stone Stadium and press E to show him the photo.",
+            "He makes a deal: score 3 goals past Big Boulder in the Final and he'll tell you everything."
+          ],
+          "where": "Outside the Stone Stadium",
+          "reward": "+10 good vibes",
+          "status": "built",
+          "dev": "saturday.js · missions().bet · STORY.md S23",
+          "photo": {
+            "same": "people-giver-cup"
+          }
+        },
+        {
+          "id": "mission-final",
+          "num": 30,
+          "name": "BOSS: The Stone Cup Final",
+          "sub": "Saturday · Big Boulder",
+          "chips": [
+            "+40 good vibes",
+            "$400",
+            "POW! Launcher",
+            "Stone allies"
+          ],
+          "about": "The Granite Giants' new keeper has never let a goal in.",
+          "steps": [
+            "Walk onto the stadium grass to start.",
+            "Score 3 goals in the goal at the blue light, the one Big Boulder guards. You have to score all 3 yourself: a goal in the other net doesn't count.",
+            "Shoot the stone wall to break it.",
+            "Paint Big Boulder and he leaves his goal."
+          ],
+          "where": "The Stone Stadium",
+          "reward": "+40 good vibes · $400 · POW! Launcher · the Dome's back-door code (1-1-1-1) · the stone teams join you · each goal also pays the usual $100 goal prize",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-big-boulder",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-pow",
+              "label": "POW! Launcher"
+            }
+          ],
+          "dev": "saturday.js · missions().final (buildFinal) · STORY.md S24",
+          "photo": {
+            "same": "boss-big-boulder"
+          }
+        },
+        {
+          "id": "mission-mesa",
+          "num": 31,
+          "name": "Show Captain Mesa",
+          "sub": "Saturday · Captain Mesa",
+          "chips": [
+            "+40 good vibes",
+            "$200",
+            "Hammock Net Launcher"
+          ],
+          "about": "Walk into the Ranger outpost, the place you've avoided all week, and clear your name.",
+          "steps": [
+            "Bring your photos to Captain Mesa at the Ranger outpost (E).",
+            "She tells every Ranger to chase people in GREY instead.",
+            "The Greyscales attack to get the photos back: splash all 4, with the Rangers on your side."
+          ],
+          "where": "The Ranger outpost · 4:18 & 300 m",
+          "reward": "+40 good vibes · $200 · Hammock Net Launcher · the Rangers are your friends now (you only get stars if you blast a Ranger)",
+          "status": "built",
+          "see": [
+            {
+              "id": "place-ranger-outpost",
+              "label": "Ranger Outpost"
+            },
+            {
+              "id": "blaster-hammock",
+              "label": "Hammock Net Launcher"
+            }
+          ],
+          "dev": "saturday.js · missions().mesa · STORY.md S25",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildRangerOutpost",
+            "args": [],
+            "fit": 1.25
+          }
+        },
+        {
+          "id": "mission-twins",
+          "num": 32,
+          "name": "BOSS: The Clipboard Twins",
+          "sub": "Saturday · the Beige Board",
+          "chips": [
+            "+40 good vibes",
+            "$350",
+            "Glitter Shotgun"
+          ],
+          "about": "Miss Denied and Mr. Approved froze the Ice Depot solid. \"No cold drinks without Form 12-B.\"",
+          "steps": [
+            "Go to the blue light in front of the Ice Depot.",
+            "Wait for a stamp: the twin who just stamped loses their ice shield.",
+            "Paint that one. Stay out of the blue ring."
+          ],
+          "where": "In front of the frozen Ice Depot · 5:33 & 226 m",
+          "reward": "+40 good vibes · $350 · Glitter Shotgun · Form 12-B: \"Permission to have fun. Valid forever.\"",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-clipboard-twins",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-glitter",
+              "label": "Glitter Shotgun"
+            }
+          ],
+          "dev": "saturday.js · missions().twins (buildTwins) · STORY.md S26",
+          "photo": {
+            "same": "boss-clipboard-twins"
+          }
+        },
+        {
+          "id": "mission-lanterns",
+          "num": 33,
+          "name": "Help the Lamplighters",
+          "sub": "Saturday night · new friends for the raid (1 of 5)",
+          "chips": [
+            "+30 good vibes",
+            "$200",
+            "Lantern Drone"
+          ],
+          "about": "The Lamplighters are out of matches. But you ARE a match.",
+          "steps": [
+            "Talk to the Lamplighters on the 6:00 promenade (E).",
+            "After 8 PM, walk up to each lantern and press E to light it.",
+            "Three Greyscales walk from lantern to lantern and blow each one out after standing at it for about 3 seconds. Splash them first, then light everything."
+          ],
+          "where": "The 6:00 promenade (the Lamplighters stand at 6:08 & 248 m)",
+          "reward": "+30 good vibes · $200 · Lantern Drone · the Lamplighters join the raid",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-lantern",
+              "label": "Lantern Drone"
+            }
+          ],
+          "dev": "saturday.js · missions().lanterns · STORY.md S27",
+          "photo": {
+            "target": "g.lamps[Math.floor(g.lamps.length/2)].pos",
+            "size": 30,
+            "time": 21
+          }
+        },
+        {
+          "id": "mission-derby",
+          "num": 34,
+          "name": "Win the Dust Derby",
+          "sub": "Saturday · Gravity Optional · new friends for the raid (2 of 5)",
+          "chips": [
+            "+30 good vibes",
+            "$200",
+            "Silly Stringer"
+          ],
+          "about": "The Gravity Optional crew only follows winners.",
+          "steps": [
+            "Talk to the crew at the bike park (E).",
+            "Get on a bike and ride through all ten gates in order before the time runs out.",
+            "Ran out of time? Just try again."
+          ],
+          "where": "The bike park, 4:37 & 198 m",
+          "reward": "+30 good vibes · $200 · Silly Stringer (plus the normal Dust Derby job pay) · Gravity Optional join the raid",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-silly",
+              "label": "Silly Stringer"
+            }
+          ],
+          "dev": "saturday.js · missions().derby · STORY.md S28",
+          "photo": {
+            "same": "place-gravity-optional"
+          }
+        },
+        {
+          "id": "mission-guardians",
+          "num": 35,
+          "name": "Help the Earth Guardians",
+          "sub": "Saturday · the Earth Guardians · new friends for the raid (3 of 5)",
+          "chips": [
+            "+30 good vibes",
+            "$200",
+            "Watercolor Hose"
+          ],
+          "about": "Grey dust everywhere, and it isn't even their dust. They strap a huge vacuum to your back.",
+          "steps": [
+            "Talk to the Earth Guardians (E).",
+            "Stand in each of the 6 grey dust piles for a few seconds (stay in the green circle).",
+            "The 6 piles show as grey dots on your map.",
+            "Splash Greyscales if they bother you."
+          ],
+          "where": "The Earth Guardians, 3:00 & 251 m",
+          "reward": "+30 good vibes · $200 · Watercolor Hose · the Earth Guardians join the raid",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-hose",
+              "label": "Watercolor Hose"
+            }
+          ],
+          "dev": "raid.js · missions().guardians · STORY.md S29",
+          "photo": {
+            "same": "people-giver-moop"
+          }
+        },
+        {
+          "id": "mission-moonbeam",
+          "num": 36,
+          "name": "Find Moonbeam’s bike",
+          "sub": "Saturday · Moonbeam · new friends for the raid (4 of 5)",
+          "chips": [
+            "+30 good vibes",
+            "$200",
+            "Flower Crown Repeater"
+          ],
+          "about": "Moonbeam lost the purple bike again, but this time dropped a fairy light every few minutes.",
+          "steps": [
+            "Talk to Moonbeam (E).",
+            "Follow the 7 fairy lights into the deep playa (a bike or wings are faster).",
+            "Somebody sprayed the bike grey: paint it purple again.",
+            "Ride it back to Moonbeam."
+          ],
+          "where": "Moonbeam, 9:00 & 251 m",
+          "reward": "+30 good vibes · $200 · Flower Crown Repeater · Moonbeam joins the raid with every fairy light",
+          "status": "built",
+          "see": [
+            {
+              "id": "ride-moonbeam-bike",
+              "label": "Moonbeam’s lost bike"
+            },
+            {
+              "id": "blaster-crown",
+              "label": "Flower Crown Repeater"
+            }
+          ],
+          "dev": "raid.js · missions().moonbeam · STORY.md S30",
+          "photo": {
+            "same": "people-giver-bike"
+          }
+        },
+        {
+          "id": "mission-funk",
+          "num": 37,
+          "name": "Save the dance floor",
+          "sub": "Saturday · Funk Camp · new friends for the raid (5 of 5)",
+          "chips": [
+            "+35 good vibes",
+            "$300",
+            "Confetti Minigun"
+          ],
+          "about": "Every time the DJ finds the groove, some grey guy finds the plug.",
+          "steps": [
+            "Talk to the DJ on the Disco Oasis dance floor (E).",
+            "Splash the Greyscales before they reach the speakers.",
+            "Last 3 whole songs, wave after wave."
+          ],
+          "where": "Disco Oasis, 9:51 & 236 m",
+          "reward": "+35 good vibes · $300 · Confetti Minigun · Funk Camp joins the raid",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-confetti",
+              "label": "Confetti Minigun"
+            }
+          ],
+          "dev": "raid.js · missions().funk · STORY.md S31",
+          "photo": {
+            "target": "g.soundCamps.find(c=>c.name==='Disco Oasis').pos",
+            "size": 25,
+            "time": 22
+          }
+        },
+        {
+          "id": "mission-raid",
+          "num": 38,
+          "name": "Raid the Beige Dome",
+          "sub": "Saturday evening · everybody",
+          "chips": [
+            "+50 good vibes",
+            "$500",
+            "Code 1-1-1-1"
+          ],
+          "about": "Stone teams, Lamplighters, bikes, vacuums, fairy lights and a disco ball on a trolley. \"We go in LOUD.\"",
+          "steps": [
+            "Talk to Captain Mesa in front of the Dome (E) to start.",
+            "Splash the 5 guards, then the 5 more who run out (10 in all).",
+            "Walk all the way around the Dome and paint all 8 grey sides.",
+            "At the back door, press E to type 1-1-1-1.",
+            "Tinker's Un-Snuffer pops every colour jar open. But the big jar with the Ember is gone."
+          ],
+          "where": "The Beige Dome, 11:18 & 610 m",
+          "reward": "+50 good vibes · $500",
+          "status": "built",
+          "dev": "raid.js · missions().raid · STORY.md S32",
+          "photo": {
+            "setup": "g.state.fri.dome=true,g.step(3)",
+            "target": "g.FR._test.dome.pos",
+            "size": 45
+          }
+        },
+        {
+          "id": "mission-mech",
+          "num": 39,
+          "name": "BOSS: The Snuffer Mech",
+          "sub": "Saturday evening · the Beige Baron",
+          "chips": [
+            "+50 good vibes",
+            "$500",
+            "3 phases"
+          ],
+          "about": "The Baron stomps around in a beige walker with a vacuum arm that pulls you in.",
+          "steps": [
+            "Phase 1: paint the armour until it's full of colour.",
+            "Phase 2: get behind it and shoot the glowing tank on its back (it can't turn while the vacuum is on).",
+            "When the vacuum is on, run to the side so you don't get pulled in.",
+            "Phase 3: your friends show up. Keep painting anywhere."
+          ],
+          "where": "In front of the Beige Dome",
+          "reward": "+50 good vibes · $500 · the Baron escapes in the stolen Ranger blimp with the Ember",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-snuffer-mech",
+              "label": "The boss fight in detail"
+            }
+          ],
+          "dev": "raid.js · missions().mech (buildMech) · STORY.md S33",
+          "photo": {
+            "same": "boss-snuffer-mech"
+          }
+        },
+        {
+          "id": "mission-drab",
+          "num": 40,
+          "name": "BOSS: Captain Drab",
+          "sub": "Saturday night · the Beige Board",
+          "chips": [
+            "+60 good vibes",
+            "$600",
+            "Firework Launcher"
+          ],
+          "about": "Captain Drab flies the stolen Ranger blimp, painted beige: \"QUIET, PLEASE · Beige Air\".",
+          "steps": [
+            "Go to the blue light.",
+            "Press V to open your wings (all the flying keys are in How to play → Flying).",
+            "Hold Shift to go fast.",
+            "Fly through the 4 glowing hoops on the blimp's tail, about 45 m up. Dodge the beige clouds.",
+            "The Ember falls: catch it! (Too late? It waits on the ground.)"
+          ],
+          "where": "The sky over the playa",
+          "reward": "+60 good vibes · $600 · Firework Launcher · you have the Ember!",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-captain-drab",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-firework",
+              "label": "Firework Launcher"
+            }
+          ],
+          "dev": "raid.js · missions().drab (buildBlimp) · STORY.md S34",
+          "photo": {
+            "same": "boss-captain-drab"
+          }
+        },
+        {
+          "id": "mission-lightman",
+          "num": 41,
+          "name": "Light the Man",
+          "sub": "Saturday night · Old Cinder",
+          "chips": [
+            "+100 good vibes",
+            "$1,000",
+            "Ember Keeper outfit"
+          ],
+          "about": "The builders put the Man back together just for you. Seventy thousand people are waiting.",
+          "steps": [
+            "Come after 8 PM.",
+            "Press V to open your wings (all the flying keys are in How to play → Flying).",
+            "Carry the Ember through the golden hoop at the Man's heart, about 35 m up.",
+            "Find a good spot and watch him burn."
+          ],
+          "where": "The Man",
+          "reward": "+100 good vibes · $1,000 · Ember Keeper outfit",
+          "status": "built",
+          "dev": "raid.js · missions().lightman · STORY.md S35",
+          "photo": {
+            "target": "g.MAN",
+            "size": 50,
+            "time": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "sunday",
+      "title": "Rise: Sunday",
+      "intro": "The Great Grey wakes. Break its three anchors, give Grayson a gift, and become the Ember.",
+      "cards": [
+        {
+          "id": "mission-whiteout",
+          "num": 42,
+          "name": "Find your campmates",
+          "sub": "Sunday · Juniper",
+          "chips": [
+            "+40 good vibes",
+            "$250",
+            "Whiteout"
+          ],
+          "about": "There is no sunrise, only grey. The Great Grey woke up. Marigold, Fitz and Bo are lost in the storm.",
+          "steps": [
+            "Talk to Juniper at camp (E).",
+            "Listen for your campmates, walk up and press E.",
+            "Lead each one back to camp. Walk, don't fly, or you'll lose them!"
+          ],
+          "where": "Lost in the storm: Marigold 6:57 & 330 m · Fitz 7:45 & 345 m · Bo 7:18 & 445 m",
+          "reward": "+40 good vibes · $250",
+          "status": "built",
+          "dev": "sunday.js · missions().whiteout · STORY.md S36",
+          "photo": {
+            "same": "style-storm"
+          }
+        },
+        {
+          "id": "mission-grayson",
+          "num": 43,
+          "name": "Talk to the Baron",
+          "sub": "Sunday · Grayson",
+          "chips": [
+            "+40 good vibes",
+            "A cup of tea"
+          ],
+          "about": "The Baron won't talk: \"Nobody would listen anyway.\" Maybe he's cold.",
+          "steps": [
+            "Go to the Ranger outpost and sit with him (E).",
+            "Fetch a cup of tea from the tea stand at Center Camp (E).",
+            "Bring it to him (E). He tells you his name is Grayson, and how to beat the storm: break three anchors."
+          ],
+          "where": "Ranger outpost (4:18 & 300 m); tea stand at 6:00 & 262 m",
+          "reward": "+40 good vibes",
+          "status": "built",
+          "dev": "sunday.js · missions().grayson · STORY.md S37",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='grayson'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.gray.pos",
+            "time": 10.5,
+            "cam": "(o=>{const a=o.c.g.rotation.y,p=o.pos;return{x:p.x+Math.sin(a)*7,y:2.2,z:p.z+Math.cos(a)*7}})(g.FR._test.S.gray)",
+            "look": "(o=>({x:o.pos.x,y:1.3,z:o.pos.z}))(g.FR._test.S.gray)"
+          }
+        },
+        {
+          "id": "mission-anchor1",
+          "num": 44,
+          "name": "Break anchor one",
+          "sub": "Sunday · the Earth Guardians",
+          "chips": [
+            "+40 good vibes",
+            "$300"
+          ],
+          "about": "The Earth Guardians turned their vacuums around: now they BLOW.",
+          "steps": [
+            "Go to the 3:00 plaza and press E to start the vacuums.",
+            "Protect the three green vacuums: shoot the rolling grey clumps before they reach one."
+          ],
+          "where": "The 3:00 plaza, 3:00 & 185 m",
+          "reward": "+40 good vibes · $300",
+          "status": "built",
+          "dev": "sunday.js · missions().anchor1 · STORY.md S38",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='anchor1'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.anchor.pos",
+            "dist": 18,
+            "height": 5,
+            "lookY": 4
+          }
+        },
+        {
+          "id": "mission-anchor2",
+          "num": 45,
+          "name": "Break anchor two",
+          "sub": "Sunday",
+          "chips": [
+            "+40 good vibes",
+            "$350",
+            "118 m up"
+          ],
+          "about": "The second anchor floats high up in the storm.",
+          "steps": [
+            "Press V to open your wings (all the flying keys are in How to play → Flying).",
+            "Follow the 7 rings up through the wind (the bright one is next).",
+            "Fly up the blue light to the anchor, about 118 m up.",
+            "Fly through it at full speed (hold Shift) 3 times. Your fire breaks it."
+          ],
+          "where": "Above 10:54 & 330 m: 7 rings climb from 18 m to 96 m up, the anchor is at 118 m",
+          "reward": "+40 good vibes · $350",
+          "status": "built",
+          "dev": "sunday.js · missions().anchor2 · STORY.md S39"
+        },
+        {
+          "id": "mission-golem",
+          "num": 46,
+          "name": "BOSS: The Pale Golem",
+          "sub": "Sunday · the third anchor",
+          "chips": [
+            "+50 good vibes",
+            "$500",
+            "Prism Splitter"
+          ],
+          "about": "The grey soaked into the stadium's stones and they stuck together into one huge, sleepy giant.",
+          "steps": [
+            "Go to the blue light.",
+            "His cracks glow one at a time in this order: chest, right arm, left arm, right knee, left knee.",
+            "Paint the glowing crack.",
+            "When he stomps, jump (Space) over the ring of dust."
+          ],
+          "where": "Just outside the Stone Stadium",
+          "reward": "+50 good vibes · $500 · Prism Splitter",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-pale-golem",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-prism",
+              "label": "Prism Splitter"
+            }
+          ],
+          "dev": "sunday.js · missions().golem (buildGolem) · STORY.md S40",
+          "photo": {
+            "same": "boss-pale-golem"
+          }
+        },
+        {
+          "id": "mission-gift",
+          "num": 47,
+          "name": "A gift for Grayson",
+          "sub": "Sunday · Grayson",
+          "chips": [
+            "+50 good vibes",
+            "Pick 1 of 3"
+          ],
+          "about": "Grayson walked around his whole first year and never got a single gift.",
+          "steps": [
+            "Ask Juniper at camp (a kazoo), Pebble at the stadium (a football) or Moonbeam at 9:00 (a bike bell).",
+            "Talk to all three if you like. When you hear the idea you want, choose \"Take the kazoo / football / bike bell\". You can only carry one.",
+            "Bring it to Grayson at the Ranger outpost (E). Part of his suit changes colour (kazoo = a yellow sleeve, football = a green leg, bike bell = a purple sleeve), and he joins you."
+          ],
+          "where": "Ranger outpost · 4:18 & 300 m",
+          "reward": "+50 good vibes",
+          "status": "built",
+          "dev": "sunday.js · missions().gift (GIFTS) · STORY.md S41",
+          "photo": {
+            "same": "mission-grayson"
+          }
+        },
+        {
+          "id": "mission-greatgrey",
+          "num": 48,
+          "name": "FINAL BOSS: The Great Grey",
+          "sub": "Sunday · the final boss",
+          "chips": [
+            "+150 good vibes",
+            "$2,000",
+            "Phoenix Feather"
+          ],
+          "about": "A living dust storm made of every colour ever taken from the city. All your friends walk out of the storm to help.",
+          "steps": [
+            "Go to the Temple.",
+            "Find the 3 glowing hearts in the dust and paint them.",
+            "Your paint is gone! Press V to open your wings (all the flying keys are in How to play → Flying).",
+            "Dive through the burning heart above the Temple with Shift, about 46 m up: 4 dives.",
+            "Land on the golden circle in front of the Temple and press E to become the Ember."
+          ],
+          "where": "The Temple",
+          "reward": "+150 good vibes · $2,000 · Phoenix Feather (legendary)",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-great-grey",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-feather",
+              "label": "Phoenix Feather"
+            }
+          ],
+          "dev": "sunday.js · missions().greatgrey (buildGrey) · STORY.md S42",
+          "photo": {
+            "same": "boss-great-grey"
+          }
+        },
+        {
+          "id": "mission-ashes",
+          "num": 49,
+          "name": "The Temple burns",
+          "sub": "Sunday night · THE END",
+          "chips": [
+            "+100 good vibes",
+            "Rainbow Phoenix outfit"
+          ],
+          "about": "There's room on the Temple wall for one more message. Grayson writes something tiny and won't say what.",
+          "steps": [
+            "After 8 PM go to the golden circle by the Temple wall (on the Man's side) and press E.",
+            "Write \"Thank you\" or \"See you next year\".",
+            "Sit with your friends and watch it burn."
+          ],
+          "where": "The Temple",
+          "reward": "+100 good vibes · Rainbow Phoenix outfit",
+          "status": "built",
+          "dev": "sunday.js · missions().ashes · STORY.md S43",
+          "photo": {
+            "setup": "g.setWanted(0),g.setBurns(g.MB,21.3),g.step(20)",
+            "target": "g.TEMPLE",
+            "yaw": -35,
+            "dist": 70,
+            "height": 9,
+            "lookY": 16,
+            "time": 21.5,
+            "wait": 5000
+          }
+        }
+      ]
+    },
+    {
+      "id": "after-the-ending",
+      "title": "After the ending",
+      "intro": "Fourteen silly extras, in order. The very last one is the family photo.",
+      "cards": [
+        {
+          "id": "mission-dots",
+          "num": 50,
+          "name": "Kusama’s lost dots",
+          "sub": "After the story · Kusama’s dot camp",
+          "chips": [
+            "+30 good vibes",
+            "$350",
+            "Dot Repeater"
+          ],
+          "about": "The polka dots rolled away from the dot camp, and they roll away when you get close.",
+          "steps": [
+            "Run into the dots to catch them. Come at them from the side!",
+            "Catch all 30."
+          ],
+          "where": "Three clusters around 2:36 & 170 m, 9:18 & 175 m and 5:12 & 170 m",
+          "reward": "+30 good vibes · $350 · Dot Repeater",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-dots",
+              "label": "Dot Repeater"
+            }
+          ],
+          "dev": "sides.js · missions().dots · STORY.md S44",
+          "model": {
+            "gun": {
+              "n": "Dot Repeater",
+              "c": "P",
+              "j": 0,
+              "r": "R",
+              "m": "Auto",
+              "col": "#ff2d55"
+            }
+          }
+        },
+        {
+          "id": "mission-figures",
+          "num": 51,
+          "name": "The dancing figures",
+          "sub": "After the story · the chalk figures (night)",
+          "chips": [
+            "+30 good vibes",
+            "$350",
+            "Neon Beam"
+          ],
+          "about": "Glowing chalk figures dance around the city at night. Each one points at the next.",
+          "steps": [
+            "Come after 8 PM.",
+            "Say hello to the first figure near 4:42 & 205 m. Walk within 7 m of a figure to say hello. The next one only appears after that.",
+            "Follow each pointing arm to the next figure: 8 in all. Lost? After 40 seconds the blue light comes on."
+          ],
+          "where": "1: 4:42 & 205 m · 2: 5:36 & 225 m · 3: 6:36 & 228 m · 4: 7:36 & 205 m · 5: 8:36 & 222 m · 6: 9:36 & 205 m · 7: 10:24 & 170 m · 8: 11:12 & 120 m",
+          "reward": "+30 good vibes · $350 · Neon Beam",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-neon",
+              "label": "Neon Beam"
+            }
+          ],
+          "dev": "sides.js · missions().figures (FIG) · STORY.md S45",
+          "model": {
+            "gun": {
+              "n": "Neon Beam",
+              "c": "B",
+              "j": 0,
+              "r": "E",
+              "m": "Beam",
+              "col": "#39ff88"
+            }
+          }
+        },
+        {
+          "id": "mission-greatwave",
+          "num": 52,
+          "name": "Surf the Great Wave",
+          "sub": "After the story · the Great Wave",
+          "chips": [
+            "+35 good vibes",
+            "$400",
+            "Great Wave Rifle"
+          ],
+          "about": "An art car shaped like a giant blue wave rides the dust storms out past the Temple.",
+          "steps": [
+            "Get next to the wave and press E to jump on.",
+            "Use A and D to slide left and right and catch the drops of colour.",
+            "Catch 12. (E hops off.)"
+          ],
+          "where": "11:04 & 512 m, past the Temple",
+          "reward": "+35 good vibes · $400 · Great Wave Rifle",
+          "status": "built",
+          "see": [
+            {
+              "id": "art-wave",
+              "label": "The Great Wave art car"
+            },
+            {
+              "id": "blaster-wave",
+              "label": "Great Wave Rifle"
+            }
+          ],
+          "dev": "sides.js · missions().greatwave (buildWave) · STORY.md S46",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='greatwave'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.wave.pos",
+            "cam": "(p=>{const k=1-32/Math.hypot(p.x,p.z);return{x:p.x*k,y:7,z:p.z*k}})(g.FR._test.S.wave.pos)",
+            "look": "(p=>({x:p.x,y:4.5,z:p.z}))(g.FR._test.S.wave.pos)",
+            "wait": 300
+          }
+        },
+        {
+          "id": "mission-scream",
+          "num": 53,
+          "name": "The tent that screams",
+          "sub": "After the story · Edda (night)",
+          "chips": [
+            "+35 good vibes",
+            "$300",
+            "Scream Pistol"
+          ],
+          "about": "A tent near 8:00 screams every night. Inside is Edda, a very nervous performance artist rehearsing a show called \"Scream\".",
+          "steps": [
+            "Come after 8 PM and find the screaming tent.",
+            "Talk to Edda (E).",
+            "Breathe together: press E when the blue ring is inside the green one. 5 deep breaths."
+          ],
+          "where": "8:06 & 205 m",
+          "reward": "+35 good vibes · $300 · Scream Pistol",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-scream",
+              "label": "Scream Pistol"
+            }
+          ],
+          "dev": "sides.js · missions().scream (buildScream) · STORY.md S47",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='scream'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.edda.pos",
+            "dist": 10,
+            "height": 2.6,
+            "lookY": 1.6,
+            "time": 13
+          }
+        },
+        {
+          "id": "mission-cranes",
+          "num": 54,
+          "name": "A thousand paper cranes",
+          "sub": "After the story · the origami camp",
+          "chips": [
+            "+35 good vibes",
+            "$350",
+            "Origami Crane Gatling"
+          ],
+          "about": "The wind took the origami camp's last ten paper cranes. Fold a thousand and you get one wish.",
+          "steps": [
+            "Press V to open your wings (all the flying keys are in How to play → Flying).",
+            "Catch the 10 cranes in the air. They circle 10 to 35 m up, within about 65 m of 9:54 & 150 m. White dots on the map show them.",
+            "Bring them back to the origami camp near 9:30 (E)."
+          ],
+          "where": "Origami camp at 9:30 & 225 m; cranes circle near 9:54 & 150 m",
+          "reward": "+35 good vibes · $350 · Origami Crane Gatling",
+          "status": "built",
+          "see": [
+            {
+              "id": "blaster-crane",
+              "label": "Origami Crane Gatling"
+            }
+          ],
+          "dev": "sides.js · missions().cranes · STORY.md S48",
+          "model": {
+            "gun": {
+              "n": "Origami Crane Gatling",
+              "c": "H",
+              "j": 4,
+              "r": "E",
+              "m": "Auto",
+              "col": "#f3ece0"
+            }
+          }
+        },
+        {
+          "id": "mission-devilking",
+          "num": 55,
+          "name": "BOSS: The Dust Devil King",
+          "sub": "After the story · optional boss",
+          "chips": [
+            "+50 good vibes",
+            "$500",
+            "Dust Devil Sprayer"
+          ],
+          "about": "A whirlwind as tall as a house, wearing a crown: \"I AM THE KING OF WIND!\"",
+          "steps": [
+            "Go to the deep playa past the Temple.",
+            "Paint the little dust devils before the King swallows them.",
+            "Each one you paint makes him smaller, until he fits in a teacup."
+          ],
+          "where": "11:30 & 420 m, deep playa",
+          "reward": "+50 good vibes · $500 · Dust Devil Sprayer",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-dust-devil-king",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-devil",
+              "label": "Dust Devil Sprayer"
+            }
+          ],
+          "dev": "sides.js · missions().devilking (buildKing) · STORY.md S49",
+          "photo": {
+            "same": "boss-dust-devil-king"
+          }
+        },
+        {
+          "id": "mission-rex",
+          "num": 56,
+          "name": "Race Ranger Rex",
+          "sub": "After the story · Ranger Rex (optional race)",
+          "chips": [
+            "+50 good vibes",
+            "$500",
+            "Glowstick Flare Pistol",
+            "7 gates"
+          ],
+          "about": "Rex chased you all week and never touched a feather. Now: one lap around the city.",
+          "steps": [
+            "Find Rex on the 6:00 promenade and press E.",
+            "6 checkpoints and back to the start, clockwise round the city: 8:00 & 210 m → 9:36 & 215 m → 11:24 & 235 m → 12:54 & 225 m → 2:48 & 215 m → 4:18 & 225 m → back to 6:00 & 130 m. A green gate shows the next one.",
+            "Beat Rex back to the blue light. Any way you like: bike, car or wings."
+          ],
+          "where": "Starts at 6:00 & 130 m",
+          "reward": "+50 good vibes · $500 · Glowstick Flare Pistol",
+          "status": "built",
+          "see": [
+            {
+              "id": "boss-ranger-rex",
+              "label": "The boss fight in detail"
+            },
+            {
+              "id": "blaster-flare",
+              "label": "Glowstick Flare Pistol"
+            }
+          ],
+          "dev": "sides.js · missions().rex (ROUTE) · STORY.md S50",
+          "photo": {
+            "same": "boss-ranger-rex"
+          }
+        },
+        {
+          "id": "mission-bones",
+          "num": 57,
+          "name": "Biscuit’s buried treasure",
+          "sub": "After the story · Biscuit",
+          "chips": [
+            "+30 good vibes",
+            "$650 in all",
+            "Hot and cold"
+          ],
+          "about": "Biscuit buried five treasures and forgot where. The map is drawn in crayon, and chewed.",
+          "steps": [
+            "Look at the map at camp (E).",
+            "Walk around: the hint goes freezing, cold, cool, warm, hot, boiling hot, RIGHT HERE.",
+            "Press E to dig. Find all 5: a squeaky shoe, half a pancake, Tinker's missing spanner, a very good stick and a golden bone."
+          ],
+          "where": "7:00 & 300 m · 6:24 & 215 m · 8:24 & 200 m · 7:36 & 140 m · 5:30 & 150 m",
+          "reward": "Each treasure pays when you dig it up: $30, $50, $70, $90, $110 · then +30 good vibes and $300 for finding all five",
+          "status": "built",
+          "dev": "sides.js · missions().bones (BONES) · STORY.md S51",
+          "photo": {
+            "same": "people-biscuit"
+          }
+        },
+        {
+          "id": "mission-pancakes",
+          "num": 58,
+          "name": "Pancake delivery",
+          "sub": "After the story · the pancake kitchen",
+          "chips": [
+            "+30 good vibes",
+            "$410 in all",
+            "No flying"
+          ],
+          "about": "Four camps ordered pancakes, and the stack is very wobbly.",
+          "steps": [
+            "Get a stack from the pancake kitchen near 6:00 (E).",
+            "Take them to the 4 hungry camps.",
+            "Walk. Running, rolling (Z), jumping for long or flying drops the stack, and you start again from the kitchen. A bike is fine if you don't hold Shift."
+          ],
+          "where": "Kitchen at 6:15 & 236 m · hungry camps at 5:24 & 225 m, 6:42 & 226 m, 7:42 & 215 m and 8:36 & 215 m",
+          "reward": "$40 for each camp you feed · then +30 good vibes and $250",
+          "status": "built",
+          "dev": "sides.js · missions().pancakes · STORY.md S52",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='pancakes'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.cook.pos",
+            "dist": 8,
+            "height": 2.4,
+            "lookY": 1.2
+          }
+        },
+        {
+          "id": "mission-dance",
+          "num": 59,
+          "name": "Dance with Mr. Mute",
+          "sub": "After the story · Mr. Mute",
+          "chips": [
+            "+30 good vibes",
+            "$300",
+            "4 dances"
+          ],
+          "about": "Mr. Mute wants to teach you a dance on four coloured pads.",
+          "steps": [
+            "Stand in the middle of the Subsonic Dust dance floor and press E.",
+            "Watch the colours.",
+            "Step on the same colours in the same order.",
+            "4 dances: 3 steps, then 4, 5 and 6. The pads are pink, blue, yellow and green."
+          ],
+          "where": "Subsonic Dust, 2:09 & 236 m",
+          "reward": "+30 good vibes · $300 · Mr. Mute speaks: \"Again, but LOUDER.\"",
+          "status": "built",
+          "dev": "sides.js · missions().dance · STORY.md S53",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='dance'),g.step(3)",
+            "target": "g.FR._test.S.mid",
+            "size": 14
+          }
+        },
+        {
+          "id": "mission-boxes",
+          "num": 60,
+          "name": "Hide and seek",
+          "sub": "After the story · your old enemies",
+          "chips": [
+            "+30 good vibes",
+            "$300"
+          ],
+          "about": "Five of your old enemies are hiding in 14 giggling cardboard boxes: Dame Dustmop, Miss Denied, Mr. Approved, Captain Drab and Mr. Mute. Rules: Form 7-C.",
+          "steps": [
+            "Go to the boxes near 5:30 and press E.",
+            "Only lift a box that wiggles.",
+            "Lift three empty boxes and everybody hides again (the ones you already found stay found).",
+            "Find all 5."
+          ],
+          "where": "5:24 & 180 m",
+          "reward": "+30 good vibes · $300",
+          "status": "built",
+          "dev": "sides.js · missions().boxes · STORY.md S54",
+          "photo": {
+            "setup": "g.state.fri.m='boxes',g.state.fri.st=1,g.state.fri.got=[],g.state.quest=g.QUESTS.findIndex(q=>q.id==='boxes'),g.step(3)",
+            "target": "g.FR._test.S.bc",
+            "size": 20
+          }
+        },
+        {
+          "id": "mission-parade",
+          "num": 61,
+          "name": "Lead the parade",
+          "sub": "After the story · the whole city",
+          "chips": [
+            "+35 good vibes",
+            "$400",
+            "7 arches"
+          ],
+          "about": "The city wants a parade, and a parade needs an art car.",
+          "steps": [
+            "Get in an art car (E).",
+            "Drive slowly through the 7 balloon arches so the dancers keep up. More dancers join at each one.",
+            "H honks, F shoots flames."
+          ],
+          "where": "7 arches along the 6:00 side: 5:00 & 205 m → 5:21 → 5:42 → 6:03 → 6:24 → 6:45 → 7:06 & 206 m",
+          "reward": "+35 good vibes · $400",
+          "status": "built",
+          "dev": "sides.js · missions().parade (PAR) · STORY.md S55",
+          "model": {
+            "mod": "artcars.js",
+            "list": "ART_CAR_TYPES",
+            "type": "harlequin"
+          }
+        },
+        {
+          "id": "mission-balloons",
+          "num": 62,
+          "name": "The balloon rodeo",
+          "sub": "After the story · the balloon wrangler",
+          "chips": [
+            "+30 good vibes",
+            "$350",
+            "75 seconds"
+          ],
+          "about": "The balloons keep getting loose. They're made of sugar, the ants love it.",
+          "steps": [
+            "Talk to the balloon wrangler near 4:00 (E). You get 200 paint for your Splatter Blaster.",
+            "Pop 25 balloons in 75 seconds."
+          ],
+          "where": "3:54 & 165 m",
+          "reward": "+30 good vibes · $350",
+          "status": "built",
+          "dev": "sides.js · missions().balloons · STORY.md S56",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='balloons'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.host.pos",
+            "cam": "(o=>{const a=o.c.g.rotation.y,p=o.pos;return{x:p.x+Math.sin(a)*5,y:1.8,z:p.z+Math.cos(a)*5}})(g.FR._test.S.host)",
+            "look": "(o=>({x:o.pos.x,y:1.6,z:o.pos.z}))(g.FR._test.S.host)"
+          }
+        },
+        {
+          "id": "mission-photo",
+          "num": 63,
+          "name": "The family photo",
+          "sub": "After the story · the very last mission",
+          "chips": [
+            "+100 good vibes",
+            "$1,500",
+            "Credits"
+          ],
+          "about": "All week you haven't got one picture of everybody together. That can't be right.",
+          "steps": [
+            "Invite your six friends (E on each):",
+            "Tinker: at his range next to camp (7:15 & 380 m).",
+            "Juniper: at camp.",
+            "Pebble: outside the Stone Stadium.",
+            "Moonbeam: 9:00 & 251 m.",
+            "Captain Mesa: the Ranger outpost.",
+            "Grayson: Center Camp, 6:00 & 250 m.",
+            "Go to the golden circle 46 m from the Man on the 6:00 side and press E: \"Say cheese!\""
+          ],
+          "where": "The golden circle, 6:00 & 46 m",
+          "reward": "+100 good vibes · $1,500 · \"You finished every single mission. Thank you for playing, Phoenix. Welcome home.\" · week summary · free roam",
+          "status": "built",
+          "dev": "sides.js · missions().photo (FAM) · STORY.md S57",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='photo'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.spot",
+            "dist": 14,
+            "height": 4,
+            "lookY": 7,
+            "yaw": 180
+          }
+        },
+        {
+          "id": "mission-free-roam",
+          "name": "Free roam and your week summary",
+          "sub": "After objective 63",
+          "chips": [
+            "Free roam",
+            "3 titles"
+          ],
+          "about": "When the last mission is done the objective box says \"Explore the city\": the whole city is yours. Side jobs, secrets, chests and the Moon are all still there.",
+          "does": [
+            "Your week summary pops up twice: after the Temple burns (objective 14) and after the family photo (objective 63).",
+            "It counts your good vibes, gifts given, side jobs, shuttle fares, flame cannon blasts, distance, Ranger chats, Ranger jail, breakouts, tents explored, and whether you were at both burns.",
+            "Your title comes from your good vibes: under 150 is \"First-timer, no more\", 150 or more is \"Welcome home, for real\", 320 or more is \"Legend of the playa\"."
+          ],
+          "status": "built",
+          "dev": "game.js · QUESTS id 'free', weekSummary(), MAIN_QUESTS"
+        }
+      ]
+    },
+    {
+      "id": "classic-jobs",
+      "title": "Classic jobs",
+      "intro": "Jobs from the people with an orange light over their heads. Open your phone (Tab) to see them all and set a waypoint. One job at a time. These jobs pay $4 for every good vibe they give, so the reward lines already include it.",
+      "cards": [
+        {
+          "id": "job-ice",
+          "name": "Ice Run",
+          "sub": "The Ice Depot",
+          "chips": [
+            "+25 good vibes",
+            "$100",
+            "2:30 timer"
+          ],
+          "about": "The Ice Depot's delivery bike broke. Ice melts in about two and a half minutes out here.",
+          "steps": [
+            "Take a bag of ice from the Ice Depot.",
+            "Run it to the camp address before it melts. Bikes are fastest.",
+            "The camp is 130 to 330 m away. Touch down within 10 m of it. If the ice melts you get nothing, but the Depot always has more."
+          ],
+          "where": "5:43 & 262 m (6:00 & Esplanade)",
+          "reward": "+25 good vibes · $100",
+          "see": [
+            {
+              "id": "people-giver-ice",
+              "label": "The Ice Depot"
+            }
+          ],
+          "dev": "game.js · GIVERS.ice / startJob('ice')",
+          "photo": {
+            "same": "people-giver-ice"
+          }
+        },
+        {
+          "id": "job-shuttle",
+          "name": "Art Car Shuttle",
+          "sub": "Any art car",
+          "chips": [
+            "$40–60 a fare",
+            "3 fares",
+            "Press J"
+          ],
+          "about": "Pick up burners waving on the playa and drive them where they want to go.",
+          "steps": [
+            "Drive an art car and press J (or start it from your phone).",
+            "Drive to the waving burner and slow right down (under 3 mph) within 11 m to pick them up.",
+            "Take them where they ask and slow right down within 20 m to let them off.",
+            "Do 3 fares. If you get off the car, get back on within 15 seconds or the shift ends."
+          ],
+          "reward": "Each fare: $60 and +17 good vibes for a smooth ride, $40 and +12 if you got a wanted star with the passenger on board · shift done: +20 good vibes and $80",
+          "dev": "game.js · JOB_INFO.shuttle / newFare()",
+          "model": {
+            "mod": "artcars.js",
+            "list": "ART_CAR_TYPES",
+            "type": "starry"
+          }
+        },
+        {
+          "id": "job-lamp",
+          "name": "Lamplighter",
+          "sub": "The Lamplighters",
+          "chips": [
+            "+30 good vibes",
+            "$120",
+            "5 PM to 8:15 PM",
+            "Once a night"
+          ],
+          "about": "Every evening the Lamplighters light the 6:00 promenade lanterns by hand.",
+          "steps": [
+            "Talk to the Lamplighters in the evening.",
+            "Walk up to each lantern on the promenade and press E.",
+            "Finish before 8:36 PM, or the Lamplighters finish without you (you still get +5 good vibes and $20)."
+          ],
+          "where": "6:08 & 248 m, the 6:00 promenade",
+          "reward": "+30 good vibes · $120",
+          "see": [
+            {
+              "id": "people-giver-lamp",
+              "label": "The Lamplighters"
+            }
+          ],
+          "dev": "game.js · GIVERS.lamp",
+          "photo": {
+            "same": "mission-lanterns"
+          }
+        },
+        {
+          "id": "job-moop",
+          "name": "MOOP Sweep",
+          "sub": "The Earth Guardians",
+          "chips": [
+            "+30 good vibes",
+            "$120",
+            "12 pieces",
+            "2:50 timer"
+          ],
+          "about": "MOOP means Matter Out Of Place. A gust scattered a camp's trash out past the Man.",
+          "steps": [
+            "Talk to the Earth Guardians.",
+            "Grab all 12 glowing pieces of trash on the open playa before the wind scatters them.",
+            "You have 2 minutes 50 seconds. The trash is on the open playa between the Man and the Temple."
+          ],
+          "where": "3:00 & 251 m (3:00 & Esplanade)",
+          "reward": "+30 good vibes · $120 · run out of time and you still get +2 good vibes and $8 for each piece you picked up",
+          "see": [
+            {
+              "id": "people-giver-moop",
+              "label": "The Earth Guardians"
+            }
+          ],
+          "dev": "game.js · GIVERS.moop",
+          "photo": {
+            "same": "people-giver-moop"
+          }
+        },
+        {
+          "id": "job-bike",
+          "name": "Lost Bike",
+          "sub": "Moonbeam",
+          "chips": [
+            "+30 good vibes",
+            "$120"
+          ],
+          "about": "Moonbeam parked a purple bike with fairy lights at some art and can't remember which.",
+          "steps": [
+            "Talk to Moonbeam.",
+            "Search the circle marked on your map.",
+            "Ride the bike back to Moonbeam."
+          ],
+          "where": "9:00 & 251 m (9:00 & Esplanade)",
+          "reward": "+30 good vibes · $120 · Moonbeam hugs the bike, then you",
+          "see": [
+            {
+              "id": "people-giver-bike",
+              "label": "Moonbeam"
+            }
+          ],
+          "dev": "game.js · GIVERS.bike",
+          "photo": {
+            "same": "people-giver-bike"
+          }
+        },
+        {
+          "id": "job-race",
+          "name": "Dust Derby",
+          "sub": "The Gravity Optional crew",
+          "chips": [
+            "+35 good vibes + time bonus",
+            "$140+",
+            "10 gates"
+          ],
+          "about": "Ride a bike through ten checkpoint gates around the bike park. Ramps encouraged: air time is faster.",
+          "steps": [
+            "Talk to the crew at the bike park.",
+            "Get on a bike and ride through gates 1 to 10 in order before the clock runs out (95 seconds)."
+          ],
+          "where": "The bike park, 4:37 & 198 m",
+          "reward": "+35 good vibes, plus 1 for every 3 seconds left · $4 for every good vibe · run out of time: +2 good vibes and $8 for each gate you passed",
+          "see": [
+            {
+              "id": "people-giver-race",
+              "label": "The Gravity Optional crew"
+            }
+          ],
+          "dev": "game.js · GIVERS.race",
+          "photo": {
+            "same": "place-gravity-optional"
+          }
+        },
+        {
+          "id": "job-rescue",
+          "name": "Whiteout Rescue",
+          "sub": "Starts on its own in a dust storm",
+          "chips": [
+            "+40 good vibes",
+            "$160"
+          ],
+          "about": "During a dust storm somebody may get lost: \"Hello? I can't see anything!\"",
+          "steps": [
+            "Search the marked circle and find them.",
+            "Press E next to them so they follow you. If the storm clears before you find them, they walk home and the job ends.",
+            "Lead them back to safety (Center Camp or a safe spot)."
+          ],
+          "where": "Starts on its own in a dust storm, 70 to 130 m from you",
+          "reward": "+40 good vibes · $160",
+          "dev": "game.js · startJob('rescue')",
+          "photo": {
+            "same": "style-storm"
+          }
+        }
+      ]
+    },
+    {
+      "id": "money-jobs",
+      "title": "Money jobs",
+      "intro": "These jobs are paid in cash for what you do. The grey-patch hunt at the end has no job giver: it opens after mission 15.",
+      "cards": [
+        {
+          "id": "job-mural",
+          "name": "Mural Painter",
+          "sub": "The Blank Canvas camp",
+          "chips": [
+            "+25 good vibes",
+            "$440",
+            "8 squares"
+          ],
+          "about": "The wall is blank and the party is tonight. Every square on the sketch names the blaster that paints it.",
+          "steps": [
+            "Talk to the Blank Canvas crew (they top up your blasters).",
+            "Splash each of the 8 squares with the blaster it names. Switch blasters with 1–0."
+          ],
+          "where": "7:00 & 256 m (7:00 & Esplanade)",
+          "reward": "$40 a square · $120 when it's done · +25 good vibes · they name the mural after you",
+          "see": [
+            {
+              "id": "people-giver-mural",
+              "label": "The Blank Canvas camp"
+            }
+          ],
+          "dev": "economy.js · JOBS.mural",
+          "photo": {
+            "same": "people-giver-mural"
+          }
+        },
+        {
+          "id": "job-gallery",
+          "name": "Shooting Gallery",
+          "sub": "The Tin Ranger Carnival",
+          "chips": [
+            "$ per hit",
+            "45 seconds",
+            "High score"
+          ],
+          "about": "Cardboard Rangers pop up for 45 seconds. Every splash pays, and far ones pay the most.",
+          "steps": [
+            "Talk to the carnival.",
+            "Stand by the booth and splash the pop-up Rangers."
+          ],
+          "where": "8:06 & 256 m (8:00 & Esplanade)",
+          "reward": "Each hit pays more the farther it is (40 m+ LONG SHOT, 75 m+ SNIPER SHOT ×1.5, 110 m+ LEGENDARY SHOT ×2) · $8 per hit at the end · +10 good vibes plus 1 per hit",
+          "see": [
+            {
+              "id": "people-giver-gallery",
+              "label": "The Tin Ranger Carnival"
+            }
+          ],
+          "dev": "economy.js · JOBS.gallery",
+          "photo": {
+            "same": "people-giver-gallery"
+          }
+        },
+        {
+          "id": "job-cup",
+          "name": "Stone Cup Striker",
+          "sub": "Pebble the bookie",
+          "chips": [
+            "$300",
+            "+30 good vibes",
+            "4 minutes"
+          ],
+          "about": "The Lava Rocks and the Granite Giants never let anyone score on them. Pebble bets you can't.",
+          "steps": [
+            "Talk to Pebble outside the stadium.",
+            "Push the giant stone ball into a net within 4 minutes."
+          ],
+          "where": "Outside the Stone Stadium",
+          "reward": "$300 · +30 good vibes · (any goal you score at any time pays a $100 prize)",
+          "see": [
+            {
+              "id": "people-giver-cup",
+              "label": "Pebble the bookie"
+            }
+          ],
+          "dev": "economy.js · JOBS.cup",
+          "photo": {
+            "same": "people-giver-cup"
+          }
+        },
+        {
+          "id": "job-courier",
+          "name": "Sky Courier",
+          "sub": "The Grilled Cheese Collective",
+          "chips": [
+            "$120+",
+            "+25 good vibes",
+            "Fly (V)"
+          ],
+          "about": "A camp way across the city wants a hot grilled cheese, and it goes cold fast. The farther the camp, the more seconds you get (about 1 second for every 13 m, plus 15).",
+          "steps": [
+            "Take the grilled cheese.",
+            "Fly (V) to the camp address before the timer runs out.",
+            "Land (or fly lower than 25 m) within 12 m of the camp."
+          ],
+          "where": "6:33 & 258 m (6:30 & Esplanade)",
+          "reward": "$120 plus $4 for every second left · +25 good vibes",
+          "see": [
+            {
+              "id": "people-giver-courier",
+              "label": "The Grilled Cheese Collective"
+            }
+          ],
+          "dev": "economy.js · JOBS.courier",
+          "photo": {
+            "same": "people-giver-courier"
+          }
+        },
+        {
+          "id": "job-photo",
+          "name": "Playa Photographer",
+          "sub": "The Dusty Gazette",
+          "chips": [
+            "$70+ a photo",
+            "+20 good vibes",
+            "Press K"
+          ],
+          "about": "The front page needs pictures of three masterpieces.",
+          "steps": [
+            "Talk to the Gazette: they name 3 artworks.",
+            "Walk close, get each one on screen, press K."
+          ],
+          "where": "4:00 & 252 m (4:00 & Esplanade)",
+          "reward": "$70 a photo (×2 at golden hour, ×1.5 at night, ×1.5 more in a dust storm) · $100 for the set · +20 good vibes",
+          "see": [
+            {
+              "id": "people-giver-photo",
+              "label": "The Dusty Gazette"
+            }
+          ],
+          "dev": "economy.js · JOBS.photo",
+          "photo": {
+            "same": "people-giver-photo"
+          }
+        },
+        {
+          "id": "job-devils",
+          "name": "Dust Devil Wrangler",
+          "sub": "The Weather Watchers",
+          "chips": [
+            "$280",
+            "+25 good vibes",
+            "3 dust devils"
+          ],
+          "about": "Dust devils keep knocking over the Weather Watchers' shade. The Neon Beam shreds them.",
+          "steps": [
+            "Talk to the Weather Watchers.",
+            "Blast 3 dust devils apart, one at a time."
+          ],
+          "where": "2:24 & 252 m (2:30 & Esplanade)",
+          "reward": "$60 a dust devil · $100 bonus · +25 good vibes · a lifetime supply of goggles",
+          "see": [
+            {
+              "id": "people-giver-devils",
+              "label": "The Weather Watchers"
+            },
+            {
+              "id": "blaster-neon",
+              "label": "Neon Beam"
+            }
+          ],
+          "dev": "economy.js · JOBS.devils",
+          "photo": {
+            "same": "people-giver-devils"
+          }
+        },
+        {
+          "id": "job-janitor",
+          "name": "Porta-Potty Patrol",
+          "sub": "The Sanitation Station",
+          "chips": [
+            "$275",
+            "+25 good vibes",
+            "VIP potty"
+          ],
+          "about": "Glamorous work. Five porta-potties need a scrub.",
+          "steps": [
+            "Talk to the Sanitation Station.",
+            "Step inside each of the 5 potties marked CLEAN ME (E)."
+          ],
+          "where": "9:36 & 252 m (9:30 & Esplanade)",
+          "reward": "$35 a potty · $100 bonus · +25 good vibes · the last one becomes your VIP potty (gold star): Rangers never see you go in",
+          "see": [
+            {
+              "id": "people-giver-janitor",
+              "label": "The Sanitation Station"
+            }
+          ],
+          "dev": "economy.js · JOBS.janitor",
+          "model": {
+            "mod": "props.js",
+            "fn": "buildPorta",
+            "args": []
+          }
+        },
+        {
+          "id": "extra-grey-patches",
+          "name": "Paint the 10 grey patches",
+          "sub": "Opens after mission 15 · the Colour Compass",
+          "chips": [
+            "$15 each",
+            "+3 good vibes each",
+            "$300 for all 10"
+          ],
+          "about": "Once Tinker turns your goggles into the Colour Compass, ten grey patches wait around the city. A grey pill on your screen points at the nearest one and says how far it is (\"Grey patch 85 m · 3/10 painted\"), and they show as grey dots on the map.",
+          "steps": [
+            "Finish mission 15 (Get the Colour Compass).",
+            "Follow the pointer on your screen, or look for grey dots on the map (M).",
+            "Shoot the patch with any blaster until its colours come back."
+          ],
+          "where": "2:42 & 250 m · 3:36 & 246 m · 4:54 & 246 m · 6:42 & 246 m · 7:48 & 246 m · 8:36 & 246 m · 9:24 & 250 m · 10:36 & 235 m · 1:00 & 225 m · 11:24 & 215 m",
+          "reward": "$15 and +3 good vibes for each patch · +$300 when all 10 are painted (\"Colour is back!\")",
+          "status": "built",
+          "dev": "friday.js · HUNT_AT, buildHunts(), makePatch(), updateCompass()",
+          "photo": {
+            "setup": "g.state.fri.compass=true,g.step(3)",
+            "target": "g.FR._test.hunts[3].pos",
+            "size": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "bosses",
+      "title": "Bosses",
+      "intro": "Bosses aren't hurt, they're recoloured: paint fills their grey bar, then they pop into full colour and sit down dizzy and giggling. These cards are the fight guides; the objective card has where to go and what you win. Beaten bosses come back as friends: they all turn up for the final battle, five of them play hide and seek (objective 60), Mr. Mute teaches you a dance (objective 59), and Grayson, the Beige Baron himself, stands next to you in the family photo.",
+      "cards": [
+        {
+          "id": "boss-mr-mute",
+          "name": "Mr. Mute",
+          "sub": "Beige Board · objective 21",
+          "chips": [
+            "Bass Drop Subwoofer",
+            "$300",
+            "Subsonic Dust"
+          ],
+          "about": "See objective 21 for where to go and what you win. A mime in white gloves and a beret who pulls the music out of the speakers with an invisible rope.",
+          "does": [
+            "Walks in circles and throws beige blobs (faster at half health).",
+            "Builds invisible walls in front of you: paint them to see them, keep shooting to break them.",
+            "Paint hits him harder while he's busy pulling his rope.",
+            "Walk more than 75 m away and the fight resets.",
+            "You must be on foot: hop off your bike or car (E).",
+            "The Rangers can't arrest you during this fight: it is so quiet their radios are dead."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-mute",
+              "label": "Objective 21: Mr. Mute"
+            },
+            {
+              "id": "people-mute",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "friday.js · buildMute() / updateMute() · mission-mute",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='mute'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.mute.pos",
+            "cam": "(o=>{const a=o.c.g.rotation.y,p=o.pos;return{x:p.x+Math.sin(a)*6,y:2,z:p.z+Math.cos(a)*6}})(g.FR._test.mute)",
+            "look": "(o=>({x:o.pos.x,y:1.4,z:o.pos.z}))(g.FR._test.mute)"
+          }
+        },
+        {
+          "id": "boss-dame-dustmop",
+          "name": "Dame Dustmop",
+          "sub": "Beige Board · objective 26",
+          "chips": [
+            "Foam Party Cannon",
+            "$350",
+            "Art car fight"
+          ],
+          "about": "See objective 26 for where to go and what you win. A very tidy lady on a giant beige street sweeper, waving a feather duster: \"Sticky! Glittery! Filthy!\"",
+          "does": [
+            "She drives up and down the Esplanade behind a foam shield that washes paint off.",
+            "Get within 24 m in an art car with flame cannons and press F. Four good flame blasts burn all the foam. Not every art car has flame cannons: the blue light picks one that does.",
+            "When the foam is gone her brushes jam: hop off (E) and paint them.",
+            "You have 16 seconds before the brushes spin again and the foam comes back."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-dustmop",
+              "label": "Objective 26: Dame Dustmop"
+            },
+            {
+              "id": "people-dustmop",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "saturday.js · buildSweeper() / updateDame() · mission-dustmop",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='dustmop'),g.step(3),g.FR._test.S.dame.dir=0",
+            "target": "g.FR._test.S.dame.pos",
+            "size": 12
+          }
+        },
+        {
+          "id": "boss-big-boulder",
+          "name": "Big Boulder (the Stone Cup Final)",
+          "sub": "Granite Giants keeper · objective 30",
+          "chips": [
+            "POW! Launcher",
+            "$400",
+            "3 goals"
+          ],
+          "about": "See objective 30 for where to go and what you win. The Granite Giants' new keeper. Nobody has ever scored on him.",
+          "does": [
+            "Score 3 goals in the goal at the blue light, the one Big Boulder guards. You have to score all 3 yourself: a goal in the other net doesn't count (\"Oops, wrong goal!\").",
+            "He grows a stone wall in front of the goal: shoot it to break it.",
+            "Paint him and he leaves his goal.",
+            "Each goal you score also pays the usual $100 goal prize."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-final",
+              "label": "Objective 30: The Stone Cup Final"
+            },
+            {
+              "id": "people-boulder",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "saturday.js · buildFinal() / updateFinal() · mission-final",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='final'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.cup.pos",
+            "cam": "(()=>{const w=g.stadWorld(8,5);return{x:w.x,y:3,z:w.z}})()",
+            "look": "(p=>({x:p.x,y:2.5,z:p.z}))(g.FR._test.S.cup.pos)",
+            "time": 13
+          }
+        },
+        {
+          "id": "boss-clipboard-twins",
+          "name": "The Clipboard Twins",
+          "sub": "Beige Board · objective 32",
+          "chips": [
+            "Glitter Shotgun",
+            "$350",
+            "Ice Depot"
+          ],
+          "about": "See objective 32 for where to go and what you win. Miss Denied (red, stamps DENIED!) and Mr. Approved (green, stamps APPROVED!).",
+          "does": [
+            "Each twin has an ice shield.",
+            "The twin who just stamped drops their shield: paint that one.",
+            "Stay out of the blue ring."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-twins",
+              "label": "Objective 32: The Clipboard Twins"
+            },
+            {
+              "id": "people-twins",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "saturday.js · buildTwins() / TW · mission-twins",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='twins'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.twins.mid",
+            "dist": 10,
+            "height": 2.6,
+            "lookY": 1.3
+          }
+        },
+        {
+          "id": "boss-snuffer-mech",
+          "name": "The Snuffer Mech",
+          "sub": "The Beige Baron · objective 39",
+          "chips": [
+            "$500",
+            "3 phases"
+          ],
+          "about": "See objective 39 for where to go and what you win. The Baron in a beige walker with a vacuum arm.",
+          "does": [
+            "Phase 1: paint the armour plates.",
+            "Phase 2: get behind it and shoot the glowing tank on its back.",
+            "When the vacuum turns on it pulls you in: run to the side. It can't turn while it sucks.",
+            "Phase 3: your friends join in. Keep painting."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-mech",
+              "label": "Objective 39: The Snuffer Mech"
+            },
+            {
+              "id": "people-mech",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "raid.js · buildMech() / tickMech() · mission-mech",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='mech'),g.step(3)",
+            "target": "g.FR._test.S.mech.pos",
+            "size": 18
+          }
+        },
+        {
+          "id": "boss-captain-drab",
+          "name": "Captain Drab",
+          "sub": "Beige Board · objective 40",
+          "chips": [
+            "Firework Launcher",
+            "$600",
+            "Flying fight"
+          ],
+          "about": "See objective 40 for where to go and what you win. Flies the stolen Ranger blimp, painted beige, with the Ember inside.",
+          "does": [
+            "You can't use blasters while flying, so this is a flying chase.",
+            "Fly through the 4 glowing hoops on the blimp's tail, about 45 m up.",
+            "Dodge the beige clouds.",
+            "Catch the falling Ember."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-drab",
+              "label": "Objective 40: Captain Drab"
+            },
+            {
+              "id": "people-drab",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "raid.js · buildBlimp() / tickDrab() · mission-drab",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='drab'),g.updateQuest(),g.step(3)",
+            "target": "g.FR._test.S.blimp.pos",
+            "dist": 55,
+            "height": 34,
+            "lookY": 46
+          }
+        },
+        {
+          "id": "boss-pale-golem",
+          "name": "The Pale Golem",
+          "sub": "Third anchor · objective 46",
+          "chips": [
+            "Prism Splitter",
+            "$500"
+          ],
+          "about": "See objective 46 for where to go and what you win. Half the stadium's stones stuck together into one enormous, sleepy, very heavy giant. \"Those are my PLAYERS in there!\" cries Pebble.",
+          "does": [
+            "One crack glows orange at a time: chest, right arm, left arm, right knee, left knee.",
+            "Paint the glowing crack.",
+            "When he stomps, jump (Space) over the ring of dust."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-golem",
+              "label": "Objective 46: The Pale Golem"
+            },
+            {
+              "id": "people-golem",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "sunday.js · buildGolem() / CR · mission-golem",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='golem'),g.step(3)",
+            "target": "g.FR._test.S.golem.pos",
+            "size": 25
+          }
+        },
+        {
+          "id": "boss-great-grey",
+          "name": "The Great Grey",
+          "sub": "FINAL BOSS · objective 48",
+          "chips": [
+            "Phoenix Feather",
+            "$2,000",
+            "+150 good vibes"
+          ],
+          "about": "See objective 48 for where to go and what you win. A living dust storm with two pale eyes, made of every colour anyone ever took from the city.",
+          "does": [
+            "Phase 1: find its 3 glowing hearts in the dust around the Temple and paint them.",
+            "Phase 2: it eats your paint! Fly (V) and dive through its burning heart above the Temple with Shift, 4 times.",
+            "Phase 3: stand on the golden circle and press E. Everyone shoots colour into the sky and you become the Ember."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-greatgrey",
+              "label": "Objective 48: The Great Grey"
+            },
+            {
+              "id": "people-great-grey",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "sunday.js · buildGrey() / tickGrey() · mission-greatgrey",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='greatgrey'),g.step(3),g.state.fri.st=1",
+            "target": "g.TEMPLE",
+            "size": 60,
+            "dist": 90,
+            "height": 25,
+            "lookY": 46,
+            "yaw": 0
+          }
+        },
+        {
+          "id": "boss-dust-devil-king",
+          "name": "The Dust Devil King",
+          "sub": "Optional boss · objective 55",
+          "chips": [
+            "Dust Devil Sprayer",
+            "$500"
+          ],
+          "about": "See objective 55 for where to go and what you win. A whirlwind as tall as a house with a golden crown.",
+          "does": [
+            "Little dust devils spin in from all sides.",
+            "Every one he swallows makes him bigger.",
+            "Paint them first, and he shrinks."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-devilking",
+              "label": "Objective 55: The Dust Devil King"
+            },
+            {
+              "id": "people-king",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "sides.js · buildKing() / tickKing() · mission-devilking",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='devilking'),g.step(3)",
+            "target": "g.FR._test.S.king.pos",
+            "size": 25
+          }
+        },
+        {
+          "id": "boss-ranger-rex",
+          "name": "Ranger Rex",
+          "sub": "Optional race · objective 56",
+          "chips": [
+            "Glowstick Flare Pistol",
+            "$500",
+            "A race"
+          ],
+          "about": "See objective 56 for where to go and what you win. The fastest Ranger in the city, in two very worn-out boots. Not a fight: a race.",
+          "does": [
+            "One lap around the city: 6 checkpoints clockwise (8:00 & 210 m → 9:36 & 215 m → 11:24 & 235 m → 12:54 & 225 m → 2:48 & 215 m → 4:18 & 225 m) and back to the start at 6:00 & 130 m.",
+            "Bike, car or wings: anything goes.",
+            "Rex runs at 12.5 m/s (a bike at full pedal is faster, wings are much faster)."
+          ],
+          "status": "built",
+          "see": [
+            {
+              "id": "mission-rex",
+              "label": "Objective 56: Race Ranger Rex"
+            },
+            {
+              "id": "people-rex",
+              "label": "Who they are"
+            }
+          ],
+          "dev": "sides.js · buildRex() / ROUTE · mission-rex",
+          "photo": {
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='rex'),g.step(3)",
+            "target": "g.FR._test.S.rex.pos",
+            "size": 12
+          }
+        }
+      ]
+    }
+  ]
+}

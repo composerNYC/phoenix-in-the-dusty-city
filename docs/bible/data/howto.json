@@ -1,0 +1,941 @@
+{
+  "chapter": "howto",
+  "title": "How it works",
+  "intro": "Every key, every way to earn and spend Dusty Dollars, hearts, gifts and good vibes, Rangers, sleep, the phone and the settings.",
+  "sections": [
+    {
+      "id": "start-here",
+      "title": "Start here",
+      "intro": "How to start, and the playa words the game uses.",
+      "cards": [
+        {
+          "id": "howto-start",
+          "name": "Starting the game",
+          "sub": "The title screen",
+          "chips": [
+            "Enter the playa",
+            "Autosave"
+          ],
+          "does": [
+            "The pink button says “Enter the playa” the first time, and “Continue the week” when you have a saved week.",
+            "“Start a new week” (it shows up when you have a save) starts again on Thursday at 9 PM. Click it twice: the first click asks “Click again to start over”. Your old week is kept as a backup until you first land.",
+            "“Watch the intro” plays the opening film, about half a minute long. Any key or a click skips it.",
+            "“Controls” opens the list of keys.",
+            "The game saves by itself on this device. There is nothing to press."
+          ],
+          "dev": "index.html #start · game.js #go text (pendingSave ? Continue the week : Enter the playa), #go2 (asks twice, backupSave), #goIntro · intro.js END_AT 33.5"
+        },
+        {
+          "id": "howto-glossary",
+          "name": "Playa words",
+          "sub": "Words you will see all over the game",
+          "chips": [
+            "10 words"
+          ],
+          "does": [
+            "Playa: the flat desert floor the whole city stands on.",
+            "Burner: what festival people call each other. Everyone in the crowd is a burner.",
+            "The Man: the giant wooden figure in the middle. Every address is measured from him.",
+            "Esplanade: the street nearest the Man, where the shops are.",
+            "Good vibes: your kindness score. Earn them by being nice; they unlock outfits.",
+            "Dusty Dollars: the money of the city, the green number top right.",
+            "Stars: how badly the Rangers want “a chat” with you, from 0 to 5.",
+            "MOOP: Matter Out Of Place, which means litter. Pick it up!",
+            "B2B: back to back, two DJs taking turns on the same decks.",
+            "HUD: the things on screen: clock, hearts, money, stars and the minimap. GPS: the blue line that shows you the way."
+          ],
+          "dev": "words as the game uses them (STORY.md, game.js text)"
+        }
+      ]
+    },
+    {
+      "id": "controls",
+      "title": "Controls",
+      "intro": "The bottom of the screen always shows the keys you can use right now.",
+      "cards": [
+        {
+          "id": "howto-keys-foot",
+          "name": "On foot",
+          "sub": "Walking around the city",
+          "chips": [
+            "W A S D",
+            "Mouse"
+          ],
+          "does": [
+            "W A S D (or the arrow keys): walk. Mouse: look around (click the world to lock the cursor).",
+            "Shift: run. Space: jump. Z: dodge roll (Rangers can’t grab you mid-roll).",
+            "V: fly. C: sit down in the dust (C again to stand up). G: dance, and burners nearby join in.",
+            "E: the action key. Climb aboard, borrow a passing cyclist’s bike, hide in a porta-potty (E again steps out), change costume at a free closet, give a gift, high-five, eat, talk.",
+            "H: horn. X: melt time, once the Lobster Phone teaches you (8 seconds of slow motion, then 26 seconds to recharge).",
+            "Space when a Ranger grabs you: mash it to break free.",
+            "Esc or P pauses. While the big map is open, only M and Esc work."
+          ],
+          "dev": "game.js · footKeys() · handleKey() (map open: only Escape / KeyM) · down('KeyW','ArrowUp') …"
+        },
+        {
+          "id": "howto-keys-blasters",
+          "name": "Blasters",
+          "sub": "Paint, not pain",
+          "chips": [
+            "Mouse-L fire",
+            "Mouse-R aim"
+          ],
+          "does": [
+            "Left mouse: fire. Right mouse: aim (zoom). R: reload.",
+            "1 to 0: pick your 1st to 10th blaster. The mouse wheel switches too.",
+            "Tap Q: put the gun away or take it out. Hold Q: the gun wheel, move the mouse to pick, let go to equip.",
+            "Ammo is limited. Buy more in the phone’s Shop tab (Tab)."
+          ],
+          "dev": "game.js · handleKey() · openWheel() · quickHolster()"
+        },
+        {
+          "id": "howto-keys-fly",
+          "name": "Flying",
+          "sub": "Only Phoenix has wings",
+          "chips": [
+            "V"
+          ],
+          "does": [
+            "V: spread your wings. Space: rise. C: dive. Shift: blaze (go fast). V again: glide down and land softly.",
+            "Falling from high up? Press V before you land and you won’t lose hearts.",
+            "With stars, Rangers chase you on jetpacks. Hold Shift to outfly them.",
+            "No blasters in the air, and no flying in Ranger jail."
+          ],
+          "dev": "game.js · toggleFly() · airUpdate()"
+        },
+        {
+          "id": "howto-keys-sky",
+          "name": "Skydiving",
+          "sub": "Every week starts in the sky",
+          "chips": [
+            "Space jump"
+          ],
+          "does": [
+            "In the plane: A D or the mouse to steer, W faster, S slower, Shift boost, mouse up to dive and down to climb. Space: jump.",
+            "Falling: W dives where you look, Space opens your glider, V spreads your wings.",
+            "Under the glider: W glides where you look, A D turn, S floats.",
+            "Jump again any time: go to the airport, press E, fly the plane yourself, or step on a glowing launch pad."
+          ],
+          "dev": "game.js · HUD prompt (P.ride.drop / P.sky)"
+        },
+        {
+          "id": "howto-keys-artcar",
+          "name": "Art cars",
+          "sub": "Mutant vehicles · 5 mph",
+          "chips": [
+            "E to board",
+            "F flames"
+          ],
+          "does": [
+            "W S: drive. A D: steer. Shift: floor it (that’s speeding, the Rangers notice).",
+            "Space: light the turbo rockets. In turbo: W faster, S slower.",
+            "F: flame cannons. H: horn. Q: change the radio station.",
+            "J: start or stop an Art Car Shuttle shift. E: hop off.",
+            "Up high in turbo: V spreads your wings and you leave the car (E won’t let you hop off that high)."
+          ],
+          "see": [
+            {
+              "id": "howto-speed",
+              "label": "Speed and the speed limit"
+            }
+          ],
+          "dev": "game.js · rideKeys('art')"
+        },
+        {
+          "id": "howto-keys-bike",
+          "name": "Bikes",
+          "sub": "Pedal power and rockets",
+          "chips": [
+            "W pedal",
+            "Space turbo"
+          ],
+          "does": [
+            "W: pedal. A D: steer. Shift: pedal hard. H: bell.",
+            "Space: rocket turbo (a rocket bike flies off any ramp). In the Dust Derby, Space hops instead.",
+            "In turbo: Space does a trick. Up high: E lets go of the bike and you fly on with your wings."
+          ],
+          "dev": "game.js · rideKeys('bike')"
+        },
+        {
+          "id": "howto-keys-car",
+          "name": "Cars (Playa Motors)",
+          "sub": "Your own cars, and they fly",
+          "chips": [
+            "V fly 10 s"
+          ],
+          "does": [
+            "W S: drive. A D: steer. Shift: boost. H: horn.",
+            "V: your car sprouts fire wings and flies for 10 seconds. Space rises, C dives, Shift blazes, V lands. Then it needs 60 seconds to recharge (one timer for all your cars)."
+          ],
+          "dev": "game.js · rideKeys() · flycar.js FLY_TIME 10, COOLDOWN 60"
+        },
+        {
+          "id": "howto-speed",
+          "name": "Speed and the speed limit",
+          "sub": "The number in the bottom right",
+          "chips": [
+            "Limit 5 mph",
+            "Shift = speeding"
+          ],
+          "does": [
+            "When you ride, drive or fly, a speedometer shows your speed in MPH next to a white SPEED LIMIT 5 sign.",
+            "Art cars crawl along at 5 mph. Hold Shift to floor it: that is speeding, and Rangers who see it give you stars.",
+            "Your own cars have their own top cruising speed. Go past it and the game warns you: “Speeding! Over … mph the Rangers come after you.”",
+            "Rocket turbo is a stunt, not speeding, and bikes never count as speeding."
+          ],
+          "dev": "index.html #speedo (#mph, #limit) · game.js speeding (art car mphShown > 5.6 and no turbo) → addHeat() · economy.js updateCars(): |speed| > max × 1.04"
+        },
+        {
+          "id": "howto-keys-fort",
+          "name": "Fort Confetti machines",
+          "sub": "Jets, bombers, helicopters and tanks · press E next to one",
+          "chips": [
+            "E to board",
+            "F fires"
+          ],
+          "does": [
+            "Jets: A D turn, Space climb, C dive, W S faster and slower, F confetti, Q smoke on and off, Z roll, X loop, R fly home and land, E eject.",
+            "Bombers: A D turn, Space climb, C dive, W S speed, F drop a glitter bomb (12 on board, then they reload), Q rainbow smoke, R fly home and land, E bail out. A ring on the ground shows where the bomb will land.",
+            "Helicopters: W S fly, Shift fast, A D turn, Space up, C down, F water balloon (or bubbles, or drop the crate you are carrying), E hop out (or jump out up high).",
+            "Tanks: W S drive, A D turn, mouse aims, F paint, Space party poppers, H horn, E hop out.",
+            "Take-off and landing fly themselves: “hands off the stick, cadet”.",
+            "General Glitter won’t hand over keys while Rangers are after you."
+          ],
+          "see": [
+            {
+              "id": "fort-confetti",
+              "label": "Fort Confetti"
+            }
+          ],
+          "dev": "fort.js · ridePrompt(v), key() · fortvehicles.js"
+        },
+        {
+          "id": "howto-keys-dj",
+          "name": "Be the DJ",
+          "sub": "Take the decks at any sound camp, open-air stage or night club",
+          "chips": [
+            "Up to $80 a drop",
+            "+15 good vibes first time",
+            "Keys 1–4"
+          ],
+          "steps": [
+            "Walk up to the front of the stage (in a club: up to the booth at the back) and press E. You can do it day or night.",
+            "Press 1, 2, 3 or 4 to mix in a track: 1 House (Playa FM), 2 Techno (Dust Devil Radio), 3 Downtempo (Sunrise Set), 4 Disco (Funk Camp).",
+            "Hold Space to build up. Let go to drop. Hold for 3 seconds for the biggest drop; let go before about half a second and the crowd shouts “Too soon!”",
+            "People walk over to dance. With 3 or more dancing, a good drop pays tips: up to $80.",
+            "Play the same track too long and the floor wants something new: mix in another one.",
+            "H is the air horn (don’t overdo it). E leaves the decks. M still opens the map."
+          ],
+          "does": [
+            "Your first DJ set ever: +15 good vibes.",
+            "You can’t start a set while Rangers are after you, and a set stops if they come."
+          ],
+          "where": "Subsonic Dust, Disco Oasis, the Sunrise Bus, Bass Canyon, Lotus Garden and all 9 night clubs",
+          "dev": "dj.js · interact(), key(), drop(): held < 0.6 s = Too soon, tip = min(80, fans × (0.3 + 0.5 × k)) when fans ≥ 3 and k > 0.4 · TRACKS, BUILD_FULL 3 · first set addKarma(15)"
+        },
+        {
+          "id": "howto-keys-b2b",
+          "name": "Back to back with DJ Stadenco",
+          "sub": "On his party bus",
+          "chips": [
+            "5 rounds"
+          ],
+          "does": [
+            "1 to 4: your tracks.",
+            "A S D F G H J K: the eight FX pads. A echo, S filter sweep (hold it), D beat roll, F flames, G lasers, H air horn, J CO₂ and confetti, K vinyl brake. Hit them on the beat for more hype.",
+            "Hold Space to build, let go to drop. V: switch between crowd view and drone view. E: leave the decks.",
+            "Keep up in 3 of 5 rounds to win."
+          ],
+          "see": [
+            {
+              "id": "people-stadenco",
+              "label": "DJ Stadenco"
+            }
+          ],
+          "dev": "b2b.js · key() · PADS · ROUNDS 5"
+        },
+        {
+          "id": "howto-keys-cinema",
+          "name": "Picture Palace",
+          "sub": "The cinema",
+          "chips": [
+            "E take a seat"
+          ],
+          "does": [
+            "1 to 9: pick a short film. ← →: next film. Space: pause. F: full screen. E: leave.",
+            "O: play your own movie. Then ← → seek 10 s, N next file, 1 to 9 back to the shorts."
+          ],
+          "see": [
+            {
+              "id": "place-picture-palace",
+              "label": "Phoenix Picture Palace"
+            }
+          ],
+          "dev": "cinema.js · KEYS_FILM · KEYS_VID"
+        },
+        {
+          "id": "howto-keys-moon",
+          "name": "On the Moon",
+          "sub": "Low gravity",
+          "chips": [
+            "Space moon jump"
+          ],
+          "does": [
+            "W A S D: move. Shift: run. Space: moon jump.",
+            "E at the rocket base: fly home to the playa."
+          ],
+          "see": [
+            {
+              "id": "moon-trip",
+              "label": "Trip to the Moon"
+            }
+          ],
+          "dev": "moon.js · prompt keys"
+        },
+        {
+          "id": "howto-keys-other",
+          "name": "Phone, map and more",
+          "sub": "Keys that work almost anywhere",
+          "chips": [
+            "Tab",
+            "M",
+            "P"
+          ],
+          "does": [
+            "Tab: phone. M: big map. P or Esc: pause and settings.",
+            "K: photo mode (hides the HUD; K again brings it back).",
+            "T: skip one hour, only when your mission is waiting for a later time of day."
+          ],
+          "dev": "game.js · handleKey() · skipHour() · MISSION_HOURS"
+        },
+        {
+          "id": "howto-keys-touch",
+          "name": "Touch screens",
+          "sub": "Phones and tablets",
+          "chips": [
+            "Joystick"
+          ],
+          "does": [
+            "A joystick on the left moves you.",
+            "Buttons: E (action), Jump, Run, Horn, Dance, Fly.",
+            "With a blaster: Fire, Aim, Swap, Reload. On an art car: Flame and Radio.",
+            "Top buttons: Phone, Map, Pause. To break free, tap Jump as fast as you can."
+          ],
+          "dev": "index.html · #touchUI"
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "title": "Money: Dusty Dollars",
+      "intro": "Your cash is the green number in the top right. It’s saved with your week.",
+      "cards": [
+        {
+          "id": "howto-money-splash",
+          "name": "Splash people",
+          "sub": "The farther, the more you earn",
+          "chips": [
+            "Burner $8 + 50¢/m",
+            "Ranger $15 + 80¢/m"
+          ],
+          "does": [
+            "A burner pays $8 plus 50 cents for every metre away. A Ranger pays $15 plus 80 cents a metre.",
+            "40 m+ is a LONG SHOT. 75 m+ is a SNIPER SHOT (× 1.5). 110 m+ is a LEGENDARY SHOT (× 2).",
+            "But splashing people brings the Rangers."
+          ],
+          "dev": "economy.js · onBlast() · distPay()"
+        },
+        {
+          "id": "howto-money-stars",
+          "name": "Stars pay",
+          "sub": "Every minute on the run",
+          "chips": [
+            "1★ $20",
+            "5★ $300"
+          ],
+          "does": [
+            "Each full minute you keep your stars pays: 1★ $20, 2★ $50, 3★ $100, 4★ $180, 5★ $300.",
+            "The HUD shows how long until the next payday."
+          ],
+          "dev": "economy.js · STAR_PAY · updateStars()"
+        },
+        {
+          "id": "howto-money-jobs",
+          "name": "Side jobs",
+          "sub": "One job at a time",
+          "chips": [
+            "$35 to $300"
+          ],
+          "does": [
+            "Ice Run $100 · Lamplighter $120 · MOOP Sweep $120 · Lost Bike $120 · Dust Derby $140 and up · Whiteout Rescue $160.",
+            "Art Car Shuttle: $60 a smooth fare, $40 a rough one, +$80 for the shift.",
+            "Mural Painter: $40 a square, +$120 when the wall is done.",
+            "Shooting Gallery: every hit pays $4 plus 70¢ for each metre away, and when the 45 seconds are up you get $8 more for every Ranger you hit.",
+            "Stone Cup Striker: $300 (and any goal you score pays $100).",
+            "Sky Courier: $120 plus $4 for every second left.",
+            "Playa Photographer: $70 a photo (more at golden hour, night and in storms), +$100 for the set.",
+            "Dust Devil Wrangler: $60 a devil, +$100 for three. Porta-Potty Patrol: $35 a potty, +$100 for five."
+          ],
+          "see": [
+            {
+              "id": "howto-jobs",
+              "label": "Taking a side job"
+            },
+            {
+              "id": "job-ice",
+              "label": "All the side jobs (Missions)"
+            }
+          ],
+          "dev": "economy.js · JOBS · endJob() pays good vibes × 4 for the classic game.js jobs"
+        },
+        {
+          "id": "howto-money-missions",
+          "name": "Story missions",
+          "sub": "Each one pays",
+          "chips": [
+            "$15 to $1,000"
+          ],
+          "does": [
+            "Most missions pay a prize when you finish: for example $150 for escaping the Ember chase, $300 for beating Mr. Mute, $400 for the Stone Cup, $1,000 for lighting the Man.",
+            "Painting grey patches pays $15 each, a Greyscale $20, every grey patch $300.",
+            "Win a blaster you already own and you get a refill and $200."
+          ],
+          "dev": "friday.js / saturday.js / raid.js / sunday.js / sides.js · missionkit.js prize()"
+        },
+        {
+          "id": "howto-tents",
+          "name": "Exploring tents",
+          "sub": "Step inside any tent: all 28,000 count",
+          "chips": [
+            "$1,000,000 for all",
+            "+1 good vibe a tent"
+          ],
+          "does": [
+            "Walk into a tent you have not been in before: +1 good vibe, and the game counts it.",
+            "Prizes when your count reaches: 1 tent $50 · 10 $250 · 50 $1,000 · 100 $2,500 · 250 $5,000 · 500 $10,000 · 1,000 $25,000 · 2,500 $60,000 · 5,000 $150,000 · 10,000 $400,000 · 20,000 $750,000 · all 28,000 $1,000,000.",
+            "Every tent of the old city: +$100,000 on top.",
+            "Shops and night clubs don’t count as tents.",
+            "The Stats tab on your phone shows how many you have explored."
+          ],
+          "dev": "bigcity.js · MILES, greet() addKarma(1), TOTAL 28000 · game.js TENT_PRIZE 100000, tentPrize()"
+        },
+        {
+          "id": "howto-money-big",
+          "name": "Big prizes",
+          "sub": "Secrets and treasure",
+          "chips": [
+            "$10,000 Moon",
+            "$5,000 secrets"
+          ],
+          "does": [
+            "The Moon: the alien saucer over the Landing Site beams you up. $10,000 waits under the giant IN PHOENIX WE TRUST note, once a week.",
+            "Secrets: up to $1,200 each, $2,000 for all twelve golden ducks, and $5,000 for every secret on the playa.",
+            "Giant City: $250 for each new place, $10,000 for all of them. Golden chests: $1,000 each, $25,000 for every one.",
+            "Tents: prizes as you explore, from $50 for your first tent up to $1,000,000 for all 28,000. Every tent in the old city pays $100,000.",
+            "B2B with DJ Stadenco: $1,000 the first time you win, $300 after. DJ tips: up to $80 a drop when 3+ people dance.",
+            "Fort Confetti: $100 to $250 per challenge, $2,000 for all four badges.",
+            "Little fun ones: a bowling strike $100, a perfect scale on the giant piano $100, the drop tower $25, a coaster ride $50, a butter-smooth landing $50."
+          ],
+          "dev": "moon.js PRIZE · eggs.js earn() · bigcity.js MILES / chests / places · game.js TENT_PRIZE · b2b.js finish() · dj.js drop() · fort.js · playa.js"
+        },
+        {
+          "id": "howto-money-spend",
+          "name": "Spending",
+          "sub": "The phone’s Shop tab, the Blaster Shops, the food places",
+          "chips": [
+            "Shop (Tab)"
+          ],
+          "does": [
+            "Blasters: Splatter Blaster free, Dot Repeater $200, Glitter Shotgun $350, Bubble Gun $400, Neon Beam $600, Starry Night Rifle $750, POW! Launcher $900, Melting Clock Cannon $1,100, Firework Launcher $1,400, Confetti Minigun $1,800. Story blasters can’t be bought.",
+            "Ammo for every blaster you own. Broke and the starter blaster is empty? One refill is free.",
+            "Wraps for blasters and cars: $100 plain colours up to $2,500 Phoenix Feather. Buy once, use on anything.",
+            "Playa Motors cars, delivered to you: Dusty Sedan $1,500, Playa Cruiser $2,500, Camp Van $3,000, Pickup Truck $4,000, Big Box Truck $5,000.",
+            "Food: $10 to $60 (see Hearts and food). Mystery gifts at the Giant City market: $25.",
+            "Lemonade for the Rangers (see Rangers and stars)."
+          ],
+          "see": [
+            {
+              "id": "place-shop-wraps",
+              "label": "All the wraps"
+            },
+            {
+              "id": "place-shop-blaster",
+              "label": "Blaster Shop"
+            }
+          ],
+          "dev": "economy.js · GUN_PRICE · WRAPS · CAR_DEFS · FOOD · shopAction() · bigcity.js market"
+        }
+      ]
+    },
+    {
+      "id": "hearts-and-food",
+      "title": "Hearts and food",
+      "intro": "You have three hearts and a water meter. Here is what takes them away and what brings them back.",
+      "cards": [
+        {
+          "id": "howto-hearts",
+          "name": "Hearts",
+          "sub": "Three of them, top right",
+          "chips": [
+            "3 hearts"
+          ],
+          "does": [
+            "Only falls on foot hurt. A fall of 7 m or more costs 1 heart, 14 m or more costs 2, 22 m or more costs all 3.",
+            "Hearts never come back by themselves. Ways to get them back: eat at a food place, toast a marshmallow at the Great Campfire (+1 heart, free), hug the Big Heart (all hearts, free), or burn up and rise again with three.",
+            "Getting hit by beige or by Rangers never costs hearts.",
+            "Press V while falling to spread your wings and land safely."
+          ],
+          "see": [
+            {
+              "id": "place-big-fire",
+              "label": "The Great Campfire"
+            },
+            {
+              "id": "place-big-heart",
+              "label": "The Big Heart"
+            }
+          ],
+          "dev": "game.js · HEART_MAX 3 · FALL_SAFE 7 · fallHearts() · riseAgain() · playa.js heart / fire actions",
+          "photo": {
+            "same": "place-big-heart"
+          }
+        },
+        {
+          "id": "howto-burn-up",
+          "name": "Burning up",
+          "sub": "Out of hearts",
+          "chips": [
+            "Rise again"
+          ],
+          "does": [
+            "Lose your last heart and Phoenix bursts into flames.",
+            "A moment later Phoenix rises from the ashes at home (the tent mansion at Camp Lost Unicorn) with three hearts and full water.",
+            "Your stars are gone too: the Rangers lose your trail."
+          ],
+          "dev": "game.js · burnUp() · riseAgain()"
+        },
+        {
+          "id": "howto-food",
+          "name": "Eating",
+          "sub": "26 food places",
+          "chips": [
+            "$8–$60",
+            "+1, +2 or all hearts"
+          ],
+          "does": [
+            "Walk up to the counter and press E. The price and the hearts show before you buy.",
+            "Five walk-in food places stand on the Esplanade, five branches of them in the Giant City, and 16 food stalls out at the plazas, the cinema and Fort Confetti.",
+            "Noodle Nebula ($60) brings back every heart. Most others give +1 or +2.",
+            "If your hearts are full they won’t sell you anything: “Phoenix is full.”"
+          ],
+          "see": [
+            {
+              "id": "place-food-noodle",
+              "label": "Noodle Nebula"
+            },
+            {
+              "id": "place-food-stalls",
+              "label": "All 16 food stalls"
+            }
+          ],
+          "dev": "economy.js · FOOD, foodPrompt(), eatAt(): heartsFull → no sale",
+          "photo": {
+            "same": "place-food-noodle"
+          }
+        },
+        {
+          "id": "howto-water",
+          "name": "Water",
+          "sub": "Stay hydrated",
+          "chips": [
+            "Free"
+          ],
+          "does": [
+            "Your water runs down over about 7 minutes of play.",
+            "Empty means thirsty: Phoenix walks and flies slower, but it never costs a heart.",
+            "Drink for free at any food place or in your tent.",
+            "No thirst in the plane, in jail, or during a boss fight."
+          ],
+          "dev": "game.js · WATER {drain:420, slow:.72} · updateWater()"
+        }
+      ]
+    },
+    {
+      "id": "gifts-and-vibes",
+      "title": "Gifts and good vibes",
+      "intro": "Being nice is how you win here: give gifts, explore, dance.",
+      "cards": [
+        {
+          "id": "howto-gifts",
+          "name": "Gifts",
+          "sub": "Find a glowing box, give it away",
+          "chips": [
+            "+10 good vibes",
+            "34 gift boxes"
+          ],
+          "steps": [
+            "Find a glowing gift box: a small pink, cyan or yellow box with a white ribbon and a soft pink glow. 34 of them lie around the streets and the open playa. Walk into one to pick it up.",
+            "Look for a burner with a pink gift bubble over their head. 14 burners want one when the week starts.",
+            "Walk up and press E: Phoenix hands it over. +10 good vibes. No strings attached."
+          ],
+          "does": [
+            "A box you picked up comes back after 45 seconds.",
+            "What you might find: a friendship bracelet, a frozen popsicle, a grilled cheese, a sticker, a tiny disco ball, a hand-drawn postcard, a pickle on a stick, a glow necklace, fresh-pressed lemonade or a foot massage coupon.",
+            "You can also buy a mystery gift for $25 at the Midnight Market.",
+            "The panel in the top right of the screen shows “Gifts in pocket” and “Given”."
+          ],
+          "see": [
+            {
+              "id": "place-shop-mystery-gift",
+              "label": "Mystery gift stall"
+            }
+          ],
+          "dev": "game.js · buildPickups() (34 gift boxes, respawn 45 s), GIFT_ITEMS, ACTIONS give addKarma(10), setWant() ×14 at start · bigcity.js market()"
+        },
+        {
+          "id": "howto-vibes",
+          "name": "Good vibes",
+          "sub": "Your kindness score",
+          "chips": [
+            "Unlocks outfits",
+            "Sets your title"
+          ],
+          "does": [
+            "Give a gift: +10.",
+            "Find a new place in the Giant City or Deep Playa: +5. Open a golden chest: +15. Step into a new tent: +1.",
+            "Walk into a shop or food place for the first time: +5. A night club for the first time: +10.",
+            "Score in the Stone Cup: +15. Your first DJ set: +15. Write on the sky: +5. Light the Man yourself: +20.",
+            "Watch the sunrise at the Sunrise Bus: +20. Hug the Big Heart: +10. Toast a marshmallow: +1. Lose the Rangers: +5.",
+            "Land a skydive: +10, or +30 right on the Man, or +20 at your camp. Landing in the Stone Stadium gives +10, or +20 on the pitch.",
+            "Finish the Gallery Walk: +40. Finish jobs and missions: each one says how many.",
+            "Good vibes unlock outfits at 40, 90, 150, 220 and 320, and set your title at the end of the week."
+          ],
+          "see": [
+            {
+              "id": "people-outfit-knight",
+              "label": "Outfits"
+            },
+            {
+              "id": "howto-week-summary",
+              "label": "Your week"
+            }
+          ],
+          "dev": "game.js · addKarma() (give 10, stone cup goal 15, skydive 30/20, sunrise 20, clean getaway 5) · bigcity.js 425 / 622 / 843 · shops.js visit 5 · clubs.js visit 10 · dj.js first set 15 · nightburn.js sky 5, Man 20 · playa.js hug 10, marshmallow 1 · OUTFITS.need"
+        }
+      ]
+    },
+    {
+      "id": "rangers-and-stars",
+      "title": "Rangers and stars",
+      "intro": "Do something naughty and you get stars. More stars, more Rangers. Nobody ever gets hurt.",
+      "cards": [
+        {
+          "id": "howto-stars-get",
+          "name": "Getting stars",
+          "sub": "Up to 5",
+          "chips": [
+            "0–5★"
+          ],
+          "does": [
+            "Splash a burner (a quarter star each) or a Ranger.",
+            "Speed: floor it with Shift in an art car (over 5 mph) or in your own car (past its cruising speed).",
+            "Break free when a Ranger grabs you.",
+            "Fly where a Ranger can see you while you already have a star.",
+            "The Ember story gives you stars too.",
+            "Just being seen never gives the first star. Each star is harder to get than the one before.",
+            "After Captain Mesa believes you (Saturday), only blasting a Ranger gets you a first star.",
+            "Rocket turbo is a stunt, not speeding: no stars for it."
+          ],
+          "dev": "game.js · addHeat() × STAR_GAIN · speeding addHeat(dt×.33) · seen while flying addHeat(dt×.25) · breakFree addHeat(2) · economy.js updateCars() addHeat(dt×.22) · blastAlarm()"
+        },
+        {
+          "id": "howto-stars-levels",
+          "name": "What each star brings",
+          "sub": "More and more Rangers",
+          "chips": [
+            "3★ helicopter",
+            "5★ blimp"
+          ],
+          "does": [
+            "1★: Rangers search where you were last seen. There are 6 + 2 per star of them, up to 18.",
+            "2★: more Rangers join. The Ranger truck comes, searchlights sweep even by day, drones come out at night.",
+            "3★: drones and the Ranger helicopter, which drops a squad of 4.",
+            "4★: the SWAT van with 6 fast officers. The helicopter drops 6.",
+            "5★: the Ranger blimp. The helicopter drops 8.",
+            "Flying with stars? Rangers take off on jetpacks and can grab you in the air."
+          ],
+          "see": [
+            {
+              "id": "people-ranger",
+              "label": "The Rangers"
+            },
+            {
+              "id": "ranger-heli",
+              "label": "Ranger helicopter"
+            }
+          ],
+          "dev": "game.js · setWanted() · updateDrones() · updateHeli() · SWAT_STARS · updateRanger()",
+          "photo": {
+            "same": "people-swat"
+          }
+        },
+        {
+          "id": "howto-stars-lose",
+          "name": "Losing stars",
+          "sub": "Hide, blend in, or buy lemonade",
+          "chips": [
+            "Lemonade $50+"
+          ],
+          "does": [
+            "Stay out of sight: after a while you lose a star at a time.",
+            "Hide in a porta-potty (E). Dance in a crowd, or sit down. Riding an art car makes you harder to see; flying makes you much easier.",
+            "Change at a free costume closet: a new look for 60 seconds of disguise, and one star off if no chasing Ranger is watching.",
+            "Lemonade (phone Shop, or the lemonade cart in the Blaster Shop): one star off costs $50 at 1★, $140 at 2★, $270 at 3★, $440 at 4★, $650 at 5★.",
+            "Lemonade party, every star off at once (needs 2★ or more): $300 at 2★, $450 at 3★, $600 at 4★, $750 at 5★.",
+            "Burning up or going to Ranger jail also clears your stars."
+          ],
+          "see": [
+            {
+              "id": "place-porta-potties",
+              "label": "Porta-potties"
+            },
+            {
+              "id": "place-costume-racks",
+              "label": "Free costume closets"
+            }
+          ],
+          "dev": "game.js · playerVisibility() · useRack() · economy.js lemonadePrice(stars, all) = all ? 150 × stars : 30 × stars + 20 × stars²"
+        },
+        {
+          "id": "howto-jail",
+          "name": "Ranger chats and jail",
+          "sub": "Five strikes",
+          "chips": [
+            "1 minute"
+          ],
+          "does": [
+            "When Rangers catch you it’s a friendly “Ranger chat” at the outpost. That’s one strike.",
+            "Five chats and you go to Ranger jail: an orange pen next to the outpost, for one real minute. No flying, no rides, no plane.",
+            "When you’re let out, your chats start over at zero."
+          ],
+          "see": [
+            {
+              "id": "place-ranger-jail",
+              "label": "Ranger jail"
+            }
+          ],
+          "dev": "game.js · JAIL_STRIKES 5 · JAIL_TIME 60 · rangerStrike() · goToJail()",
+          "photo": {
+            "same": "place-ranger-jail"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sleep-and-time",
+      "title": "Sleep and time",
+      "intro": "The week runs on its own clock, from Thursday night to Wednesday.",
+      "cards": [
+        {
+          "id": "howto-clock",
+          "name": "The week clock",
+          "sub": "Thursday to Wednesday",
+          "chips": [
+            "About 20 minutes a day",
+            "45 s a day hour",
+            "55 s a night hour"
+          ],
+          "does": [
+            "A new week starts on Thursday at 9 PM, with you skydiving in.",
+            "A daytime hour takes 45 real seconds; a night hour takes 55. A whole game day takes about 20 real minutes.",
+            "Day speed runs from about 6:50 AM to 6:10 PM.",
+            "Days go THU, FRI, SAT, SUN, MON, TUE, WED.",
+            "T skips an hour, but only while a mission is waiting for a later time."
+          ],
+          "dev": "game.js · hourLen(h) = h > 6.8 && h < 18.2 ? 45 : 55 (11.4 × 45 + 12.6 × 55 = 1,206 s) · DAYS · state.time starts at 21"
+        },
+        {
+          "id": "howto-sleep",
+          "name": "Sleeping",
+          "sub": "In your tent",
+          "chips": [
+            "7 PM to 5:30 AM"
+          ],
+          "does": [
+            "Go to your tent at night (after 7 PM, before 5:30 AM) and sleep.",
+            "You wake at 7 AM. If your mission is the Sunrise Bus, your alarm goes off at 5 AM.",
+            "You can’t sleep with Rangers after you, in the middle of a job, before the Ember Ceremony, or right before a burn.",
+            "Waking up clears any dust storm or rain."
+          ],
+          "dev": "game.js · SLEEP {from:19, to:5.5, wake:7} · sleepBlock() · wakeTime()",
+          "photo": {
+            "same": "place-tent-mansion"
+          }
+        },
+        {
+          "id": "howto-weather",
+          "name": "Weather",
+          "sub": "Dust storms and rare rain",
+          "chips": [
+            "Goggles"
+          ],
+          "does": [
+            "Dust storms roll in every 4 to 9 hours and last about half an hour to an hour. Without goggles it’s a whiteout. Tinker gives you goggles at camp.",
+            "Someone may get lost in a storm: that’s the Whiteout Rescue job.",
+            "Rain is rare. The dust turns to mud and everything slows down. By day, a rainbow comes after."
+          ],
+          "dev": "game.js · envUpdate() · state.nextStorm / nextRain",
+          "photo": {
+            "same": "style-storm"
+          }
+        },
+        {
+          "id": "howto-burns",
+          "name": "The burns",
+          "sub": "The Man and the Temple",
+          "chips": [
+            "After dark"
+          ],
+          "does": [
+            "When your mission says so, go to the Man at night: the crowd gathers and he burns half a game hour later (about half a real minute). The Temple works the same way.",
+            "Any night (8 PM to 5:30 AM) when no story burn is on, you can light the Man yourself with a gas can from the fuel depot by the Man (7:30 & 30 m): a 3-minute party with fireworks.",
+            "In the story the Man and Temple are rebuilt when they’re needed again."
+          ],
+          "see": [
+            {
+              "id": "place-fuel-depot",
+              "label": "Burn fuel"
+            }
+          ],
+          "dev": "game.js · BURN_LEAD 0.5 (a night hour = 55 s) · MB / TB · nightburn.js fuel depot",
+          "photo": {
+            "same": "place-the-man"
+          }
+        },
+        {
+          "id": "howto-week-summary",
+          "name": "Your week",
+          "sub": "The summary after the Temple burns",
+          "chips": [
+            "3 titles"
+          ],
+          "does": [
+            "A few seconds after the Temple burns, a card sums up your week: good vibes, gifts, side jobs, shuttle fares, flame cannon blasts, distance, Ranger chats, jail, break-outs, tents explored, and whether you saw both burns.",
+            "Your title depends on your good vibes: under 150 “First-timer, no more”, from 150 “Welcome home, for real”, from 320 “Legend of the playa”.",
+            "Then you keep playing: “The playa is yours: keep exploring!”"
+          ],
+          "dev": "game.js · weekSummary() (called 6 s after the temple quest reward)"
+        }
+      ]
+    },
+    {
+      "id": "phone-and-map",
+      "title": "Phone, jobs and map",
+      "intro": "Your phone (Tab) and your map (M) know where everything is.",
+      "cards": [
+        {
+          "id": "howto-phone",
+          "name": "The phone",
+          "sub": "Press Tab",
+          "chips": [
+            "5 tabs"
+          ],
+          "does": [
+            "Jobs: your main mission, the airport, Fort Confetti, the Gallery Walk and every side job (set a waypoint).",
+            "Wardrobe: gliders and outfits, and your good vibes.",
+            "Shop: lemonade, ammo, blasters, wraps and Playa Motors cars.",
+            "Secrets: the 18 secrets and what you’ve found.",
+            "Stats: good vibes, gifts, distance, burns, Ranger chats, stunts and more.",
+            "The game pauses while the phone is open."
+          ],
+          "dev": "game.js · renderPhone() · phoneTab"
+        },
+        {
+          "id": "howto-jobs",
+          "name": "Taking a side job",
+          "sub": "One job at a time",
+          "chips": [
+            "E to talk",
+            "Drop it in the phone"
+          ],
+          "steps": [
+            "Open the phone (Tab), Jobs tab. Pick a job and press “Set waypoint”: the blue line leads you to the job giver.",
+            "Job givers stand still with an orange “!” over their head. Walk up and press E to talk, then say “I’m in”.",
+            "A box under your mission (top left) shows what to do and how much time is left.",
+            "Changed your mind? Phone, Jobs tab, “Drop this job”."
+          ],
+          "does": [
+            "You can only do one side job at a time, and you can’t sleep in the middle of one.",
+            "Two jobs have no giver: press J in an art car for the Art Car Shuttle, and Whiteout Rescue starts by itself in a dust storm."
+          ],
+          "see": [
+            {
+              "id": "job-shuttle",
+              "label": "Art Car Shuttle"
+            },
+            {
+              "id": "job-rescue",
+              "label": "Whiteout Rescue"
+            }
+          ],
+          "dev": "game.js · talkTo() modal(info.title, info.offer, “I’m in”), startJob(), endJob(), renderPhone() jobs tab (way / abandon), sleepBlock()"
+        },
+        {
+          "id": "howto-map",
+          "name": "The map",
+          "sub": "Press M",
+          "chips": [
+            "Minimap",
+            "Big map"
+          ],
+          "does": [
+            "The round minimap sits bottom left. M opens the big map.",
+            "Every place has an icon. Hover for its name, click it (or a row in the list) for directions.",
+            "Click empty map to drop a pin. Scroll to zoom, drag to pan."
+          ],
+          "dev": "gps.js · drawMap() · toggleMap()",
+          "photo": {
+            "same": "style-hud-top-left"
+          }
+        },
+        {
+          "id": "howto-gps",
+          "name": "GPS",
+          "sub": "Directions",
+          "chips": [
+            "Blue line"
+          ],
+          "does": [
+            "Directions follow the clock streets and cut across the open playa when that’s shorter.",
+            "You see them three ways: a blue line on both maps, glowing chevrons on the ground, and a turn-by-turn bar.",
+            "Missions show “Follow the blue light” with the distance."
+          ],
+          "dev": "gps.js · GPS.go()"
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "intro": "Press P or Esc.",
+      "cards": [
+        {
+          "id": "howto-settings",
+          "name": "Pause menu",
+          "sub": "Press P or Esc",
+          "chips": [
+            "Autosave"
+          ],
+          "does": [
+            "Volume and Music sliders.",
+            "Mouse speed, Aim speed (right mouse) and Invert mouse Y.",
+            "Graphics: Ultra (strong computers), High, Medium, Low (faster). Lower settings turn off shadows, glow and dust motes.",
+            "Frame rate: 60 fps (smooth) or 30 fps (steady on slower computers). If the game stutters, it asks you once.",
+            "Start a new week (click twice). Progress saves automatically on this device."
+          ],
+          "dev": "index.html #pause · game.js settings {vol, music, sens, aimSens, invert, gfx, fps} · applySettings() · askFps()"
+        }
+      ]
+    }
+  ]
+}

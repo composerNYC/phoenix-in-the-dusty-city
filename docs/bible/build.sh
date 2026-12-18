@@ -1,0 +1,36 @@
+#!/bin/bash
+# Assemble docs/bible/dist: the page, its chapter data, the photos as plain JPEG files (ph/<id>.jpg, 900 px)
+# and the game's own model builders (copied from the game folder). Publish everything in dist.
+set -e
+cd "$(dirname "$0")"; G=../..
+rm -rf dist; mkdir -p dist/mod dist/data; T=$(mktemp -d)
+cp index.html dist/
+for m in artcars.js artcars2.js gunkit.js fortvehicles.js props.js dali.js masters.js tents.js stadium.js moon.js; do cp $G/$m dist/mod/; done
+# the bible needs two builders moon.js keeps private
+sed -i '' -e 's/^function buildSaucer(/export function buildSaucer(/' -e 's/^function buildRocket(/export function buildRocket(/' dist/mod/moon.js
+mkdir -p dist/ph
+for f in img/photos/*.jpg; do sips -s format jpeg -s formatOptions 72 -Z 900 "$f" --out "dist/ph/$(basename "$f")" >/dev/null 2>&1; done
+python3 - <<'PY'
+import json, glob, os
+have = {os.path.basename(f)[:-4] for f in glob.glob('dist/ph/*.jpg')}
+used = set()
+for f in sorted(glob.glob('data/*.json')):
+    b = json.load(open(f)); allp = []
+    for s in b['sections']:
+        sp = []
+        for c in s['cards']:
+            if not c.get('photo') or c.get('model'): continue
+            ph = c['photo'] if isinstance(c['photo'], list) else [c['photo']]
+            for i, q in enumerate(ph):
+                pid = q.get('same') if isinstance(q, dict) and q.get('same') else (c['id'] if i == 0 else f"{c['id']}--{i+1}")
+                if pid in have: sp.append(pid); used.add(pid)
+        s['photos'] = sp; allp += sp
+    b['photos'] = allp
+    json.dump(b, open('dist/data/' + os.path.basename(f), 'w'), ensure_ascii=False)
+for x in have - used: os.remove(f'dist/ph/{x}.jpg')
+print('photos used', len(used), 'unused removed', len(have - used))
+PY
+rm -rf "$T"
+echo "dist: $(find dist -type f | wc -l) files, $(du -sh dist | cut -f1)"; ls dist/ph | wc -l
+# The game's own copy: the start screen's GAME BIBLE button opens bible/index.html (gamebible.js)
+if [ "$1" = "--game" ]; then rm -rf "$G/bible"; cp -R dist "$G/bible"; echo "copied to the game: bible/ ($(du -sh $G/bible | cut -f1))"; fi
