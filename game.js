@@ -1337,7 +1337,7 @@ function handleKey(code){const e={code};
   if(!$('#modal').hidden){if(e.code==='Tab')modalTab();return;}
   if(!state.started||state.paused)return;
   if(MOON.S.on){if(!MOON.key(e.code)&&(e.code==='Escape'||e.code==='KeyP'))openPause();return;}
-  if(state.mapOpen){if(e.code==='Escape'||e.code==='KeyM')toggleMap();return;} // only Esc and M work while the big map is open
+  if(state.mapOpen){if(numpadKey(e.code))return;if(e.code==='Escape'||e.code==='KeyM')toggleMap();return;} // only Esc, M and the numpad (find an art car) work while the big map is open
   if(CIN.active()&&CIN.key(e.code))return;
   if(e.code==='Escape'||e.code==='KeyP'){openPause();return;}
   if(P.dead>0)return;
@@ -1346,6 +1346,7 @@ function handleKey(code){const e={code};
   if(FT.key(e.code))return; // Fort Confetti vehicles take F Q R Z X C G H and digits while Phoenix rides one
   if(DJ.active()&&DJ.key(e.code))return;
   if(B2B.active()&&B2B.key(e.code))return;
+  if(numpadKey(e.code))return;
   if(e.code==='KeyQ'){if(P.vehicle&&P.vehicle.kind==='art')cycleRadio();else{clearTimeout(qTimer);qTimer=setTimeout(openWheel,220);}}
   if(/^Digit[0-9]$/.test(e.code)){const n=(+e.code.slice(5)+9)%10;slotWeapon(n);}
   if(e.code==='KeyF'){if(P.vehicle&&P.vehicle.kind==='art')poof(P.vehicle);}
@@ -1500,7 +1501,7 @@ const ACTIONS=[
   ()=>{const v=nearest(vehicles,P.pos,x=>!x.driven),c=nearCyclist(),vOk=v&&v.d<v.item.r+2.2;
     if(c&&!(vOk&&v.d<d2(c.g.position,P.pos)))return{prompt:`<kbd>E</kbd>Borrow ${c.name}’s bike`,act:()=>borrowBike(c)};
     if(!vOk)return null;const it=v.item;
-    return{prompt:it.kind==='art'?`<kbd>E</kbd>Climb aboard ${it.name}`:it.kind==='car'?`<kbd>E</kbd>Drive ${it.name}`:'<kbd>E</kbd>Ride this bike',act:()=>it.stadenco?SB.board(()=>enterVehicle(it),()=>B2B.start()):enterVehicle(it)};},
+    return{prompt:it.kind==='art'?`<kbd>E</kbd>Climb aboard ${it.name} · art car #${artCarNum(it)}`:it.kind==='car'?`<kbd>E</kbd>Drive ${it.name}`:'<kbd>E</kbd>Ride this bike',act:()=>it.stadenco?SB.board(()=>enterVehicle(it),()=>B2B.start()):enterVehicle(it)};},
   ()=>{const p=CR.prompt();return p?{prompt:p,act:null}:null;},
   ()=>crowdMesh&&nearestCrowd(P.pos.x,P.pos.z,2.4)>=0?{prompt:'<kbd>E</kbd>High-five',act:highFive}:null,
 ];
@@ -1550,7 +1551,7 @@ function wakeUp(from,to){
 }
 function toggleMap(){state.mapOpen=!state.mapOpen;$('#mm').classList.toggle('big',state.mapOpen);document.body.classList.toggle('map',state.mapOpen);sizeMinimap();GPS.onMap(state.mapOpen);
   // the big map frees the mouse so you can click places on it, and the HUD under it steps aside; closing it takes the mouse back
-  if(state.mapOpen){releaseLock();clearKeys();if(wheelOpen)closeWheel(false);}else relock();}
+  if(state.mapOpen){releaseLock();clearKeys();if(wheelOpen)closeWheel(false);mapToFound();}else relock();}
 // section: the heading to scroll to ('Ammo', 'Wraps', 'Playa Motors')
 function openShop(section){phoneTab='shop';if(state.mapOpen)toggleMap();openPhone();const b=$('#phBody');b.scrollTop=0;if(section)for(const h of b.querySelectorAll('h5'))if(h.textContent===section){b.scrollTop+=h.getBoundingClientRect().top-b.getBoundingClientRect().top-8;break;}}
 
@@ -1697,14 +1698,55 @@ function addKarma(n,why){
 function floatText(msg){const el=document.createElement('div');el.className='toast';el.style.color='var(--amber)';el.textContent=msg;const box=$('#toasts');box.appendChild(el);while(box.children.length>4)box.removeChild(box.firstChild);setTimeout(()=>el.remove(),2600);}
 
 // ================= radio, flame cannons, horn =================
+// Full Throttle, the pontoon art car: plays its own song on a loop, heard from about three boat-lengths away (30 m).
+// Its radio (Q) goes song -> the stations -> off -> song.
+const FTS={car:null,src:null,gain:null,pan:null,loading:false,FAR:30,NEAR:6,URL:'assets/fullthrottle/pump-it-up.m4a',TITLE:'Pump It Up',BY:'Endor'};
+function loadSong(){
+  if(FTS.loading||!audio.ctx||!audio.musicVol)return;FTS.loading=true;const ctx=audio.ctx;
+  FTS.gain=ctx.createGain();FTS.gain.gain.value=0;FTS.pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  if(FTS.pan){FTS.gain.connect(FTS.pan);FTS.pan.connect(audio.musicVol);}else FTS.gain.connect(audio.musicVol);
+  fetch(FTS.URL).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>ctx.decodeAudioData(b))
+    .then(buf=>{const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.connect(FTS.gain);s.start();FTS.src=s;})
+    .catch(e=>console.warn('Full Throttle song did not load',e));
+}
+const _ftR=new THREE.Vector3();
+function songLevel(){   // 0..1, and pans the song toward the side the boat is on
+  const v=FTS.car;if(!v||!v.song)return 0;if(DJ.active()||B2B.active())return 0;
+  if(P.vehicle===v)return 1;
+  const d=d2(v.pos,focusPos());if(d>=FTS.FAR)return 0;
+  if(FTS.pan){_ftR.setFromMatrixColumn(camera.matrixWorld,0);const dx=v.pos.x-camera.position.x,dz=v.pos.z-camera.position.z,l=Math.hypot(dx,dz)||1;
+    FTS.pan.pan.setTargetAtTime(clamp((dx*_ftR.x+dz*_ftR.z)/l,-1,1)*.6*clamp((d-3)/8,0,1),audio.ctx.currentTime,.1);}
+  const u=clamp((FTS.FAR-d)/(FTS.FAR-FTS.NEAR),0,1);return u*u;
+}
+// Find an art car: type its number on the numpad (Enter, or wait a moment) and it blinks on the map and minimap.
+// Full Throttle is always #1; the rest follow in the order they were built. Numpad . or - stops the blinking.
+const FIND={buf:'',t:null,v:null,until:0};
+function artCarList(){return FTS.car?[FTS.car,...artCars.filter(v=>v!==FTS.car)]:artCars;}
+function artCarNum(v){return artCarList().indexOf(v)+1;}
+function numpadKey(code){
+  const m=/^Numpad([0-9])$/.exec(code);
+  if(m){FIND.buf=(FIND.buf+m[1]).slice(-3);clearTimeout(FIND.t);FIND.t=setTimeout(findCar,1100);floatText(`Find art car #${FIND.buf}`);return true;}
+  if(code==='NumpadEnter'&&FIND.buf){clearTimeout(FIND.t);findCar();return true;}
+  if((code==='NumpadDecimal'||code==='NumpadSubtract')&&FIND.v){FIND.v=null;toast('The art car stops blinking on your map.');return true;}
+  return false;
+}
+function mapToFound(){if(!state.mapOpen||!FIND.v)return;const vw=GPS.view();vw.x=FIND.v.pos.x;vw.z=FIND.v.pos.z;} // the big map opens centred on the car you're looking for
+function findCar(){
+  const n=+FIND.buf;FIND.buf='';const list=artCarList(),v=list[n-1];
+  if(!v){toast(`There’s no art car #${n}. They go from 1 to ${list.length}.`);return;}
+  FIND.v=v;FIND.until=performance.now()+60000;mapToFound();
+  toast(P.vehicle===v?`You’re on art car #${n}, ${v.name}.`:`Art car #${n}, ${v.name}, is blinking on your map (M), ${Math.round(d2(v.pos,focusPos()))} m away.`);
+}
 let radioTimer=0;
 function showRadio(st){
-  const el=$('#radio');if(st<0){$('#rname').textContent='Radio off';$('#rgenre').textContent='';}
+  const el=$('#radio');if(st==='song'){$('#rname').textContent=FTS.TITLE;$('#rgenre').textContent=FTS.BY;}
+  else if(st<0){$('#rname').textContent='Radio off';$('#rgenre').textContent='';}
   else{$('#rname').textContent=STATIONS[st].name;$('#rgenre').textContent=STATIONS[st].genre;}
   el.classList.add('on');clearTimeout(radioTimer);radioTimer=setTimeout(()=>el.classList.remove('on'),2600);
 }
 function cycleRadio(){
   const v=P.vehicle;if(!v||v.kind!=='art'){toast('The radio is on the art cars. Climb aboard one first.');return;}
+  if(v===FTS.car){if(v.song){v.song=false;v.station=0;}else if(v.station<0)v.song=true;else v.station=v.station>=RADIO_N-1?-1:v.station+1;showRadio(v.song?'song':v.station);return;}
   v.station=v.station>=RADIO_N-1?-1:v.station+1;showRadio(v.station);
 }
 const POOF_N=1200;const poofPos=new Float32Array(POOF_N*3),poofVel=new Float32Array(POOF_N*3),poofLife=new Float32Array(POOF_N),poofCol=new Float32Array(POOF_N*3);let poofCursor=0,poofGeo,poofLight,poofFlash=0;
@@ -2589,7 +2631,7 @@ function crowdCull(){
   }
 }
 let crowdNear=0;
-function nearMusic(x,z){if(NB.music(x,z))return true;for(const c of soundCamps)if(c.club?CLUBS.inside(c,x,z):c.on&&(x-c.pos.x)**2+(z-c.pos.z)**2<900)return true;for(const v of artCars)if(v.station>=0&&(x-v.pos.x)**2+(z-v.pos.z)**2<400)return true;return false;}
+function nearMusic(x,z){if(NB.music(x,z))return true;for(const c of soundCamps)if(c.club?CLUBS.inside(c,x,z):c.on&&(x-c.pos.x)**2+(z-c.pos.z)**2<900)return true;for(const v of artCars)if((v.station>=0||v.song)&&(x-v.pos.x)**2+(z-v.pos.z)**2<400)return true;return false;}
 function nearestCrowd(x,z,max){let b=-1,bd=max*max;for(let i=0;i<crowdN;i++){if(!crowdActive(i))continue;const d=(cX[i]-x)**2+(cZ[i]-z)**2;if(d<bd){bd=d;b=i;}}return b;}
 function crowdBurnGather(){ // when a burn starts, pull far-away burners to the ring so the crowd is huge
   const f=focusPos();const at=atMan()?MAN:TEMPLE;
@@ -4147,6 +4189,7 @@ function buildArtistCars(){
   if(!AC||!AC.ART_CAR_TYPES)return;
   const copies=settings.gfx==='low'?1:2;const types=[...AC.ART_CAR_TYPES,...((AC2&&AC2.ART_CAR_TYPES_2)||[])];
   for(let c=0;c<copies;c++)types.forEach((def,i)=>{const p=clockPos(i/types.length*12+R(-.3,.3)+c*.4,R(60,250));collide(p,6);artSpawnSpot(p);collide(p,6);addModuleArtCar(def,p.x,p.z);});
+  if(AC.FULL_THROTTLE)withRng(4242,()=>{const p=clockPos(4.5,150);collide(p,6);artSpawnSpot(p);collide(p,6);const v=addModuleArtCar(AC.FULL_THROTTLE,p.x,p.z);if(v){v.station=-1;v.song=true;FTS.car=v;}});
 }
 // an art car never starts on the stadium pitch, on a ramp, by the Man or on top of another art car (REVIEW 9).
 // Math.random only, so the seeded world around it stays the same.
@@ -4437,6 +4480,8 @@ function update(dt,rdt){rdt=rdt||dt;
   if(audio.ctx){
     let lvl=0,st=-1;if(DJ.active()||B2B.active()){lvl=1;st=audio.station;}else if(P.vehicle&&P.vehicle.kind==='art'){lvl=1;st=P.vehicle.station;}else{const f=focusPos();for(const v of artCars){if(v.station<0)continue;const l=Math.pow(clamp(1-d2(v.pos,f)/110,0,1),1.6);if(l>lvl){lvl=l;st=v.station;}}for(const c of soundCamps){if(!c.on)continue;const l=c.club?CLUBS.level(c,f):Math.pow(clamp(1-d2(c.pos,f)/190,0,1),1.3);if(l>lvl){lvl=l;st=c.station;}}}
     if(st<0)lvl=0;else audio.station=st;
+    if(!FTS.loading&&FTS.car&&d2(FTS.car.pos,focusPos())<FTS.FAR+60)loadSong(); // fetch the song only once Phoenix comes near the boat
+    {const sl=songLevel();lvl*=1-sl*.9;if(FTS.gain)FTS.gain.gain.setTargetAtTime(sl*.8*CIN.duck(),audio.ctx.currentTime,.2);}
     lvl*=CIN.duck();
     audio.musicLevel=lvl;const t=audio.ctx.currentTime;
     audio.music.gain.setTargetAtTime(lvl*.55,t,.15);audio.lp.frequency.setTargetAtTime(DJ.active()?DJ.cutoff():B2B.active()?B2B.cutoff():350+lvl*lvl*14000,t,DJ.active()||B2B.active()?.06:.2);
@@ -5063,6 +5108,14 @@ function drawMinimap(){
     let tx=tgt.x,tz=tgt.z;if(!big){const dx=tx-cx,dz=tz-cz,dl=Math.hypot(dx,dz),lim=viewR*.9;if(dl>lim){tx=cx+dx/dl*lim;tz=cz+dz/dl*lim;}}
     mctx.beginPath();mctx.arc(tx,tz,pulse/k,0,TAU);mctx.stroke();}
   GPS.drawMap(mctx,S,k,cx,cz,big);
+  if(FIND.v){const now=performance.now();if(now>FIND.until)FIND.v=null;else{ // the art car you asked for (numpad), on top of everything
+    let tx=FIND.v.pos.x,tz=FIND.v.pos.z;if(!big){const dx=tx-cx,dz=tz-cz,dl=Math.hypot(dx,dz),lim=viewR*.9;if(dl>lim){tx=cx+dx/dl*lim;tz=cz+dz/dl*lim;}}
+    const on=Math.sin(now*.014)>0,r=(big?16:10)+Math.sin(now*.007)*3;
+    mctx.lineWidth=4/k;mctx.strokeStyle='#140f0b';mctx.beginPath();mctx.arc(tx,tz,r/k,0,TAU);mctx.stroke();
+    mctx.lineWidth=2.5/k;mctx.strokeStyle='#ffd23f';mctx.stroke();
+    if(on){mctx.fillStyle='#ff4fa8';mctx.beginPath();mctx.arc(tx,tz,(big?8:5.5)/k,0,TAU);mctx.fill();mctx.lineWidth=1.5/k;mctx.strokeStyle='#fff';mctx.stroke();}
+    if(big){mctx.save();mctx.translate(tx,tz);mctx.scale(1/k,1/k);mctx.font="700 13px 'Martian Mono', monospace";mctx.textAlign='center';mctx.lineWidth=3;mctx.strokeStyle='#140f0b';
+      const lb=`#${artCarNum(FIND.v)} ${FIND.v.name}`;mctx.strokeText(lb,0,-r-6);mctx.fillStyle='#ffd23f';mctx.fillText(lb,0,-r-6);mctx.restore();}}}
   mctx.save();mctx.translate(f.x,f.z);mctx.rotate(-(P.vehicle?P.vehicle.heading:P.heading));const a=10/k;
   mctx.fillStyle='#ffb35a';mctx.strokeStyle='#140f0b';mctx.lineWidth=2/k;mctx.beginPath();mctx.moveTo(0,a*1.3);mctx.lineTo(a*.8,-a);mctx.lineTo(0,-a*.45);mctx.lineTo(-a*.8,-a);mctx.closePath();mctx.fill();mctx.stroke();mctx.restore();
   mctx.restore();GPS.drawTop(mctx,S,big);
@@ -5147,6 +5200,7 @@ function frame(now){
   else if(HS&&audio.ctx)HS.out.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);
   else if(!state.started){envUpdate(dt);updateArtCars(dt);if(LZ.mesh){const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);updateSkyFlares(dt);updateLightPool();}updateCamera(dt,true);}
   else if(P.vehicle===null&&player.cur==='Lie_Idle'){player.mixer.update(dt);}
+  if(FTS.gain&&(!state.started||state.paused||MOON.away()))FTS.gain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);
   if(state.started&&!mm.hidden&&(state.mapOpen||now-mmT>30)){mmT=now;drawMinimap();}
   draw(dt);
   requestAnimationFrame(frame);
@@ -5204,7 +5258,7 @@ async function boot(data){
     applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     window.__game={fpsMon,fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
-    window.__game.EG=EG;window.__game.TRIP=TRIP;
+    window.__game.EG=EG;window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.FIND=FIND;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }

@@ -2,6 +2,7 @@
 // Each build() returns { g, deck, seat, dancers, spot, poofers, anims, lasers, update(dt,t,ctx), length, height }
 // g origin = ground centre, car faces +Z. ctx = { night: 0..1, speed: m/s }.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 
@@ -993,6 +994,164 @@ function buildMask() {
     },
   });
 }
+
+// ============================================================ FULL THROTTLE (a pontoon boat that brings its own lake)
+// Not in ART_CAR_TYPES: game.js places exactly one, plays its own song near it (assets/fullthrottle) and flies its flag.
+const FLAG_URL = 'assets/fullthrottle/flag.jpg', FLAG_W = 2.85, FLAG_H = 1.9;
+// the captain: a 3D scan (slimmed to ~9k triangles), face toward +Z, base at y 0, 0.64 m tall. A copy shrunk 6 mm along
+// its normals, coloured from the texture, sits just inside it so the scan's seams never show daylight.
+const CAPTAIN = { glb: 'assets/fullthrottle/captain.glb', tex: 'assets/fullthrottle/captain.jpg', scale: 2.8, H: .637, W: .469, D: .337 }; // H W D: the scan's size at scale 1
+function addCaptain(parent) {
+  const tex = new THREE.TextureLoader().load(CAPTAIN.tex); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const skin = new THREE.MeshStandardMaterial({ map: tex, roughness: .8, side: THREE.DoubleSide });
+  const fill = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide });
+  new GLTFLoader().load(CAPTAIN.glb, (gl) => {
+    let geo = null; gl.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; }); if (!geo) return;
+    const inner = geo.clone(), p = inner.attributes.position, n = inner.attributes.normal;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) - n.getX(i) * .006, p.getY(i) - n.getY(i) * .006, p.getZ(i) - n.getZ(i) * .006);
+    for (const [gm, m] of [[geo, skin], [inner, fill]]) { const o = new THREE.Mesh(gm, m); o.castShadow = true; o.receiveShadow = true; parent.add(o); }
+  }, undefined, (e) => console.warn('Full Throttle captain did not load', e));
+}
+function throttleSideTex() {
+  if (TX.throttleSide) return TX.throttleSide;
+  const W = 1024, H = 128, [c, x] = cnv(W, H);
+  x.fillStyle = '#1b2440'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#c9ced6'; x.lineCap = 'round';
+  x.lineWidth = 5; x.beginPath(); x.moveTo(-10, 118); x.bezierCurveTo(260, 116, 520, 112, 1034, 100); x.stroke();
+  x.lineWidth = 3; x.beginPath(); x.moveTo(620, 128); x.bezierCurveTo(760, 92, 880, 40, 1034, 18); x.stroke();
+  x.font = '900 66px "Arial Black", Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = '#0b1022'; x.strokeText('FULL THROTTLE', W * .44, 56);
+  x.fillStyle = '#ffb72b'; x.fillText('FULL THROTTLE', W * .44, 56);
+  return TX.throttleSide = ctex(c);
+}
+function lakeTex() {
+  if (TX.lake) return TX.lake;
+  const S = 256, [c, x] = cnv(S, S), r = srnd(77);
+  x.fillStyle = '#2b86b0'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 260; i++) {
+    const px = r() * S, py = r() * S, w = 8 + r() * 26;
+    x.strokeStyle = r() < .5 ? 'rgba(150,225,245,.55)' : 'rgba(30,90,140,.5)'; x.lineWidth = 1 + r() * 2;
+    x.beginPath(); x.moveTo(px - w, py); x.quadraticCurveTo(px, py - 3 - r() * 3, px + w, py); x.stroke();
+    for (const dx of [-S, S]) { x.beginPath(); x.moveTo(px - w + dx, py); x.quadraticCurveTo(px + dx, py - 4, px + w + dx, py); x.stroke(); }
+  }
+  return TX.lake = ctex(c, true);
+}
+function lakeAlpha() {
+  if (TX.lakeA) return TX.lakeA;
+  const S = 128, [c, x] = cnv(S, S), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(.72, '#eee'); gr.addColorStop(1, '#000');
+  x.fillStyle = gr; x.fillRect(0, 0, S, S); return TX.lakeA = new THREE.CanvasTexture(c);
+}
+function flagTex() {   // [front, back]: the back is mirrored so the artwork reads the right way round from either side
+  if (TX.flag) return TX.flag;
+  const ts = [new THREE.Texture(), new THREE.Texture()];
+  for (const t of ts) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
+  ts[1].wrapS = THREE.RepeatWrapping; ts[1].repeat.x = -1; ts[1].offset.x = 1;
+  new THREE.ImageLoader().load(FLAG_URL, (img) => { for (const t of ts) { t.image = img; t.needsUpdate = true; } }, undefined, (e) => console.warn('Full Throttle flag did not load', e));
+  return TX.flag = ts;
+}
+function buildThrottle() {
+  seedFrom('throttle');
+  const { g, wheels, Rw } = carBase({ len: 8.4, frameW: 1.4, R: .55, axles: [2.9, -3.1], halfW: 1.15, glow: 0x2ee5d0, hub: 0x2ee5d0 });
+  const nm = [], deck = 1.6;
+  const alu = mat(0xc9c4b8, { roughness: .32, metalness: .75 }), chrome = mat(0xe4e6ea, { roughness: .15, metalness: 1 });
+  const navy = mat(0x1b2440, { roughness: .5, metalness: .25 }), carpet = mat(0xb6a07a, { roughness: .95 });
+  const cushion = mat(0xe8dcc2, { roughness: .9 }), cushBase = mat(0xcfc2a6, { roughness: .9 }), dark = mat(0x2a2e36, { roughness: .5, metalness: .3 });
+  const rod = (a, b, r = .035, m = chrome) => { const o = M(G.cylLo, m, 1, 1, 1, 0, 0, 0, g); placeSeg(o, a, b, r); return o; };
+  // the boat's own little lake, rippling under it wherever it goes
+  const ripple = lakeTex().clone(); ripple.repeat.set(2, 4); ripple.needsUpdate = true;
+  const lakeM = new THREE.MeshStandardMaterial({ map: ripple, alphaMap: lakeAlpha(), transparent: true, depthWrite: false, roughness: .12, metalness: .15, emissive: 0x1a7fa8, emissiveIntensity: .1, polygonOffset: true, polygonOffsetFactor: -2 });
+  nm.push([lakeM, .1, .55]);
+  const lake = M(new THREE.CircleGeometry(1, 40).rotateX(-PI / 2), lakeM, 3.4, 1, 6.6, 0, .04, -.3, g); lake.castShadow = false; lake.renderOrder = 1;
+  // pontoon tubes with upturned noses, a teal glow line along each
+  for (const s of [-1, 1]) {
+    M(G.cyl, alu, .45, 8.8, .45, s * 1.15, .95, -.35, g).rotation.x = PI / 2;
+    M(G.sph, alu, .45, .45, .95, s * 1.15, .99, 4.05, g).rotation.x = -.12; // rounded, slightly upturned nose
+    M(G.cyl, alu, .45, .04, .45, s * 1.15, .95, -4.75, g).rotation.x = PI / 2;
+    noSh(M(G.box, neon(0x2ee5d0, .9), .06, .06, 8.4, s * 1.6, .95, -.35, g));
+  }
+  // deck: carpet, bow deck in front of the fence, swim deck behind, chrome rub rail
+  M(G.box, carpet, 3.5, .16, 9.4, 0, deck - .08, -.15, g);
+  for (const s of [-1, 1]) M(G.box, chrome, .06, .1, 9.4, s * 1.76, deck - .1, -.15, g);
+  M(G.box, chrome, 3.5, .1, .06, 0, deck - .1, 4.56, g); M(G.box, chrome, 3.5, .1, .06, 0, deck - .1, -4.86, g);
+  // fence: navy panels in silver rails, a gate at the bow and the stern
+  const FY = .84, segs = [[1.62, -3.7, 1.62, 3.3], [-1.62, -3.7, -1.62, 3.3], [-1.62, 3.3, -.55, 3.3], [.55, 3.3, 1.62, 3.3], [-1.62, -3.7, -.55, -3.7], [.55, -3.7, 1.62, -3.7]];
+  for (const [x0, z0, x1, z1] of segs) {
+    const len = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, alongZ = Math.abs(z1 - z0) > .01;
+    M(G.box, navy, alongZ ? .05 : len, .78, alongZ ? len : .05, cx, deck + .42, cz, g);
+    rod(V(x0, deck + FY, z0), V(x1, deck + FY, z1), .04);
+    rod(V(x0, deck + .06, z0), V(x1, deck + .06, z1), .025);
+    const n = Math.max(1, Math.round(len / 1.75));
+    for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u; rod(V(x, deck, z), V(x, deck + FY, z), .03); }
+  }
+  // her name down both sides (each side reads left to right from outside)
+  const sideM = new THREE.MeshStandardMaterial({ map: throttleSideTex(), roughness: .45, metalness: .2, emissiveMap: throttleSideTex(), emissive: 0xffffff, emissiveIntensity: 0 });
+  nm.push([sideM, 0, .45]);
+  for (const s of [-1, 1]) M(G.plane, sideM, 6.9, .74, 1, s * 1.652, deck + .42, -.2, g).rotation.y = s * PI / 2;
+  // beige wraparound seating
+  const couch = (cx, cz, w, d, back) => {
+    M(G.box, cushBase, w, .3, d, cx, deck + .15, cz, g); M(G.box, cushion, w - .04, .14, d - .04, cx, deck + .37, cz, g);
+    const bx = back === 'x' ? Math.sign(cx) : 0, bz = back === 'z' ? Math.sign(cz) : 0;
+    const bw = bx ? .16 : w, bd = bz ? .16 : d;
+    M(G.box, cushion, bw, .5, bd, cx + bx * (w / 2 - .08), deck + .66, cz + bz * (d / 2 - .08), g);
+  };
+  for (const s of [-1, 1]) { couch(s * 1.08, 3.0, .95, .5, 'z'); couch(s * 1.32, 2.05, .5, 1.4, 'x'); couch(s * 1.32, -2.75, .5, 1.6, 'x'); }
+  couch(-1.32, -.15, .5, 1.9, 'x');
+  // helm: console, dash, wheel, little windscreen
+  M(G.box, cushBase, .8, .95, .8, 1.16, deck + .48, .45, g);
+  M(G.box, dark, .82, .1, .7, 1.16, deck + 1.0, .42, g).rotation.x = -.35;
+  const sw = M(new THREE.TorusGeometry(.19, .028, 6, 18), dark, 1, 1, 1, 1.12, deck + 1.12, .08, g); sw.rotation.x = -.5;
+  M(G.cylLo, dark, .03, .25, .03, 1.12, deck + 1.04, .18, g).rotation.x = PI / 2 - .5;
+  M(G.box, mat(0x0d1018, { roughness: .1, metalness: .4 }), .78, .3, .04, 1.16, deck + 1.18, .78, g).rotation.x = -.45;
+  noSh(M(G.box, neon(0x46f1ff, .6), .3, .02, .16, 1.16, deck + 1.06, .38, g)).rotation.x = -.35;
+  // the captain, larger than life, in his chair: sits as high as he can with his head 8 cm under the bimini canvas
+  // (the canvas is an arc of radius 4.2 m topping out 2.35 m above the deck), and moved inboard so his shoulders stay aboard
+  const CS = CAPTAIN.scale, CX = Math.min(1.16, 1.5 - CAPTAIN.W * CS / 2), CZ = -.52;
+  const roofY = (x) => deck + 2.35 - 4.2 + Math.sqrt(4.2 * 4.2 - x * x);
+  const SEAT = Math.min(deck + .7, roofY(Math.abs(CX) + .25) - .08 - CAPTAIN.H * CS);
+  if (SEAT - deck > .2) M(G.cylLo, chrome, .07, SEAT - deck - .08, .07, CX, (SEAT + deck) / 2, CZ, g);
+  M(G.box, cushion, .3 + CAPTAIN.W * CS * .7, .16, .3 + CAPTAIN.D * CS, CX, Math.max(deck + .08, SEAT - .08), CZ, g);
+  const backH = CAPTAIN.H * CS * .75; M(G.box, cushion, .2 + CAPTAIN.W * CS * .85, backH, .16, CX, SEAT + backH / 2, CZ - CAPTAIN.D * CS / 2 - .08, g);
+  const fk = CS / 1.3; M(G.sph, mat(0x3f5fa0, { roughness: .9 }), .2 * fk, .16 * fk, .12 * fk, CX, SEAT + .15 * CS, CZ, g); // closes the open back of the scan
+  const cap = grp(g, CX, SEAT, CZ); cap.scale.setScalar(CS); keep(cap); addCaptain(cap);
+  // the red cooler from the poster
+  M(G.box, mat(0xc8372d, { roughness: .6 }), .62, .42, .4, .85, deck + .21, -2.1, g); M(G.box, mat(0xf2f2f2, { roughness: .5 }), .64, .06, .42, .85, deck + .45, -2.1, g);
+  // bimini top: navy canvas on a silver frame, warm string lights round its hem
+  const TOP = deck + 2.35, CR = 4.2, CA = .42, z0 = -2.7, z1 = 1.2, edgeY = TOP - CR * (1 - Math.cos(CA)), edgeX = CR * Math.sin(CA);
+  const canvasM = mat(0x1c2747, { roughness: .9, side: THREE.DoubleSide });
+  const canvasGeo = new THREE.CylinderGeometry(CR, CR, z1 - z0, 18, 1, true, -CA, CA * 2).rotateX(-PI / 2);
+  M(canvasGeo, canvasM, 1, 1, 1, 0, TOP - CR, (z0 + z1) / 2, g);
+  for (const s of [-1, 1]) {
+    rod(V(s * edgeX, edgeY - .02, z0), V(s * edgeX, edgeY - .02, z1), .03);
+    rod(V(s * 1.6, deck + FY, 2.15), V(s * edgeX, edgeY - .04, z1 - .05));
+    rod(V(s * 1.6, deck + FY, -3.55), V(s * edgeX, edgeY - .04, z0 + .05));
+    rod(V(s * 1.62, deck + FY, -.75), V(s * edgeX, edgeY - .04, -.75));
+  }
+  for (const z of [z0, z1]) { const pts = []; for (let i = 0; i <= 10; i++) { const a = -CA + i / 10 * CA * 2; pts.push(V(Math.sin(a) * CR, TOP - CR + Math.cos(a) * CR - .03, z)); } M(tube(pts, .03, 12, 4), chrome, 1, 1, 1, 0, 0, 0, g); }
+  const bulbs = [0xffd27a, 0xff9a5c, 0xfff0c0, 0xffb84d];
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const z = z0 + .2 + i / 8 * (z1 - z0 - .4); noSh(M(G.knob, neon(bulbs[i % 4], .9), .07, .09, .07, s * (edgeX + .02), edgeY - .14 - .05 * Math.sin(i / 8 * PI * 4), z, g)); }
+  // flag pole on the swim deck, and the flag itself (the artwork; readable from both sides)
+  const PZ = -4.45, PT = deck + 5.6;
+  M(G.cylLo, chrome, .05, PT - deck, .05, 0, (PT + deck) / 2, PZ, g); M(G.cylLo, chrome, .12, .1, .12, 0, deck + .05, PZ, g);
+  noSh(M(G.knob, neon(0xffc23a, .7), .13, .13, .13, 0, PT + .1, PZ, g));
+  const [ftex, ftexB] = flagTex();
+  const flagM = (map, side) => { const m = new THREE.MeshStandardMaterial({ map, side, roughness: .85, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .05 }); nm.push([m, .05, .6]); return m; };
+  const fgeo = new THREE.PlaneGeometry(FLAG_W, FLAG_H, 24, 12).translate(FLAG_W / 2, -FLAG_H / 2, 0);
+  const fpos = fgeo.attributes.position, fbase = Float32Array.from(fpos.array);
+  const flags = [THREE.FrontSide, THREE.BackSide].map((side, i) => { const f = keep(noSh(M(fgeo, flagM(i ? ftexB : ftex, side), 1, 1, 1, 0, PT - .1, PZ, g))); f.rotation.y = PI / 2; return f; });
+  return finish('throttle', g, {
+    deck, seat: [-.45, deck, -.45], dancers: [[-.55, deck, 2.3], [.55, deck, 1.95], [-.7, deck, -1.9], [.15, deck, -3.1]],
+    poofers: [[-1.45, deck, -4.4], [1.45, deck, -4.4]], spotColor: 0x2ee5d0, spotZ: -.7, nightMats: nm, wheels, Rw, len: 12.2, height: 7.4,
+    update(dt, t, ctx, night, sp) {
+      ripple.offset.y = (t * (.04 + sp * .02)) % 1; ripple.offset.x = Math.sin(t * .3) * .05;
+      const amp = .09 + Math.min(sp, 16) * .014, w = 4.5 + Math.min(sp, 16) * .3;
+      for (let i = 0; i < fpos.count; i++) { const x = fbase[i * 3], y = fbase[i * 3 + 1], u = x / FLAG_W; fpos.setZ(i, amp * u * (Math.sin(2.3 * x - t * w) + .35 * Math.sin(1.6 * x + 1.4 * y - t * w * .7))); }
+      fpos.needsUpdate = true; fgeo.computeVertexNormals();
+      for (const f of flags) f.rotation.y = PI / 2 + .06 * Math.sin(t * .6);
+    },
+  });
+}
+export const FULL_THROTTLE = { type: 'throttle', name: 'Full Throttle', artist: 'You gotta pump it up', build: buildThrottle };
 
 // ============================================================ registry
 export const ART_CAR_TYPES = [
