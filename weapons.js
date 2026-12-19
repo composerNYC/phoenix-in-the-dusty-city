@@ -9,6 +9,7 @@
 // export hitEffectSprite(effect) -> THREE.Sprite   (sprite.userData.update(dt, t) animates it)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { buildGun3D } from './gunkit.js';
+import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=2';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 
@@ -246,8 +247,10 @@ function comicTex(word, bg, fg) {
 }
 
 // ============================================================ weapon definitions
-export const START_WEAPON = 'splatter';
+export const START_WEAPON = 'voidkey';
 export const WEAPONS = [
+  // the starter: given on the first landing, never sold (story: true keeps it out of the shop)
+  { id: 'voidkey', name: 'Void Key', artist: 'Phoenix', blurb: 'A sniper: half golden key, half bottomless black hole. Hold the click to look through the scope, press Z to shoot.', color: 0x9a3cff, auto: false, rate: 1.5, spread: 0, pellets: 1, speed: 260, gravity: 0, range: 320, heatPerShot: 0, coolRate: 1, recoil: .05, shake: .4, zoom: .6, scope: true, side: .2, effect: 'stun', effectDur: 6, aoe: 0, hold: 'rifle', proj: 'key', story: true },
   { id: 'splatter', name: 'Splatter Blaster', artist: 'Jackson Pollock', blurb: 'Action painting, now with extra action — drip, flick and splat Rangers into a happy daze.', color: 0xffb627, auto: true, rate: 9, spread: .04, pellets: 1, speed: 44, gravity: 7, range: 40, heatPerShot: 0, coolRate: 1, recoil: .012, shake: .07, zoom: .8, effect: 'stun', effectDur: 1.4, aoe: 0, hold: 'pistol', proj: 'blob' },
   { id: 'starry', name: 'Starry Night Rifle', artist: 'Vincent van Gogh', blurb: 'Fires swirling stars so dreamy the target has to sit down and think about the sky for a while.', color: 0xffd84a, auto: false, rate: 1.3, spread: 0, pellets: 1, speed: 95, gravity: 0, range: 130, heatPerShot: 0, coolRate: 1, recoil: .055, shake: .35, zoom: .45, effect: 'stun', effectDur: 6, aoe: 0, hold: 'rifle', proj: 'star' },
   { id: 'dots', name: 'Dot Repeater', artist: 'Yayoi Kusama', blurb: 'Infinity polka dots per second. Rangers lose track of which way is the porta-potty.', color: 0xff2d55, auto: true, rate: 16, spread: .055, pellets: 1, speed: 56, gravity: 2, range: 45, heatPerShot: .03, coolRate: .45, recoil: .006, shake: .05, zoom: .8, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'pistol', proj: 'dot' },
@@ -280,6 +283,7 @@ export const WEAPONS = [
 // mag: shots before a reload · spare: what a new gun comes with · max: most spare shots you can carry · reload: seconds
 // pack / price: what one refill in the shop gives and costs. The Neon Beam uses 12 a second.
 const AMMO = {
+  voidkey: { mag: 8, spare: 48, max: 96, reload: 1.8, pack: 24, price: 15 },
   splatter: { mag: 30, spare: 150, max: 300, reload: 1.4, pack: 90, price: 15 },
   starry: { mag: 5, spare: 15, max: 30, reload: 2.2, pack: 10, price: 40 },
   dots: { mag: 50, spare: 150, max: 300, reload: 1.6, pack: 100, price: 25 },
@@ -333,6 +337,8 @@ const PAL = {
 
 // ============================================================ gun models
 const BUILD = {};
+
+BUILD.voidkey = (g, an, st) => { const k = buildVoidKey(); g.add(k.g); an.push(k.update); st.kick = k.kick; return k.muzzle; };
 
 BUILD.splatter = (g, an) => {
   const pt = texPollock();
@@ -925,6 +931,26 @@ export function createWeaponSystem(scene, camera) {
   mkKind('rocket', rocketGeo(), glowInst(new THREE.MeshStandardMaterial({ roughness: .35, metalness: .2 }), .3), 40, { halo: .9, haloCol: [2.4, 1.3, .4], scale: 1 });
   mkKind('flake', new THREE.PlaneGeometry(1, .62), glowInst(new THREE.MeshStandardMaterial({ roughness: .45, side: THREE.DoubleSide }), .35), 400, { halo: 0, scale: .1 });
 
+  mkKind('key', boltGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff }), 60, { halo: .75, haloCol: [.75, .2, 1.5], scale: 1 });
+  // the Void Key's trail: a tapering ribbon of void with a bright core, from the muzzle to the key; it hangs in the air a moment and thins away
+  const TRC = 48, trc = Array.from({ length: TRC }, () => ({ life: 0, age: 0, pr: null, a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(0, 0, 1) })); let trcCur = 0;
+  const trcMesh = [[0x16052e, .105, .8], [0x7a1fff, .062, .95], [0xffd76a, .02, 1]].map(([c, r, a], i) => {
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }); if (i) m.color.setScalar(1.5);
+    const im = new THREE.InstancedMesh(tracerGeo(c, r, a), m, TRC); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.visible = false; im.frustumCulled = false; im.renderOrder = 2 + i * .1; root.add(im); return im;
+  });
+  function updateTracers(dt) {
+    let n = 0;
+    for (const k of trc) {
+      if (k.life <= 0) continue; k.age += dt;
+      if (k.pr) { if (k.pr.alive && k.pr.seed === k.seed) k.b.copy(k.pr.p); else { if (k.end) k.b.copy(k.end); k.pr = null; k.age = 0; } }
+      const u = k.pr ? 0 : k.age / .75; if (u >= 1) { k.life = 0; continue; }
+      const len = Math.min(70, k.a.distanceTo(k.b)) * (1 - u * .45); if (len < .2) continue;
+      _q1.setFromUnitVectors(_Z, k.d); _v1.copy(k.b).addScaledVector(k.d, -len); const w = (1 - u) * (1 + Math.sin(time * 40 + n) * .1);
+      _m1.compose(_v1, _q1, _s1.set(w, w, len)); for (const im of trcMesh) im.setMatrixAt(n, _m1); n++;
+    }
+    for (const im of trcMesh) { im.count = n; im.visible = n > 0; if (n) im.instanceMatrix.needsUpdate = true; }
+  }
+
   const halo = new Halo(MAX_PROJ + 16); root.add(halo.obj);
   const fxAdd = new Pts(3600, true), fxNorm = new Pts(1600, false); root.add(fxAdd.obj, fxNorm.obj);
 
@@ -1085,6 +1111,7 @@ export function createWeaponSystem(scene, camera) {
       pr.spin.set(R(-8, 8), R(-8, 8), R(-8, 8)); pr.size = 1;
       pr.target = (opts && opts.homingTarget) || null;
       switch (def.id) {
+        case 'voidkey': { pr.col.setRGB(1.9, 1.25, .12); const k = trc[trcCur]; trcCur = (trcCur + 1) % TRC; k.life = 1; k.age = 0; k.pr = pr; k.seed = pr.seed; k.end = null; k.a.copy(origin); k.b.copy(origin); k.d.copy(_v1); pr.trc = k; break; }
         case 'splatter': pr.col.set(pick(PAL.pollock)); pr.size = R(.8, 1.3); break;
         case 'starry': pr.col.setRGB(1.7, 1.15, .12); break;
         case 'dots': pr.col.set(pick(PAL.kusama)); pr.size = R(.8, 1.25); break;
@@ -1123,11 +1150,12 @@ export function createWeaponSystem(scene, camera) {
     const def = DEF[id] || DEF[START_WEAPON];
     mz.updateWorldMatrix(true, false); mz.getWorldPosition(_v1); _v2.set(0, 0, 1).transformDirection(mz.matrixWorld);
     const f = flashes[flashCur]; flashCur = (flashCur + 1) % flashes.length;
-    f.s.position.copy(_v1); f.life = def.id === 'pow' || def.id === 'firework' ? .12 : .07; f.age = 0; f.size = { splatter: .25, starry: .5, dots: .18, pow: .6, clock: .45, glitter: .45, bubble: .2, neon: .3, firework: .5, confetti: .2, kazoo: .22 }[def.id] || .25;
+    f.s.position.copy(_v1); f.life = def.id === 'pow' || def.id === 'firework' ? .12 : .07; f.age = 0; f.size = { voidkey: .42, splatter: .25, starry: .5, dots: .18, pow: .6, clock: .45, glitter: .45, bubble: .2, neon: .3, firework: .5, confetti: .2, kazoo: .22 }[def.id] || .25;
     f.m.color.set(def.color).multiplyScalar(def.id === 'bubble' ? .6 : 1.4); f.s.visible = true; f.m.rotation = Math.random() * TAU;
     const x = _v1.x, y = _v1.y, z = _v1.z, dx = _v2.x, dy = _v2.y, dz = _v2.z;
     const cone = (n, spd, sp, cb) => { for (let i = 0; i < n; i++) { randCone(_v2, sp, _v3); const s = spd * R(.5, 1); cb(_v3.x * s, _v3.y * s, _v3.z * s); } };
     switch (def.id) {
+      case 'voidkey': cone(6, 5, .5, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, pick([0x9a3cff, 0xffc93a, 0xd9a8ff]), R(.05, .11), R(.15, .3), 1, 0, 3, .4, 2.6)); fxAdd.spawn(x, y, z, dx * 2, dy * 2, dz * 2, 0x9a3cff, .12, .22, 3, 0, 0, 4.5, 2.2); break;
       case 'splatter': cone(4, 4, .5, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.pollock), R(.02, .045), R(.25, .4), 2, 9, 1)); break;
       case 'starry': cone(10, 5, .7, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, pick([0xffe066, 0xffffff, 0x8fc0ff]), R(.05, .12), R(.2, .4), 1, 0, 3, .4, 3)); break;
       case 'lily': cone(8, 4, .6, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick([0xff9ccc, 0x8fd9a8, 0xb9a0ff]), R(.08, .16), R(.4, .7), 5, 0, 3, 1.8, 1, .8)); break;
@@ -1162,6 +1190,12 @@ export function createWeaponSystem(scene, camera) {
       case 'feather': case 'wave': case 'scream': case 'flare': {
         for (let i = 0; i < 18; i++) { const a = R(0, TAU), s = R(2, 6); fxAdd.spawn(x, y, z, Math.cos(a) * s, R(0, 3), Math.sin(a) * s, pick(TINT[def.id]), R(.07, .16), R(.4, .8), 1, 0, 2, .5, 2.2); }
         _v1.set(x, gh(x, z), z); spawnRing(_v1, def.aoe, def.color, .4, 1.6); splat(_v1, true, pick(TINT[def.id]), 'paint', R(.9, 1.5)); break;
+      }
+      case 'voidkey': {   // the void snaps shut: a dark puff, a violet ring, gold sparks
+        for (let i = 0; i < 12; i++) { const a = R(0, TAU), s = R(2, 5.5); fxAdd.spawn(x, y, z, Math.cos(a) * s, R(-1, 4), Math.sin(a) * s, pick([0x9a3cff, 0xffc93a, 0xd9a8ff]), R(.07, .15), R(.3, .6), 1, 3, 2, .4, 2.6); }
+        for (let i = 0; i < 5; i++) fxNorm.spawn(x, y, z, R(-.8, .8), R(0, 1), R(-.8, .8), pick([0x1a0633, 0x3a1070]), R(.16, .28), R(.35, .6), 5, -.4, 2, 2, 1, .75);
+        fxAdd.spawn(x, y, z, 0, 0, 0, 0x9a3cff, .25, .3, 3, 0, 0, 5, 2.4);
+        if (!target && Math.random() < .5) { _v1.set(x, gh(x, z), z); if (y - _v1.y < 1) splat(_v1, true, pick([0x7a1fff, 0x2a0a55, 0xffc93a]), 'paint', R(.35, .6)); } break;
       }
       case 'splatter': {
         for (let i = 0; i < 14; i++) fxNorm.spawn(x, y, z, R(-3, 3), R(1, 5), R(-3, 3), pick(PAL.pollock), R(.06, .13), R(.4, .8), 2, 12, .5);
@@ -1332,6 +1366,11 @@ export function createWeaponSystem(scene, camera) {
       const x = pr.p.x, y = pr.p.y, z = pr.p.z;
       switch (def.id) {
         case 'starry': for (let k = 0; k < 3; k++) { const a = pr.age * 40 + k * 2.1; _v1.copy(pr.v).normalize(); _v2.set(-_v1.z, 0, _v1.x).normalize(); _v3.crossVectors(_v1, _v2); const r = .22; fxAdd.spawn(x + (_v2.x * Math.cos(a) + _v3.x * Math.sin(a)) * r - _v1.x * k * .4, y + (_v2.y * Math.cos(a) + _v3.y * Math.sin(a)) * r - _v1.y * k * .4, z + (_v2.z * Math.cos(a) + _v3.z * Math.sin(a)) * r - _v1.z * k * .4, 0, 0, 0, k ? (k === 1 ? 0x6fa6ff : 0xffffff) : 0xffd23f, R(.08, .14), R(.35, .6), k === 2 ? 1 : 0, 0, 0, .2, 1.8); } { _v1.copy(pr.v).normalize(); fxNorm.spawn(x - _v1.x * .3 + R(-.12, .12), y - _v1.y * .3 + R(-.12, .12), z - _v1.z * .3 + R(-.12, .12), R(-.3, .3), R(-.3, .3), R(-.3, .3), pick([0x1d4fd8, 0x2a6bff, 0xffc81a, 0x0f2a8a, 0xffe14d]), R(.18, .3), R(.5, .8), 6, 0, 1, 1.4); } break;
+        case 'voidkey': { // violet and gold sparks winding round the ribbon, plus a wisp of dark smoke
+          const L = pr.prev.distanceTo(pr.p), n = Math.max(1, Math.min(9, Math.round(L / .42))); _v1.copy(pr.v).normalize(); _v2.set(-_v1.z, 0, _v1.x).normalize(); _v3.crossVectors(_v1, _v2);
+          for (let k = 0; k < n; k++) { const u = k / n, a = (pr.age - dt * u) * 46 + pr.seed, r = .13, c = Math.cos(a) * r, s = Math.sin(a) * r; fxAdd.spawn(x - _v1.x * L * u + _v2.x * c + _v3.x * s, y - _v1.y * L * u + _v2.y * c + _v3.y * s, z - _v1.z * L * u + _v2.z * c + _v3.z * s, _v2.x * c * 2, _v2.y * c * 2 - .2, _v2.z * c * 2, k % 3 ? 0x9a3cff : 0xffc93a, R(.05, .09), R(.3, .55), 1, 0, 1, .3, 2.4); }
+          if (frame % 2 === i % 2) fxNorm.spawn(x, y, z, R(-.2, .2), R(0, .3), R(-.2, .2), 0x2a0a55, R(.08, .14), R(.35, .55), 5, -.2, 1, 2.4, 1, .6); break;
+        }
         case 'splatter': pr.trailT += dt; if (pr.trailT > .09) { pr.trailT = 0; fxNorm.spawn(x, y, z, pr.v.x * .1, -.5, pr.v.z * .1, pr.col.getHex(), R(.04, .07), .6, 2, 10, 0); const g0 = gh(x, z); if (y - g0 < 3 && Math.random() < .35) { _v1.set(x + R(-.2, .2), g0, z + R(-.2, .2)); splat(_v1, true, pr.col.getHex(), 'paint', R(.12, .25)); } } break;
         case 'glitter': fxNorm.spawn(x, y, z, R(-.5, .5), R(-.5, .5), R(-.5, .5), pick(PAL.glitter), R(.06, .11), R(.3, .6), 7, 1, 1.5, 1, 1, 1, 1); break;
         case 'dots': if (frame % 3 === 0) fxNorm.spawn(x, y, z, 0, 0, 0, pr.col.getHex(), .08, .2, 2, 0, 0, .2); break;
@@ -1352,7 +1391,7 @@ export function createWeaponSystem(scene, camera) {
         } else if (solid && solid(x, y, z)) { _v4.copy(pr.prev); impact = true; }
       }
       if (impact) {
-        _v3.copy(pr.v).normalize();
+        _v3.copy(pr.v).normalize(); if (pr.trc) { if (pr.trc.pr === pr) pr.trc.end = _v4.clone(); pr.trc = null; }
         if (hitT) {
           if (def.id === 'bubble') trapOn(hitT, def);
           pushHit(hitT, def, _v4, true, _v3);
@@ -1373,6 +1412,7 @@ export function createWeaponSystem(scene, camera) {
       const fadeIn = Math.min(1, pr.age * 20 + .3), sc = K.scale * pr.size * fadeIn;
       switch (def.id) {
         case 'splatter': { _v1.copy(pr.v).normalize(); _q1.setFromUnitVectors(_Z, _v1); const st = 1 + Math.min(pr.v.length() * .03, 1.4); const wob = 1 + Math.sin(pr.age * 40 + pr.seed) * .12; _s1.set(sc * wob, sc / wob, sc * st); break; }
+        case 'voidkey': _v1.copy(pr.v).normalize(); _q1.setFromUnitVectors(_Z, _v1); _q2.setFromAxisAngle(_Z, pr.age * 16 + pr.seed); _q1.multiply(_q2); _s1.setScalar(sc); break;
         case 'starry': _q1.setFromEuler(_e1.set(0, pr.age * 3, pr.age * 14)); _s1.setScalar(sc); break;
         case 'rocket': case 'firework': break;
         case 'pow': _q1.setFromEuler(_e1.set(pr.age * 9, pr.age * 4, 0)); _s1.setScalar(sc); break;
@@ -1386,7 +1426,7 @@ export function createWeaponSystem(scene, camera) {
       _c1.copy(pr.col); if (def.id === 'glitter') _c1.multiplyScalar(.8 + (Math.sin(pr.age * 50 + pr.seed * 7) > .5 ? 1.2 : 0)); K.im.setColorAt(K.n, _c1); K.n++;
       if (K.halo) { const hc = K.haloCol; if (hc) halo.put(x, y, z, hc[0], hc[1], hc[2], K.halo, 0, .9); else halo.put(x, y, z, pr.col.r * .7, pr.col.g * .7, pr.col.b * .7, K.halo * pr.size, K.haloShape || 0, .8); }
     }
-    stats.live = alive;
+    stats.live = alive; updateTracers(dt);
     for (const k in KIND) { const K = KIND[k]; K.im.count = K.n; K.im.visible = K.n > 0; if (K.n) { K.im.instanceMatrix.clearUpdateRanges(); K.im.instanceMatrix.addUpdateRange(0, K.n * 16); K.im.instanceMatrix.needsUpdate = true; K.im.instanceColor.clearUpdateRanges(); K.im.instanceColor.addUpdateRange(0, K.n * 3); K.im.instanceColor.needsUpdate = true; } }
 
     // ---- beam
@@ -1506,6 +1546,7 @@ export function weaponSound(id, ac, dest, kind = 'fire') {
   if (kind === 'empty') { noise('bandpass', 3200, 2200, 4, .001, .025, .3); osc('square', 180, 120, .001, .03, .06); return .06; }
   if (kind === 'impact') {
     switch (id) {
+      case 'voidkey': osc('sine', 240, 46, .003, .16, .3); osc('triangle', 1568, 1568, .002, .12, .07, t0 + .03); return .2;
       case 'splatter': noise('lowpass', 1800, 300, 1, .005, .14, .35); osc('sine', 180, 60, .005, .1, .25); return .2;
       case 'starry': [0, 4, 7, 11].forEach((k, i) => osc('sine', 880 * Math.pow(2, k / 12), 880 * Math.pow(2, k / 12), .005, .5, .07, t0 + i * .03)); noise('highpass', 6000, 3000, .5, .01, .3, .08); return .6;
       case 'dots': osc('sine', note(1200, (Math.random() * 8) | 0), 600, .002, .06, .12); return .1;
@@ -1525,6 +1566,7 @@ export function weaponSound(id, ac, dest, kind = 'fire') {
   }
   // fire
   switch (id) {
+    case 'voidkey': noise('lowpass', 5200, 260, .8, .001, .3, .5); osc('sine', 170, 34, .002, .42, .6); osc('sawtooth', 1500, 90, .002, .2, .13); osc('triangle', 1568, 1568, .002, .35, .05, t0 + .03); noise('bandpass', 2600, 1700, 5, .001, .03, .22, t0 + .3); noise('bandpass', 1900, 2900, 5, .001, .03, .22, t0 + .42); return .5; // boom, a ringing key, then the bolt: click-clack
     case 'splatter': noise('bandpass', 1400, 350, 2.2, .004, .09, .45); osc('sine', 220, 90, .004, .07, .25); return .12;
     case 'starry': osc('sawtooth', 1400, 180, .005, .35, .12); noise('bandpass', 4000, 800, 1, .005, .45, .25); [0, 4, 7].forEach((k, i) => osc('triangle', 660 * Math.pow(2, k / 12), 660 * Math.pow(2, k / 12), .005, .6, .08, t0 + .04 * i)); osc('sine', 90, 45, .005, .25, .35); return .7;
     case 'dots': osc('sine', note(800, (Math.random() * 8) | 0), 300, .002, .05, .18); return .07;

@@ -10,9 +10,9 @@ import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=11';
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=10';
-import * as EC from './economy.js?v=15';
-import * as ST from './story.js?v=6';
-import * as FR from './friday.js?v=4';
+import * as EC from './economy.js?v=17';
+import * as ST from './story.js?v=7';
+import * as FR from './friday.js?v=5';
 import * as FC from './flycar.js?v=2';
 import * as GPS from './gps.js?v=9';
 import * as DJ from './dj.js?v=3';
@@ -28,11 +28,12 @@ import * as B2B from './b2b.js?v=1';
 import * as EG from './eggs.js?v=4';
 import * as TRIP from './trip.js?v=1';
 import * as CIN from './cinema.js?v=2';
-import * as FT from './fort.js?v=2';
+import * as FT from './fort.js?v=4';
 import * as WN from './whatsnew.js?v=2';
 import * as MOON from './moon.js?v=2';
 import * as MN from './mansion.js?v=1';
 import * as LK from './lake.js?v=1';
+import * as HB from './harry.js?v=2';
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -517,7 +518,8 @@ function updatePhoenixLook(dt){
   for(const k of c.crest)k.f.scale.y=k.len*(1+.14*Math.sin(t*9+k.ph)+.06*Math.sin(t*23+k.ph*2));
   if(c.wingSides){const air=P.flying||(P.sky&&!P.sky.canopy);const sp=Math.hypot(P.vel.x,P.vel.z);
     const amp=air?.5:P.sky?.12:sp>5?.16:.05,freq=air?8:P.sky?3:sp>5?7:1.6,base=air?.15:P.sky?.35:0;
-    c.flapT=(c.flapT||0)+dt*freq;for(const w of c.wingSides)w.rotation.z=w.userData.s*(base+amp*Math.sin(c.flapT));}
+    c.flapT=(c.flapT||0)+dt*freq;const tk=armed()&&!air?1:0;c.tuck=(c.tuck||0)+(tk-(c.tuck||0))*Math.min(1,dt*7); // wings tuck in behind him while he holds a gun, so you can see it
+    for(const w of c.wingSides){w.rotation.z=w.userData.s*(base+amp*Math.sin(c.flapT)*(1-c.tuck*.7)-c.tuck*.25);w.scale.setScalar(1-c.tuck*.5);}}
   // embers drift off Phoenix, more when he runs, none while hidden or riding the plane
   if(!P.hidden&&!(P.ride&&P.ride.drop)&&!P.flying){c.emberT-=dt;if(c.emberT<=0){const sp=Math.hypot(P.vel.x,P.vel.z);c.emberT=sp>5?.05:.16;const f=c.g.position;emitTrail(f.x-Math.sin(P.heading)*.3,f.y+1.9,f.z-Math.cos(P.heading)*.3,.55);}}
 }
@@ -575,7 +577,7 @@ function animArmed(dt,spd){
     if(f>.5)legs=spd>7?'Running_A':'Walking_A';else if(f<-.5)legs='Walking_Backwards';else legs=sd>0?'Running_Strafe_Left':'Running_Strafe_Right';}
   if(!P.onGround)legs='Jump_Idle';
   const lk=partClip(legs,false);if(lk)play(c,lk,.18,legs==='Walking_Backwards'?clamp(spd/2,.7,1.6):clamp(spd/6.5,.8,1.6));
-  const firing=mouse.l&&!W.over;
+  const firing=(W.fireHeld||W.clock-W.lastShot<.25)&&!W.over;
   playUpper(c,firing?(rifle?'2H_Ranged_Shooting':'1H_Ranged_Shooting'):(rifle?'2H_Ranged_Aiming':'1H_Ranged_Aiming'));
   unbend(c);c.mixer.update(dt);
   // bend the spine toward where the camera aims
@@ -1355,7 +1357,7 @@ function handleKey(code){const e={code};
   if(numpadKey(e.code))return;
   if(e.code==='KeyQ'){if(P.vehicle&&P.vehicle.kind==='art')cycleRadio();else{clearTimeout(qTimer);qTimer=setTimeout(openWheel,220);}}
   if(/^Digit[0-9]$/.test(e.code)){const n=(+e.code.slice(5)+9)%10;slotWeapon(n);}
-  if(e.code==='KeyF'){if(P.vehicle&&P.vehicle.kind==='art')poof(P.vehicle);}
+  if(e.code==='KeyF'){if(P.vehicle){if(P.vehicle.kind==='art')poof(P.vehicle);}else toggleLook();}
   if(e.code==='KeyH')horn();
   if(e.code==='KeyG')danceParty();
   if(e.code==='KeyX')meltTime();
@@ -1364,9 +1366,10 @@ function handleKey(code){const e={code};
   if(e.code==='KeyE'){if(P.hidden)leaveHide();else interact();}
   if(e.code==='KeyM')toggleMap();
   if(e.code==='KeyK'){document.body.classList.toggle('photo');if(document.body.classList.contains('photo')){toast('Photo mode. Press K to bring the HUD back.');EC.onPhoto();FR.onPhoto();}}
-  if(e.code==='KeyC'&&!P.vehicle){P.sitting=!P.sitting;}
+  if(e.code==='KeyC'&&!P.vehicle){if(scoped())scopeZoom((SC.lvl+1)%SCOPE.length);else P.sitting=!P.sitting;}
   if(e.code==='KeyR')startReload();
-  if(e.code==='KeyZ')dodgeRoll();
+  if(e.code==='KeyZ'){if(armed())W.trigger=true;else dodgeRoll();} // Z shoots with a gun out
+  if(e.code==='KeyB')dodgeRoll();
   if(e.code==='KeyT')skipHour();
 }
 // T skips an hour, but only while the current mission is waiting for a time of day that is still an hour or more away.
@@ -1411,12 +1414,38 @@ window.addEventListener('keyup',e=>{keys[e.code]=false;if(isMeta(e.code))clearKe
 window.addEventListener('blur',clearKeys);window.addEventListener('focus',clearKeys);
 document.addEventListener('visibilitychange',clearKeys);document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)clearKeys();});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('mousedown',e=>{if(document.pointerLockElement!==canvas)return;if(e.button===0){mouse.l=true;W.trigger=true;}if(e.button===2)mouse.r=true;});
-window.addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false;if(e.button===2)mouse.r=false;});
+window.addEventListener('mousedown',e=>{if(document.pointerLockElement!==canvas)return;if(e.button===0){mouse.l=true;W.dnAt=performance.now();if(!padGun())W.trigger=true;}if(e.button===2)mouse.r=true;});
+window.addEventListener('mouseup',e=>{if(e.button===0){if(mouse.l&&padGun()&&performance.now()-W.dnAt<PAD_HOLD){W.trigger=true;W.tapT=.3;}mouse.l=false;}if(e.button===2)mouse.r=false;});
+// trackpad sniping: with a scoped gun, holding the click looks through the scope and Z fires; a quick click still fires. (Right mouse + left mouse works as before.)
+const PAD_HOLD=190,padGun=()=>!!(W.def&&W.def.scope&&!mouse.r&&!touch.on&&armed());
+const padScope=()=>mouse.l&&padGun()&&performance.now()-W.dnAt>=PAD_HOLD;
+function scopeZoom(n){n=clamp(n,0,SCOPE.length-1);if(n===SC.lvl)return;SC.lvl=n;SC.zAt=performance.now();sfx.tone(700+n*260,.04,'square',.05);}
 canvas.addEventListener('mousedown',()=>{dragging=true;if(state.started&&!state.paused&&document.pointerLockElement!==canvas&&canvas.requestPointerLock){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}});
 window.addEventListener('mouseup',()=>{dragging=false;});
-window.addEventListener('mousemove',e=>{if(wheelOpen){wheelMove(e.movementX,e.movementY);return;}if(document.pointerLockElement===canvas||dragging){if(P.ride&&P.ride.drop&&drop.active){const D=drop.active;D.stickX=clamp((D.stickX||0)+e.movementX*.006*settings.sens,-1,1);D.stickY=clamp((D.stickY||0)+e.movementY*.006*settings.sens*(settings.invert?-1:1),-1,1);return;}const am=W.aiming?settings.aimSens:1;camYaw-=e.movementX*.0032*settings.sens*am;camPitch=clamp(camPitch+e.movementY*.0028*settings.sens*am*(settings.invert?-1:1),pitchMin(),1.25);lastLook=performance.now();}});
-let wheelAcc=0;canvas.addEventListener('wheel',e=>{e.preventDefault();if(armed()){wheelAcc+=e.deltaY;if(Math.abs(wheelAcc)>40){cycleWeapon(Math.sign(wheelAcc));wheelAcc=0;}return;}camDist=clamp(camDist+e.deltaY*.01,3.5,40);},{passive:false});
+window.addEventListener('mousemove',e=>{if(wheelOpen){wheelMove(e.movementX,e.movementY);return;}if(document.pointerLockElement===canvas||dragging){if(P.ride&&P.ride.drop&&drop.active){const D=drop.active;D.stickX=clamp((D.stickX||0)+e.movementX*.006*settings.sens,-1,1);D.stickY=clamp((D.stickY||0)+e.movementY*.006*settings.sens*(settings.invert?-1:1),-1,1);return;}if(LOOK.on){LOOK.yaw-=e.movementX*.004*settings.sens;LOOK.pitch=clamp(LOOK.pitch+e.movementY*.003*settings.sens*(settings.invert?-1:1),-.35,1.2);return;}const am=aimMul();camYaw-=e.movementX*.0032*settings.sens*am;camPitch=clamp(camPitch+e.movementY*.0028*settings.sens*am*(settings.invert?-1:1),pitchMin(),1.25);lastLook=performance.now();}});
+// the wheel zooms: the scope while looking through it, the look-at-me camera (F), the over-the-shoulder camera with a gun out, or the normal one
+let wheelAcc=0,armDist=3.5;canvas.addEventListener('wheel',e=>{e.preventDefault();
+  if(scoped()){wheelAcc+=e.deltaY;if(Math.abs(wheelAcc)>30){if(performance.now()-(SC.zAt||0)>260)scopeZoom(SC.lvl-Math.sign(wheelAcc));wheelAcc=0;}return;} // one step per swipe on a trackpad
+  if(LOOK.on){LOOK.dist=clamp(LOOK.dist*Math.exp(e.deltaY*.0016),1.25,9);return;}
+  if(armed()){armDist=clamp(armDist*Math.exp(e.deltaY*.0016),2,9);return;}
+  camDist=clamp(camDist*Math.exp(e.deltaY*.0016),2,40);},{passive:false});
+// sniper scope: right mouse on a gun with scope:true puts the camera at the eye piece. k 0..1 = how far in; z = how much of the normal view is left
+const SCOPE=[{x:4,z:.25},{x:8,z:.125},{x:16,z:.0625}],SC={k:0,lvl:0};
+const scoped=()=>!!(W.aiming&&W.def&&W.def.scope&&!TENTS.cur&&!jailed());
+const aimMul=()=>scoped()?settings.aimSens*clamp(W.zoom/.5,.14,1):W.aiming?settings.aimSens:1;
+// F on foot: the camera swings round to Phoenix's face; the mouse circles him, the wheel zooms, and he keeps holding the gun the way he was
+const LOOK={on:false,t:0,yaw:0,pitch:.1,dist:3.4};
+const lookOk=()=>state.started&&!P.vehicle&&!P.ride&&!P.sky&&!P.flying&&!P.hidden&&!P.struggle&&!P.roll&&!(P.dead>0)&&!DJ.active();
+function toggleLook(){if(LOOK.on){LOOK.on=false;return;}if(!lookOk())return;LOOK.on=true;LOOK.t=0;LOOK.yaw0=camYaw;LOOK.pitch0=camPitch;LOOK.d0=armed()?armDist:camDist;LOOK.pitch=.1;LOOK.dist=clamp(LOOK.dist,1.25,5);
+  let d=P.heading-.55-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));LOOK.yaw=camYaw+d;}
+function lookCamera(dt){
+  LOOK.t=Math.min(1,LOOK.t+dt*1.7);const k=LOOK.t*LOOK.t*(3-2*LOOK.t),y=lerp(LOOK.yaw0,LOOK.yaw,k),p=lerp(LOOK.pitch0,LOOK.pitch,k),f=P.pos;let d=lerp(LOOK.d0,LOOK.dist,k);
+  const ty=f.y+lerp(1.75,1.2,clamp((d-1.25)/2.6,0,1)),ux=Math.sin(y)*Math.cos(p),uz=Math.cos(y)*Math.cos(p),uy=Math.sin(p),T=TENTS.cur;
+  if(T)for(let t=.6;t<=d;t+=.15){const q=tentLocal(T,f.x+ux*t,f.z+uz*t);if(T.cam?!T.cam(q.x,q.z,.3):!T.inside(q.x,q.z,.3)){d=Math.max(.9,t-.15);break;}}
+  else for(let t=1;t<d;t+=.3){const x=f.x+ux*t,z=f.z+uz*t;if(ty+uy*t>3.3)break;if(obstaclesNear(x,z).some(o=>!o.ramp&&(x-o.x)**2+(z-o.z)**2<(o.r+.2)**2)){d=Math.max(1.1,t-.3);break;}}
+  const cx=f.x+ux*d,cz=f.z+uz*d;_v.set(cx,Math.max(groundHeight(cx,cz)+.25,ty+uy*d),cz);camera.position.lerp(_v,Math.min(1,dt*16));camera.lookAt(f.x,ty,f.z);
+  W.zf+=(.85-W.zf)*Math.min(1,dt*8);W.sf*=Math.exp(-dt*4);const fov=60*W.zf+W.sf;if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
+}
 const down=(...c)=>c.some(k=>keys[k]);
 
 // ================= game state =================
@@ -1482,7 +1511,7 @@ function interact(){
 // A module with prompt() and interact() is one line: modAct(FT) (Fort Confetti slots in right after modAct(FR)).
 const modAct=M=>()=>{const p=M.prompt();return p?{prompt:p,act:()=>M.interact()}:null;};
 const ACTIONS=[
-  modAct(FR),modAct(FT),modAct(NB),modAct(CIN),modAct(DJ),modAct(BC),modAct(LK),
+  modAct(FR),modAct(HB),modAct(FT),modAct(NB),modAct(CIN),modAct(DJ),modAct(BC),modAct(LK),
   ()=>{const h=nearHide();return h&&!h.occ?{prompt:'<kbd>E</kbd>Hide in the porta-potty',act:()=>enterHide(h)}:null;},
   ()=>{const k=nearRack();return k?{prompt:'<kbd>E</kbd>Grab a new costume from the free closet',act:()=>useRack(k)}:null;},
   ()=>{const s=SHOPS.near();return s?{prompt:s.prompt(),act:()=>s.act()}:null;},
@@ -1832,12 +1861,12 @@ let phoneTab='jobs';
 function openPhone(){if(!state.started||uiOpen())return;state.paused=true;releaseLock();renderPhone();$('#phone').hidden=false;syncPause();}
 function closePhone(){$('#phone').hidden=true;syncPause();canvas.focus();relock();}
 $('#phClose').addEventListener('click',closePhone);
-for(const [id,tab] of [['tabJobs','jobs'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).addEventListener('click',()=>{phoneTab=tab;renderPhone();});
+for(const [id,tab] of [['tabJobs','jobs'],['tabRides','rides'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).addEventListener('click',()=>{phoneTab=tab;renderPhone();});
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function hex(c){return '#'+c.toString(16).padStart(6,'0');}
 function renderPhone(){
   $('#phClock').textContent=fmtTime(state.time);
-  for(const [id,tab] of [['tabJobs','jobs'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).setAttribute('aria-selected',String(phoneTab===tab));
+  for(const [id,tab] of [['tabJobs','jobs'],['tabRides','rides'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).setAttribute('aria-selected',String(phoneTab===tab));
   const b=$('#phBody');let h='';
   if(phoneTab==='jobs'){
     const q=QUESTS[state.quest];
@@ -1857,6 +1886,12 @@ function renderPhone(){
     h+=`<div class="ph-card"><span class="meta">Good vibes</span><h4>${state.karma}</h4><p>Earn good vibes by gifting, finishing side jobs and being there for the burns. They unlock outfits.</p></div>`;
     for(const o of OUTFITS){const ok=state.karma>=o.need&&(!o.unlock||state.unlocks[o.unlock]);const on=state.outfit===o.id;
       h+=`<div class="ph-card${on?' on':''}"><span class="meta">${ok?(on?'Wearing now':'Unlocked'):o.unlock?(o.how||'Finish the Gallery Walk'):`Needs ${o.need} good vibes`}</span><h4>${esc(o.name)}</h4><div class="swatch"><i style="background:${hex(o.o.body)}"></i><i style="background:${hex(o.o.cape)}"></i><i style="background:${hex(o.o.hat)}"></i><i style="background:${hex(o.o.neon)}"></i></div><button data-act="wear" data-id="${o.id}" ${ok&&!on?'':'disabled'}>${on?'Wearing':'Wear'}</button></div>`;}
+  }else if(phoneTab==='rides'){
+    const no=rideBlock(),dis=no?' disabled':'';
+    h+=`<div class="ph-card${no?' on':''}"><span class="meta">Rides</span><h4>Call a ride</h4><p>${no||'Tap one and it comes to you, free, even with Rangers after you.'}</p></div><h5>Jets</h5>`;
+    FT.jets().forEach((v,i)=>{h+=`<div class="ph-card"><span class="meta">Jet · free</span><h4>${esc(v.name)}</h4><div class="swatch">${v.smoke.map(c=>`<i style="background:${hex(c)}"></i>`).join('')}</div><button data-act="ride-jet" data-id="${i}"${dis}>Call this jet</button></div>`;});
+    h+='<h5>Cars</h5>';
+    for(const c of EC.rideCars())h+=`<div class="ph-card${c.driving?' on':''}"><span class="meta">${c.driving?'Driving it':c.own?'Yours':'Free to borrow'} · up to ${c.floored} mph</span><h4>${esc(c.name)}</h4><p>${esc(c.blurb)}</p><button data-act="ride-car" data-id="${c.id}"${c.driving?' disabled':dis}>Call this car</button></div>`;
   }else if(phoneTab==='shop'){h+=EC.renderShop();
   }else if(phoneTab==='eggs'){h+=EG.renderTab();
   }else{
@@ -1866,9 +1901,24 @@ function renderPhone(){
   }
   b.innerHTML=h;
 }
+// why a ride can't come right now ('' = it can)
+function rideBlock(){
+  if(jailed())return 'No rides in Ranger jail. Nice try!';
+  if(MOON.S.on)return 'No signal up here.';
+  if(P.ride)return 'You’re already flying something. Get out first.';
+  if(P.struggle||P.dead>0||DJ.active()||B2B.active()||CIN.active()||FR.fighting())return 'Busy right now. Finish this first.';
+  return '';
+}
+function callRide(kind,id){
+  closePhone();const no=rideBlock();if(no){toast(no);return;}
+  if(kind==='jet'){const at=(P.vehicle?P.vehicle.pos:P.pos).clone();clearAir();if(P.hidden)leaveHide(true);FT.callJet(+id,at);return;}
+  if(P.sky||P.flying||(P.vehicle?P.vehicle.pos.y:P.pos.y)>2.9){toast('Cars can’t fly up to you. Get down to the ground, then call.');return;}
+  if(P.vehicle)exitVehicle();if(P.hidden)leaveHide(true);EC.callCar(id);saveGame();
+}
 $('#phBody').addEventListener('click',e=>{
   const btn=e.target.closest('button');if(!btn||btn.disabled)return;const act=btn.dataset.act,id=btn.dataset.id;
   if(act&&act.startsWith('ft-')){FT.phoneAct(act);closePhone();return;}
+  if(act==='ride-jet'||act==='ride-car'){callRide(act.slice(5),id);return;}
   if(act==='abandon'){endJob(false,'You drop the job. No hard feelings.',0);}
   else if(act==='shuttle'){closePhone();startJob('shuttle');return;}
   else if(act==='way'){const g=Object.values(GIVERS).find(x=>x.job===id);GPS.go({id:'job:'+Object.keys(GIVERS).find(k=>GIVERS[k]===g),name:g.name,icon:'💼',col:'#ffb35a',pos:g.pos,r:5});closePhone();return;}
@@ -1944,7 +1994,7 @@ function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,o
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{artCarList:()=>artCarList().map((v,i)=>({n:i+1,name:v.name,pos:v.pos,icon:v===FTS.car?'🚤':v.stadenco?'🐰':'🚐',col:v===FTS.car?'#46f1ff':v.stadenco?'#ff4fa8':'#ffd23f',sub:v===FTS.car?'the amphibious pontoon · lake or playa · plays its own song':v.stadenco?"DJ Stadenco's party bus":'art car · climb aboard with E'})),pickCar:n=>{FIND.buf=String(n);findCar();},extra:()=>[...(FTS.car?[{id:'fullthrottle',name:'Full Throttle',icon:'🚤',col:'#46f1ff',pos:FTS.car.pos,sub:'the amphibious pontoon · art car #1 · Oasis Lake and the deep playa'}]:[]),...LK.places(),...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{artCarList:()=>artCarList().map((v,i)=>({n:i+1,name:v.name,pos:v.pos,icon:v===FTS.car?'🚤':v.stadenco?'🐰':'🚐',col:v===FTS.car?'#46f1ff':v.stadenco?'#ff4fa8':'#ffd23f',sub:v===FTS.car?'the amphibious pontoon · lake or playa · plays its own song':v.stadenco?"DJ Stadenco's party bus":'art car · climb aboard with E'})),pickCar:n=>{FIND.buf=String(n);findCar();},extra:()=>[...(FTS.car?[{id:'fullthrottle',name:'Full Throttle',icon:'🚤',col:'#46f1ff',pos:FTS.car.pos,sub:'the amphibious pontoon · art car #1 · Oasis Lake and the deep playa'}]:[]),...LK.places(),...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places(),...HB.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
@@ -2239,7 +2289,7 @@ function setupTouch(){
   joy.addEventListener('touchend',end);joy.addEventListener('touchcancel',end);
   let lid=null,lx=0,ly=0;
   canvas.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(lid===null){lid=t.identifier;lx=t.clientX;ly=t.clientY;}},{passive:true});
-  canvas.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===lid){if(P.ride&&P.ride.drop&&drop.active){const D=drop.active;D.stickX=clamp((D.stickX||0)+(t.clientX-lx)*.012*settings.sens,-1,1);D.stickY=clamp((D.stickY||0)+(t.clientY-ly)*.012*settings.sens*(settings.invert?-1:1),-1,1);lx=t.clientX;ly=t.clientY;continue;}camYaw-=(t.clientX-lx)*.007*settings.sens;camPitch=clamp(camPitch+(t.clientY-ly)*.005*settings.sens*(settings.invert?-1:1),pitchMin(),1.25);lx=t.clientX;ly=t.clientY;lastLook=performance.now();}},{passive:false});
+  canvas.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===lid){if(P.ride&&P.ride.drop&&drop.active){const D=drop.active;D.stickX=clamp((D.stickX||0)+(t.clientX-lx)*.012*settings.sens,-1,1);D.stickY=clamp((D.stickY||0)+(t.clientY-ly)*.012*settings.sens*(settings.invert?-1:1),-1,1);lx=t.clientX;ly=t.clientY;continue;}camYaw-=(t.clientX-lx)*.007*settings.sens*(scoped()?aimMul():1);camPitch=clamp(camPitch+(t.clientY-ly)*.005*settings.sens*(scoped()?aimMul():1)*(settings.invert?-1:1),pitchMin(),1.25);lx=t.clientX;ly=t.clientY;lastLook=performance.now();}},{passive:false});
   const lend=e=>{for(const t of e.changedTouches)if(t.identifier===lid)lid=null;};canvas.addEventListener('touchend',lend);canvas.addEventListener('touchcancel',lend);
   for(const b of document.querySelectorAll('#touchUI [data-k]')){
     b.addEventListener('touchstart',e=>{e.preventDefault();const k=b.dataset.k;if(k==='Run'){touch.run=!touch.run;b.classList.toggle('on',touch.run);return;}if(k==='Space'){touch.jump=true;if(P.struggle)struggleTap();return;}if(k==='Fire'){mouse.l=true;W.trigger=true;return;}if(k==='Aim'){mouse.r=!mouse.r;b.classList.toggle('on',mouse.r);return;}if(k==='Swap'){cycleWeapon(1);return;}handleKey(k);},{passive:false});
@@ -3355,7 +3405,7 @@ function launchUp(v){
 
 // ================= ARMED: artsy guns, limited ammo, nobody gets hurt =================
 let WP=null;
-async function loadWeapons(){try{WP=await import('./weapons.js?v=13');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
+async function loadWeapons(){try{WP=await import('./weapons.js?v=16');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
 const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,
   // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
   // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
@@ -3415,7 +3465,7 @@ function giveWeapon(id,why){
   if(!WP)return;const def=WDEF(id);if(!def)return;
   const isNew=!state.weapons.includes(id);if(isNew)state.weapons.push(id);
   equip(id,true);if(audio.ctx)WP.weaponSound(id,audio.ctx,audio.sfx,'pickup');
-  if(isNew){stuntText(def.name,def.blurb);if(state.weapons.length===1)setTimeout(()=>toast(touch.on?'Hold Fire to shoot, tap Aim to zoom, Swap to change guns, Reload to refill. Your ammo is next to the crosshair. Splash a Ranger and they’ll be stunned for a bit.':'Left mouse to fire, right mouse to aim. 1–0 or the mouse wheel switch guns, Q puts it away, R reloads. Your ammo is next to the crosshair. Splash a Ranger and they’ll be stunned for a bit.'),2200);setTimeout(()=>toast('More ammo and blasters are for sale in the Shop tab of your phone (Tab). Earn Dusty Dollars by splashing Rangers, keeping stars and doing side jobs.'),11000);}
+  if(isNew){stuntText(def.name,def.blurb);if(state.weapons.length===1)setTimeout(()=>toast(touch.on?'Hold Fire to shoot, tap Aim to zoom, Swap to change guns, Reload to refill. Your ammo is next to the crosshair. Splash a Ranger and they’ll be stunned for a bit.':(def.scope?'Hold the click (or the right mouse button) to look through the scope. Z shoots, C zooms.':'Left mouse or Z to fire, right mouse to aim.')+' 1–0 switch guns, the mouse wheel zooms, F looks at Phoenix, Q puts it away, R reloads. Your ammo is next to the crosshair. Splash a Ranger and they’ll be stunned for a bit.'),2200);setTimeout(()=>toast('More ammo and blasters are for sale in the Shop tab of your phone (Tab). Earn Dusty Dollars by splashing Rangers, keeping stars and doing side jobs.'),11000);}
   renderHotbar();saveGame();
 }
 function cycleWeapon(dir){if(!WP||!state.weapons.length)return;const ids=WP.WEAPONS.map(w=>w.id).filter(id=>state.weapons.includes(id));let i=ids.indexOf(state.weapon);i=(i+dir+ids.length)%ids.length;equip(ids[i]);}
@@ -3429,6 +3479,7 @@ const _ap1=new THREE.Vector3(),_ap2=new THREE.Vector3();
 const camAimQ=new THREE.Quaternion();
 const aimDir=out=>out.set(0,0,-1).applyQuaternion(camAimQ);
 function aimPoint(out){
+  if(LOOK.on)return out.set(P.pos.x-Math.sin(camYaw)*30,P.pos.y+1.6,P.pos.z-Math.cos(camYaw)*30); // he holds the gun level while we look at him
   aimDir(_ap1);const o=camera.position;const range=W.def?W.def.range:120;
   // skip the stretch between camera and player
   let best=range;
@@ -3439,11 +3490,11 @@ function aimPoint(out){
 }
 let _targets=[],_targetsFrame=-1;
 function weaponTargets(){
-  if(_targetsFrame===frameNo)return _targets;_targetsFrame=frameNo;_targets.length=0;const f=P.pos;
-  for(const r of RG.list)if(r.g.visible&&d2(r.pos,f)<160)_targets.push({pos:r.pos,r:.55,h:1.9,ref:r});
-  for(const n of npcs){const g=n.p.g;if(g.visible&&d2(g.position,f)<90)_targets.push({pos:g.position,r:.5,h:1.8,ref:n});}
+  if(_targetsFrame===frameNo)return _targets;_targetsFrame=frameNo;_targets.length=0;const f=P.pos,far=!!(W.def&&W.def.scope);
+  for(const r of RG.list)if(r.g.visible&&d2(r.pos,f)<(far?320:160))_targets.push({pos:r.pos,r:.55,h:1.9,ref:r});
+  for(const n of npcs){const g=n.p.g;if(g.visible&&d2(g.position,f)<(far?300:90))_targets.push({pos:g.position,r:.5,h:1.8,ref:n});}
   addCrowdTargets(_targets,f);
-  EC.addTargets(_targets,f);ST.addTargets(_targets,f);FR.addTargets(_targets,f);
+  EC.addTargets(_targets,f);ST.addTargets(_targets,f);FR.addTargets(_targets,f);HB.addTargets(_targets,f);
   return _targets;
 }
 // the background crowd can be blasted too (most burners on the playa are crowd, not npcs).
@@ -3452,15 +3503,19 @@ const CROWD_SHOT_R=60,CROWD_SHOT_MAX=160,crowdRefs=[],_cc=[];
 const _ccD=i=>(cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2;
 function addCrowdTargets(out,f){
   if(!crowdMesh)return;_cc.length=0;const r2=CROWD_SHOT_R*CROWD_SHOT_R;
+  if(W.def&&W.def.scope){aimDir(_ap2);const l=Math.hypot(_ap2.x,_ap2.z)||1,ax=_ap2.x/l,az=_ap2.z/l; // a sniper also reaches people far away, along the line of sight
+    for(let i=0;i<crowdN;i++){if(!crowdActive(i))continue;const x=cX[i]-f.x,z=cZ[i]-f.z,al=x*ax+z*az;if(al>CROWD_SHOT_R*.8&&al<300&&Math.abs(x*az-z*ax)<al*.12)out.push({pos:(crowdRefs[i]||(crowdRefs[i]={crowd:i,pos:new THREE.Vector3()})).pos.set(cX[i],0,cZ[i]),r:.45,h:1.8*(cScale[i]||1),ref:crowdRefs[i]});}}
   for(let i=0;i<crowdN;i++){if(crowdActive(i)&&(cX[i]-f.x)**2+(cZ[i]-f.z)**2<r2)_cc.push(i);}
   if(_cc.length>CROWD_SHOT_MAX){_cc.sort((a,b)=>_ccD(a)-_ccD(b));_cc.length=CROWD_SHOT_MAX;}
   for(const i of _cc){const ref=crowdRefs[i]||(crowdRefs[i]={crowd:i,pos:new THREE.Vector3()});ref.pos.set(cX[i],0,cZ[i]);out.push({pos:ref.pos,r:.45,h:1.8*(cScale[i]||1),ref});}
 }
 function updateArms(dt){
   if(!W.sys)return;
-  const on=armed();if(W.gun)W.gun.g.visible=on;if(!on)W.snap=true;
+  const on=armed();if(W.gun)W.gun.g.visible=on&&SC.k<.5;if(!on)W.snap=true;
   const def=W.def;W.clock+=dt;
-  W.aiming=on&&mouse.r;W.zoom=W.aiming&&def?def.zoom:1;
+  const pad=padGun();W.tapT=Math.max(0,(W.tapT||0)-dt);W.fireHeld=on&&(!!keys.KeyZ||W.tapT>0||(mouse.l&&!pad));
+  W.aiming=on&&(mouse.r||padScope());W.zoom=W.aiming&&def?(scoped()?SCOPE[SC.lvl].z:def.zoom):1;
+  SC.k=clamp(SC.k+(scoped()?dt*6:-dt*7),0,1);updateScope();
   if(def){W.heat=Math.max(0,W.heat-def.coolRate*dt*(W.over?1.4:1));if(W.over&&W.heat<=.05){W.over=false;}}
   // recoil recovers on both axes: pitch back down, and the sideways kick back to where you aimed
   if(W.kick>0){const rec=Math.min(W.kick,W.kick*Math.min(1,dt*7)+dt*.02);W.kick-=rec;camPitch=clamp(camPitch+rec,AIM_UP,1.25);}
@@ -3471,16 +3526,16 @@ function updateArms(dt){
   // reloading: R, or on its own when the gun runs dry. Getting on a ride or hiding stops it; switching guns does too (equip).
   const am=def?ammoOf(def.id):null;
   if(W.reloadT>0){if(!on)W.reloadT=0;else{W.trigger=false;W.reloadT-=dt;if(W.reloadT<=0)finishReload();}}
-  else if(on&&am.m<=0&&W.nextShot<=0){if(am.r>0)startReload();else if(mouse.l)outOfAmmo();}
-  const want=on&&mouse.l&&!W.over&&W.reloadT<=0&&am.m>0&&state.started&&!state.paused;
+  else if(on&&am.m<=0&&W.nextShot<=0){if(am.r>0)startReload();else if(W.fireHeld)outOfAmmo();}
+  const want=on&&W.fireHeld&&!W.over&&W.reloadT<=0&&am.m>0&&state.started&&!state.paused;
   // the minigun winds up before it fires, and winds down when you let go
   if(def&&def.spinup){if(want){if(W.spin<.05&&audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'spinup');W.spin=Math.min(1,W.spin+dt/def.spinup);}else W.spin=Math.max(0,W.spin-dt/(def.spinup*1.6));}
   const firing=want&&(!def||!def.spinup||W.spin>=.35);
   // the gun rides in Phoenix's hand and eases toward the crosshair: a little weight, no snapping
-  if(on&&W.gun){const hb=handBone();if(hb){const g=W.gun.g;hb.getWorldPosition(_wb);g.position.copy(_wb);
+  if(on&&W.gun){const hb=handBone();if(hb){const g=W.gun.g;hb.getWorldPosition(_wb);g.position.copy(_wb);if(def.side)g.position.add(_wc.set(Math.cos(camYaw)*def.side,def.side*.25,-Math.sin(camYaw)*def.side));
     aimPoint(_wc);const rawD=_wc.distanceTo(camera.position);
     W.aimD=(W.snap||W.aimD<0)?rawD:W.aimD+(rawD-W.aimD)*(1-Math.exp(-dt*10));
-    aimDir(_wa);_wc.copy(camera.position).addScaledVector(_wa,W.aimD);g.lookAt(_wc);
+    aimDir(_wa);_wc.copy(camera.position).addScaledVector(_wa,W.aimD);if(LOOK.on)aimPoint(_wc);g.lookAt(_wc);
     if(W.snap){W.gq.copy(g.quaternion);W.snap=false;}
     else{const sw=def.spinup||def.rate<.8?12:def.hold==='pistol'?30:20;W.gq.slerp(g.quaternion,1-Math.exp(-dt*sw));g.quaternion.copy(W.gq);}
     if(W.gunKick>1e-3)g.translateZ(-W.gunKick*.045);
@@ -3497,10 +3552,10 @@ function updateArms(dt){
     W.trigger=false;am.m--;W.nextShot=1/(def.rate*(def.spinup?Math.max(.35,W.spin):1));
     W.gun.muzzle.getWorldPosition(_wb);aimPoint(_wc);_wa.copy(_wc).sub(_wb).normalize();
     let homing=null;if(def.id==='firework'){let bd=1e9;for(const t of weaponTargets()){if(!(t.ref&&t.ref.isRanger))continue;_wc.copy(t.pos).sub(camera.position);const al=_wc.dot(aimDir(_wq.__v||(_wq.__v=new THREE.Vector3())));if(al<0)continue;const dd=_wc.length();const ang=al/dd;if(ang>.9&&dd<bd){bd=dd;homing={pos:t.pos};}}}
-    W.sys.fire(def.id,_wb,_wa,homing?{homingTarget:homing}:undefined);W.sys.muzzleFlash(W.gun.muzzle,def.id);
+    W.sys.fire(def.id,_wb,_wa,homing?{homingTarget:homing}:undefined);W.sys.muzzleFlash(W.gun.muzzle,def.id);if(W.gun.state&&W.gun.state.kick)W.gun.state.kick();
     W.heat+=def.heatPerShot;if(W.heat>=1){W.heat=1;W.over=true;if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'overheat');floatText('Overheated!');}
     // recoil: a steady kick up plus a smooth sideways wave that each burst follows (it all recovers, see above)
-    {const k=def.recoil*(W.aiming?.5:1);
+    {const k=def.recoil*(W.aiming?.5:1)*(scoped()?clamp(W.zoom*3,.3,1):1);
       W.burst=W.clock-W.lastShot<Math.max(.35,1.5/def.rate)?W.burst+1:0;if(!W.burst)W.seed=R(0,TAU);W.lastShot=W.clock;
       const p0=camPitch;camPitch=clamp(camPitch-k,AIM_UP,1.25);W.kick+=p0-camPitch;
       const ky=k*.35*Math.sin(W.burst*.55+W.seed);camYaw+=ky;W.kickY+=ky;}
@@ -3518,6 +3573,7 @@ function updateArms(dt){
   updateCrosshair();
 }
 function onWeaponHit(h){
+  if(HB.onHit(h))return; // Harry Ballz, who guards the Man (harry.js)
   if(EC.onBlast(h))return; // pays for far splashes; mural squares, pop-up Rangers and job dust devils are handled there
   const ref=h.ref;
   if(ref&&(ref.isRanger||ref.p||ref.crowd!=null)&&!FR.fighting())blastAlarm(ref); // stray paint in a Greyscale fight doesn't call the Rangers
@@ -3528,9 +3584,15 @@ function onWeaponHit(h){
   else if(ref&&ref.crowd!=null){crowdCheer(ref.crowd,2.5);}
   if(h.direct&&audio.ctx&&h.point&&h.point.distanceTo(P.pos)<60)WP.weaponSound(h.weapon.id,audio.ctx,audio.sfx,'impact');
 }
+// HUD: the view through the scope, with a black blink while the eye goes to the glass
+function updateScope(){
+  const k=SC.k,el=$('#scope'),on=k>0;if(el.hidden===on)el.hidden=!on;if(!on)return;
+  el.style.setProperty('--in',k>.6?1:0);el.style.setProperty('--blk',(k<.6?k/.6:1-(k-.6)/.4).toFixed(2));
+  if(k>.6&&frameNo%4===0){const t=SCOPE[SC.lvl].x+'×  ·  '+Math.round(aimPoint(_wc).distanceTo(P.pos))+' m',b=$('#scopeX');if(b.textContent!==t)b.textContent=t;}
+}
 // HUD: crosshair, heat, hotbar
 function updateCrosshair(){
-  const ch=$('#crosshair');if(!ch)return;const on=armed()&&state.started;ch.hidden=!on;if(!on)return;
+  const ch=$('#crosshair');if(!ch)return;const on=armed()&&state.started&&!LOOK.on;ch.hidden=!on;if(!on)return;ch.classList.toggle('scoped',SC.k>.5);
   const def=W.def;const moving=Math.hypot(P.vel.x,P.vel.z)>1;const spread=(def.spread*(W.aiming?.4:1)*(moving?1.6:1))*500+6;
   ch.style.setProperty('--sp',spread.toFixed(1)+'px');const rl=W.reloadT>0;ch.style.setProperty('--heat',(rl?1-W.reloadT/def.ammo.reload:W.heat).toFixed(3));ch.classList.toggle('reload',rl);ch.classList.toggle('hit',W.hitT>0);ch.classList.toggle('over',W.over);ch.style.setProperty('--wc','#'+def.color.toString(16).padStart(6,'0'));
   const a=ammoOf(def.id),am=$('#ammo'),txt=rl?'Reloading':a.m+' / '+a.r;if(am.textContent!==txt)am.textContent=txt;
@@ -4399,7 +4461,7 @@ function envUpdate(dt){
 }
 
 // ================= main update =================
-const _v=new THREE.Vector3();
+const _v=new THREE.Vector3(),_eye=new THREE.Vector3();
 let hudTimer=0,mphShown=0,lastFenceMsg=0,frameNo=0,saveTimer=15,stepT=0,prevJump=false;
 function update(dt,rdt){rdt=rdt||dt;
   state.time+=dt/hourLen(state.time%24);frameNo++;
@@ -4479,7 +4541,7 @@ function update(dt,rdt){rdt=rdt||dt;
   if(speeding){addHeat(dt*.33);RG.lastSeen.copy(focusPos());RG.seenT=0;}
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
   updateArtCars(dt);bumpDriven(dt);updateKnocks(dt);updateGhosts(dt);updateRainbowTrail(dt);updateSkyRainbow(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FT.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);B2B.update(dt);CLUBS.update(dt);SHOPS.update(dt);MN.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateBusCrowd(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);MN.late();updatePhoenixLook(dt);
-  EG.update(dt);TRIP.update(dt);WN.update(dt);LK.update(dt);
+  EG.update(dt);TRIP.update(dt);WN.update(dt);LK.update(dt);HB.update(dt);
   CIN.update(dt);
   {if(!MOON.ready()){const u=UFO_SITE||(UFO_SITE=BC.PLACES.find(q=>q.id==='ufo'));if(u&&d2(P.pos,u)<520)MOON.preload(moonCtx());}} // build the Moon a slice at a time while Phoenix is near the saucer
   updateQuest();
@@ -4970,16 +5032,17 @@ function updateCamera(dt,cinematic){
   if(!cinematic&&CIN.active()){CIN.camera(camera,dt);return;}
   if(!cinematic&&B2B.active()){B2B.camera(camera,dt);return;}
   if(cinematic){const a=performance.now()*.00004+2.25;camera.position.set(Math.sin(a)*150,28,Math.cos(a)*150+20);camera.lookAt(0,20,-30);camera.fov=55;camera.updateProjectionMatrix();return;}
+  if(LOOK.on){if(!lookOk()||mouse.l||mouse.r||down('KeyZ','KeyB','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight')||Math.abs(touch.jx)+Math.abs(touch.jy)>.2)LOOK.on=false;else{lookCamera(dt);return;}}
   const f=focusPos();const v=P.vehicle;
-  const dist=P.ride?(P.ride.drop?24:P.ride.big?Math.max(camDist,P.ride.dist):26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,v.turbo&&v.turbo.ph!=='charge'?(v.camMin||16)+8:v.camMin||16):Math.max(camDist,v.kind==='bike'&&v.turbo&&v.turbo.ph!=='charge'?11:6.5)):DJ.active()?Math.max(camDist,11):camDist;
+  const dist=P.ride?(P.ride.drop?24:P.ride.big?Math.max(camDist,P.ride.dist):26):P.sky?Math.max(camDist,9):P.flying?Math.max(camDist,8):v?(v.kind==='art'?Math.max(camDist,v.turbo&&v.turbo.ph!=='charge'?(v.camMin||16)+8:v.camMin||16):Math.max(camDist,v.kind==='bike'&&v.turbo&&v.turbo.ph!=='charge'?11:6.5)):DJ.active()?Math.max(camDist,11):armed()?armDist:camDist;
   if(P.ride&&!P.ride.drop&&performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,P.ride.heading+Math.PI,dt*1.5);
   // turbo flight: tilt the view down so the height reads; ease back to the old pitch after landing
   if(v&&(v.kind==='art'||v.kind==='bike')){if(v.turbo&&v.turbo.ph!=='charge'){if(v.camBack==null)v.camBack=camPitch;if(performance.now()-lastLook>1400)camPitch=lerp(camPitch,v.kind==='bike'?.42:.5,Math.min(1,dt*1.2));}else if(v.camBack!=null){if(performance.now()-lastLook<=1400)v.camBack=null;else{camPitch=lerp(camPitch,v.camBack,Math.min(1,dt*1.5));if(Math.abs(camPitch-v.camBack)<.01)v.camBack=null;}}}
   const arm=armed();if(!arm&&camPitch<.02&&lastLook<=performance.now())camPitch=Math.min(.02,camPitch+(.03-camPitch)*Math.min(1,dt*8));
-  const sh=arm?(W.aiming?.7:.85):0;const shx=Math.cos(camYaw)*sh,shz=-Math.sin(camYaw)*sh;
+  const sh=arm?(W.aiming?.7:clamp(1+armDist*.08,1.1,1.5)):0;const shx=Math.cos(camYaw)*sh,shz=-Math.sin(camYaw)*sh;
   const ty=(v?(v.kind==='art'?v.deck+2.5:2):1.6)+(v&&v.kind==='art'?(v.pos.y||0):f.y)+(arm?.35:0);
   // pull the camera in when a tent, dome or car is between it and the player
-  let dd=arm?(W.aiming?2.8:clamp(dist,5,6.5)):dist;const ux=Math.sin(camYaw)*Math.cos(camPitch),uz=Math.cos(camYaw)*Math.cos(camPitch),uy=Math.sin(camPitch);
+  let dd=arm?(W.aiming?Math.min(2.8,dist):dist):dist;const ux=Math.sin(camYaw)*Math.cos(camPitch),uz=Math.cos(camYaw)*Math.cos(camPitch),uy=Math.sin(camPitch);
   if((!v||v.kind==='bike')&&f.y<4&&!P.ride&&!DJ.active()&&!(TENTS.cur&&TENTS.cur.shop)){for(let t=1.2;t<dist;t+=.5){const x=f.x+ux*t,z=f.z+uz*t,y=ty+uy*t;if(y>3.3)break;let hit=false;for(const o of obstaclesNear(x,z)){if(o.ramp)continue;if(Math.abs(x-o.x)>o.r+.3||Math.abs(z-o.z)>o.r+.3)continue;if((x-o.x)**2+(z-o.z)**2<(o.r+.3)**2){hit=true;break;}}if(hit){dd=Math.max(2.8,t-.6);break;}}}
   // aiming up: slide the camera in toward Phoenix instead of into the ground, so the view can keep tilting up
   if(arm&&uy<0)dd=Math.min(dd,(ty-f.y-.6)/-uy);
@@ -4996,12 +5059,14 @@ function updateCamera(dt,cinematic){
   _v.set(f.x+shx,ty-lookDrop-(inT&&!inT.club?.55:0),f.z+shz);
   // aiming up, look along the aim itself: this close, a camera pushed by a roof or lagging behind a run would throw the crosshair off
   if(arm&&uy<0){const k=Math.min(1,-camPitch/.3),c=camera.position;_v.set(lerp(_v.x,c.x-ux*dd,k),lerp(_v.y,c.y-uy*dd,k),lerp(_v.z,c.z-uz*dd,k));}
+  // looking through the scope: the camera sits just in front of Phoenix's eye and looks straight down the aim
+  if(SC.k>0){const k=SC.k*SC.k*(3-2*SC.k);_eye.set(f.x-ux*.8+Math.cos(camYaw)*.25,f.y+1.8-uy*.3,f.z-uz*.8-Math.sin(camYaw)*.25);camera.position.lerp(_eye,k>.98?1:k);_eye.set(camera.position.x-ux*dd,camera.position.y-uy*dd,camera.position.z-uz*dd);_v.lerp(_eye,k);}
   camera.lookAt(_v);camAimQ.copy(camera.quaternion);
   // shake: smooth wobble that fades, plus an upward punch per shot (looks only; aim uses camAimQ)
   if(W.shake>0||W.punch>1e-4){W.shT+=dt;const a=W.shake*.012,t=W.shT;camera.rotateX(W.punch+a*(Math.sin(t*41)*.6+Math.sin(t*67+1.3)*.4));camera.rotateY(a*(Math.sin(t*37+2.1)*.6+Math.sin(t*59+.4)*.4));}
   const spd=P.sky?P.sky.vel.length()*.5:P.flying?P.fv.length()*.6:v?Math.abs(v.speed):Math.hypot(P.vel.x,P.vel.z);
   // aim zoom (and the wider view inside a tent) eases in fast, about 0.15 s; the running FOV kick stays slow and soft
-  W.zf+=((W.aiming?W.zoom:inT?70/60:1)-W.zf)*Math.min(1,dt*12);W.sf+=(clamp(spd/26,0,1)*12-W.sf)*Math.min(1,dt*3);
+  W.zf+=((scoped()?(SC.k>.5?W.zoom:.8):W.aiming?W.zoom:inT?70/60:1)-W.zf)*Math.min(1,dt*(SC.k>.5?22:12));W.sf+=(clamp(spd/26,0,1)*12-W.sf)*Math.min(1,dt*3);
   const fov=60*W.zf+W.sf;if(Math.abs(camera.fov-fov)>.01){camera.fov=lerp(camera.fov,fov,Math.min(1,dt*20));camera.updateProjectionMatrix();}
 }
 
@@ -5015,15 +5080,18 @@ function fmtTime(t){const day=DAYS[Math.floor(t/24)%7];let h=Math.floor(t%24);co
 // bottom bar: the always-on key list for the moment (on foot, armed, sitting, dancing, in the pen, on a ride)
 const keyList=items=>items.filter(Boolean).map(([k,l])=>k.split(' ').map(x=>`<kbd>${x}</kbd>`).join('')+l).join('<i class="psep"></i>');
 function footKeys(){
+  if(LOOK.on)return keyList([['Mouse','Look around Phoenix'],['Scroll','Zoom'],['F','Back to normal']]);
+  if(scoped())return keyList([[mouse.r?'Mouse-L Z':'Z','Fire'],['C Scroll','Zoom the scope'],['R','Reload']]);
   const arm=armed()&&!P.sitting&&!P.dancing,pen=jailed(),guns=state.weapons&&state.weapons.length;
   return keyList([
-    arm&&['Mouse-L','Fire'],arm&&['Mouse-R','Aim'],arm&&['R','Reload'],
-    ['W A S D','Move'],['Shift','Run'],['Space','Jump'],['Z','Roll'],
+    ...(arm&&W.def.scope?[['Hold-click','Scope'],['Z','Fire']]:[arm&&['Mouse-L Z','Fire'],arm&&['Mouse-R','Aim']]),arm&&['R','Reload'],
+    ['W A S D','Move'],['Shift','Run'],['Space','Jump'],[arm?'B':'Z','Roll'],
     !pen&&['V','Fly'],
     P.sitting?['C','Stand up']:!arm&&['C','Sit'],
     P.dancing?['G','Stop dancing']:!arm&&['G','Dance'],
     guns&&(arm?['Q','Put gun away']:['Q','Blasters']),arm&&guns>1&&['1–0','Switch'],
     state.meltPower&&['X','Melt time'],
+    ['Scroll','Zoom'],['F','Look at me'],
     ['Tab','Phone'],['M','Map']]);
 }
 function rideKeys(kind){
@@ -5270,12 +5338,12 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());B2B.initB2B(b2bCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());LK.initLake(lkCtx());buildObstacleGrid();TRIP.initTrip(tripCtx());bakeGroundAO();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
+    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());B2B.initB2B(b2bCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());HB.initHarry(Object.assign(ftCtx(),{calm:()=>FR.fighting()||isFinite(MB)||/^(man|lightman)$/.test((QUESTS[state.quest]||{}).id)}));CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());LK.initLake(lkCtx());buildObstacleGrid();TRIP.initTrip(tripCtx());bakeGroundAO();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     restore(data||{});
     applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     window.__game={fpsMon,fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
-    window.__game.EG=EG;window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.FIND=FIND;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
+    window.__game.EG=EG;Object.assign(window.__game,{LOOK,SC,toggleLook,scoped,handleKey,setArmDist(d){armDist=d;}});window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.HB=HB;window.__game.FIND=FIND;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }

@@ -7,7 +7,7 @@
 // Progress lives in state.story.fort, so the save format does not change. Math.random only, never the seeded rnd().
 // Local frame: F0 = clockPos(7.2, 1500), +Z looks at the Man; local(lx, lz) turns a spot on the base into the world.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as FV from './fortvehicles.js?v=2';
+import * as FV from './fortvehicles.js?v=3';
 const { Kit, G, slab, fin, mats, textTex, camoTex, triplanar } = FV;
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -876,22 +876,22 @@ function nearThing() {
 }
 export function prompt() {
   const t = X && nearThing(); if (!t) return '';
-  const stars = X.wantedStars() > 0, no = 'The General won’t hand over keys while Rangers are after you.';
+  const stars = X.wantedStars() > 0, no = 'No badge flights while Rangers are after you. But the jets are free to take!', noVeh = 'Rangers are after you: the General only lends out jets. Take one and get away!';
   if (t.k === 'loo') return '<kbd>E</kbd>Flush yourself through the Blue Loo';
   if (t.k === 'general') return '<kbd>E</kbd>Talk to General Glitter';
   if (t.k === 'board') { const f = S(); return stars ? no : `<kbd>E</kbd>Start ${BADGE[t.b.id]}${f.badges[t.b.id] ? ' · badge earned ✓' : ''}${t.b.id === 'jet' && f.best.jet ? ` · best ${f.best.jet.toFixed(1)} s` : ''}`; }
   if (t.k === 'cannon') return '<kbd>E</kbd>Climb into the Homeward Cannon · fires you home to camp';
-  if (t.k === 'veh') return stars ? no : `<kbd>E</kbd>${FV.verb(t.v)} ${FV.label(t.v)}`;
+  if (t.k === 'veh') return stars && t.v.type !== 'jet' ? noVeh : `<kbd>E</kbd>${FV.verb(t.v)} ${FV.label(t.v)}`;
   return '';
 }
 export function interact() {
   const t = X && nearThing(); if (!t) return false;
   if (t.k === 'loo') { flush(t.l); return true; }
   if (t.k === 'general') { const f = S(); if (!f.met) { f.met = true; say('Keys are in them, cadet. Bring them back sparkly.'); X.toast('General Glitter: “Jets, choppers, bombers, tanks. All free. All paint. Badge boards are by each area if you want a challenge.”'); X.saveGame && X.saveGame(); } else { const left = ['tank', 'heli', 'jet', 'bomb'].filter(b => !f.badges[b]); say(f.wing ? 'Wing Commander on deck! Ten-hut!' : left.length ? GENERAL_LINES[1 + ['tank', 'heli', 'jet', 'bomb'].indexOf(pick(left))] : pick(GENERAL_LINES)); } X.sfx.chime(); return true; }
-  if (X.wantedStars() > 0 && (t.k === 'board' || t.k === 'veh')) { X.toast('The General won’t hand over keys while Rangers are after you.'); X.sfx.fail && X.sfx.fail(); return true; }
+  if (X.wantedStars() > 0 && (t.k === 'board' || (t.k === 'veh' && t.v.type !== 'jet'))) { X.toast('Rangers are after you! The General only lends out jets for a getaway.'); X.sfx.fail && X.sfx.fail(); return true; }
   if (t.k === 'board') { startChallenge(t.b.id); return true; }
   if (t.k === 'cannon') { cannonIn(); return true; }
-  if (t.k === 'veh') { if (CH && CH.v !== t.v && CH.id !== 'bomb') endChallenge(); FV.board(t.v); return true; }
+  if (t.k === 'veh') { if (CH && CH.v !== t.v && CH.id !== 'bomb') endChallenge(); const run = X.wantedStars() > 0; if (FV.board(t.v) && run) say('A getaway? I saw nothing, cadet. GO GO GO!'); return true; }
   return false;
 }
 export function key(code) {
@@ -975,6 +975,13 @@ export function phoneCard() {
 export function phoneAct(act) {
   if (act === 'ft-way') { X.go && X.go(Object.assign({ r: 14 }, places()[0])); return; }
   if (act === 'ft-flyby') { const f = S(); if (!f.wing || f.flyCool > 0) return; if (flyby()) f.flyCool = 60; }
+}
+// the phone's Rides tab: any jet comes to Phoenix wherever he is, stars or no stars
+export const jets = () => fleet ? fleet.filter(v => v.type === 'jet') : [];
+export function callJet(i, at) {
+  const v = jets()[i]; if (!v || X.P.ride) return false;
+  if (v.st !== 'park') FV.sendHome(v);
+  return FV.board(v, at);
 }
 export const OUTFIT = { id: 'wing', name: 'Wing Commander', need: 0, unlock: 'wings', how: 'Earn all four Fort Confetti badges', o: { kind: 'knight', body: 0xff8cc6, cape: 0x2ec4b6, hat: 0xffd23f, neon: 0xff4fa8 } };
 

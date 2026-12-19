@@ -530,7 +530,7 @@ function start(id) {
   for (const e of people) hush(e); people.length = 0;
   if (!M[id]) return;
   if (F().m !== id) Object.assign(F(), { m: id, st: 0, got: [], jobs0: -1 });
-  if (X.state.weapons.includes('splatter')) X.ensureAmmo('splatter', 120);
+  for (const id of ['voidkey', 'splatter']) if (X.state.weapons.includes(id)) X.ensureAmmo(id, 120);
   M[id].setup();
 }
 
@@ -551,7 +551,7 @@ export function update(dt) {
   rangerHelp(dt);
   updateGlobs(dt); updateCompass();
   // nobody gets stuck without paint in the middle of a mission
-  if (m && live.length && (ammoT -= dt) <= 0) { ammoT = 2; if (X.state.weapons.includes('splatter')) { const a = X.ammoOf('splatter'); if (a.m + a.r < 10) { X.ensureAmmo('splatter', 60); X.toast('Tinker’s delivery drone drops off fresh paint for your Splatter Blaster.'); } } }
+  if (m && live.length && (ammoT -= dt) <= 0) { ammoT = 2; const id = ['voidkey', 'splatter'].find(k => X.state.weapons.includes(k)); if (id) { const a = X.ammoOf(id); if (a.m + a.r < 10) { X.ensureAmmo(id, 60); X.toast(`Tinker’s delivery drone drops off more shots for your ${id === 'voidkey' ? 'Void Key' : 'Splatter Blaster'}.`); } } }
   for (let i = trash.length - 1; i >= 0; i--) if (d2(trash[i].at, X.P.pos) > 130) { for (const o of trash[i].list) dropObj(o); trash.splice(i, 1); }
 }
 export function addTargets(out, f) {

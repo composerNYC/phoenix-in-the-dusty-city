@@ -18,7 +18,7 @@ const $ = s => document.querySelector(s);
 
 // ================= numbers =================
 export const STAR_PAY = [0, 20, 50, 100, 180, 300];       // paid for every full minute spent at that many stars
-const GUN_PRICE = { splatter: 0, dots: 200, glitter: 350, bubble: 400, neon: 600, starry: 750, pow: 900, clock: 1100, firework: 1400, confetti: 1800 };
+const GUN_PRICE = { splatter: 100, dots: 200, glitter: 350, bubble: 400, neon: 600, starry: 750, pow: 900, clock: 1100, firework: 1400, confetti: 1800 };
 export const lemonadePrice = (stars, all) => all ? 150 * stars : 30 * stars + 20 * stars * stars;
 
 // wraps work on blasters and on cars: buy once, use on anything
@@ -267,6 +267,9 @@ function deliverCar(id, quiet) {
   spawnCar(id, x, z, h); E().selCar = id;
   if (!quiet) X.toast(`Playa Motors drops off ${CAR[id].name} right next to you. Press E to drive. Shift floors it, but speeding gets the Rangers’ attention.`);
 }
+// the phone's Rides tab: every car, free to borrow; a bought one keeps its wrap and waits for you after a reload
+export function rideCars() { return CAR_DEFS.map(c => ({ ...c, own: E().cars.includes(c.id), cruise: mph(c.max), floored: mph(c.boost), driving: !!(X.P.vehicle && X.P.vehicle.carId === c.id) })); }
+export function callCar(id) { if (!CAR[id]) return false; deliverCar(id, true); X.toast(`${CAR[id].name} rolls up right next to you. Press E to drive, Shift floors it.`); return true; }
 function spawnOwnedCars() {
   const e = E(); e.cars.forEach((id, i) => {
     if (cars[id]) return; const p = e.carPos[id]; const c = X.CAMP;

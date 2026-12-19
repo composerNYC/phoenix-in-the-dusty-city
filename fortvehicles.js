@@ -377,7 +377,8 @@ export function label(v) { return `${v.name} (${v.type === 'bomber' ? 'Big Sprin
 export function verb(v) { return v.type === 'tank' ? 'Drive' : 'Fly'; }
 
 // ---------------- boarding
-export function board(v) {
+// pickup (a world position): called from the phone, a jet swoops in and scoops Phoenix up right there, no runway
+export function board(v, pickup) {
   const P = X.P;
   if (P.ride || P.vehicle || X.jailed()) return false;
   for (const o of fleet) if (o !== v && o.st !== 'park' && o !== cur) sendHome(o);   // one vehicle out at a time
@@ -385,7 +386,11 @@ export function board(v) {
   cur = v; v.st = 'ride'; v.away = 0; v.fireT = 0; v.camP = null; solid(v);
   const ride = { big: true, fort: true, ground: v.type === 'tank', stand: v.type === 'tank', heading: v.heading, dist: 26, pos: v.pos, t: 0, v,
     update: (dt, inp) => rideUpdate(v, dt, inp), prompt: () => K.prompt(v), exit: () => leave(v) };
-  if (airborne(v)) {
+  if (pickup && airborne(v)) {
+    v.pos.set(pickup.x, Math.max(pickup.y, X.carFloor(pickup.x, pickup.z)) + 12, pickup.z); v.heading = P.heading; v.speed = 60; v.vy = 30; v.bank = 0; v.takeoff = { t: 0, ph: 'climb', vy: 42 };
+    X.flash && X.flash(); X.setCam(v.heading + PI, .2); X.sfx.whoosh(0);
+    X.toast(`${v.name} swoops in and scoops Phoenix up! Hands off the stick until it says so.`);
+  } else if (airborne(v)) {
     // hands-off take-off from the west end of the runway
     const p = K.local(-280, -10); v.pos.set(p.x, 0, p.z); v.heading = K.ROT + PI / 2; v.speed = 0; v.vy = 0; v.bank = 0; v.takeoff = { t: 0, ph: 'spool' };
     X.flash && X.flash(); ride.dist = v.type === 'bomber' ? 40 : 26;
@@ -483,7 +488,7 @@ function planeUpdate(v, dt, inp, fire) {
     const T = v.takeoff; T.t += dt;
     if (T.ph === 'spool') { v.m.flame && (v.m.flame.visible = true, v.m.flame.scale.set(1, 1, .5 + T.t)); if (T.t > .8) { T.ph = 'roll'; X.sfx.whoosh(0); } }
     else if (T.ph === 'roll') { v.speed += S.accel * dt; if (v.speed >= S.rotate) { T.ph = 'climb'; X.floatText('Rotate!'); } }
-    else { v.speed = Math.min(S.cruise, v.speed + S.accel * .5 * dt); v.vy = lerp(v.vy, v.type === 'bomber' ? 12 : 22, dt * 2); if (v.pos.y >= 80) { v.takeoff = null; v.vy = 0; X.stuntText("It's yours, cadet.", v.type === 'bomber' ? 'F drops glitter bombs · Q rainbow smoke · R home' : 'F confetti cannon · Q smoke · Z roll · X loop · R home'); } }
+    else { v.speed = Math.min(S.cruise, v.speed + S.accel * .5 * dt); v.vy = lerp(v.vy, T.vy || (v.type === 'bomber' ? 12 : 22), dt * 2); if (v.pos.y >= 80) { v.takeoff = null; v.vy = 0; X.stuntText("It's yours, cadet.", v.type === 'bomber' ? 'F drops glitter bombs · Q rainbow smoke · R home' : 'F confetti cannon · Q smoke · Z roll · X loop · R home'); } }
     v.pos.x += Math.sin(v.heading) * v.speed * dt; v.pos.z += Math.cos(v.heading) * v.speed * dt; v.pos.y = Math.max(0, v.pos.y + v.vy * dt);
     g.rotation.set(T.ph === 'climb' ? -.18 : 0, v.heading, 0);
     v.ride.dist = Math.max(8, S.cam - v.speed / 9);

@@ -190,7 +190,7 @@ function rangeStage() { return S().range; }
 function rangeNeed(st) { return st === 1 ? 5 : st === 2 ? 2 : st === 3 ? 3 : 0; }
 function startRangeStage(st) {
   S().range = st; S().hits = 0;
-  if (X.state.weapons.includes('splatter')) X.ensureAmmo('splatter', 90); // Tinker keeps your blaster topped up
+  for (const id of ['voidkey', 'splatter']) if (X.state.weapons.includes(id)) X.ensureAmmo(id, 90); // Tinker keeps your blaster topped up
   for (const t of range.targets) { t.up = t.stage === st; if (t.up) t.k = 0; }
   const msg = st === 1 ? 'Five cardboard Rangers. Splash them all. Left mouse fires, R reloads. Paint’s on me today.'
     : st === 2 ? 'Long shots! Stay behind the pink line and hold the right mouse button to aim. Paint drops on the way, so aim a little above them. The far ones only count from the line.'
@@ -397,7 +397,7 @@ export function onGoal(e) { if (X && e && e.byPhoenix) S().goal = true; }
 function talk(id) {
   const q = X.state.quest;
   if (id === 'tinker') {
-    if (q === X.questIdx('range') && !rangeStage()) { if (!X.state.weapons.length) X.giveWeapon('splatter'); startRangeStage(1); return; }
+    if (q === X.questIdx('range') && !rangeStage()) { if (!X.state.weapons.length) X.giveWeapon('voidkey'); startRangeStage(1); return; }
     if (q === X.questIdx('range')) { X.toast('Tinker: "Keep going, you’re doing great!"'); return; }
     say('tinker', q < X.questIdx('range') ? 'Building a range! Come back soon.' : 'Kazoo treating you well?'); return;
   }

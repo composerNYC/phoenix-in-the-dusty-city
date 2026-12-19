@@ -25,11 +25,13 @@ Progress saves automatically in the browser you play in. The online and download
 | W A S D, mouse | Move, look (click to lock the mouse) |
 | Space | Jump out of the plane, open your glider, jump. On a bike or in an art car: **turbo** (rockets, about 10 s of flight); in the air on a rocket bike: tricks |
 | W while skydiving | Dive or glide toward where you look |
-| Left / right mouse | Fire, aim (ammo is limited; the count is next to the crosshair) |
-| 1–0, mouse wheel | Switch guns |
+| Left / right mouse, Z | Fire, aim; Z also fires. With the Void Key, hold the click (good on a trackpad) or the right mouse button to look through the scope, C zooms it (ammo is limited; the count is next to the crosshair) |
+| 1–0 | Switch guns |
+| Mouse wheel | Zoom the camera (or the sniper scope) |
+| F (on foot) | Look at Phoenix: mouse to circle him, wheel to zoom, F to go back |
 | Q | Tap: put the gun away or take it out. Hold: gun wheel, point with the mouse, let go to pick (radio when you drive an art car) |
 | R | Reload (an empty gun reloads by itself) |
-| Z | Dodge roll (Rangers can't grab you mid-roll) |
+| B (or Z with no gun out) | Dodge roll (Rangers can't grab you mid-roll) |
 | B | Call the drop plane and jump again (or step on a glowing launch pad) |
 | E | Interact: hide in a porta-potty, change costume at a free closet, board, talk, gift, admire art, borrow a cyclist's bike, sit in the cinema, fly a jet at Fort Confetti. High on a rocket bike: let go and fly |
 | Shift | Run, pedal hard, floor the art car |
@@ -37,7 +39,7 @@ Progress saves automatically in the browser you play in. The online and download
 | X | Melt time (after the Dream quest) |
 | F · H | Flame cannons, horn (on a bike: the bell; ring it near cyclists for a parade) |
 | G | Dance (dancing in a crowd hides you from Rangers) |
-| Tab | Phone: jobs, call the plane, shop, gliders, outfits, stats |
+| Tab | Phone: jobs, rides (call any car or jet to you, free), shop, gliders, outfits, stats |
 | M · P · K · T | Map, pause and settings, photo mode, skip an hour |
 | Numpad number, or M then a number | Find an art car (Full Throttle is listed on the map too): it blinks on the map and minimap for a minute (Enter to go now, . to stop). Full Throttle, the pontoon boat, is #1 |
 
@@ -56,7 +58,7 @@ Your money is the green number at the top right.
 - **Stay wanted.** Every full minute you keep stars pays: 1★ $20, 2★ $50, 3★ $100, 4★ $180, 5★ $300. The line under the stars counts down to the next payday.
 - **Work.** Every side job pays dollars. New jobs on the Esplanade: Mural Painter (7:00), Shooting Gallery (8:00), Sky Courier (6:30), Playa Photographer (4:00), Dust Devil Wrangler (2:30), Porta-Potty Patrol (9:30, finish it for a VIP potty the Rangers can't see you enter), and Stone Cup Striker (Pebble, outside the stadium). Any goal you score in the Stone Cup pays a prize.
 - **Walk into the shops** on the Esplanade (they're on the map, M). In the Blaster Shop every blaster floats on its own pedestal: walk up and press E to buy it. There are also ammo crates, a wrap bar, cars and Ranger lemonade. The five food places (Flapjack Shack, Popsicle Playa, Grilled Cheese Collective, Pickle Palace, Noodle Nebula) bring hearts back, and water is free.
-- **Spend it** in the phone's Shop tab: ammo for the blasters you own, blasters (you start with the Splatter Blaster; the shop is the only place to get the others), wraps for blasters and cars, five cars from Playa Motors (delivered next to you; floor it with Shift and the Rangers come), and lemonade for the Rangers when the stars get too hot (one star off, or a party that clears them all).
+- **Spend it** in the phone's Shop tab: ammo for the blasters you own, blasters (you start with the Void Key; the shop is the only place to get the others), wraps for blasters and cars, five cars from Playa Motors (delivered next to you; floor it with Shift and the Rangers come), and lemonade for the Rangers when the stars get too hot (one star off, or a party that clears them all).
 
 ## The Giant City
 
