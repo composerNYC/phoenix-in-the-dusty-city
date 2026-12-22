@@ -396,7 +396,7 @@ export function board(v, pickup) {
     X.flash && X.flash(); ride.dist = v.type === 'bomber' ? 40 : 26;
     X.setCam(v.heading + PI, v.type === 'bomber' ? .35 : .2);
     X.toast(v.type === 'bomber' ? `${v.name} rumbles onto the runway. Hang on, cadet: she takes off by herself.` : `${v.name} lines up on the runway. Hands off the stick until it says so!`);
-  } else if (heliT(v)) { ride.dist = v.type === 'scoop' ? 22 : 17; X.setCam(v.heading + PI, .3); X.toast(`${v.name} spins up. Space to lift off, C to come down.`); }
+  } else if (heliT(v)) { ride.dist = v.type === 'scoop' ? 22 : 17; X.setCam(v.heading + PI, .3); X.toast(touchOn() ? `${v.name} spins up. Hold Jump to lift off, Fly to come down.` : `${v.name} spins up. Space to lift off, C to come down.`); }
   else { ride.dist = 15; X.setCam(v.heading + PI, .3); X.toast(`Phoenix climbs into ${v.name}'s hatch. W to roll, the mouse aims the turret, F fires paint.`); }
   ride.heading = v.heading; P.ride = ride; v.ride = ride;
   X.player.g.visible = v.type === 'tank';
@@ -440,7 +440,7 @@ function stepOut(v) {
 export function update(dt) {
   const P = X.P, f = X.focusPos();
   if (cur && (!P.ride || P.ride.v !== cur)) {   // somebody cleared the ride from outside (jail, a new drop, the airport plane)
-    const v = cur; cur = null; v.ride = null; v.trick = null; sendHome(v); X.player.g.visible = true;
+    const v = cur; cur = null; v.ride = null; v.trick = null; sendHome(v); X.player.g.visible = true; K.onLeave && K.onLeave(v, true);   // bomb sight, Colour Drop
   }
   for (const v of fleet) {
     solid(v);
@@ -465,7 +465,24 @@ function flyHome(v, dt) {
   if (A.t > 9) park(v);
 }
 
+// touch controls (X.touch = game.js's touch object: jx/jy stick, on): the stick steers, the Jump button held = up,
+// the Fly button held = down (V does nothing else while riding). game.js only latches touch.jump on press, so the two
+// buttons are watched here for their held state.
+const TH = { up: false, down: false, wired: false }, _ti = { fwd: false, back: false, left: false, right: false, boost: false, up: false, down: false };
+function wireTouch() {
+  if (TH.wired || typeof document === 'undefined') return; TH.wired = true;
+  const hold = (k, key) => { const b = document.querySelector(`#touchUI [data-k="${k}"]`); if (!b) return; const on = () => { TH[key] = true; }, off = () => { TH[key] = false; }; b.addEventListener('touchstart', on, { passive: true }); b.addEventListener('touchend', off); b.addEventListener('touchcancel', off); };
+  hold('Space', 'up'); hold('KeyV', 'down');
+}
+function touchOn() { return !!(X.touch && X.touch.on); }
+function withTouch(inp) {
+  const t = X.touch; if (!t || !t.on) return inp; wireTouch();
+  const o = _ti; o.boost = !!inp.boost;
+  o.fwd = !!inp.fwd || t.jy < -.35; o.back = !!inp.back || t.jy > .35; o.left = !!inp.left || t.jx < -.35; o.right = !!inp.right || t.jx > .35;
+  o.up = TH.up || !!t.jump; o.down = TH.down; return o;
+}
 function rideUpdate(v, dt, inp) {
+  inp = withTouch(inp);
   const P = X.P, k = X.keys, fire = !!(k.KeyF || X.mouse.l);
   if (v.type === 'tank') tankUpdate(v, dt, inp, fire);
   else if (heliT(v)) heliUpdate(v, dt, inp, fire);
@@ -507,7 +524,7 @@ function planeUpdate(v, dt, inp, fire) {
   if (!T || T.k !== 'loop') v.heading = wrapA(v.heading + (v.type === 'bomber' ? v.bank / S.bank * S.turn : Math.sin(v.bank) * S.turn) * dt);
   const want = inp.boost ? S.shift : inp.fwd ? S.w : inp.back ? S.s : S.cruise;
   v.speed = lerp(v.speed, want, Math.min(1, dt * .9));
-  const climb = (k.Space ? 1 : 0) - (k.KeyC ? 1 : 0);
+  const climb = (k.Space || inp.up ? 1 : 0) - (k.KeyC || inp.down ? 1 : 0);
   v.vy = lerp(v.vy, climb * S.climb, Math.min(1, dt * 2.5));
   const dir = _v.set(Math.sin(v.heading), 0, Math.cos(v.heading));
   let pitch = -Math.atan2(v.vy, Math.max(v.speed, 1)) * .8, roll = -v.bank;
@@ -613,7 +630,7 @@ function heliUpdate(v, dt, inp, fire) {
   const floor = X.carFloor(p.x, p.z), grounded = p.y - floor < .15;
   v.speed = lerp(v.speed, grounded && v.vy <= 0 ? 0 : want, Math.min(1, dt * (fwd ? 1.1 : .8)));
   v.heading = wrapA(v.heading + turn * 1.5 * dt);
-  const vyT = k.Space ? 10 : k.KeyC ? -12 : 0; v.vy = lerp(v.vy, vyT, Math.min(1, dt * 3));
+  const vyT = k.Space || inp.up ? 10 : k.KeyC || inp.down ? -12 : 0; v.vy = lerp(v.vy, vyT, Math.min(1, dt * 3));
   const ox = p.x, oz = p.z;
   p.x += Math.sin(v.heading) * v.speed * dt; p.z += Math.cos(v.heading) * v.speed * dt;
   let fl = X.carFloor(p.x, p.z);
@@ -665,7 +682,7 @@ function tankUpdate(v, dt, inp, fire) {
   else if (v.camP != null) { v.camP = lerp(v.camP, .3, Math.min(1, dt * 2)); X.setCam(null, v.camP); if (v.camP > .29) v.camP = null; }
   v.fireT -= dt; v.popT = Math.max(0, (v.popT || 0) - dt);
   if (fire && v.fireT <= 0) { v.fireT = .7; K.fireShell(v); v.m.daisy.scale.setScalar(2.2); }
-  if (X.keys.Space && v.popT <= 0) { v.popT = 6; K.poppers(v); }
+  if ((X.keys.Space || inp.up) && v.popT <= 0) { v.popT = 6; K.poppers(v); }
   if (Math.abs(v.speed) > 2) { v.dustT = (v.dustT || 0) - dt; if (v.dustT <= 0) { v.dustT = .12; X.emitPuff(p.x - Math.sin(v.heading) * 3.5, p.z - Math.cos(v.heading) * 3.5, 1.4, .3); } }
 }
 export function muzzleWorld(v, out) { return out.copy(v.m.muzzle).applyMatrix4(v.m.turret.matrixWorld); }

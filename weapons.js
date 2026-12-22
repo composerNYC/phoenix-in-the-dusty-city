@@ -8,7 +8,7 @@
 // export weaponSound(id, audioCtx, destination, kind)
 // export hitEffectSprite(effect) -> THREE.Sprite   (sprite.userData.update(dt, t) animates it)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { buildGun3D } from './gunkit.js';
+import { buildGun3D } from './gunkit.js?v=1';
 import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=2';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -253,14 +253,14 @@ export const WEAPONS = [
   { id: 'voidkey', name: 'Void Key', artist: 'Phoenix', blurb: 'A sniper: half golden key, half bottomless black hole. Hold the click to look through the scope, press Z to shoot.', color: 0x9a3cff, auto: false, rate: 1.5, spread: 0, pellets: 1, speed: 260, gravity: 0, range: 320, heatPerShot: 0, coolRate: 1, recoil: .05, shake: .4, zoom: .6, scope: true, side: .2, effect: 'stun', effectDur: 6, aoe: 0, hold: 'rifle', proj: 'key', story: true },
   { id: 'splatter', name: 'Splatter Blaster', artist: 'Jackson Pollock', blurb: 'Action painting, now with extra action — drip, flick and splat Rangers into a happy daze.', color: 0xffb627, auto: true, rate: 9, spread: .04, pellets: 1, speed: 44, gravity: 7, range: 40, heatPerShot: 0, coolRate: 1, recoil: .012, shake: .07, zoom: .8, effect: 'stun', effectDur: 1.4, aoe: 0, hold: 'pistol', proj: 'blob' },
   { id: 'starry', name: 'Starry Night Rifle', artist: 'Vincent van Gogh', blurb: 'Fires swirling stars so dreamy the target has to sit down and think about the sky for a while.', color: 0xffd84a, auto: false, rate: 1.3, spread: 0, pellets: 1, speed: 95, gravity: 0, range: 130, heatPerShot: 0, coolRate: 1, recoil: .055, shake: .35, zoom: .45, effect: 'stun', effectDur: 6, aoe: 0, hold: 'rifle', proj: 'star' },
-  { id: 'dots', name: 'Dot Repeater', artist: 'Yayoi Kusama', blurb: 'Infinity polka dots per second. Rangers lose track of which way is the porta-potty.', color: 0xff2d55, auto: true, rate: 16, spread: .055, pellets: 1, speed: 56, gravity: 2, range: 45, heatPerShot: .03, coolRate: .45, recoil: .006, shake: .05, zoom: .8, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'pistol', proj: 'dot' },
+  { id: 'dots', name: 'Dot Repeater', artist: 'Yayoi Kusama', blurb: 'Infinity polka dots per second. Rangers lose track of which way is the porta-potty.', color: 0xff2d55, auto: true, rate: 16, spread: .055, pellets: 1, speed: 56, gravity: 2, range: 45, heatPerShot: .05, coolRate: .45, recoil: .006, shake: .05, zoom: .8, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'pistol', proj: 'dot' },
   { id: 'pow', name: 'POW! Launcher', artist: 'Roy Lichtenstein', blurb: 'Lobs a Ben-Day shell that goes POW! in four colors and blows everyone back a panel.', color: 0xffe600, auto: false, rate: .9, spread: .01, pellets: 1, speed: 26, gravity: 14, range: 60, heatPerShot: 0, coolRate: 1, recoil: .09, shake: .6, zoom: .75, effect: 'knockback', effectDur: 1.6, aoe: 4.5, hold: 'rifle', proj: 'shell' },
   { id: 'clock', name: 'Melting Clock Cannon', artist: 'Salvador Dalí', blurb: 'The persistence of memory, weaponised: a golden orb that makes time go all droopy.', color: 0xe6b84a, auto: false, rate: .6, spread: 0, pellets: 1, speed: 12, gravity: 0, range: 45, heatPerShot: 0, coolRate: 1, recoil: .06, shake: .4, zoom: .75, effect: 'slow', effectDur: 6, aoe: 5, hold: 'rifle', proj: 'orb' },
   { id: 'glitter', name: 'Glitter Shotgun', artist: 'Studio 54 Disco Ball', blurb: 'A fabulous cone of glitter. They will be finding it in their boots until next year.', color: 0xff6ad5, auto: false, rate: 1.6, spread: .13, pellets: 12, speed: 48, gravity: 4, range: 22, heatPerShot: 0, coolRate: 1, recoil: .07, shake: .45, zoom: .8, effect: 'blind', effectDur: 3.5, aoe: 0, hold: 'rifle', proj: 'glitter' },
   { id: 'bubble', name: 'Bubble Gun', artist: 'René Magritte', blurb: "Ceci n'est pas une prison: a bubble that floats a Ranger gently into the clouds.", color: 0x8fd0ff, auto: false, rate: 2, spread: .02, pellets: 1, speed: 13, gravity: -.6, range: 35, heatPerShot: 0, coolRate: 1, recoil: .02, shake: .1, zoom: .8, effect: 'trap', effectDur: 4.5, aoe: 0, hold: 'pistol', proj: 'bubble' },
-  { id: 'neon', name: 'Neon Beam', artist: 'Keith Haring × Wassily Kandinsky', blurb: 'A dancing ribbon of pure neon line-art. Hold to paint, watch the heat.', color: 0x39ff88, auto: true, rate: 12, spread: 0, pellets: 1, speed: Infinity, gravity: 0, range: 35, heatPerShot: .018, coolRate: .35, recoil: .002, shake: .06, zoom: .7, effect: 'stun', effectDur: .9, aoe: 0, hold: 'rifle', proj: 'beam', beam: true },
-  { id: 'firework', name: 'Firework Launcher', artist: 'Cai Guo-Qiang', blurb: 'Heat-seeking celebration rockets. Every hit is a finale.', color: 0xff4422, auto: false, rate: 1.2, spread: .02, pellets: 1, speed: 18, gravity: 0, range: 70, heatPerShot: .22, coolRate: .4, recoil: .05, shake: .35, zoom: .75, effect: 'stun', effectDur: 3, aoe: 3.5, hold: 'rifle', proj: 'rocket' },
-  { id: 'confetti', name: 'Confetti Minigun', artist: 'Party Maximalism', blurb: 'Six spinning barrels of birthday. Wind it up and make it rain.', color: 0x22e0ff, auto: true, rate: 22, spread: .08, pellets: 1, speed: 38, gravity: 5, range: 30, heatPerShot: .012, coolRate: .3, recoil: .004, shake: .12, zoom: .8, effect: 'stun', effectDur: .7, aoe: 0, hold: 'rifle', proj: 'flake', spinup: .45 },
+  { id: 'neon', name: 'Neon Beam', artist: 'Keith Haring × Wassily Kandinsky', blurb: 'A dancing ribbon of pure neon line-art. Hold to paint, watch the heat.', color: 0x39ff88, auto: true, rate: 12, spread: 0, pellets: 1, speed: Infinity, gravity: 0, range: 35, heatPerShot: .048, coolRate: .35, recoil: .002, shake: .06, zoom: .7, effect: 'stun', effectDur: .9, aoe: 0, hold: 'rifle', proj: 'beam', beam: true },
+  { id: 'firework', name: 'Firework Launcher', artist: 'Cai Guo-Qiang', blurb: 'Heat-seeking celebration rockets. Every hit is a finale.', color: 0xff4422, auto: false, rate: 1.2, spread: .02, pellets: 1, speed: 18, gravity: 0, range: 70, heatPerShot: .6, coolRate: .4, recoil: .05, shake: .35, zoom: .75, effect: 'stun', effectDur: 3, aoe: 3.5, hold: 'rifle', proj: 'rocket' },
+  { id: 'confetti', name: 'Confetti Minigun', artist: 'Party Maximalism', blurb: 'Six spinning barrels of birthday. Wind it up and make it rain.', color: 0x22e0ff, auto: true, rate: 22, spread: .08, pellets: 1, speed: 38, gravity: 5, range: 30, heatPerShot: .025, coolRate: .3, recoil: .004, shake: .12, zoom: .8, effect: 'stun', effectDur: .7, aoe: 0, hold: 'rifle', proj: 'flake', spinup: .45 },
   // story blasters (story.js) are won in missions, never sold in the shop
   { id: 'kazoo', name: 'Kazoo Derringer', artist: 'Festival brass bands', blurb: 'Two barrels, two kazoos. Anyone you hit can’t help doing a little dance.', color: 0xd9b44a, auto: false, rate: 3.2, spread: .035, pellets: 2, speed: 50, gravity: 4, range: 38, heatPerShot: 0, coolRate: 1, recoil: .03, shake: .14, zoom: .8, effect: 'confuse', effectDur: 2.6, aoe: 0, hold: 'pistol', proj: 'dot', story: true },
   { id: 'lily', name: 'Water Lily Marksman', artist: 'Claude Monet', blurb: 'A soft-focus bolt from far away. Everything the Ranger sees goes impressionist for a while.', color: 0x7fbf96, auto: false, rate: 1, spread: 0, pellets: 1, speed: 90, gravity: 0, range: 110, heatPerShot: 0, coolRate: 1, recoil: .05, shake: .3, zoom: .45, effect: 'blind', effectDur: 4, aoe: 0, hold: 'rifle', proj: 'blob', story: true },
@@ -877,7 +877,16 @@ function effectTex(effect) {
     return ctex(c);
   });
 }
+// Pooled per effect: game.js takes the old icon off the Ranger before it asks for a new one on every hit (a minigun hits
+// 22 times a second), so an icon that is no longer in the scene is handed out again instead of a new sprite + material.
+const FX_POOL = {};
+function inScene(o) { for (let p = o; p; p = p.parent) if (p.isScene) return true; return false; }
 export function hitEffectSprite(effect) {
+  const pool = FX_POOL[effect] || (FX_POOL[effect] = []);
+  for (const s of pool) if (!inScene(s)) { if (s.parent) s.parent.remove(s); s.position.set(0, 0, 0); s.scale.setScalar(1.1); s.material.rotation = 0; return s; }
+  const s = makeEffectSprite(effect); pool.push(s); return s;
+}
+function makeEffectSprite(effect) {
   const m = new THREE.SpriteMaterial({ map: effectTex(effect), transparent: true, depthWrite: false, depthTest: true });
   const s = new THREE.Sprite(m); s.scale.setScalar(1.1); s.renderOrder = 5; s.userData.effect = effect;
   const ph = Math.random() * TAU;
@@ -1379,7 +1388,7 @@ export function createWeaponSystem(scene, camera) {
         case 'firework': fxAdd.spawn(x - pr.v.x * .012, y - pr.v.y * .012, z - pr.v.z * .012, R(-1, 1) - pr.v.x * .1, R(-1, 1) - pr.v.y * .1, R(-1, 1) - pr.v.z * .1, pick([0xffb040, 0xffe080, 0xff6a20]), R(.05, .1), R(.2, .45), 1, 2, 1, .5, 3, 1, 1); if (frame % 2 === 0) fxNorm.spawn(x, y, z, R(-.2, .2), R(.1, .5), R(-.2, .2), 0xc8c0b4, R(.12, .2), R(.6, 1), 5, -.2, .5, 3, 1, .4); break;
       }
       // collisions
-      let hitT = null, s = -1; const rad = def.id === 'bubble' ? .2 : def.id === 'orb' ? .2 : .06;
+      let hitT = null, s = -1; const rad = def.id === 'bubble' ? .2 : def.proj === 'orb' ? .2 : .06;
       for (let k = 0; k < T.length; k++) { const ss = sweep(pr.prev, pr.p, T[k], rad); if (ss >= 0 && (s < 0 || ss < s)) { s = ss; hitT = T[k]; } }
       let impact = false, gHit = false;
       if (hitT) { _v4.lerpVectors(pr.prev, pr.p, s); impact = true; }

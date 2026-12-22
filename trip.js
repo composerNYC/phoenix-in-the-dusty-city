@@ -236,6 +236,7 @@ export function update(dt) {
 // the trail feedback, inside the grade pass: blends this frame into the last one (a slow spin and zoom so trails flow outward)
 export function post(renderer, rt) {
   if (!T.on || T.lvl < .01 || !quad) { T.fresh = true; return rt; }
+  if (histA.width !== rt.width || histA.height !== rt.height) { histA.setSize(rt.width, rt.height); histB.setSize(rt.width, rt.height); T.fresh = true; }   // size to the picture: the first resize() can run before initTrip made the buffers
   const u = trailMat.uniforms, k = T.lvl * T.trailK;
   u.tCur.value = rt.texture; u.tPrev.value = histA.texture; u.uFresh.value = T.fresh ? 1 : 0; T.fresh = false;
   u.uKeep.value = .45 * k; u.uGlow.value = .78 * k; u.uZoom.value = 1 - .0018 * k; u.uSpin.value = .0012 * k * Math.sin(clock * .3); u.uHue.value = .015 * k;

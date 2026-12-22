@@ -6,7 +6,8 @@
 // Full Throttle (Chase's pontoon art car) is amphibious: on the lake it floats and rides the swells, on the playa it rolls on.
 // On its own it cruises a few laps of the lake, ties up at the dock for a while, then takes a tour of the deep playa and back.
 // game.js hands this module a context (initLake) and calls update(dt), afterMove(dt), artCar(v, dt), floatCar(v, dt),
-// ground(x, z), prompt()/interact() (the E list), key(code), engine(), camFloor(x, z), wade(), places(), address(x, z).
+// ground(x, z), prompt()/interact() (the E list), key(code), engine(), camFloor(x, z), wade(), places(), address(x, z),
+// carWall(v, dt) for every other vehicle; flycar.js gets deepWater(p).
 // The ride protocol is the same as fort.js: P.ride = { big:true, update(dt,inp), prompt(), exit() }. Math.random only.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
@@ -630,15 +631,21 @@ void main(){vec2 d=vUv-.5;float r=length(d)*2.;float a=smoothstep(1.,.35,r)*vA;f
   });
   const fm = new THREE.Mesh(foGeo, foamMat); fm.frustumCulled = false; fm.renderOrder = 3; X.scene.add(fm);
 }
+let pLive = false;   // set by spray()/foam(); updateParticles() clears it once every particle is gone (and that is uploaded)
 function spray(x, y, z, vx, vy, vz, n) {
+  if (!lakeNear) return;
+  pLive = true;
   for (let k = 0; k < n; k++) { const i = spCur; spCur = (spCur + 1) % SP_N; spPos[i * 3] = x + R(-.3, .3); spPos[i * 3 + 1] = y; spPos[i * 3 + 2] = z + R(-.3, .3); spVel[i * 3] = vx + R(-1.5, 1.5); spVel[i * 3 + 1] = vy + R(-1, 2); spVel[i * 3 + 2] = vz + R(-1.5, 1.5); spLife[i] = R(.6, 1.1); }
 }
-function foam(x, z, size, life) { const i = foCur; foCur = (foCur + 1) % FO_N; foPos[i * 3] = x; foPos[i * 3 + 1] = Math.random() * TAU; foPos[i * 3 + 2] = z; foLife[i] = life || 1; foSize[i] = size; foE[i] = edge(x, z); }
+let lakeNear = true;   // far from the lake nobody sees wakes or spray: don't pile them up to flash on return
+function foam(x, z, size, life) { if (!lakeNear) return; pLive = true; const i = foCur; foCur = (foCur + 1) % FO_N; foPos[i * 3] = x; foPos[i * 3 + 1] = Math.random() * TAU; foPos[i * 3 + 2] = z; foLife[i] = life || 1; foSize[i] = size; foE[i] = edge(x, z); }
 function updateParticles(dt) {
-  for (let i = 0; i < SP_N; i++) { if (spLife[i] <= 0) continue; spLife[i] -= dt; spVel[i * 3 + 1] -= 14 * dt; spPos[i * 3] += spVel[i * 3] * dt; spPos[i * 3 + 1] += spVel[i * 3 + 1] * dt; spPos[i * 3 + 2] += spVel[i * 3 + 2] * dt; if (spLife[i] <= 0) spPos[i * 3 + 1] = -1e4; }
+  if (!pLive) return; let alive = 0;
+  for (let i = 0; i < SP_N; i++) { if (spLife[i] <= 0) continue; alive++; spLife[i] -= dt; spVel[i * 3 + 1] -= 14 * dt; spPos[i * 3] += spVel[i * 3] * dt; spPos[i * 3 + 1] += spVel[i * 3 + 1] * dt; spPos[i * 3 + 2] += spVel[i * 3 + 2] * dt; if (spLife[i] <= 0) spPos[i * 3 + 1] = -1e4; }
   spGeo.attributes.position.needsUpdate = true;
-  const f = dt / 2.6; for (let i = 0; i < FO_N; i++) if (foLife[i] > 0) foLife[i] = Math.max(0, foLife[i] - f);
+  const f = dt / 2.6; for (let i = 0; i < FO_N; i++) if (foLife[i] > 0) { alive++; foLife[i] = Math.max(0, foLife[i] - f); }
   foGeo.attributes.aP.needsUpdate = foGeo.attributes.aLife.needsUpdate = foGeo.attributes.aSize.needsUpdate = foGeo.attributes.aE.needsUpdate = true;
+  if (!alive) pLive = false;   // this frame's upload already holds them all dead
 }
 
 // ================= boat physics (Phoenix's, the rivals', the ones drifting home) =================
@@ -935,7 +942,8 @@ function finishRace(r) {
   X.stuntText(pl === 1 ? 'OASIS CUP CHAMPION!' : `${ORD[pl - 1]} PLACE`, `${fmtT(t)}${rec ? ' · new best time!' : ' · best ' + fmtT(best)}`);
   X.sfx.chime && X.sfx.chime();
   RACE.result = { place: pl, time: t, rec }; RACE.st = 'done'; RACE.on = false; hudT = 0; hud();
-  setTimeout(() => { if (!RACE.on) { for (const q of RACE.racers) if (q.b.rival) { q.b.mode = 'cruise'; q.b.skill = 1; q.b.baseSkill = 0; } hud(false); } }, 6000);
+  for (const q of RACE.racers) if (q.b.rival) { q.b.mode = 'cruise'; q.b.skill = 1; q.b.baseSkill = 0; }   // right away: autoBoat has no 'race' mode, they would stop dead
+  setTimeout(() => { if (!RACE.on) hud(false); }, 6000);
 }
 function endRace(why) {
   if (!RACE.on) return; RACE.on = false; RACE.st = '';
@@ -1022,7 +1030,7 @@ export function artCar(v, dt) {
   if (FTX.mode === 'tour') {   // out of the water and once round the lake on the playa, then back in by the dock
     if (!FTX.wp || Math.hypot(FTX.wp.x - v.pos.x, FTX.wp.z - v.pos.z) < 14) {
       FTX.tour++; const a = DOCK.a + .9 + FTX.tour * .55;
-      if (FTX.tour > 11) { FTX.mode = 'lake'; FTX.tour = 0; FTX.a = 0; FTX.wp = null; }
+      if (FTX.tour > 11) { FTX.mode = 'lake'; FTX.tour = 0; FTX.a = 0; FTX.laps = 0; FTX.wp = null; }   // laps restart with the angle: one lap, the dock, one lap, a tour
       else { const r = shoreR(a) + 55; FTX.wp = { x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r }; }
     }
     if (FTX.wp) { tx = FTX.wp.x; tz = FTX.wp.z; }
@@ -1040,6 +1048,29 @@ export function artCar(v, dt) {
   return true;
 }
 function aroundWhirlP(p, t) { return aroundWhirl({ pos: p }, t); }
+
+// ================= every other vehicle at the lake =================
+// Only Full Throttle floats. Cars, bikes and the other art cars wade the shallow shelf and turn back where it gets deep:
+// game.js calls carWall(v, dt) after it moved Phoenix's vehicle, and flycar.js asks deepWater(p) so a flying car does not
+// come down on the lake (it glides on to the shore).
+const DEEP_E = 6;   // meters in from the waterline: about half a meter of water over the bed
+const deepAt = (x, z) => { const e = edge(x, z); return e > DEEP_E && !(e < 70 && onDeck(x, z)); };
+export function carWall(v, dt) {
+  if (!X || !v || v === X.FTS.car || (v.kind === 'car' && v.air)) return false;   // a car in the air: flycar.js
+  if (v.turbo || v.air || v.pos.y > 2.5) { v.dry = null; return false; }   // rocket turbo or a bike jump: the air is no wall; where it lands is checked then
+  const p = v.pos; v.wallCd = Math.max(0, (v.wallCd || 0) - dt);
+  if (!deepAt(p.x, p.z)) { const d = v.dry || (v.dry = { x: 0, y: 0, z: 0 }); d.x = p.x; d.y = p.y; d.z = p.z; return false; }
+  if (v.dry && Math.abs(v.dry.x - p.x) + Math.abs(v.dry.z - p.z) < 30) p.set(v.dry.x, v.dry.y, v.dry.z);   // back to where it was last frame, like a wall
+  else { const dx = p.x - CX, dz = p.z - CZ, a = Math.atan2(dz, dx), r = shoreR(a) - DEEP_E; p.x = CX + Math.cos(a) * r; p.z = CZ + Math.sin(a) * r; if (v.kind === 'bike' && !v.air) p.y = ground(p.x, p.z); }
+  v.speed *= -.25;
+  if (v === P().vehicle && v.wallCd <= 0) { v.wallCd = 1.5; X.sfx.thud && X.sfx.thud(); X.floatText('Too deep! Only Full Throttle can swim'); spray(p.x, surfY(p.x, p.z), p.z, 0, 3, 0, 10); }
+  return true;
+}
+const _dw = { x: 0, z: 0, y: 0 };
+export function deepWater(p) {   // null, or the way out to the shore (x, z) and the water's height (y)
+  if (!deepAt(p.x, p.z)) return null;
+  const dx = p.x - CX, dz = p.z - CZ, rc = Math.hypot(dx, dz) || 1; _dw.x = dx / rc; _dw.z = dz / rc; _dw.y = surfY(p.x, p.z); return _dw;
+}
 
 // ================= Phoenix in the water =================
 const SW = { on: false, wade: false, t: 0, said: false };
@@ -1132,7 +1163,7 @@ export function update(dt) {
   T += dt; U.uT.value = T;
   const Pp = P(), night = X.night;
   if (cur && Pp.ride !== cur.ride) { const b = cur; cur = null; b.ride = null; b.mode = b.slot ? 'left' : 'cruise'; X.player.g.rotation.order = 'XYZ'; X.player.g.rotation.set(0, Pp.heading, 0); if (RACE.on) endRace('quit'); }   // jail, a new drop, the airport plane...
-  const f = X.focusPos(), dl = Math.hypot(f.x - CX, f.z - CZ), near = dl < R0 + 700;
+  const f = X.focusPos(), dl = Math.hypot(f.x - CX, f.z - CZ), near = dl < R0 + 700; lakeNear = near;
   for (const b of boats) {
     if (b === cur) continue;
     if (RACE.on && b.mode === 'race') continue;   // updateRace moves them
@@ -1142,8 +1173,7 @@ export function update(dt) {
   }
   updateRace(dt);
   if (near) boatsSeparate();
-  updateParticles(dt);
-  updateCourse(T);
+  if (near) { updateParticles(dt); updateCourse(T); }   // nobody near the lake: nothing of it to re-send to the graphics card
   if (foamMat) { foamMat.uniforms.uDay.value = .35 + .65 * (1 - night); }
   if (bulbs) bulbs.material.opacity = sstep(.25, .6, night);
   if (torches) { torches.material.opacity = sstep(.3, .65, night) * (.8 + Math.sin(T * 13) * .1 + Math.sin(T * 7.3) * .1); torches.material.size = 1.2 + Math.sin(T * 9) * .15; }

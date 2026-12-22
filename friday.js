@@ -7,11 +7,11 @@
 // (compass, hunts painted, dome found). Fights start over after a reload; stages and found pieces are kept.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
-import * as SAT from './saturday.js?v=3';
-import { setKit } from './missionkit.js?v=1';
-import * as RAID from './raid.js?v=2';
-import * as SUN from './sunday.js?v=2';
-import * as SIDE from './sides.js?v=2';
+import * as SAT from './saturday.js?v=4';
+import { setKit } from './missionkit.js?v=2';
+import * as RAID from './raid.js?v=3';
+import * as SUN from './sunday.js?v=3';
+import * as SIDE from './sides.js?v=3';
 
 let X = null;
 const TAU = Math.PI * 2;
@@ -39,7 +39,8 @@ let built = [], trash = [], live = [];            // live = things paint can hit
 function keep(o) { X.scene.add(o); built.push(o); return o; }
 function dropObj(o) {
   X.scene.remove(o);
-  o.traverse(m => { if (m.userData.own) { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map && m.userData.ownMap) m.material.map.dispose(); m.material.dispose(); } } });
+  o.traverse(m => { if (m.userData.ownSprite && m.material) m.material.dispose(); if (m.userData.own) { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map && m.userData.ownMap) m.material.map.dispose(); m.material.dispose(); } } });
+  if (X.disposeCharacter) X.disposeCharacter(o);   // the characters inside: belt, mask, skeleton, mixer
 }
 const ownMat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .6 }, extra || {}));
 function mesh(geo, m, x = 0, y = 0, z = 0, shadow = true) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = shadow; o.userData.own = true; return o; }
@@ -73,7 +74,10 @@ body.photo #bossbar,body.photo #ccomp{visibility:hidden}`;
   bar = document.createElement('div'); bar.className = 'hud'; bar.id = 'bossbar'; bar.hidden = true; bar.innerHTML = '<b></b><i><em></em></i>'; document.body.appendChild(bar);
   pill = document.createElement('div'); pill.id = 'ccomp'; pill.hidden = true; pill.innerHTML = '<i></i><span></span>'; document.querySelector('#tl').appendChild(pill);
 }
+let barKey = null;
 function showBar(name, k, warn) {
+  const key = name ? name + '|' + Math.round(clamp(k, 0, 1) * 400) + '|' + !!warn : '';   // runs every frame: touch the page only when something shows a change
+  if (key === barKey) return; barKey = key;
   bar.hidden = !name; document.body.classList.toggle('bossfight', !!name); if (!name) return;
   bar.classList.toggle('warn', !!warn); const b = bar.firstChild; if (b.textContent !== name) b.textContent = name;
   bar.querySelector('em').style.width = clamp(k, 0, 1) * 100 + '%';
@@ -82,10 +86,10 @@ const _dir = new THREE.Vector3();
 function updateCompass() {
   const f = X.focusPos(); let best = null, bd = 1e9;
   if (F().compass) for (const h of hunts) if (!h.done) { const d = d2(h.pos, f); if (d < bd) { bd = d; best = h; } }
-  pill.hidden = !best; if (!best) return;
+  if (pill.hidden !== !best) pill.hidden = !best; if (!best) return;
   X.camera.getWorldDirection(_dir);
   const a = angDiff(Math.atan2(_dir.x, _dir.z), Math.atan2(best.pos.x - f.x, best.pos.z - f.z));
-  pill.firstChild.style.transform = `rotate(${a.toFixed(2)}rad)`;
+  const rot = `rotate(${a.toFixed(2)}rad)`; if (pill.firstChild.style.transform !== rot) pill.firstChild.style.transform = rot;
   const txt = `Grey patch ${Math.round(bd / 5) * 5} m · ${F().hunts.length}/${hunts.length} painted`; if (pill.lastChild.textContent !== txt) pill.lastChild.textContent = txt;
 }
 
@@ -158,7 +162,7 @@ function retire(e) { hush(e); const i = people.indexOf(e); if (i >= 0) people.sp
 function recolour(e, look) {
   hush(e); const old = e.c, a = pick(PAINT), b = pick(PAINT.filter(x => x !== a));
   const c = X.makeCharacter(Object.assign({ mask: false, cull: false, flat: true, kind: 'rogue', body: a, cape: b, hat: pick(PAINT), skin: 0xe0d8cc, neon: b }, look || {}));
-  c.g.position.copy(old.g.position); c.g.rotation.copy(old.g.rotation); X.scene.remove(old.g); const i = built.indexOf(old.g); if (i >= 0) built[i] = c.g; else built.push(c.g);
+  c.g.position.copy(old.g.position); c.g.rotation.copy(old.g.rotation); dropObj(old.g); const i = built.indexOf(old.g); if (i >= 0) built[i] = c.g; else built.push(c.g);
   X.scene.add(c.g); e.c = c; e.pos = c.g.position; e.target.pos = c.g.position; return e;
 }
 function face(e, p, dt, k = 8) { const g = e.c.g; g.rotation.y += angDiff(Math.atan2(p.x - g.position.x, p.z - g.position.z), g.rotation.y) * Math.min(1, dt * k); }

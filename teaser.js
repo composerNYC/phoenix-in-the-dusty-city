@@ -19,11 +19,11 @@ function open() {
     $('#teaserClose').addEventListener('click', close);
     vid.addEventListener('ended', close);
   }
-  box.hidden = false;
+  box.hidden = false; document.body.classList.add('cover-teaser');   // game.js skips drawing the start-screen flyover while this covers it
   try { vid.currentTime = 0; } catch (_) {}
   vid.play().catch(() => {});
 }
-function close() { if (!box || box.hidden) return; vid.pause(); box.hidden = true; $('#teaserBtn')?.focus(); }
+function close() { if (!box || box.hidden) return; vid.pause(); box.hidden = true; document.body.classList.remove('cover-teaser'); $('#teaserBtn')?.focus(); }
 
 function init() {
   if (!TEASER_ON) return;

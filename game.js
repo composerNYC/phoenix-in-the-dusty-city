@@ -9,30 +9,30 @@ import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=11';
-import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=10';
-import * as EC from './economy.js?v=17';
+import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=11';
+import * as EC from './economy.js?v=18';
 import * as ST from './story.js?v=7';
-import * as FR from './friday.js?v=5';
-import * as FC from './flycar.js?v=2';
-import * as GPS from './gps.js?v=9';
-import * as DJ from './dj.js?v=3';
-import * as CLUBS from './clubs.js?v=3';
-import * as SHOPS from './shops.js?v=3';
+import * as FR from './friday.js?v=6';
+import * as FC from './flycar.js?v=3';
+import * as GPS from './gps.js?v=10';
+import * as DJ from './dj.js?v=4';
+import * as CLUBS from './clubs.js?v=4';
+import * as SHOPS from './shops.js?v=4';
 import * as FU from './fuse.js?v=3';
-import * as BC from './bigcity.js?v=6';
-import * as IN from './intro.js?v=1';
-import * as NB from './nightburn.js?v=3';
-import * as CR from './crude.js?v=3';
+import * as BC from './bigcity.js?v=7';
+import * as IN from './intro.js?v=2';
+import * as NB from './nightburn.js?v=4';
+import * as CR from './crude.js?v=4';
 import * as SB from './stadenco.js?v=3';
-import * as B2B from './b2b.js?v=1';
-import * as EG from './eggs.js?v=4';
-import * as TRIP from './trip.js?v=1';
-import * as CIN from './cinema.js?v=2';
-import * as FT from './fort.js?v=4';
+import * as B2B from './b2b.js?v=2';
+import * as EG from './eggs.js?v=5';
+import * as TRIP from './trip.js?v=2';
+import * as CIN from './cinema.js?v=3';
+import * as FT from './fort.js?v=5';
 import * as WN from './whatsnew.js?v=2';
-import * as MOON from './moon.js?v=2';
-import * as MN from './mansion.js?v=1';
-import * as LK from './lake.js?v=1';
+import * as MOON from './moon.js?v=3';
+import * as MN from './mansion.js?v=2';
+import * as LK from './lake.js?v=2';
 import * as HB from './harry.js?v=2';
 installFX();
 
@@ -399,7 +399,7 @@ function attachMask(g,m,kind,idx){
   if(!hb){let hm=null;m.traverse(x=>{if(x.isMesh&&/Head/.test(x.name)&&!hm)hm=x;});if(!hm)return;hb=headBoxes[kind]=new THREE.Box3().setFromObject(hm);}
   const w=(hb.max.x-hb.min.x)*.82,h=w*1.12;
   const geo=new THREE.PlaneGeometry(w,h,6,6);const pa=geo.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i)/w;pa.setZ(i,-x*x*w*.55);}geo.computeVertexNormals();
-  const mk=new THREE.Mesh(geo,maskMaterial(idx));mk.position.set(0,(hb.min.y+hb.max.y)/2+h*.04,hb.max.z+.015);mk.castShadow=true;g.add(mk);head.attach(mk);
+  const mk=new THREE.Mesh(geo,maskMaterial(idx));mk.position.set(0,(hb.min.y+hb.max.y)/2+h*.04,hb.max.z+.015);mk.castShadow=true;mk.userData.cGeo=1;g.add(mk);head.attach(mk);
 }
 
 // ================= characters =================
@@ -451,6 +451,14 @@ const TINTS=[0xff8cc6,0x8cf3ff,0xffe68c,0xc3a8ff,0xffab7a,0x9effcf,0xffffff,0xa9
 const SKIN_TONES=[0xffffff,0xf0d0b8,0xd9a982,0xb07a52,0x8a5a3a,0x6a432b];
 const KINDS=['rogue','barbarian','knight','mage','hooded'];
 const NAMES=['Sparkle Pony','Dusty','Captain Glitter','Moonbeam','Professor Flapjack','Lady Wombat','Tumbleweed','Kaleido','Biscuit','Zephyr','Mothra','Pickles','Sunshine','Disco Stu','Feather','Gravity','Noodle','Wildflower','Sir Reginald','Turbo','Juniper','Velvet','Cosmo','Snack Pack'];
+// free what one character owns (its belt, mask and beak geometry, skeleton bone textures, the mixer); shared materials and the
+// cached tint/mat/neon materials stay. Also takes a group: any character inside it is freed (REVIEW 96)
+function disposeCharacter(c){
+  if(!c)return;const g=c.isObject3D?c:c.g;if(!g)return;if(g.parent)g.parent.remove(g);
+  g.traverse(x=>{const ch=x.userData&&x.userData.char;if(ch&&ch.mixer){ch.mixer.stopAllAction();ch.mixer.uncacheRoot(ch.model);}
+    if(x.isSkinnedMesh&&x.skeleton)x.skeleton.dispose();
+    if(x.userData&&x.userData.cGeo&&x.geometry)x.geometry.dispose();if(x.userData&&x.userData.cMat&&x.material)x.material.dispose();});
+}
 function makeCharacter(o){
   o=o||{};
   const kind=o.kind||pick(KINDS);const t=TEMPL[kind];
@@ -472,7 +480,7 @@ function makeCharacter(o){
   if(o.neon!==false&&hips){
     const hp=new THREE.Vector3();hips.getWorldPosition(hp);
     const belt=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,6,24),neon(o.neon||pick(NEONS)));
-    belt.rotation.x=Math.PI/2;belt.position.set(0,hp.y+.02,0);g.add(belt);hips.attach(belt);
+    belt.rotation.x=Math.PI/2;belt.position.set(0,hp.y+.02,0);belt.userData.cGeo=1;g.add(belt);hips.attach(belt);
   }
   const wings=o.wings&&chest?attachWings(g,chest,o.bird):null;
   // everyone but Phoenix: body, head, arms, legs, hat and cape become one skinned mesh (one draw call instead of eight)
@@ -481,7 +489,7 @@ function makeCharacter(o){
   // let the renderer skip characters that are off screen: bounds from the posed skin, padded for every animation (lying down, dancing)
   if(o.cull!==false)m.traverse(x=>{if(!x.isSkinnedMesh)return;try{x.skeleton.update();x.computeBoundingSphere();const b=x.boundingSphere;if(b&&isFinite(b.radius)&&b.radius>0){b.radius=b.radius*1.6+.4;x.frustumCulled=true;}}catch(_){x.frustumCulled=false;}});
   const mixer=new THREE.AnimationMixer(m);
-  const c={g,model:m,mixer,actions:{},cur:null,lock:0,acc:0,kind,wings};
+  const c={g,model:m,mixer,actions:{},cur:null,lock:0,acc:0,kind,wings};g.userData.char=c;
   if(o.bird)attachBird(c,o);
   return c;
 }
@@ -500,7 +508,7 @@ function attachBird(c,o){
     // beak: a short golden hook on the face
     const beakM=new THREE.MeshStandardMaterial({color:0xffb020,emissive:0xff7a00,emissiveIntensity:.35,roughness:.35,metalness:.2});
     const hh=hb.max.y-hb.min.y;
-    const beak=new THREE.Mesh(new THREE.ConeGeometry(hw*.12,hw*.38,10),beakM);beak.rotation.x=Math.PI/2+.3;beak.position.set(0,hb.min.y+hh*.34,hb.max.z+hw*.1);beak.castShadow=true;g.add(beak);head.attach(beak);
+    const beak=new THREE.Mesh(new THREE.ConeGeometry(hw*.12,hw*.38,10),beakM);beak.rotation.x=Math.PI/2+.3;beak.position.set(0,hb.min.y+hh*.34,hb.max.z+hw*.1);beak.castShadow=true;beak.userData.cGeo=beak.userData.cMat=1;g.add(beak);head.attach(beak);
     if(o.crest){
       // a flame crest that runs front to back over the top of the head and sweeps back, like a cockatoo's
       m.traverse(x=>{if(x.isMesh&&/Hat/.test(x.name))x.visible=false;});
@@ -743,10 +751,12 @@ function greetTent(T){
   if(T.big){BC.greet(T);return;}
   const st=state.stats;const ids=st.tentIds||(st.tentIds=[]);
   if(ids.includes(T.id))return;
-  if(T.home){ids.push(T.id);toast('Home sweet home: Phoenix’s tent mansion at Camp Lost Unicorn. A pool, two floors, couches everywhere, and the ladies are always here. Sleep here after 7 PM; if you ever burn up, this is where you rise again.');return;}
+  const before=BC.tentTotal();
+  if(T.home){ids.push(T.id);toast('Home sweet home: Phoenix’s tent mansion at Camp Lost Unicorn. A pool, two floors, couches everywhere, and the ladies are always here. Sleep here after 7 PM; if you ever burn up, this is where you rise again.');BC.tentMiles(before);return;}
   ids.push(T.id);const n=tentsFound();
   toast(n===1?`You duck into ${T.name}. Nobody minds: on the playa a tent flap is an invitation. Explore all ${TENTS.list.length} tents of the old city for $${TENT_PRIZE.toLocaleString('en-US')}!`:`You duck into ${T.name}. (${n} of ${TENTS.list.length} old city tents explored)`);
   addKarma([10,25,50,100,200,400].includes(n)?10:1,n===1?'first tent':'cozy tent');
+  BC.tentMiles(before);   // old-city tents count toward the explorer prizes too (REVIEW 99)
 }
 function updateTents(dt){
   const f=P.pos;let T=f.y<3&&!P.flying&&!P.sky&&!P.ride&&!(P.vehicle&&P.vehicle.kind!=='bike')?CLUBS.at(f.x,f.z,0):null;
@@ -1328,15 +1338,15 @@ const AIM_UP=-1.35,pitchMin=()=>armed()?AIM_UP:Math.min(.02,camPitch);
 // and keys still held when you come back only arrive as auto-repeats, so: drop all keys whenever focus/visibility/
 // pointer lock changes or Cmd goes up, never record Cmd-chords, and let auto-repeat re-arm a held key.
 const isMeta=c=>c==='MetaLeft'||c==='MetaRight';
-function clearKeys(){for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;jumpLatch=false;}
+function clearKeys(){for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;jumpLatch=false;try{clearTimeout(qTimer);qTimer=null;if(wheelOpen)closeWheel(false);}catch(_){}}
 window.addEventListener('keydown',e=>{
-  if(e.target.tagName!=='BUTTON'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  if(!/^(BUTTON|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Tab'&&state.started)e.preventDefault();
   if(e.metaKey&&!isMeta(e.code)){clearKeys();return;}
   if(!e.metaKey)keys.MetaLeft=keys.MetaRight=false;
   if(state.mapOpen&&state.started){keys[e.code]=false;if(!e.repeat)handleKey(e.code);return;} // the big map swallows movement and action keys
   keys[e.code]=true;if(e.repeat)return; // a repeat re-arms a key held across an app switch, but fires no one-shot action
-  if(e.code==='Space'){jumpLatch=true;if(P.struggle&&!state.paused)struggleTap();}handleKey(e.code);
+  if(e.code==='Space'&&!state.paused){jumpLatch=true;if(P.struggle)struggleTap();}handleKey(e.code);
 });
 function handleKey(code){const e={code};
   if(!$('#pause').hidden){if(e.code==='Escape'||e.code==='KeyP')closePause();return;}
@@ -1351,6 +1361,7 @@ function handleKey(code){const e={code};
   if(e.code==='Tab'){openPhone();return;}
   EG.onKey(e.code);
   if(LK.key(e.code))return; // a speedboat on Oasis Lake: R races the Oasis Cup, H the horn (lake.js)
+  if(BC.key(e.code))return; // a Giant City / Deep Playa ride owns F Q G X Z C J V and the digits (bigcity.js)
   if(FT.key(e.code))return; // Fort Confetti vehicles take F Q R Z X C G H and digits while Phoenix rides one
   if(DJ.active()&&DJ.key(e.code))return;
   if(B2B.active()&&B2B.key(e.code))return;
@@ -1366,7 +1377,7 @@ function handleKey(code){const e={code};
   if(e.code==='KeyE'){if(P.hidden)leaveHide();else interact();}
   if(e.code==='KeyM')toggleMap();
   if(e.code==='KeyK'){document.body.classList.toggle('photo');if(document.body.classList.contains('photo')){toast('Photo mode. Press K to bring the HUD back.');EC.onPhoto();FR.onPhoto();}}
-  if(e.code==='KeyC'&&!P.vehicle){if(scoped())scopeZoom((SC.lvl+1)%SCOPE.length);else P.sitting=!P.sitting;}
+  if(e.code==='KeyC'&&!P.vehicle){if(scoped())scopeZoom((SC.lvl+1)%SCOPE.length);else if(!P.flying&&!P.sky&&!P.ride&&!P.struggle&&!P.hidden&&P.onGround&&!jailed())P.sitting=!P.sitting;}
   if(e.code==='KeyR')startReload();
   if(e.code==='KeyZ'){if(armed())W.trigger=true;else dodgeRoll();} // Z shoots with a gun out
   if(e.code==='KeyB')dodgeRoll();
@@ -1470,8 +1481,10 @@ let modalCb2=null;
 // a modal that arrives while another is up (or while one's button is running) waits its turn, so no callback is ever dropped
 const modalQ=[];let modalBusy=false;
 function modal(...a){if(!$('#modal').hidden||modalBusy){modalQ.push(a);return;}showModal(...a);}
-function showModal(title,body,btn,cb,btn2,cb2){$('#mtitle').textContent=title;$('#mbody').textContent=body;$('#mbtn').textContent=btn;$('#mbtn2').hidden=!btn2;if(btn2)$('#mbtn2').textContent=btn2;$('#modal').hidden=false;modalCb=cb;modalCb2=cb2||null;syncPause();releaseLock();setTimeout(()=>$('#mbtn').focus(),50);}
-function closeModal(which){if($('#modal').hidden)return;$('#modal').hidden=true;const cb=which===2?modalCb2:modalCb;modalCb=modalCb2=null;
+let modalAt=0;   // a key press (Space mashing, jumping) can't click a modal button in its first 0.7 s: REVIEW 94
+const modalKeyOk=e=>e.detail>0||!e.isTrusted||performance.now()-modalAt>700;   // a mouse or tap click (detail>0) or a script's click() always counts
+function showModal(title,body,btn,cb,btn2,cb2){$('#mtitle').textContent=title;$('#mbody').textContent=body;$('#mbtn').textContent=btn;$('#mbtn2').hidden=!btn2;if(btn2)$('#mbtn2').textContent=btn2;$('#modal').hidden=false;modalAt=performance.now();modalCb=cb;modalCb2=cb2||null;syncPause();releaseLock();setTimeout(()=>$('#mbtn').focus(),50);}
+function closeModal(which){if($('#modal').hidden)return;$('#modal').hidden=true;clearKeys();const cb=which===2?modalCb2:modalCb;modalCb=modalCb2=null;
   modalBusy=true;try{if(cb)cb();}catch(e){console.error(e);}modalBusy=false;
   if(modalQ.length){showModal(...modalQ.shift());return;}
   syncPause();canvas.focus();relock();}
@@ -1481,7 +1494,7 @@ function modalTab(){const b=[$('#mbtn'),$('#mbtn2')].filter(x=>!x.hidden);b[(b.i
 function syncPause(){state.paused=!state.started||uiOpen()||SLEEP.on;CIN.gamePause(state.paused);}
 // after an overlay closes, take the mouse back (as closing the big map does)
 function relock(){if(touch.on||!state.started||state.paused||state.mapOpen||document.pointerLockElement===canvas||!canvas.requestPointerLock)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
-$('#mbtn').addEventListener('click',()=>closeModal(1));$('#mbtn2').addEventListener('click',()=>closeModal(2));
+$('#mbtn').addEventListener('click',e=>{if(modalKeyOk(e))closeModal(1);});$('#mbtn2').addEventListener('click',e=>{if(modalKeyOk(e))closeModal(2);});
 
 function focusPos(){return P.vehicle?P.vehicle.pos:P.pos;}
 function nearest(list,from,filter){let best=null,bd=1e9;for(const x of list){if(filter&&!filter(x))continue;const p=x.pos||x.g.position;const d=d2(p,from);if(d<bd){bd=d;best=x;}}return best?{item:best,d:bd}:null;}
@@ -1525,7 +1538,7 @@ const ACTIONS=[
   ()=>{const dp=daliPrompt();return dp?{prompt:dp,act:interactDali}:null;},
   modAct(EG),modAct(TRIP),modAct(ST),
   ()=>{const mp=nearPiece();return mp?{prompt:`<kbd>E</kbd>Admire "${mp.def.title}" · ${ARTIST_NAME[mp.def.artist]||''}`,act:()=>admire(mp)}:null;},
-  ()=>inHomeTent()?{prompt:thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent mansion · sleep here after 7 PM',act:()=>{if(thirsty())drink();else trySleep();}}:null,
+  ()=>inHomeTent()&&!(()=>{const v=nearest(vehicles,P.pos,x=>!x.driven);return v&&v.d<v.item.r+2.2;})()&&!nearCyclist()?{prompt:thirsty()?'<kbd>E</kbd>Drink water':sleepyHour()?'<kbd>E</kbd>Sleep until morning':'Your tent mansion · sleep here after 7 PM',act:()=>{if(thirsty())drink();else trySleep();}}:null,
   ()=>{const gv=Object.values(GIVERS).find(x=>d2(x.pos,P.pos)<3.6);return gv?{prompt:`<kbd>E</kbd>Talk to ${gv.name}`,act:()=>talkTo(gv)}:null;},
   ()=>{const near=nearest(npcs,P.pos,n=>n.wants);if(!(near&&near.d<3.6))return null;const n=near.item;
     if(!state.gifts.length)return{prompt:`${n.name} would love a gift`,act:()=>toast(`${n.name} would love a gift. Find a glowing box first.`)};
@@ -1669,9 +1682,10 @@ function applySettings(){
   setCrowdCount();prCap=U?2:H?1.5:q==='medium'?1:.75;VIEW=q==='low'?120:q==='medium'?160:U?260:200;
   const cap=Math.min(window.devicePixelRatio||1,prCap);if(pr>cap){pr=cap;renderer.setPixelRatio(pr);composer.setPixelRatio(pr);resize();}
 }
+let noSave=false;   // set right before a reload that erased the week: pagehide must not write it back (REVIEW 93)
 function saveGame(){
-  if(!state.started)return;
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(LK.riding()?LK.exitXZ():DJ.active()?DJ.exitXZ():B2B.active()?B2B.exitXZ():CIN.active()?CIN.exitXZ():MOON.S.on?MOON.cityXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
+  if(!state.started||noSave)return;
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,qv:5,tv:2,time:state.time,sunriseDay:state.sunriseDay,quest:state.quest,story:state.story,fri:state.fri,gifts:state.gifts,given:state.given,goggles:state.goggles,wanted:state.wanted,weapons:state.weapons,weapon:state.weapon,ammo:state.ammo,landed:state.landed!==false,glider:state.glider,gliders:state.gliders,sawMan:state.sawMan,sawTemple:state.sawTemple,karma:state.karma,outfit:state.outfit,manAt:isFinite(MB)?MB:null,templeAt:isFinite(TB)?TB:null,stats:state.stats,jobsDone:state.jobsDone,lampDay:state.lampDay,dream:{stage:state.dream.stage,got:dali.clocks.filter(c=>c.got).map(c=>c.i)},meltPower:state.meltPower,gallery:state.gallery,unlocks:state.unlocks,eco:state.eco,strikes:state.strikes||0,jail:jailed()?{left:state.jail.left}:null,hearts:P.hearts,water:P.water,...(LK.riding()?LK.exitXZ():DJ.active()?DJ.exitXZ():B2B.active()?B2B.exitXZ():CIN.active()?CIN.exitXZ():MOON.S.on?MOON.cityXZ():{x:P.pos.x,z:P.pos.z}),heading:P.heading}));}catch(_){}
 }
 function loadSave(withBackup){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'),ok=d&&d.v===1?d:null;if(!withBackup)return ok;
   // "Start a new week" keeps the old week as a backup until Phoenix first lands; quit before that and the old week is offered again
@@ -1680,7 +1694,7 @@ function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(_){}}
 const BACKUP_KEY=SAVE_KEY+'-backup';
 function backupSave(){try{const d=localStorage.getItem(SAVE_KEY);if(d)localStorage.setItem(BACKUP_KEY,d);}catch(_){}}
 function dropBackup(){try{localStorage.removeItem(BACKUP_KEY);}catch(_){}}
-function applySave(d){state.landed=d.landed!==false;
+function applySave(d){state.landed=d.landed!==false;if(typeof d.sunriseDay==='number')state.sunriseDay=d.sunriseDay;
   // tv 2: time 0 is Thursday (older saves counted from Saturday). qv 3: Friday/Saturday objectives added.
   let q=(d.quest||0)+(d.qv>=2?0:1);if(!(d.qv>=3))q=[0,1,2,5,7,8,9][q]??q;
   // qv 4: Thursday story missions added (match, range, ceremony, getaway)
@@ -1721,8 +1735,11 @@ function wearOutfit(id,quiet){
   const o=OUTFITS.find(x=>x.id===id);if(!o)return;
   const old=player;const np=makeCharacter(Object.assign({},o.o,{skin:0xf0d0b8,wings:true,mask:false,bird:true,crest:!!o.crest}));np.wingSides=np.wings&&np.wings.userData.sides;
   np.g.position.copy(old.g.position);np.g.rotation.copy(old.g.rotation);
+  np.g.visible=old.g.visible;   // hiding in a potty, in a plane or a jet: stay hidden
   scene.remove(old.g);scene.add(np.g);player=np;P.pos=np.g.position;state.outfit=id;
   if(state.job&&state.job.iceMesh){player.g.add(state.job.iceMesh);}
+  if(state.job&&state.job.iceMesh&&state.job.iceMesh.parent===old.g)old.g.remove(state.job.iceMesh);
+  disposeCharacter(old);
   if(!quiet)toast(`Phoenix changes into the ${o.name} outfit.`);
 }
 function addKarma(n,why){
@@ -1851,15 +1868,15 @@ function openPause(){
   $('#setVol').value=settings.vol;$('#setMusic').value=settings.music;$('#setSens').value=settings.sens;$('#setAim').value=settings.aimSens;$('#setInv').checked=settings.invert;$('#setGfx').value=settings.gfx;$('#setFps').value=String(fpsCap());
   $('#pNew').textContent='Start a new week';$('#pause').hidden=false;syncPause();setTimeout(()=>$('#pResume').focus(),30);
 }
-function closePause(){$('#pause').hidden=true;syncPause();canvas.focus();relock();}
+function closePause(){$('#pause').hidden=true;clearKeys();syncPause();canvas.focus();relock();}
 $('#pResume').addEventListener('click',closePause);
-$('#pNew').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){clearSave();location.reload();}else{b.dataset.armed='1';b.textContent='Click again to erase progress';setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);}});
+$('#pNew').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){noSave=true;clearSave();dropBackup();location.reload();}else{b.dataset.armed='1';b.textContent='Click again to erase progress';setTimeout(()=>{delete b.dataset.armed;b.textContent='Start a new week';},3000);}});
 for(const [id,key,num] of [['setVol','vol',1],['setMusic','music',1],['setSens','sens',1],['setAim','aimSens',1],['setInv','invert',0],['setGfx','gfx',0],['setFps','fps',1]]){
   $('#'+id).addEventListener('input',e=>{const el=e.currentTarget;settings[key]=el.type==='checkbox'?el.checked:num?parseFloat(el.value):el.value;saveSettings();applySettings();});
 }
 let phoneTab='jobs';
 function openPhone(){if(!state.started||uiOpen())return;state.paused=true;releaseLock();renderPhone();$('#phone').hidden=false;syncPause();}
-function closePhone(){$('#phone').hidden=true;syncPause();canvas.focus();relock();}
+function closePhone(){$('#phone').hidden=true;clearKeys();syncPause();canvas.focus();relock();}
 $('#phClose').addEventListener('click',closePhone);
 for(const [id,tab] of [['tabJobs','jobs'],['tabRides','rides'],['tabWear','wear'],['tabShop','shop'],['tabEggs','eggs'],['tabStats','stats']])$('#'+id).addEventListener('click',()=>{phoneTab=tab;renderPhone();});
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -1958,7 +1975,7 @@ function nbCtx(){return{state,P,W,MAN,scene,camera,canvas,syncPause,relock,obsta
 function crCtx(){return{state,P,W,scene,camera,renderer,grade,obstacles,crowd:crowdCtx(),get night(){return night;},clockPos,mat,focusPos,toast,stuntText,sfx,flash:EC.flash,shock:crudeShock};}
 function stCtx(){return{state,P,RG,W,CAMP,STADIUM,scene,glowMap,get player(){return player;},get night(){return night;},
   collide,groundHeight,inHomeTent,eggNear:(p,r)=>EG.nearUnfound(p,r),get PR(){return PR;},compactProp,obstacles,
-  makeCharacter,makeBubble,mat,neon,clockPos,focusPos,questIdx,skipHint,toast,floatText,modal,stuntText,sfx,emitPuff,setWanted,wantedStars,addKarma,giveWeapon,ensureAmmo,animPerson,oneShot,earn:EC.earn,
+  makeCharacter,disposeCharacter,makeBubble,mat,neon,clockPos,focusPos,questIdx,skipHint,toast,floatText,modal,stuntText,sfx,emitPuff,setWanted,wantedStars,addKarma,giveWeapon,ensureAmmo,animPerson,oneShot,earn:EC.earn,
   ballPos(){const S=STADIUM.S;if(!S||!S.ball)return STADIUM.pos;const w=stadWorld(S.ball.p.x,S.ball.p.z);return new THREE.Vector3(w.x,0,w.z);}};}
 // what stadenco.js may touch (DJ Stadenco's bus)
 function sbCtx(){return Object.assign(stCtx(),{MAN,stadWorld,obstaclesNear,addModuleArtCar,makeLasers,poof,burst,saveGame,audio,STATIONS,busCheer});}
@@ -1969,16 +1986,16 @@ function tripCtx(){return{state,P,scene,clockPos,freeSpot,focusPos,toast,floatTe
 function egCtx(){const c=Object.assign(stCtx(),{MAN,OUTFITS,NB,CR,SB,GPS,audio,obstacles,burst,emitTrail,launch:launchUp,manFig:()=>man.userData.fig,npcs,saveGame});
   return Object.defineProperties(c,{CIN:{get(){return typeof CIN!=='undefined'?CIN:null;}},FT:{get(){return typeof FT!=='undefined'?FT:null;}}});}
 // what lake.js may touch (REVIEW 79–84: Oasis Lake, the speedboats, the Oasis Cup, Full Throttle afloat)
-function lkCtx(){return{state,P,scene,camera,SKY,FTS,obstacles,glowMap,mat,neon,bakeStatic,collide,vehCollide,makeCharacter,animPerson,focusPos,toast,floatText,stuntText,sfx,audio,burst,addKarma,earn:EC.earn,flash:EC.flash,holster,jailed,
+function lkCtx(){return{state,P,scene,camera,SKY,FTS,obstacles,glowMap,mat,neon,bakeStatic,collide,vehCollide,makeCharacter,disposeCharacter,animPerson,focusPos,toast,floatText,stuntText,sfx,audio,burst,addKarma,earn:EC.earn,flash:EC.flash,holster,jailed,
   get player(){return player;},get night(){return night;},get settings(){return settings;},shake(k){W.shake=Math.max(W.shake,k);},setCam(y,p){if(y!=null)camYaw=y;if(p!=null)camPitch=p;},
   busy:()=>uiOpen()||MOON.S.on||DJ.active()||B2B.active()||CIN.active()||!!P.ride||!!P.sky||!!P.struggle||jailed()||FR.fighting()};}
 // what whatsnew.js may touch (REVIEW 67: the What's New card, three road signs, the first flyby)
 function wnCtx(){return{state,scene,obstacles,CAMP,CIN,FT,modal,busy:()=>uiOpen()||MOON.S.on||DJ.active()||B2B.active()||CIN.active()||!!P.ride||!!P.sky||!!P.struggle||jailed()||FR.fighting()||/^(stadium|bus)$/.test((QUESTS[state.quest]||{}).id), // the card waits for a calm moment after the opening mission
   SIGNS:[{at:{x:-207,z:269.7},to:['cin','fort','man']},{h:7,r:252,to:['cin','fort','camp']},{at:{x:-478.5,z:828.9},to:['fort','cin','man']}]};}
 // what cinema.js may touch (the Phoenix Picture Palace)
-function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,relock,clearKeys,focusPos};}
+function cinCtx(){return{state,P,scene,camera,audio,settings,keys,obstacles,artCars,FOOD:EC.FOOD,get player(){return player;},get night(){return night;},clockPos,mat,makeCharacter,disposeCharacter,animPerson,oneShot,toast,stuntText,sfx,addKarma,holster,armed,wantedStars,jailed,groundHeight,releaseLock,relock,clearKeys,focusPos};}
 // what fort.js may touch (Fort Confetti, REVIEW 57-62 and 65): live getters for the camera and the things that get reassigned
-function ftCtx(){const c=sbCtx();Object.defineProperties(c,Object.getOwnPropertyDescriptors({RG,npcs,keys,mouse,obstacles,crowd:crowdCtx(),FOOD:EC.FOOD,FENCE_IN,renderer,camera,groundHeight,carFloor,collide,fenceMsg,jailed,holster,rangerHit,heal,flash:EC.flash,go:GPS.go,unlock(id){state.unlocks[id]=true;},
+function ftCtx(){const c=sbCtx();Object.defineProperties(c,Object.getOwnPropertyDescriptors({RG,npcs,keys,mouse,touch,obstacles,crowd:crowdCtx(),FOOD:EC.FOOD,FENCE_IN,renderer,camera,groundHeight,carFloor,collide,fenceMsg,jailed,holster,rangerHit,heal,flash:EC.flash,go:GPS.go,unlock(id){state.unlocks[id]=true;},
   get camYaw(){return camYaw;},setCam(y,p){if(y!=null)camYaw=y;if(p!=null)camPitch=p;}}));return c;}
 // what friday.js may touch
 // the story rebuilds the Man (S35) and the Temple (S36), and lights them when Phoenix does
@@ -1987,14 +2004,14 @@ if(which==='man'){MB=Infinity;state.manBurnt=state.manFell=false;manWood.color.s
 else{TB=Infinity;state.templeBurnt=false;templeWood.color.setHex(0xd8b37a);temple.scale.y=1;}
 }
 function setBurn(which,t){if(which==='man'){MB=t;state.manBurnt=state.manFell=false;}else{TB=t;state.templeBurnt=false;}}
-function frCtx(){return{get camYaw(){return camYaw;},turnCam(h,k){if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,h+Math.PI,Math.min(1,k));},rebuild,setBurn,burnAt:w=>w==='man'?MB:TB,burst,emitTrail,MAN,weekSummary,skipHint,stadWorld,stadLocal,lineClear,lamps,GIVERS,vehicles,flash:EC.flash,state,P,RG,W,QUESTS,CAMP,CENTER,TEMPLE,STADIUM,TENTS,scene,camera,canvas,glowMap,obstacles,masters,soundCamps,artCars,dali,get player(){return player;},get WP(){return WP;},
-  makeCharacter,makeBubble,carModel,mat,clockPos,focusPos,groundHeight,collide,inStadium,toast,floatText,modal,stuntText,sfx,emitPuff,addKarma,giveWeapon,ensureAmmo,ammoOf,addAmmo,animPerson,oneShot,saveGame,earn:EC.earn,castPos:ST.castPos};}
-function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,obstacles,STADIUM,CAMP,CARS,glowMap,JOB_INFO,
+function frCtx(){return{jailed,get camYaw(){return camYaw;},turnCam(h,k){if(performance.now()-lastLook>1400)camYaw=lerpAngle(camYaw,h+Math.PI,Math.min(1,k));},rebuild,setBurn,burnAt:w=>w==='man'?MB:TB,burst,emitTrail,MAN,weekSummary,skipHint,stadWorld,stadLocal,lineClear,lamps,GIVERS,vehicles,flash:EC.flash,state,P,RG,W,QUESTS,CAMP,CENTER,TEMPLE,STADIUM,TENTS,scene,camera,canvas,glowMap,obstacles,masters,soundCamps,artCars,dali,get player(){return player;},get WP(){return WP;},
+  makeCharacter,disposeCharacter,makeBubble,carModel,mat,clockPos,focusPos,groundHeight,collide,inStadium,toast,floatText,modal,stuntText,sfx,emitPuff,addKarma,giveWeapon,ensureAmmo,ammoOf,addAmmo,animPerson,oneShot,saveGame,earn:EC.earn,castPos:ST.castPos};}
+function ecCtx(){return{state,P,RG,W,npcs,vehicles,devils,masters,scene,camera,obstacles,STADIUM,CAMP,CARS,glowMap,JOB_INFO,room:()=>TENTS.cur,
   get player(){return player;},get night(){return night;},get WP(){return WP;},
   toast,floatText,sfx,saveGame,setWanted,addHeat,wantedStars,clockPos,address,collide,neon,mat,d2,focusPos,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,carModel,endJob,rangerSay,
   heal,heartsFull:()=>P.hearts>=HEART_MAX,oneShot:(name,dur)=>oneShot(player,name,dur)};}
 // the map + GPS (gps.js)
-function gpsCtx(){return{artCarList:()=>artCarList().map((v,i)=>({n:i+1,name:v.name,pos:v.pos,icon:v===FTS.car?'🚤':v.stadenco?'🐰':'🚐',col:v===FTS.car?'#46f1ff':v.stadenco?'#ff4fa8':'#ffd23f',sub:v===FTS.car?'the amphibious pontoon · lake or playa · plays its own song':v.stadenco?"DJ Stadenco's party bus":'art car · climb aboard with E'})),pickCar:n=>{FIND.buf=String(n);findCar();},extra:()=>[...(FTS.car?[{id:'fullthrottle',name:'Full Throttle',icon:'🚤',col:'#46f1ff',pos:FTS.car.pos,sub:'the amphibious pontoon · art car #1 · Oasis Lake and the deep playa'}]:[]),...LK.places(),...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places(),...HB.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
+function gpsCtx(){return{artCarList:()=>artCarList().map((v,i)=>({n:i+1,name:v.name,pos:v.pos,icon:v===FTS.car?'🚤':v.stadenco?'🐰':'🚐',col:v===FTS.car?'#46f1ff':v.stadenco?'#ff4fa8':'#ffd23f',sub:v===FTS.car?'the amphibious pontoon · lake or playa · plays its own song':v.stadenco?"DJ Stadenco's party bus":'art car · climb aboard with E'})),pickCar:n=>{FIND.buf=String(n);findCar();},extra:()=>[...(FTS.car?[{id:'fullthrottle',name:'Full Throttle',icon:'🚤',col:'#46f1ff',pos:FTS.car.pos,live:FTS.car.pos,sub:'the amphibious pontoon · art car #1 · Oasis Lake and the deep playa'}]:[]),...LK.places(),...NB.places(),...CR.places(),...EG.places(),...CIN.places(),...FT.places(),...MN.places(),...TRIP.places(),...HB.places()],state,P,RG,scene,camera,STREETS,ESP,WALKIN,CAMP,CENTER,TEMPLE,STADIUM,airport,soundCamps,pads,masters,GIVERS,JOB_INFO,QUESTS,ARTIST_NAME,ARTIST_COL,SHOP:EC.SHOP,SHOP_BRANCHES:EC.SHOP_BRANCHES,FOOD:EC.FOOD,BIG:BC,
   get camYaw(){return camYaw;},get night(){return night;},clockPos,focusPos,toast,sfx,groundHeight,address,closeMap:()=>{if(state.mapOpen)toggleMap();}};}
 const lamps=[];let moopGroup=null;
 function buildJobs(){
@@ -2031,7 +2048,7 @@ function startJob(id){
       const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowMap,color:0xfff2c0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.8}));sp.scale.set(.9,.9,.9);g.add(sp);moopGroup.add(g);J.items.push(g);}
     toast('Trash is scattered on the open playa past the Man. Grab all 12 pieces.');}
   else if(id==='bike'){const a=R(-2.2,2.2),r=R(150,300);const p=clockPos(a<0?a+12:a,r);collide(p,1);J.bike=addBike(p.x,p.z,R(0,TAU));J.bike.lost=true;
-    J.bike.g.traverse(o=>{if(o.isMesh&&o.material.metalness>.5&&o.material.color)o.material=new THREE.MeshStandardMaterial({color:0x8a3dff,metalness:.6,roughness:.35});});
+    J.bike.g.traverse(o=>{if(o.isMesh&&o.material.metalness>.5&&o.material.color){o.material=new THREE.MeshStandardMaterial({color:0x8a3dff,metalness:.6,roughness:.35});o.userData.cMat=1;}});
     for(let i=0;i<14;i++)J.bike.g.add(M(G.sph,neon(pick([0xff4fa8,0xffd23f,0x46f1ff,0xb4ff39]),1.4),.05,.05,.05,R(-.1,.1),R(.4,1),R(-.6,.6)));
     J.search=new THREE.Vector3(p.x+R(-35,35),0,p.z+R(-35,35));J.radius=60;J.found=false;toast('Search the marked circle on your map for a purple bike with fairy lights.');}
   else if(id==='race'){J.gates=[];J.k=0;J.timer=95;const c=parkPos;const base=Math.atan2(-c.x,-c.z);
@@ -2082,12 +2099,12 @@ function jobText(J){
 }
 function endJob(ok,msg,karma){
   const J=state.job;if(!J)return;
-  if(J.iceMesh&&J.iceMesh.parent)J.iceMesh.parent.remove(J.iceMesh);
-  if(J.pass&&J.pass.g.parent)J.pass.g.parent.remove(J.pass.g);
-  if(J.who&&J.who.g.parent){const w=J.who.g;setTimeout(()=>{if(w.parent)w.parent.remove(w);},8000);}
-  if(J.items)for(const it of J.items)moopGroup.remove(it);
-  if(J.gates)for(const g of J.gates)scene.remove(g);
-  if(J.bike&&!ok){if(P.vehicle===J.bike)exitVehicle();scene.remove(J.bike.g);const i=vehicles.indexOf(J.bike);if(i>=0)vehicles.splice(i,1);}
+  if(J.iceMesh){if(J.iceMesh.parent)J.iceMesh.parent.remove(J.iceMesh);J.iceMesh.material.dispose();}
+  if(J.pass)disposeCharacter(J.pass);
+  if(J.who&&J.who.g.parent){const w=J.who;setTimeout(()=>disposeCharacter(w),8000);}
+  if(J.items)for(const it of J.items){moopGroup.remove(it);it.traverse(o=>{if(o.isSprite)o.material.dispose();});}
+  if(J.gates)for(const g of J.gates){scene.remove(g);g.traverse(o=>{if(o.isSprite){if(o.material.map&&o.material.map!==glowMap)o.material.map.dispose();o.material.dispose();}});}   // the number labels are canvas sprites
+  if(J.bike&&!ok){if(P.vehicle===J.bike)exitVehicle();disposeCharacter(J.bike.g);const i=vehicles.indexOf(J.bike);if(i>=0)vehicles.splice(i,1);}
   if(J.bike&&ok)J.bike.lost=false;
   EC.endJob(J,ok,karma);
   if(J.id==='lamp'&&ok)state.lampDay=Math.floor((state.time-7)/24);
@@ -2151,7 +2168,7 @@ function updateShuttle(J,dt){
     animPerson(J.pass,'dance',dt,0);if(state.wanted>=1)J.rough=true;
     if(d2(c.pos,J.dest.pos)<20&&mph<3){
       c.g.remove(J.pass.g);const pg=J.pass.g;const side=new THREE.Vector3(Math.cos(c.heading),0,-Math.sin(c.heading)).multiplyScalar(c.r+1.5);pg.position.set(c.pos.x+side.x,0,c.pos.z+side.z);scene.add(pg);
-      const passenger=J.pass;setTimeout(()=>{if(pg.parent)pg.parent.remove(pg);},7000);J.pass=null;void passenger;
+      const passenger=J.pass;setTimeout(()=>disposeCharacter(passenger),7000);J.pass=null;void passenger;
       J.fares++;state.stats.fares++;addKarma(J.rough?12:17,J.rough?'fare':'smooth ride');EC.earn(J.rough?40:60,J.rough?'shuttle fare':'smooth-ride fare');
       if(J.fares>=3)endJob(true,'Shift complete. The art car crew salutes you with a flame cannon blast.',20);
       else newFare(J);
@@ -2728,15 +2745,15 @@ function djCtx(){return{state,P,audio,STATIONS,soundCamps,keys,get player(){retu
   camDJ(){camPitch=.2;camDist=Math.max(camDist,12);lastLook=0;}};} // over Phoenix's shoulder, out across the dance floor
 // the night clubs (clubs.js): everything they need from the game
 // the walk-in shops (shops.js)
-function mnCtx(){return{M,G,mat,neon,obstacles,scene,glowMap,mapCanvas,WORLD,P,state,withRng,R,clockPos,focusPos,makeCharacter,animPerson,bakeStatic,toast,floatText,sfx,emitPuff,get night(){return night;},addRoom(T){gridAdd(TENTS.grid,T,T.x,T.z,T.R+.5);}};}
-function shopCtx(){return{extra:BC.SHOPS,M,G,mat,neon,EC,obstacles,scene,glowMap,mapCanvas,WORLD,P,state,withRng,R,rnd:()=>rnd(),clockPos,focusPos,makeCharacter,animPerson,carModel,compactProp,bakeStatic,toast,sfx,addKarma,wantedStars,ammoOf,saveGame,openShop,
+function mnCtx(){return{M,G,mat,neon,obstacles,scene,glowMap,mapCanvas,WORLD,P,state,withRng,R,clockPos,focusPos,makeCharacter,disposeCharacter,animPerson,bakeStatic,toast,floatText,sfx,emitPuff,get night(){return night;},addRoom(T){gridAdd(TENTS.grid,T,T.x,T.z,T.R+.5);}};}
+function shopCtx(){return{extra:BC.SHOPS,M,G,mat,neon,EC,obstacles,scene,glowMap,mapCanvas,WORLD,P,state,withRng,R,rnd:()=>rnd(),clockPos,focusPos,makeCharacter,disposeCharacter,animPerson,carModel,compactProp,bakeStatic,toast,sfx,addKarma,wantedStars,ammoOf,saveGame,openShop,
   hemi,sun,bloom,headlight,lights:LP.lights,get WP(){return WP;},get night(){return night;},room:()=>TENTS.cur,addRoom(T){gridAdd(TENTS.grid,T,T.x,T.z,T.R+.5);},hideWeather(){if(rainMesh)rainMesh.visible=false;dustPts.visible=false;}};}
-function clubCtx(){return{extra:BC.CLUBS,M,G,mat,neon,place,obstacles,scene,glowMap,soundCamps,STATIONS,audio,P,state,withRng,R,rnd:()=>rnd(),clockPos,d2,focusPos,makeCharacter,animPerson,toast,addKarma,
+function clubCtx(){return{extra:BC.CLUBS,M,G,mat,neon,place,obstacles,scene,glowMap,soundCamps,STATIONS,audio,P,state,withRng,R,rnd:()=>rnd(),clockPos,d2,focusPos,makeCharacter,disposeCharacter,animPerson,toast,addKarma,
   hemi,sun,bloom,headlight,lights:LP.lights,djCamp:()=>DJ.camp(),room:()=>TENTS.cur,get frameNo(){return frameNo;},hideWeather(){if(rainMesh)rainMesh.visible=false;dustPts.visible=false;}};}
 // what bigcity.js (the Giant City) may touch
 function bcCtx(){return{M,G,mat,neon,unifiedMat,glowMats,neonMats,place,staticRoot,obstacles,scene,camera,glowMap,mapCanvas,WORLD,P,RG,state,withRng,mulberry32,R,pick,rnd:()=>rnd(),TENTMOD,PR,NAMES,tentHash,
   onPiano:i=>EG.onPiano(i),
-  oldTents:()=>TENTS.list.length,oldFound:tentsFound,fmtClock,makeCharacter,animPerson,carModel,CAR_LEN,strand,WARM,RAINBOW,bulbPos,bulbCol,lampCol:new THREE.Color(0xffb35a).multiplyScalar(1.6),builders:{hexayurt,shade,burnBarrel,flag,lampPost},
+  oldTents:()=>TENTS.list.length,oldFound:tentsFound,fmtClock,makeCharacter,disposeCharacter,animPerson,carModel,CAR_LEN,strand,WARM,RAINBOW,bulbPos,bulbCol,lampCol:new THREE.Color(0xffb35a).multiplyScalar(1.6),builders:{hexayurt,shade,burnBarrel,flag,lampPost},
   vehicles,addRamp,addBike,pads:buildPads,groundHeight,collide,focusPos,toast,floatText,stuntText,sfx,addKarma,earn:EC.earn,spend:EC.spend,FOOD:EC.FOOD,GIFTS:GIFT_ITEMS,saveGame,holster,burst,emitPuff,emitTrail,launch:launchUp,moonTrip,camYaw:()=>camYaw,
   farMat:(()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});m.userData.glow=.16;return unifiedMat(m).u;})(),
   get night(){return night;},get VIEW(){return VIEW;},get player(){return player;},
@@ -2751,7 +2768,7 @@ function danceParty(){
 let D=null;
 const dali={all:[],elephants:[],giraffes:[],eyes:[],spirits:[],walkers:[],clocks:[],lips:[],phone:null,venus:null,dyn:[]};
 const dynObs=[];
-async function loadDali(){try{D=await import('./dali.js');D.initDali({neon,mat,glowMap});}catch(e){console.warn('Dali module failed to load',e);D=null;}}
+async function loadDali(){try{D=await import('./dali.js?v=1');D.initDali({neon,mat,glowMap});}catch(e){console.warn('Dali module failed to load',e);D=null;}}
 const SURREAL_LINES={
   clockhead:['I am running late. Or melting. Same thing.','What time is it? Soft o’clock.','Never wind me before noon.'],
   drawerman:['Check my second drawer. No, the other one.','I keep my feelings in the bottom drawer.','Want a drawer? I have plenty.'],
@@ -2978,7 +2995,7 @@ function toggleFly(){
     P.flying=false;P.vy=Math.min(0,P.fv.y);P.onGround=false;floatText('Wings folded');return;}
   if(P.hidden)leaveHide(); // out of the porta-potty first, or he flies off invisible and still "hidden" (REVIEW 24)
   // flying out of a drop-plane skydive still counts as landing from the drop (starter blaster, Ranger grace) once Phoenix touches down
-  if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
+  if(P.sky){if(P.sky.canopy)disposeCharacter(P.sky.canopy);P.fv.copy(P.sky.vel);if(P.sky.drop)P.dropPending={first:!!P.sky.first};P.sky=null;}
   else if(P.vehicle){if(turboHigh(P.vehicle)){bailOut();return;}exitVehicle();}
   P.flying=true;P.landing=false;P.sitting=false;P.dancing=false;if(P.fv.lengthSq()<1)P.fv.set(0,7,0);sfx.whoosh(0);
   if(!flyHint){flyHint=true;toast('Phoenix spreads his wings. Space to rise, C to dive, Shift to blaze across the sky. V to glide down.');}
@@ -3023,7 +3040,7 @@ function makeCanopy(){
   const g=new THREE.Group();const cols=[0xff3b3b,0xff9a2e,0xffe53b,0x3bd36b,0x3b9dff,0x9b6bff,0xff4fa8];const sh=pick([0,1,2,3]);
   for(let i=0;i<7;i++){const a=(i-3)/3*.75;const cell=M(G.box,mat(cols[(i+sh)%7],{roughness:.7,side:THREE.DoubleSide}),1.3,.35,3.4,Math.sin(a)*4.6,Math.cos(a)*4.6,0);cell.rotation.z=-a;g.add(cell);}
   const lp=[];for(let i=0;i<7;i+=2){const a=(i-3)/3*.75;lp.push(0,0,0,Math.sin(a)*4.6,Math.cos(a)*4.6-.2,1.4,0,0,0,Math.sin(a)*4.6,Math.cos(a)*4.6-.2,-1.4);}
-  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));g.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x333333})));
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));const ln=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x333333}));ln.userData.cGeo=ln.userData.cMat=1;g.add(ln);
   shadowAll(g);return g;
 }
 // the airport plane is the only way back into the sky: you fly it yourself, take off from the runway,
@@ -3185,7 +3202,7 @@ function updateWater(dt){
   if(!P.vehicle&&!DJ.active()&&!B2B.active())floatText('Thirsty… a drink at any food place or your tent');
 }
 function landSkydive(){
-  const S=P.sky;P.sky=null;if(S.canopy)setTimeout(()=>scene.remove(S.canopy),2500),S.canopy.position.y=P.pos.y+.2,S.canopy.rotation.x=1.3;
+  const S=P.sky;P.sky=null;if(S.canopy)setTimeout(()=>disposeCharacter(S.canopy),2500),S.canopy.position.y=P.pos.y+.2,S.canopy.rotation.x=1.3;
   P.pos.y=groundHeight(P.pos.x,P.pos.z);P.vy=0;P.onGround=true;P.vel.set(0,0,0);player.g.rotation.x=0;player.g.rotation.z=0;oneShot(player,'Jump_Land',.6);
   W.shake=Math.max(W.shake,S.canopy?.35:1.2);
   const dMan=Math.hypot(P.pos.x,P.pos.z),dCamp=d2(P.pos,CAMP);const ff=(S.freefall||S.t).toFixed(0);
@@ -3262,7 +3279,7 @@ function updateMotes(dt){
 }
 // ================= THE DROP: every new week starts in the sky =================
 let PR=null;
-async function loadProps(){try{PR=await import('./props.js?v=8');if(PR.initProps)PR.initProps({neon,mat,glowMap});}catch(e){console.warn('props.js failed to load',e);PR=null;}}
+async function loadProps(){try{PR=await import('./props.js?v=9');if(PR.initProps)PR.initProps({neon,mat,glowMap});}catch(e){console.warn('props.js failed to load',e);PR=null;}}
 const drop={active:null,plane:null,leaving:null};
 const _dd=new THREE.Vector3(),_plV=new THREE.Vector3();
 function dropPlaneModel(){
@@ -3271,16 +3288,19 @@ function dropPlaneModel(){
   else{const b=buildPlane();b.g.scale.setScalar(1.7);pl={g:b.g,door:null,update:dt=>{b.prop.rotation.z+=dt*40;}};}
   pl.g.rotation.order='YXZ';pl.g.visible=false;scene.add(pl.g);drop.plane=pl;return pl;
 }
-function clearAir(){
+function clearAir(newDrop){
+  // a drop that ends some other way (a phone jet, jail…) still counts as the landing: else state.landed stays false all week and the next launch offers the backup of the PREVIOUS week (REVIEW 92)
+  const landing=P.sky&&P.sky.drop?{first:!!P.sky.first}:P.dropPending;
   if(P.vehicle)exitVehicle();P.flying=false;P.dropPending=null;
-  if(P.sky){if(P.sky.canopy)scene.remove(P.sky.canopy);P.sky=null;}
+  if(P.sky){if(P.sky.canopy)disposeCharacter(P.sky.canopy);P.sky=null;}
   if(P.ride&&!P.ride.drop){airport.busy=false;}
   P.ride=null;player.g.visible=true;if(drop.active){if(drop.active.airport)parkAirportPlane();else drop.leaving={t:0};drop.active=null;}const tc=$('#titlecard');if(tc)tc.hidden=true;
+  if(landing&&!newDrop)onDropLanded(landing.first);
 }
 function startDrop(first){
   if(P.ride&&P.ride.drop)return;
   if(first)state.landed=false;
-  clearAir();if(P.hidden)leaveHide&&leaveHide(true);
+  clearAir(true);if(P.hidden)leaveHide&&leaveHide(true);
   const pl=dropPlaneModel();
   const a=R(0,TAU),off=R(-220,220);
   const dir=new THREE.Vector3(Math.cos(a),0,Math.sin(a)),side=new THREE.Vector3(-dir.z,0,dir.x);
@@ -3405,7 +3425,7 @@ function launchUp(v){
 
 // ================= ARMED: artsy guns, limited ammo, nobody gets hurt =================
 let WP=null;
-async function loadWeapons(){try{WP=await import('./weapons.js?v=16');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
+async function loadWeapons(){try{WP=await import('./weapons.js?v=17');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
 const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,
   // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
   // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
@@ -3489,10 +3509,14 @@ function aimPoint(out){
   return out.copy(o).addScaledVector(_ap1,best);
 }
 let _targets=[],_targetsFrame=-1;
+const NO_TARGETS=[];
+// one lasting target object per Ranger, NPC or crowd person (it was a new object for each of them every frame while a gun was out)
+const _tgMap=new WeakMap();
+function tg(ref,pos,r,h){let t=_tgMap.get(ref);if(!t){t={pos,r,h,ref};_tgMap.set(ref,t);}else{t.pos=pos;t.r=r;t.h=h;}return t;}
 function weaponTargets(){
   if(_targetsFrame===frameNo)return _targets;_targetsFrame=frameNo;_targets.length=0;const f=P.pos,far=!!(W.def&&W.def.scope);
-  for(const r of RG.list)if(r.g.visible&&d2(r.pos,f)<(far?320:160))_targets.push({pos:r.pos,r:.55,h:1.9,ref:r});
-  for(const n of npcs){const g=n.p.g;if(g.visible&&d2(g.position,f)<(far?300:90))_targets.push({pos:g.position,r:.5,h:1.8,ref:n});}
+  for(const r of RG.list)if(r.g.visible&&d2(r.pos,f)<(far?320:160))_targets.push(tg(r,r.pos,.55,1.9));
+  for(const n of npcs){const g=n.p.g;if(g.visible&&d2(g.position,f)<(far?300:90))_targets.push(tg(n,g.position,.5,1.8));}
   addCrowdTargets(_targets,f);
   EC.addTargets(_targets,f);ST.addTargets(_targets,f);FR.addTargets(_targets,f);HB.addTargets(_targets,f);
   return _targets;
@@ -3504,10 +3528,10 @@ const _ccD=i=>(cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2;
 function addCrowdTargets(out,f){
   if(!crowdMesh)return;_cc.length=0;const r2=CROWD_SHOT_R*CROWD_SHOT_R;
   if(W.def&&W.def.scope){aimDir(_ap2);const l=Math.hypot(_ap2.x,_ap2.z)||1,ax=_ap2.x/l,az=_ap2.z/l; // a sniper also reaches people far away, along the line of sight
-    for(let i=0;i<crowdN;i++){if(!crowdActive(i))continue;const x=cX[i]-f.x,z=cZ[i]-f.z,al=x*ax+z*az;if(al>CROWD_SHOT_R*.8&&al<300&&Math.abs(x*az-z*ax)<al*.12)out.push({pos:(crowdRefs[i]||(crowdRefs[i]={crowd:i,pos:new THREE.Vector3()})).pos.set(cX[i],0,cZ[i]),r:.45,h:1.8*(cScale[i]||1),ref:crowdRefs[i]});}}
+    for(let i=0;i<crowdN;i++){if(!crowdActive(i))continue;const x=cX[i]-f.x,z=cZ[i]-f.z,al=x*ax+z*az;if(al>CROWD_SHOT_R*.8&&al<300&&Math.abs(x*az-z*ax)<al*.12){const ref=crowdRefs[i]||(crowdRefs[i]={crowd:i,pos:new THREE.Vector3()});ref.pos.set(cX[i],0,cZ[i]);out.push(tg(ref,ref.pos,.45,1.8*(cScale[i]||1)));}}}
   for(let i=0;i<crowdN;i++){if(crowdActive(i)&&(cX[i]-f.x)**2+(cZ[i]-f.z)**2<r2)_cc.push(i);}
   if(_cc.length>CROWD_SHOT_MAX){_cc.sort((a,b)=>_ccD(a)-_ccD(b));_cc.length=CROWD_SHOT_MAX;}
-  for(const i of _cc){const ref=crowdRefs[i]||(crowdRefs[i]={crowd:i,pos:new THREE.Vector3()});ref.pos.set(cX[i],0,cZ[i]);out.push({pos:ref.pos,r:.45,h:1.8*(cScale[i]||1),ref});}
+  for(const i of _cc){const ref=crowdRefs[i]||(crowdRefs[i]={crowd:i,pos:new THREE.Vector3()});ref.pos.set(cX[i],0,cZ[i]);out.push(tg(ref,ref.pos,.45,1.8*(cScale[i]||1)));}
 }
 function updateArms(dt){
   if(!W.sys)return;
@@ -3544,7 +3568,7 @@ function updateArms(dt){
   if(W.gun&&W.gun.update)W.gun.update(dt,performance.now()*.001,def&&def.spinup?W.spin>0:firing,W.heat);
   if(W.over&&on&&W.gun&&W.sys.vent&&frameNo%3===0)W.sys.vent(W.gun.muzzle);
   if(def&&def.speed===Infinity){
-    if(firing){W.gun.muzzle.getWorldPosition(_wb);aimPoint(_wc);_wa.copy(_wc).sub(_wb).normalize();W.sys.beam(def.id,_wb,_wa,true);W.heat+=def.heatPerShot*def.rate*dt;W.beamOn=true;W.shake=Math.max(W.shake,def.shake*.5);
+    if(firing){W.shotAt=performance.now();W.gun.muzzle.getWorldPosition(_wb);aimPoint(_wc);_wa.copy(_wc).sub(_wb).normalize();W.sys.beam(def.id,_wb,_wa,true);W.heat+=def.heatPerShot*def.rate*dt;if(W.heat>=1){W.heat=1;W.over=true;if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'overheat');floatText('Overheated!');}W.beamOn=true;W.shake=Math.max(W.shake,def.shake*.5);
       W.mlI=Math.max(W.mlI,.45);if(W.ml)W.ml.color.setHex(def.color);
       if(W.nextShot<=0){W.nextShot=1/def.rate;am.m--;if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'fire');}}
     else if(W.beamOn){W.sys.beam(def.id,_wb,_wa,false);W.beamOn=false;}
@@ -3552,7 +3576,7 @@ function updateArms(dt){
     W.trigger=false;am.m--;W.nextShot=1/(def.rate*(def.spinup?Math.max(.35,W.spin):1));
     W.gun.muzzle.getWorldPosition(_wb);aimPoint(_wc);_wa.copy(_wc).sub(_wb).normalize();
     let homing=null;if(def.id==='firework'){let bd=1e9;for(const t of weaponTargets()){if(!(t.ref&&t.ref.isRanger))continue;_wc.copy(t.pos).sub(camera.position);const al=_wc.dot(aimDir(_wq.__v||(_wq.__v=new THREE.Vector3())));if(al<0)continue;const dd=_wc.length();const ang=al/dd;if(ang>.9&&dd<bd){bd=dd;homing={pos:t.pos};}}}
-    W.sys.fire(def.id,_wb,_wa,homing?{homingTarget:homing}:undefined);W.sys.muzzleFlash(W.gun.muzzle,def.id);if(W.gun.state&&W.gun.state.kick)W.gun.state.kick();
+    W.shotAt=performance.now();W.sys.fire(def.id,_wb,_wa,homing?{homingTarget:homing}:undefined);W.sys.muzzleFlash(W.gun.muzzle,def.id);if(W.gun.state&&W.gun.state.kick)W.gun.state.kick();
     W.heat+=def.heatPerShot;if(W.heat>=1){W.heat=1;W.over=true;if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'overheat');floatText('Overheated!');}
     // recoil: a steady kick up plus a smooth sideways wave that each burst follows (it all recovers, see above)
     {const k=def.recoil*(W.aiming?.5:1)*(scoped()?clamp(W.zoom*3,.3,1):1);
@@ -3568,7 +3592,9 @@ function updateArms(dt){
   }
   // the muzzle flash lights the ground for a moment (strongest at night)
   if(W.ml){const lit=on&&W.mlI>.01&&W.gun;if(lit)W.gun.muzzle.getWorldPosition(W.ml.position);W.ml.intensity=lit?W.mlI*(2+night*8):0;}
-  const hits=W.sys.update(dt,{targets:weaponTargets(),groundHeight,solid:null,light:clamp(1-night,.12,1)});
+  // the full target list (every Ranger, NPC and up to 1,500 burners) is only built while a gun is out or shots may still be flying (REVIEW 98)
+  const needT=armed()||performance.now()-(W.shotAt||-1e9)<12000;
+  const hits=W.sys.update(dt,{targets:needT?weaponTargets():NO_TARGETS,groundHeight,solid:null,light:clamp(1-night,.12,1)});
   if(hits&&hits.length)for(const h of hits)onWeaponHit(h);
   updateCrosshair();
 }
@@ -3779,7 +3805,7 @@ function updateManhunt(dt){
     for(const r of RG.list){if(r.st!=='chase'&&!r.fx&&d2(r.pos,f)<60&&r.st!=='search'){r.st='search';r.stT=0;r.target.copy(f);}}
   }else if(st>0){RG.seenT+=dt;const need=7+st*3;if(RG.seenT>need){RG.seenT=0;setWanted(state.wanted-1);if(wantedStars()===0){toast(pick(LOST_LINES).replace(/^/,'Ranger radio: "')+'"');floatText('You got away');addKarma(5,'clean getaway');state.stats.escapes=(state.stats.escapes||0)+1;for(const r of RG.list){if(r.st!=='patrol'){r.st='patrol';newPatrol(r);}}}}}
   grade.uniforms.uAlert.value=lerp(grade.uniforms.uAlert.value,st>0&&RG.seenT<1.5?Math.min(1,.4+st*.15):0,Math.min(1,dt*3));
-  for(let i=RG.list.length-1;i>=0;i--){const r=RG.list[i];if(!(r.heli||r.swat)||r.rope)continue;const d=d2(r.pos,f);if((st<(r.swat?4:3)&&d>140)||(st===0&&d>80)){scene.remove(r.g);RG.list.splice(i,1);}}
+  for(let i=RG.list.length-1;i>=0;i--){const r=RG.list[i];if(!(r.heli||r.swat)||r.rope)continue;const d=d2(r.pos,f);if((st<(r.swat?4:3)&&d>140)||(st===0&&d>80)){disposeCharacter(r.g);RG.list.splice(i,1);}}
   updateHides(dt);updateRacks(dt);
 }
 function rangerSay(r,line){if(r.radioT>0)return;r.radioT=R(6,12);if(d2(r.pos,P.pos)<60){const b=makeBubble(line);b.position.y=3.2;r.g.add(b);setTimeout(()=>{r.g.remove(b);b.material.map.dispose();b.material.dispose();},3200);}sfx.ranger();}
@@ -3851,7 +3877,7 @@ function rangerChat(){
     'A Ranger in a dusty khaki vest catches up, completely out of breath. "Phoenix. Buddy. You cannot keep flying over the burn perimeter. People think you’re a firework." They walk you to the outpost for a cup of tea and a long talk about airspace.',
     '"Gotcha!" The Ranger grins and taps your shoulder. "Tag, you’re talked-to." Twenty minutes later you know far more about playa safety than you ever wanted to.',
     'The Ranger doesn’t even look mad. "Look, the wings are amazing. But the glitter cannon? We’re finding sparkles in the porta-potties." You’re escorted to the outpost for a friendly chat.']),'Fair enough',()=>{
-    if(P.vehicle)exitVehicle();if(P.flying){P.flying=false;P.fv.set(0,0,0);P.vy=0;P.onGround=true;}if(state.job&&state.job.id==='shuttle')endJob(false,'The Rangers hand the art car back to its crew.',0);
+    if(P.ride)clearAir();if(P.vehicle)exitVehicle();if(P.flying){P.flying=false;P.fv.set(0,0,0);P.vy=0;P.onGround=true;}if(state.job&&state.job.id==='shuttle')endJob(false,'The Rangers hand the art car back to its crew.',0);
     const sp=RG.outpostSpot||CAMP;P.pos.set(sp.x+R(-2,2),0,sp.z+R(-2,2));P.vel.set(0,0,0);
     state.wanted=0;RG.seenT=0;addKarma(-5,'ranger chat');
     for(const q of RG.list){q.st='patrol';q.sus=0;q.pos.copy(rangerSpawnPoint(80,170));newPatrol(q);}
@@ -4133,7 +4159,7 @@ function updateAmbientSky(dt){
     const r=Math.hypot(F.pos.x,F.pos.z);if(r<380&&F.drops<7&&F.t>(F.lastDrop||0)+.9){F.lastDrop=F.t;F.drops++;spawnDiver(F.pos,F.head);}
     if(F.t>95){A.active=null;pl.g.visible=false;A.t=R(55,120);}}
   for(let i=A.divers.length-1;i>=0;i--){const d=A.divers[i];d.t+=dt;const p=d.c.g.position;const gh=groundHeight(p.x,p.z);
-    if(d.landed){d.landed-=dt;if(d.near)animPerson(d.c,'dance',dt,0);if(d.landed<=0){scene.remove(d.c.g);if(d.canopy)scene.remove(d.canopy);A.divers.splice(i,1);}continue;}
+    if(d.landed){d.landed-=dt;if(d.near)animPerson(d.c,'dance',dt,0);if(d.landed<=0){disposeCharacter(d.c);if(d.canopy)disposeCharacter(d.canopy);A.divers.splice(i,1);}continue;}
     if(!d.canopy){d.v.y=Math.max(d.v.y-9.8*dt,-52);if(p.y-gh<150){d.canopy=makeCanopy();scene.add(d.canopy);d.c.g.rotation.x=0;}}
     else{d.v.y=lerp(d.v.y,-5.5,dt*1.5);const tx=d.target.x-p.x,tz=d.target.z-p.z,tl=Math.hypot(tx,tz)||1;d.v.x=lerp(d.v.x,tx/tl*7,dt*.5);d.v.z=lerp(d.v.z,tz/tl*7,dt*.5);d.c.g.rotation.y=Math.atan2(d.v.x,d.v.z);d.canopy.position.set(p.x,p.y+1.9,p.z);d.canopy.rotation.y=d.c.g.rotation.y;}
     p.addScaledVector(d.v,dt);if(d.flare&&(frameNo&1))emitSpark(p.x,p.y+.6,p.z,d.flare,1,1.6);
@@ -4149,12 +4175,12 @@ function spawnDiver(pos,head){const c=makeCharacter({});c.g.position.set(pos.x+R
 let MS=null,AC=null,AC2=null;
 const masters={pieces:[]};
 async function loadMasters(){
-  try{MS=await import('./masters.js');if(MS.initMasters)MS.initMasters({neon,mat,glowMap});}catch(e){console.warn('masters.js failed to load',e);MS=null;}
+  try{MS=await import('./masters.js?v=1');if(MS.initMasters)MS.initMasters({neon,mat,glowMap});}catch(e){console.warn('masters.js failed to load',e);MS=null;}
   // art cars wear glossy paint: bright, non-metal colors get a clear-coat shine that picks up the sky (tires, fur and metal keep theirs)
   const paint=(c,o)=>{if(o&&(o.metalness>0||o.map||o.emissive||o.transparent))return mat(c,o);const k=new THREE.Color(c);if(k.r*.3+k.g*.59+k.b*.11<.12)return mat(c,o);
     const r=o&&o.roughness!=null?o.roughness:.85;return mat(c,Object.assign({},o,{roughness:Math.max(.28,Math.round(r*.55*20)/20)}));};
   try{AC=await import('./artcars.js?v=2');if(AC.initArtCars)AC.initArtCars({neon,mat:paint,glowMap});}catch(e){console.warn('artcars.js failed to load',e);AC=null;}
-  try{AC2=await import('./artcars2.js');if(AC2.initArtCars2)AC2.initArtCars2({neon,mat:paint,glowMap});}catch(e){AC2=null;}
+  try{AC2=await import('./artcars2.js?v=1');if(AC2.initArtCars2)AC2.initArtCars2({neon,mat:paint,glowMap});}catch(e){AC2=null;}
 }
 const ARTIST_NAME={monet:'Claude Monet',vangogh:'Vincent van Gogh',picasso:'Pablo Picasso',dali:'Salvador Dalí'};
 const ARTIST_COL={monet:'#c9a4ff',vangogh:'#ffd23f',picasso:'#4f86c6',dali:'#ff6b35'};
@@ -4366,9 +4392,12 @@ function updateSkyFlares(dt){
 // a small pool of real lights follows the nearest art cars (dozens of lights would stall the GPU)
 const LP={lights:[]};
 function initLightPool(){for(let i=0;i<5;i++){const l=new THREE.PointLight(0xffffff,0,32,2);scene.add(l);LP.lights.push(l);}}
+let lpT=0,lpNear=[];
 function updateLightPool(){
   const f=focusPos();const T=TENTS.light>.01&&TENTS.cur,off=T?1:0;
-  const near=artCars.filter(v=>v.g.visible).map(v=>[d2(v.pos,f),v]).sort((a,b)=>a[0]-b[0]).slice(0,LP.lights.length-off);
+  // which art cars carry the lights is picked five times a second (it sorted every car every frame); the lights follow them every frame
+  const nowT=performance.now();if(nowT-lpT>200){lpT=nowT;lpNear=artCars.filter(v=>v.g.visible).map(v=>[d2(v.pos,f),v]).sort((a,b)=>a[0]-b[0]).slice(0,LP.lights.length-off);}
+  const near=lpNear;
   if(T){const l=LP.lights[0];l.position.set(T.x,T.wallH*.85,T.z);l.color.setHex(0xffc68a);l.distance=T.R*2.4;l.intensity=TENTS.light*(2.5+night*2);}
   LP.lights.forEach((l,i)=>{if(i<off)return;const e=near[i-off];if(!e||night<.3){l.intensity=0;return;}const v=e[1];l.distance=32;l.position.set(v.pos.x,v.deck+3,v.pos.z);l.color.setHex(v.flareCol||0xff4fa8);l.intensity=night*75;});
 }
@@ -4493,7 +4522,7 @@ function update(dt,rdt){rdt=rdt||dt;
     const hit=v.kind==='art'||v.length>12?vehCollide(v):collide(v.pos,v.r*.8);if(hit){if(Math.abs(v.speed)>5&&hit!=='fence'){v.speed*=-.3;sfx.thud();W.shake=Math.max(W.shake,.4);}else v.speed*=.5;if(hit==='fence')fenceMsg();}
     v.g.rotation.y=v.heading;
     }
-    if(v===FTS.car)LK.floatCar(v,dt); // amphibious: on the lake she floats and rides the swells (lake.js)
+    if(v===FTS.car)LK.floatCar(v,dt);else LK.carWall(v,dt); // amphibious Full Throttle floats and rides the swells; deep water is a wall for every other vehicle (lake.js)
     const s=v.seat,c=Math.cos(v.heading),sn=Math.sin(v.heading);
     if(v.crashed>0){P.pos.set(v.pos.x+c*1.3,v.pos.y,v.pos.z-sn*1.3);player.g.rotation.set(0,v.heading,0);}
     else{P.pos.set(v.pos.x+s[0]*c+s[2]*sn,v.pos.y+s[1],v.pos.z-s[0]*sn+s[2]*c);player.g.rotation.order='YXZ';player.g.rotation.set(v.kind==='bike'?v.g.rotation.x:0,v.heading,v.kind==='bike'?v.g.rotation.z:0);}
@@ -4738,10 +4767,11 @@ function updateRanger(dt){
   ranger.pos.x+=Math.sin(ranger.heading)*ranger.speed*dt;ranger.pos.z+=Math.cos(ranger.heading)*ranger.speed*dt;
   if(collide(ranger.pos,1.8))ranger.speed*=.7;
   ranger.g.rotation.y=ranger.heading;
-  if(stars>0&&spotted&&!P.roll&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)&&!(P.vehicle&&P.vehicle.turbo)&&d2(ranger.pos,f)<(P.vehicle?P.vehicle.r+3:3.5)){
+  if(stars>0&&spotted&&!P.roll&&!P.flying&&!P.sky&&!P.ride&&f.y<2.5&&!caughtLock&&!jailed()&&!FC.isUp(P.vehicle)&&!(P.vehicle&&P.vehicle.turbo)&&d2(ranger.pos,f)<(P.vehicle?P.vehicle.r+3:3.5)){
     sfx.ranger();
     if(!P.vehicle){caught(null);return;}
-    modal('Ranger chat',P.vehicle.kind==='car'?'A Ranger truck boxes you in. "Nice car, Phoenix. Now, about that speed. There are people walking everywhere out here." You park it and walk over for a long talk.':'A Ranger in khaki pulls alongside, calm as anything. "Hey Phoenix. Art cars roll at 5 mph out here, there are people walking everywhere in the dark. Let’s take a breather and hand the wheel back."','Fair enough',()=>{state.stats.rangers++;if(state.job&&state.job.id==='shuttle')endJob(false,'The Ranger hands the art car back to its crew. Shuttle run over.',0);if(P.vehicle)exitVehicle();state.wanted=0;RG.seenT=0;const sp=RG.outpostSpot;if(sp&&!P.vehicle){P.pos.set(sp.x,0,sp.z);}rangerStrike();});
+    caughtLock=true;   // one stop, one chat: a foot Ranger in reach on the same frame used to queue a second one (REVIEW 97)
+    modal('Ranger chat',P.vehicle.kind==='car'?'A Ranger truck boxes you in. "Nice car, Phoenix. Now, about that speed. There are people walking everywhere out here." You park it and walk over for a long talk.':'A Ranger in khaki pulls alongside, calm as anything. "Hey Phoenix. Art cars roll at 5 mph out here, there are people walking everywhere in the dark. Let’s take a breather and hand the wheel back."','Fair enough',()=>{caughtLock=false;state.stats.rangers++;if(state.job&&state.job.id==='shuttle')endJob(false,'The Ranger hands the art car back to its crew. Shuttle run over.',0);if(P.vehicle)exitVehicle();state.wanted=0;RG.seenT=0;const sp=RG.outpostSpot;if(sp&&!P.vehicle){P.pos.set(sp.x,0,sp.z);}rangerStrike();});
   }
 }
 function updateArtCars(dt){
@@ -4838,7 +4868,7 @@ function crudeShock(cx,cz,r0,r1){const str=d=>18*Math.pow(clamp(1-d/900,0,1),1.3
   for(let i=0;i<vehicles.length;i++){const v=vehicles[i];if(!vehOnGround(v)||v.parked)continue;const dx=v.pos.x-cx,dz=v.pos.z-cz,d=Math.hypot(dx,dz);if(d<=r0||d>r1||d<1)continue;
     const s=str(d)*(v.kind==='bike'?1.2:v.kind==='art'?.6:.8);v.kx=(v.kx||0)+dx/d*s;v.kz=(v.kz||0)+dz/d*s;v.kspin=(v.kspin||0)+R(-1,1)*s*.06;v.wob=Math.min(.14,(v.wob||0)+s*.012);
     if(v.kind==='art'&&!v.driven)v.wait=Math.max(v.wait||0,2.5);}
-  if(P.vehicle||P.sky||P.flying||P.ride||MOON.S.on)return;
+  if(P.vehicle||P.sky||P.flying||P.ride||MOON.S.on||DJ.active()||B2B.active()||CIN.active()||P.hidden||P.struggle)return;   // pinned at the decks, in a seat or a potty: no shove saved up for later
   const dx=P.pos.x-cx,dz=P.pos.z-cz,d=Math.hypot(dx,dz);if(d<=r0||d>r1||d<1)return;const s=str(d);if(s<.5)return;
   P.kbx=(P.kbx||0)+dx/d*s;P.kbz=(P.kbz||0)+dz/d*s;if(P.onGround&&s>3){P.vy=Math.min(6.5,s*.4);P.onGround=false;P.sitting=P.dancing=false;}
 }
@@ -5275,19 +5305,22 @@ function askFps(){fpsMon.pending=false;settings.fpsAsked=true;saveSettings();
   modal('The game is stuttering','Your computer is having a hard time keeping the game at 60 frames a second, so it stutters.\n\nAt 30 frames a second it runs steady and smooth instead. You can change this any time in the pause menu (P) under Frame rate. Lower Graphics there helps too.',
     'Switch to 30 fps',()=>{settings.fps=30;saveSettings();toast('Frame rate: 30 fps. Change it any time in the pause menu (P).');},
     'Keep 60 fps',()=>toast('Staying at 60 fps. The pause menu (P) has Frame rate if you change your mind.'));}
-function frame(now){
+// one bad frame (a module throwing) must never stop the loop: the game froze for good when it did (REVIEW 95)
+let frameErrs=0;
+function frame(now){try{frameStep(now);}catch(e){console.error(e);if(++frameErrs<=3&&state.started)try{toast('Oops, something glitched. The game keeps going.');}catch(_){}requestAnimationFrame(frame);}}
+function frameStep(now){
   if(now-last<1000/fpsCap()-3){requestAnimationFrame(frame);return;}
   const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);watchFps(now-last);last=now;
   if(state.started&&!state.paused&&CIN.big()){CIN.tick(dt);requestAnimationFrame(frame);return;}
   if(IN.S.on)IN.update(dt);
   else if(MOON.S.on){if(!state.paused)MOON.update(dt);}
   else if(state.started&&!state.paused){updateMelt(dt);update(dt*melt.scale,dt);updateCamera(dt,false);}
-  else if(HS&&audio.ctx)HS.out.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);
   else if(!state.started){envUpdate(dt);updateArtCars(dt);if(LZ.mesh){const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);updateSkyFlares(dt);updateLightPool();}updateCamera(dt,true);}
   else if(P.vehicle===null&&player.cur==='Lie_Idle'){player.mixer.update(dt);}
+  if(HS&&audio.ctx&&(!state.started||state.paused))HS.out.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);   // was a link in the chain above and shadowed the menu and sleep branches
   if(FTS.gain&&(!state.started||state.paused||MOON.away()))FTS.gain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);
   if(state.started&&!mm.hidden&&(state.mapOpen||now-mmT>30)){mmT=now;drawMinimap();}
-  draw(dt);
+  if(state.started||!document.body.matches('.cover-teaser,.cover-bible'))draw(dt);   // the menu's 3D scene is hidden behind the trailer and the Bible
   requestAnimationFrame(frame);
 }
 function draw(dt){if(MOON.away()){FX.fxDust.value.set(0,0);MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
@@ -5338,7 +5371,7 @@ async function boot(data){
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
-    EC.initEconomy(ecCtx());FC.initFlyCar({P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());B2B.initB2B(b2bCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());HB.initHarry(Object.assign(ftCtx(),{calm:()=>FR.fighting()||isFinite(MB)||/^(man|lightman)$/.test((QUESTS[state.quest]||{}).id)}));CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());LK.initLake(lkCtx());buildObstacleGrid();TRIP.initTrip(tripCtx());bakeGroundAO();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
+    EC.initEconomy(ecCtx());FC.initFlyCar({deepWater:LK.deepWater,P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());B2B.initB2B(b2bCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());HB.initHarry(Object.assign(ftCtx(),{calm:()=>FR.fighting()||isFinite(MB)||/^(man|lightman)$/.test((QUESTS[state.quest]||{}).id)}));CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());LK.initLake(lkCtx());buildObstacleGrid();TRIP.initTrip(tripCtx());bakeGroundAO();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     restore(data||{});
     applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;

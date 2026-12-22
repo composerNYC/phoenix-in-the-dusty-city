@@ -1,8 +1,8 @@
 // Phoenix in the Dusty City — side stories S44–S57 (STORY.md), objectives 49–62 in the game, after the story ends.
 // friday.js runs them (see missionkit.js). Every one is its own small game: rollers, a trail, a surf ride, a breathing game, and so on.
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, ringFlat, person, act, look, follow, GRAYSON,
-  flyThrough, pickups, left, nearestLeft, tip, ask, later, prize, cheer, shove, storm, calmSky } from './missionkit.js?v=1';
-import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=3';
+  flyThrough, pickups, left, nearestLeft, tip, ask, later, prize, cheer, shove, storm, calmSky } from './missionkit.js?v=2';
+import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=4';
 
 export const IDS = ['dots', 'figures', 'greatwave', 'scream', 'cranes', 'devilking', 'rex', 'bones', 'pancakes', 'dance', 'boxes', 'parade', 'balloons', 'photo'];
 const DAY = 'Side story';
@@ -69,7 +69,7 @@ function tickWave(dt) {
   const sp = w.on ? 13 : 6; w.a += sp * dt / WR; poseWave(w); const yaw = w.g.rotation.y, sx = Math.cos(yaw), sz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
   if (Math.random() < dt * 14) X().emitPuff(w.pos.x + sx * R(-9, 9) - fx * 6, w.pos.z + sz * R(-9, 9) - fz * 6, 2, .4);
   if (!w.on) { for (const d of s.drops) d.g.visible = d.live = false; return; }
-  if (!onFoot()) { w.on = false; X().toast('You fell off the wave! Catch it again.'); return; }
+  if (!onFoot() || P().dead > 0 || P().struggle || (X().jailed && X().jailed())) { w.on = false; X().toast('You fell off the wave! Catch it again.'); return; }   // burned up, grabbed or jailed: the wave lets go instead of pulling him back
   // Phoenix stands on the crest: steps to the side steer, the wave does the rest
   X().turnCam(yaw, dt * 3); const cy = X().camYaw; w.u = clamp(w.u - ((f.x - w.last.x) * Math.cos(cy) - (f.z - w.last.z) * Math.sin(cy)) * 1.15, -8, 8); f.set(w.pos.x + sx * w.u + fx * CRF, CRY + Math.sin(performance.now() * .004) * .2, w.pos.z + sz * w.u + fz * CRF); P().vy = 0; P().onGround = true; P().fallTop = f.y; P().heading = yaw; w.last.copy(f);
   if ((s.nextDrop -= dt) <= 0) { s.nextDrop = 1.25; const d = s.drops.find(q => !q.live); if (d) { d.live = true; d.a = w.a + 46 / WR; d.u = R(-7, 7); d.g.visible = true; const c = s.wc, yw = d.a + Math.PI / 2; d.g.position.set(c.x + Math.sin(d.a) * WR + Math.cos(yw) * d.u + Math.sin(yw) * CRF, CRY + 1.3, c.z + Math.cos(d.a) * WR - Math.sin(yw) * d.u + Math.cos(yw) * CRF); } }

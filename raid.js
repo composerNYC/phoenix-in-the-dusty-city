@@ -1,8 +1,8 @@
 // Phoenix in the Dusty City — "Bring back the Ember": story missions S29–S35 (STORY.md), objectives 34–40 in the game.
 // friday.js runs them (see missionkit.js). The last three allies, the raid on the Beige Dome, the Snuffer Mech, the blimp, and lighting the Man.
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, person, act, look, GRAYSON,
-  flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=1';
-import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=3';
+  flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=2';
+import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=4';
 
 export const IDS = ['guardians', 'moonbeam', 'funk', 'raid', 'mech', 'drab', 'lightman'];
 const giver = id => X().GIVERS[id].pos;
@@ -27,6 +27,8 @@ function tickDust(dt) {
   }
 }
 
+// the bike's decorations hang on the bike, not in the mission's built list, so end() frees them itself (the glow map is shared)
+function freeDeco(o) { o.traverse(m => { if (m.geometry && m.userData.own) m.geometry.dispose(); if (m.material && (m.userData.own || m.isSprite)) m.material.dispose(); }); }
 // ================= S30: Moonbeam's bike, at the end of a trail of fairy lights =================
 const trailPt = i => { const k = i / 7; return X().clockPos(9 + k * 1.15 + Math.sin(i * 1.7) * .12, 270 + k * 190); };   // starts 8 m out from the 9:00 launch pad
 function layTrail() {
@@ -184,7 +186,7 @@ export function missions() {
       reward() { ally('moop'); prize(30, 'the Earth Guardians join you', 200, 'a spotless playa', 'hose'); later(() => X().toast('"One Dome, coming up spotless!" Next friend: Moonbeam, at 9:00. Something about a bike.')); },
     },
     moonbeam: {
-      day: 'Saturday', title: 'Find Moonbeam’s bike', setup() { onMap(); if (st() >= 1) layTrail(); }, end() { const s = S(); if (s.deco && s.deco.parent) s.deco.parent.remove(s.deco); if (s.grey && s.grey.parent) s.grey.parent.remove(s.grey); },
+      day: 'Saturday', title: 'Find Moonbeam’s bike', setup() { onMap(); if (st() >= 1) layTrail(); }, end() { const s = S(); for (const o of [s.deco, s.grey]) if (o) { if (o.parent) o.parent.remove(o); freeDeco(o); } s.deco = s.grey = null; },
       tick() { const s = S(); if (!s.lights || st() < 1) return; if (st() === 1) { const q = s.lights.find(z => !z.on); if (q && d2(q.pos, X().focusPos()) < 9 && X().focusPos().y < 12) { q.on = true; q.m.emissiveIntensity = 1.6; q.gl.material.opacity = .7; got().push(q.i); X().sfx.tone(520 + q.i * 90, .35, 'sine', .12); K.saveSoon(); if (got().length >= 7) { F().st = 2; X().toast('There’s the bike! But somebody sprayed it grey. Paint it purple again.'); } } } },
       text: () => [`Moonbeam has lost the purple bike again. Go to Moonbeam and press E.`, `Follow the trail of fairy lights into the deep playa. A bike or your wings (V) make it faster. Lights: ${got().length} of 7.`, 'Somebody sprayed the bike grey! Shoot it with paint until it’s purple again.', 'Get on the purple bike (E) and ride it back to Moonbeam.'][Math.min(3, st())],
       target: () => { const s = S(); if (st() === 0) return giver('bike'); if (!s.lights) return null; if (st() === 1) { const q = s.lights.find(z => !z.on); return q && q.pos; } if (!s.bike) return giver('bike'); return st() === 3 && P().vehicle === s.bike ? giver('bike') : K.far(s.bike.pos, 8); },

@@ -525,7 +525,7 @@ function updateUp(dt, t) {
   const cam = X.camera, a = Math.atan2(P.x - site.x, P.z - site.z) + .5;
   cam.position.set(site.x + Math.sin(a) * 22, 2.5 + k * 6, site.z + Math.cos(a) * 22); cam.lookAt(g.position.x, g.position.y + 1 + k * 4, g.position.z);
   caption('Beamed up!'); fade(smooth(UP_T - .5, UP_T, t));
-  if (t >= UP_T) { X.scene.remove(upBeam); upBeam.geometry.dispose(); upBeam = null; S.ph = 'go'; S.t = 0; toSpace(false); }
+  if (t >= UP_T) { X.scene.remove(upBeam); upBeam.geometry.dispose(); upBeam.material.dispose(); upBeam = null; S.ph = 'go'; S.t = 0; toSpace(false); }
 }
 function updateGo(dt, t) {
   const u = clamp(ease(clamp(t / GO_T, 0, 1)) * .55 + clamp(t / GO_T, 0, 1) * .45, 0, 1);

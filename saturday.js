@@ -86,7 +86,7 @@ function poseSweeper(D) {
   const p = X().clockPos(D.h, DM.r), q = X().clockPos(D.h + D.dir * .01, DM.r); D.pos.set(p.x, 0, p.z); X().collide(D.pos, 2.4, true); D.pos.y = 0;
   const want = Math.atan2(q.x - p.x, q.z - p.z); D.yaw += Math.atan2(Math.sin(want - D.yaw), Math.cos(want - D.yaw)) * .08; D.g.rotation.y = D.yaw;
 }
-function unjam(D, msg) { D.mode = 'drive'; D.t = 0; D.shield = 1; D.round = DM.round; D.left = Math.ceil(D.left / DM.round) * DM.round; D.foam.visible = true; for (const m of D.bm) { m.color.setHex(0x8b8a86); m.emissiveIntensity = 0; } X().toast(msg); }
+function unjam(D, msg) { D.mode = 'drive'; D.t = 0; D.shield = 1; D.round = DM.round; D.left = Math.ceil((D.left - 1e-6) / DM.round) * DM.round; /* the -1e-6: fractional paint left 60.000000000000014, which plain ceil turned back into 90 (the brush just won was given back); a brush not finished in time still goes back */ D.foam.visible = true; for (const m of D.bm) { m.color.setHex(0x8b8a86); m.emissiveIntensity = 0; } X().toast(msg); }
 function greyTrail(D) { // a grey stripe on the street behind her
   let t; if (D.trail.length < 44) { t = K.mesh(new THREE.PlaneGeometry(6.5, 6.5), new THREE.MeshStandardMaterial({ map: K.blotchTex(), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0, .05, 0, false); t.rotation.x = -Math.PI / 2; t.renderOrder = 1; K.keep(t); } else t = D.trail.shift();
   t.position.set(D.pos.x - Math.sin(D.yaw) * 3, .05, D.pos.z - Math.cos(D.yaw) * 3); t.rotation.z = R(0, TAU); D.trail.push(t);
@@ -331,9 +331,9 @@ export function missions(kit) {
     },
     mesa: {
       day: 'Saturday', title: 'Show Captain Mesa', setup() {
-        const at = X().RG.outpostSpot || X().CAMP, p = K.free(V(at.x, 0, at.z), 1); S().mesa = buildMesa(p, V(0, 0, 0), false); S().greys = []; if (F().st >= 1) M.mesa.raid();
+        const at = X().RG.outpostSpot || X().CAMP, p = K.free(V(at.x, 0, at.z), 1); S().mesa = buildMesa(p, V(0, 0, 0), false); S().greys = []; if (F().st >= 1) M.mesa.raid(false);
       },
-      raid() { const c = S().mesa.pos; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .5, e = K.makeGrey(K.free(V(c.x + Math.sin(a) * 19, 0, c.z + Math.cos(a) * 19), 1)); e.face = c; e.st = 'fight'; S().greys.push(e); } X().RG.list.filter(r => !r.rope).slice(0, 3).forEach((r, i) => { r.pos.set(c.x + (i - 1) * 3, 0, c.z + 3); X().collide(r.pos, .5, true); }); },
+      raid(pull = true) { const c = S().mesa.pos; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .5, e = K.makeGrey(K.free(V(c.x + Math.sin(a) * 19, 0, c.z + Math.cos(a) * 19), 1)); e.face = c; e.st = 'fight'; S().greys.push(e); } if (pull) X().RG.list.filter(r => !r.rope && r.st !== 'chase').slice(0, 3).forEach((r, i) => { r.pos.set(c.x + (i - 1) * 3, 0, c.z + 3); X().collide(r.pos, .5, true); }); },
       tick(dt) { const m = S().mesa; if (m && d2(m.pos, X().P.pos) < 90) { K.face(m, X().P.pos, dt, 3); X().animPerson(m.c, 'idle', dt, 0); } },
       text: () => F().st === 0 ? 'Bring your photos to Captain Mesa at the Ranger outpost and press E. Yes, the place you have avoided all week.' : `The Greyscales want your photos back! The Rangers are on your side now. Splash them all: ${S().greys ? S().greys.filter(e => !K.standing(e)).length : 0} of 4.`,
       target: () => { if (!S().mesa) return null; if (F().st === 0) return S().mesa.pos; const e = K.nearestOf(S().greys, K.standing); return e && d2(e.pos, X().focusPos()) > 16 ? e.pos : null; }, done: () => F().st >= 1 && !!S().greys && S().greys.length > 0 && S().greys.every(e => !K.standing(e)),
@@ -363,7 +363,7 @@ export function missions(kit) {
     derby: {
       day: 'Saturday', title: 'Win the Dust Derby', setup() {
         if (F().jobs0 < 0) F().jobs0 = jobs('race'); const at = X().GIVERS.race.pos, bikes = X().vehicles.filter(v => v.kind === 'bike' && !v.driven && !v.lost && !v.cyc);
-        if (bikes.length && !bikes.some(v => d2(v.pos, at) < 20)) { const v = K.nearestOf(bikes, () => true), p = K.free(V(at.x + 4, 0, at.z + 3), 1); v.pos.set(p.x, 0, p.z); }
+        if (bikes.length && !bikes.some(v => d2(v.pos, at) < 20)) { const v = bikes.reduce((b, q) => d2(q.pos, at) < d2(b.pos, at) ? q : b), p = K.free(V(at.x + 4, 0, at.z + 3), 1); v.pos.set(p.x, 0, p.z); }
       },
       text: () => { const J = X().state.job; return J && J.id === 'race' ? 'Get on a bike and ride through all ten gates in order before the time runs out.' : J ? 'Finish your side job first. Then talk to the Gravity Optional crew at the bike park.' : 'Win the Dust Derby! Talk to the Gravity Optional crew at the bike park (press E). If you run out of time, just try again.'; },
       target: () => X().state.job ? null : X().GIVERS.race.pos, done: () => F().jobs0 >= 0 && jobs('race') > F().jobs0 && !X().state.paused,

@@ -29,6 +29,8 @@ const within = (c, x, z, m) => { const dx = x - c.pos.x, dz = z - c.pos.z; if (d
 
 // ================= helpers game.js uses =================
 export const inside = (c, x, z) => within(c, x, z, 0);
+// a car called from inside a club parks out front, beside the door (null when (x, z) is not in a club)
+export function curb(x, z) { for (const c of list) if (within(c, x, z, 0)) { const p = toWorld(c, 6, 0, HD + 5); return { x: p.x, z: p.z, h: c.rot }; } return null; }
 export function at(x, z, m) { for (const c of list) if (within(c, x, z, m || 0)) return c.room; return null; }
 // the roof is solid for anyone who comes from above (skydivers, wings); from below you are indoors
 export function roof(x, z) { if (prevY < H - .2 || !at(x, z, -.3)) return 0; return H + .35; }

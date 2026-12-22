@@ -95,7 +95,7 @@ export function play(ctx, onEnd) {
   X = ctx; borrow(); fire = FIRE.map(c => X.color(c)); done = onEnd; S.on = true; S.t = 0; shot = -1; skipAt = 0; nextBurst = 0; sinceTitle = false; t0 = performance.now();
   const el = $('#intro'); el.hidden = false; el.className = 'on'; $('#introFade').style.opacity = 1; $('#introCap').textContent = '';
   addEventListener('keydown', onKey, true); addEventListener('pointerdown', skip, true);
-  score();
+  try { score(); } catch (e) { removeEventListener('keydown', onKey, true); removeEventListener('pointerdown', skip, true); throw e; }   // else every key stays swallowed after the game's catch shows the menu
 }
 function onKey(e) {
   if (e.repeat || /^(Shift|Control|Alt|Meta|F\d+|Audio|Media|CapsLock|PrintScreen)/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;

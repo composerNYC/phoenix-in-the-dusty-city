@@ -3,7 +3,10 @@
 //   onBlast(hit) from onWeaponHit, addTargets() from weaponTargets, update(dt), hud(), renderShop()/shopAction(),
 //   wrapGun(gun,id) from gunFor, onEnterHide(h), onPhoto(), onGoal(e), and the job hooks (ownsJob/startJob/updateJob/...).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { FOOT as STAD_FOOT } from './stadium.js?v=7';
+import { FOOT as STAD_FOOT } from './stadium.js?v=11';   // same tag as game.js: one module instance, one FOOT
+import * as CLUBS from './clubs.js?v=4';                 // same tags as game.js: these only tell deliverCar where a door is
+import * as SHOPS from './shops.js?v=4';
+import * as MN from './mansion.js?v=2';
 
 let X = null;                 // the game context
 const TAU = Math.PI * 2;
@@ -260,16 +263,22 @@ function spawnCar(id, x, z, heading) {
   v.pos.set(x, 0, z); X.collide(v.pos, v.r); v.heading = heading || 0; v.g.rotation.y = v.heading; v.speed = 0;
   return v;
 }
+let lastDropAt = 'right next to you';
 function deliverCar(id, quiet) {
-  const P = X.P; let x, z, h;
-  if (!P.vehicle && !P.sky && !P.ride && !P.flying && P.pos.y < 3) { h = P.heading; x = P.pos.x + Math.cos(h) * 4.5; z = P.pos.z - Math.sin(h) * 4.5; }
-  else { const c = X.CAMP; x = c.x + R(-8, 8); z = c.z + R(-8, 8); h = R(0, TAU); }
-  spawnCar(id, x, z, h); E().selCar = id;
-  if (!quiet) X.toast(`Playa Motors drops off ${CAR[id].name} right next to you. Press E to drive. Shift floors it, but speeding gets the Rangers’ attention.`);
+  const P = X.P; let x, z, h, door = null, at = 'right next to you';
+  const onFoot = !P.vehicle && !P.sky && !P.ride && !P.flying && P.pos.y < 3;
+  if (onFoot) door = CLUBS.curb(P.pos.x, P.pos.z) || SHOPS.curb(P.pos.x, P.pos.z) || MN.curb(P.pos.x, P.pos.z);   // indoors: park at the door, not on the dance floor
+  const tent = onFoot && !door && X.room && X.room();       // a walk-in tent (game.js hands room() in when it can)
+  if (door) { x = door.x; z = door.z; h = door.h; at = 'out front, by the door'; }
+  else if (tent && isFinite(tent.x) && isFinite(tent.R)) { const dx = P.pos.x - tent.x, dz = P.pos.z - tent.z, l = Math.hypot(dx, dz) || 1; x = tent.x + dx / l * (tent.R + 4); z = tent.z + dz / l * (tent.R + 4); h = Math.atan2(dx, dz); at = 'just outside the tent'; }   // a plain walk-in tent: right outside it, not across the city
+  else if (onFoot && !tent && !(X.indoors && X.indoors())) { h = P.heading; x = P.pos.x + Math.cos(h) * 4.5; z = P.pos.z - Math.sin(h) * 4.5; }
+  else { const c = X.CAMP; x = c.x + R(-8, 8); z = c.z + R(-8, 8); h = R(0, TAU); at = 'at camp'; const g = MN.home(x, z) && MN.gate(); if (g) { x = g.x; z = g.z; h = g.h; at = 'outside your mansion gate'; } }   // camp is the mansion now: park at its gate, not in the courtyard
+  spawnCar(id, x, z, h); E().selCar = id; lastDropAt = at;
+  if (!quiet) X.toast(`Playa Motors drops off ${CAR[id].name} ${at}. Press E to drive. Shift floors it, but speeding gets the Rangers’ attention.`);
 }
 // the phone's Rides tab: every car, free to borrow; a bought one keeps its wrap and waits for you after a reload
 export function rideCars() { return CAR_DEFS.map(c => ({ ...c, own: E().cars.includes(c.id), cruise: mph(c.max), floored: mph(c.boost), driving: !!(X.P.vehicle && X.P.vehicle.carId === c.id) })); }
-export function callCar(id) { if (!CAR[id]) return false; deliverCar(id, true); X.toast(`${CAR[id].name} rolls up right next to you. Press E to drive, Shift floors it.`); return true; }
+export function callCar(id) { if (!CAR[id]) return false; deliverCar(id, true); X.toast(`${CAR[id].name} rolls up ${lastDropAt}. Press E to drive, Shift floors it.`); return true; }
 function spawnOwnedCars() {
   const e = E(); e.cars.forEach((id, i) => {
     if (cars[id]) return; const p = e.carPos[id]; const c = X.CAMP;
@@ -403,6 +412,7 @@ function textSprite(text, fg, bg, w) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true })); sp.scale.set(w || 2.2, (w || 2.2) * 96 / 256, 1); return sp;
 }
+function dropSprite(s) { if (s.parent) s.parent.remove(s); if (s.material.map) s.material.map.dispose(); s.material.dispose(); }   // a textSprite owns its canvas texture and material
 function placeVip() {
   const i = E().vip; const h = X.RG.hides[i]; if (!h) return;
   if (!vipSprite) { vipSprite = textSprite('★ VIP', '#1a0e04', '#ffd23f', 1.8); X.scene.add(vipSprite); }
@@ -411,7 +421,7 @@ function placeVip() {
 export function onEnterHide(h) {
   if (!X) return false; const J = X.state.job;
   if (J && J.id === 'janitor' && J.marks.has(h)) {
-    const m = J.marks.get(h); X.scene.remove(m); J.marks.delete(h); J.left--;
+    const m = J.marks.get(h); dropSprite(m); J.marks.delete(h); J.left--;
     earn(35, 'porta-potty scrubbed'); X.floatText(J.left ? `Scrubbed sparkling clean · ${J.left} to go` : 'Scrubbed sparkling clean!');
     if (J.left <= 0) {
       earn(100, 'Porta-Potty Patrol bonus'); const first = E().vip < 0; E().vip = X.RG.hides.indexOf(h); placeVip();
@@ -530,6 +540,10 @@ const JOBS = {
       else if (J.timer <= 0) X.endJob(false, 'The grilled cheese went cold. The Collective will make another.', 0);
       else if (J.timer < 10 && Math.floor(J.timer) !== Math.floor(J.timer + dt)) X.sfx.tick && X.sfx.tick();
     },
+    end(J) {                                                 // the sandwich's boxes and glow are its own (X.mat materials are shared: keep them)
+      const g = J.iceMesh; if (!g) return; if (g.parent) g.parent.remove(g);
+      g.traverse(o => { if (o.isMesh) o.geometry.dispose(); else if (o.isSprite) o.material.dispose(); }); J.iceMesh = null;   // sprites share three.js's one quad: never dispose that
+    },
     text: J => `Deliver the grilled cheese to ${J.addr}. ${fmtSec(J.timer)} before it goes cold.`,
     target: J => J.dest,
   },
@@ -570,7 +584,7 @@ const JOBS = {
     update(J) { const t = performance.now() * .004; for (const s of J.marks.values()) s.position.y = 3.4 + Math.sin(t + s.position.x) * .15; },
     text: J => `Scrub the porta-potties marked CLEAN ME (step in with E): ${5 - J.left} of 5.`,
     target: J => { const f = X.focusPos(); let b = null, bd = 1e9; for (const h of J.marks.keys()) { const d = X.d2(h.front, f); if (d < bd) { bd = d; b = h.front; } } return b; },
-    end(J) { for (const s of J.marks.values()) X.scene.remove(s); J.marks.clear(); },
+    end(J) { for (const s of J.marks.values()) dropSprite(s); J.marks.clear(); },
   },
 };
 

@@ -45,6 +45,9 @@ export function ground(x, z) {
 export function camClamp(x, z, y, eye) { const q = near(x, z); if (!q || !covered(q.x, q.z, -.4)) return y; return eye < F - .4 ? Math.min(y, F - .7) : Math.max(y, F + .9); }
 // anywhere inside the walls, upstairs or down: Phoenix is home (sleep, drink)
 export function home(x, z) { const q = near(x, z); return !!q && inWalls(q.x, q.z, -.2); }
+// a car called from inside the walls parks outside the front gate, off to one side (null when (x, z) is not at home)
+export function curb(x, z) { if (!home(x, z)) return null; const p = toWorld(6, 0, HD + 5); return { x: p.x, z: p.z, h: H.rot }; }
+export const gate = () => H ? curb(H.pos.x, H.pos.z) : null;   // the same spot, asked from anywhere
 export function where(x, z) { return home(x, z) ? 'Phoenix’s tent mansion' : null; }
 // where Phoenix rises again: in the courtyard, by the pool, facing the gate
 export function spawn() { const p = toWorld(0, 0, 7.4); return { x: p.x, z: p.z, heading: H.rot }; }

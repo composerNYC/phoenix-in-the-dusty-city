@@ -24,7 +24,7 @@ const isNight = () => { const h = hour(); return h >= 20 || h < 5.5; };
 const NEON = ['#ff4fa8', '#46f1ff', '#ffd23f', '#b4ff39', '#ff6b35', '#b98cff'];
 
 // ======================================================================= the Sky Scribe
-const SCRIBE_AT = { h: 4.5, r: 34 }, ZONE = 7.5;
+const SCRIBE_AT = { h: 4.5, r: 34 }, ZONE = 7.5, CONSOLE = 3;   // the welcome toast fires in ZONE; E is only taken within CONSOLE, so bikes and people nearby still get it
 const SKY_KEY = 'phoenix-skywriting-v1', MAX_MSG = 8, MAX_LEN = 28;
 const SEED = [ // a few messages from other burners, so the sky is never empty on the first night
   { text: 'WELCOME HOME', col: '#ffd23f', who: 'the Greeters' },
@@ -63,7 +63,8 @@ function makeSkyMsg(m, slot) {
 }
 // a glowing column of messages over the Man: the newest is lowest, older ones drift up into the sky.
 // Every line faces the camera from the same spot, so from anywhere on the playa they read like a list and never overlap.
-function slotPos(k) { return new THREE.Vector3(0, 92 + k * 31, 0); }
+function slotPos(k, out) { return (out || new THREE.Vector3()).set(0, 92 + k * 31, 0); }
+const _slot = new THREE.Vector3();
 
 function buildScribe() {
   const p = X.clockPos(SCRIBE_AT.h, SCRIBE_AT.r); sc.pos = p;
@@ -188,11 +189,11 @@ function updateScribe(dt) {
   sc.dish.position.y = lerp(1.4, 3.3, sc.lit); sc.dish.rotation.y += dt * (.3 + (sc.writing ? 2 : 0)) * sc.lit;
   const f = X.focusPos(), inz = d2(f, sc.pos) < ZONE && !X.P.vehicle;
   if (inz && !sc.inZone) { X.toast(open ? 'The Sky Scribe hums awake. Press E to write a message on the night sky.' : 'The Sky Scribe sleeps by day. Come back after 8 PM.'); if (open) X.sfx.chime(); }
-  sc.inZone = inz;
+  sc.inZone = inz; sc.atConsole = inz && d2(f, sc.pos) < CONSOLE;
   // the messages: always face the camera, glow only at night
   _q.copy(X.camera.quaternion);
   for (const m of sc.msgs) {
-    const target = slotPos(m.slot); m.mesh.position.lerp(target, Math.min(1, dt * .6));
+    const target = slotPos(m.slot, _slot); m.mesh.position.lerp(target, Math.min(1, dt * .6));
     m.mesh.quaternion.copy(_q); m.mat.uniforms.uTime.value = t; m.mat.uniforms.uOp.value = op * (m.slot === 0 ? 1.5 : 1.25);
     m.mesh.visible = op > .01;
   }
@@ -265,7 +266,7 @@ function attachCan() {
   const c = fd.carryMesh; if (c.parent) c.parent.remove(c);
   if (hand) { hand.add(c); hand.updateWorldMatrix(true, false); const ws = new THREE.Vector3(); hand.getWorldScale(ws); const k = 1 / (ws.x || 1); c.scale.setScalar(k); c.position.set(0, -.18 * k, 0); c.rotation.set(0, 0, 0); }
   else { pl.g.add(c); c.scale.setScalar(1); c.position.set(.32, .55, .05); }
-  c.visible = true;
+  c.visible = true; fd.carryOwner = pl;
 }
 function dropCan() { fd.carry = null; const c = fd.carryMesh; c.visible = false; if (c.parent) c.parent.remove(c); }
 function nearDepot() { return !X.P.vehicle && d2(X.P.pos, fd.pos) < 2.8; }
@@ -337,8 +338,11 @@ function updateDepot(dt) {
   fd.cage.rotation.x = lerp(fd.cage.rotation.x, open ? -1.25 : 0, Math.min(1, dt * 2)); fd.cage.position.z = fd.cage.rotation.x * .55; fd.cage.position.y = -fd.cage.rotation.x * .45;
   fd.lamp.material.emissiveIntensity = open ? 2.5 + Math.sin(t * 4) * 1.5 : .3;
   fd.signMat.emissiveIntensity = isNight() ? .9 : .25;
-  // the can comes back if Phoenix drops it somewhere far away (or the story takes over the Man)
+  // the can goes back to the cage at dawn, or when the story takes over the Man
   if (fd.carry && (storyOwnsMan() || X.P.dead > 0)) { dropCan(); }
+  else if (fd.carry && !isNight() && !fd.burn) { dropCan(); X.toast('Dawn: the Burn crew takes the gas can back to the cage. Come back after 8 PM.'); }
+  // a costume change builds a new Phoenix model: put the can back in the new hand
+  if (fd.carry && fd.carryOwner !== X.player) attachCan();
   // one can on the pallet goes missing while Phoenix carries it
   const shown = fd.carry ? fd.cans.length - 1 : fd.cans.length; fd.cans.forEach((c, i) => c.visible = i < shown);
 }
@@ -348,7 +352,7 @@ export function initNight(ctx) { X = ctx; buildScribe(); buildDepot(); }
 export function update(dt) { if (!X) return; updateScribe(dt); updateDepot(dt); updateBurn(dt); }
 export function prompt() {
   if (!X) return '';
-  if (sc.inZone && !X.P.vehicle) return isNight() ? '<kbd>E</kbd>Write a message in the night sky' : 'Sky Scribe · opens after 8 PM';
+  if (sc.atConsole && !X.P.vehicle) return isNight() ? '<kbd>E</kbd>Write a message in the night sky' : 'Sky Scribe · opens after 8 PM';
   if (nearMan()) return fd.burn ? '' : '<kbd>E</kbd>Pour the fuel and light the Man!';
   if (nearDepot()) {
     if (fd.burn) return 'The Man is already burning!';
@@ -360,7 +364,7 @@ export function prompt() {
 }
 export function interact() {
   if (!X) return false;
-  if (sc.inZone && !X.P.vehicle) { if (!isNight()) { X.toast('The Sky Scribe sleeps by day. Come back after 8 PM.'); return true; } if (sc.writing) { X.toast('Wait, the Sky Scribe is still writing!'); return true; } openPanel(); return true; }
+  if (sc.atConsole && !X.P.vehicle) { if (!isNight()) { X.toast('The Sky Scribe sleeps by day. Come back after 8 PM.'); return true; } if (sc.writing) { X.toast('Wait, the Sky Scribe is still writing!'); return true; } openPanel(); return true; }
   if (nearMan() && !fd.burn) { light(); return true; }
   if (nearDepot()) {
     if (fd.burn) { X.toast('The Man is already burning! Enjoy the party.'); return true; }

@@ -24,9 +24,9 @@ export const glowy = (c, k = .8, o) => K.ownMat(c, Object.assign({ emissive: c, 
 export const group = (pos, ...list) => { const g = new THREE.Group(); g.position.copy(pos); if (list.length) g.add(...list); K.keep(g); return g; };
 export function glow(color, size, y = 0, op = .6) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: X().glowMap, color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending }));
-  s.position.y = y; s.scale.setScalar(size); return s;
+  s.userData.ownSprite = true; s.position.y = y; s.scale.setScalar(size); return s;   // its material is freed with the mission (never the shared sprite quad)
 }
-export const cloud = (color, size, op = .6) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: X().glowMap, color, transparent: true, opacity: op, depthWrite: false })); s.scale.setScalar(size); return s; };
+export const cloud = (color, size, op = .6) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: X().glowMap, color, transparent: true, opacity: op, depthWrite: false })); s.userData.ownSprite = true; s.scale.setScalar(size); return s; };
 // a glowing hoop to fly or drive through
 export const hoop = (r, color, tube = .3) => K.mesh(new THREE.TorusGeometry(r, tube, 10, 40), glowy(color, 1.2), 0, 0, 0, false);
 export const disc = (r, color, op = .35) => { const m = K.mesh(new THREE.CircleGeometry(r, 36), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide }), 0, .07, 0, false); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; return m; };

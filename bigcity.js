@@ -9,8 +9,8 @@
 // The old city is not touched: this module has its own random numbers, and game.js only asks it about places past 620 m.
 // game.js calls build(ctx) in buildWorld, update(dt) every frame, lod() before drawing, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as MID from './playa.js?v=2';
-import { edge as lakeEdge } from './lake.js?v=1';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
+import * as MID from './playa.js?v=3';
+import { edge as lakeEdge } from './lake.js?v=2';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -423,10 +423,19 @@ function loadBits() {
 }
 export function greet(T) {
   loadBits(); const i = T.big - 1; if (bits[i >> 3] & (1 << (i & 7))) return;
-  bits[i >> 3] |= 1 << (i & 7); found++; let s = ''; for (const b of bits) s += String.fromCharCode(b); bitsStr = X.state.stats.bigTents = btoa(s);
-  const all = found + X.oldFound(), next = MILES.find(m => m[0] > all), hit = MILES.find(m => m[0] === all);
+  const before = tentTotal(); bits[i >> 3] |= 1 << (i & 7); found++; let s = ''; for (const b of bits) s += String.fromCharCode(b); bitsStr = X.state.stats.bigTents = btoa(s);
+  const all = found + X.oldFound(), next = MILES.find(m => m[0] > all);
   X.toast(`You duck into ${T.name}. ${fmt(all)} of ${fmt(TOTAL)} tents explored${next ? `. Next prize at ${fmt(next[0])}: $${fmt(next[1])}` : ''}.`);
-  X.addKarma(1, 'cozy tent'); if (hit) { X.earn(hit[1], `${fmt(all)} tents explored`); X.stuntText(`${fmt(all)} tents!`, `+$${fmt(hit[1])} Dusty Dollars`); X.sfx.chime(); X.saveGame(); }
+  X.addKarma(1, 'cozy tent'); tentMiles(before);
+}
+// every tent counts, old city and Giant City alike: game.js asks tentTotal() before it counts an old-city tent and calls
+// tentMiles(before) after, so a milestone reached in either city pays. stats.tentMile = the highest milestone already paid.
+export function tentTotal() { if (!X) return 0; loadBits(); return found + X.oldFound(); }
+export function tentMiles(before) {
+  if (!X) return; const st = X.state.stats, all = tentTotal(); if (before == null) before = all - 1;
+  if (st.tentMile == null) { let m = 0; for (const q of MILES) if (q[0] <= before) m = q[0]; st.tentMile = m; } // a save from before this rule: what it had reached counts as paid
+  let paid = false; for (const [n, prize] of MILES) { if (n <= st.tentMile || n > all) continue; st.tentMile = n; paid = true; X.earn(prize, `${fmt(n)} tents explored`); X.stuntText(`${fmt(n)} tents!`, `+$${fmt(prize)} Dusty Dollars`); }
+  if (paid) { X.sfx.chime(); X.saveGame(); }
 }
 export function statsRows() {
   if (!X) return []; loadBits(); const st = X.state.stats;
@@ -760,6 +769,8 @@ function board(o) { const P = X.P; if (P.ride || P.vehicle) return; X.holster();
 export function hold(dt, inp) { const r = X.P.ride; r.t += dt; r.update(dt, inp); if (X.P.ride === r) X.animPerson(X.player, r.stand ? 'idle' : 'ride', dt, 0); }
 export const ridePrompt = () => X.P.ride.prompt();
 export function exit() { const r = X.P.ride; if (r && r.big) r.exit(); }
+// while Phoenix is on one of these rides the ride owns the keyboard, like the lake boats and Fort vehicles (game.js handleKey)
+export function key(code) { return !!(X && cur && X.P.ride === cur) && /^(Key[FQGXZCJV]|Digit\d)$/.test(code); }
 function leave(pos, y) { // step off; high up Phoenix spreads his wings instead of falling
   const P = X.P; P.ride = cur = null; X.player.g.rotation.order = 'XYZ'; X.player.g.rotation.set(0, P.heading, 0); if (pos) P.pos.set(pos.x, y || 0, pos.z); P.vy = 0; P.vel.set(0, 0, 0);
   if (P.pos.y - X.groundHeight(P.pos.x, P.pos.z) > 2.5) { P.flying = true; P.onGround = false; P.fv.set(0, 4, 0); X.floatText('Wings out!'); } else { P.pos.y = X.groundHeight(P.pos.x, P.pos.z); P.onGround = true; P.fallTop = P.pos.y; X.collide(P.pos, .45); }
@@ -838,9 +849,9 @@ export function update(dt) {
   if (!X) return; clock += dt; const P = X.P, f = X.focusPos(), cp = X.camera.position;
   if (RL.on && !(P.ride && P.ride.big)) RL.on = false;
   fairy.pts.material.opacity = .55 + X.night * .45; fairy.pts.material.color.setScalar(1 + X.night * 1.4);
-  for (const o of dyn) { if (o.pos) { const d = Math.hypot(o.pos.x - cp.x, o.pos.z - cp.z), v = d < o.far && !(o.hide && o.hide()); o.g.visible = v; if (!v && !(P.ride && P.ride.big)) continue; } o.update(clock, dt); }
-  // trampolines
-  if (P.onGround && !P.vehicle && !P.flying && !P.ride && !P.sky && outside(f.x, f.z)) for (const b of bounce) if ((b.x - P.pos.x) ** 2 + (b.z - P.pos.z) ** 2 < 5.3) { P.vy = 15.5; P.pos.y = .7; P.onGround = false; X.sfx.tone(180, .25, 'sine', .2); break; }
+  for (const o of dyn) { if (o.pos) { const d = Math.hypot(o.pos.x - cp.x, o.pos.z - cp.z), v = d < o.far && !(o.hide && o.hide()); o.g.visible = v; if (!v && !(cur && P.ride === cur && (o.pos.x - P.pos.x) ** 2 + (o.pos.z - P.pos.z) ** 2 < 250 * 250)) continue; } o.update(clock, dt); }
+  // trampolines: the fair and Skate Canyon out in the Giant City, the Mushroom Forest and the Moon in the Deep Playa (inside 620 m)
+  if (P.onGround && !P.vehicle && !P.flying && !P.ride && !P.sky) for (const b of bounce) if ((b.x - P.pos.x) ** 2 + (b.z - P.pos.z) ** 2 < 5.3) { P.vy = 15.5; P.pos.y = .7; P.onGround = false; X.sfx.tone(180, .25, 'sine', .2); break; }
   if (P.vy > 0 && P.vy < 16 && !P.onGround) for (const b of bounce) if ((b.x - P.pos.x) ** 2 + (b.z - P.pos.z) ** 2 < 9) P.fallTop = P.pos.y;
   look -= dt; if (look > 0) return; look = .4;
   if (P.sky || P.ride && P.ride.drop || P.pos.y > 45) return; const p = placeAt(f.x, f.z, -4); if (!p) return; const st = X.state.stats, l = st.places || (st.places = []); if (l.includes(p.id)) return; l.push(p.id);

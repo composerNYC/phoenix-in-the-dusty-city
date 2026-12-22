@@ -10,7 +10,8 @@ let X = null, hinted = false;
 export const S = { on: false, v: null, left: 0, cool: 0, age: 0 };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (a, b, k) => a + (b - a) * Math.min(1, k);
 
-// X: P, vehicles, collide, fenceClamp, floorAt(x,z), fenceIn, fenceMsg, jailed, toast, floatText, stuntText, sfx, emitTrail, emitPuff
+// X: P, vehicles, collide, fenceClamp, floorAt(x,z), fenceIn, fenceMsg, jailed, toast, floatText, stuntText, sfx, emitTrail, emitPuff,
+// deepWater(p) (lake.js: null, or the way to the shore and the water's height): only Full Throttle floats, so no landing on the lake
 export function initFlyCar(ctx) { X = ctx; }
 export const isUp = v => !!(v && v.kind === 'car' && v.air && v.pos.y > 2.5);
 
@@ -54,7 +55,7 @@ export function key() {
 }
 function powerOff() { S.on = false; S.left = 0; S.cool = COOLDOWN; S.v = null; X.sfx.whoosh(0); }
 function land(v) {
-  v.pos.y = 0; v.air = false; v.vy = 0; v.speed = clamp(v.fs || 0, -v.max * .4, v.max); v.fs = 0; X.collide(v.pos, v.r * .8);
+  v.pos.y = 0; v.air = false; v.vy = 0; v.wet = false; v.speed = clamp(v.fs || 0, -v.max * .4, v.max); v.fs = 0; X.collide(v.pos, v.r * .8);
   if (S.on && S.v === v) powerOff();
   X.sfx.thud(); for (let i = 0; i < 10; i++) X.emitPuff(v.pos.x + (Math.random() - .5) * 4, v.pos.z + (Math.random() - .5) * 4, 1.3, .35);
 }
@@ -87,6 +88,13 @@ function fall(v, dt, vy) {
   p.y += v.vy * dt; if (p.y - v.vy * dt >= fl - .6 && p.y < fl) { p.y = fl; v.vy = Math.max(0, v.vy); }
   if (X.fenceClamp(p, v.r)) X.fenceMsg();   // the same trash fence as everything else (game.js fenceClamp)
   if (p.y < 4 && X.collide(p, v.r * .8)) v.fs *= Math.pow(.2, dt);
+  const w = p.y < 4 && X.deepWater ? X.deepWater(p) : null;   // over deep water: skim it and glide on to the shore
+  if (w) {
+    if (p.y < w.y + 1.2) { p.y = w.y + 1.2; if (v.vy < 0) v.vy = 0; }
+    if (!(S.on && S.v === v)) { p.x += w.x * 8 * dt; p.z += w.z * 8 * dt; }
+    if (!v.wet && v === X.P.vehicle) X.floatText('Too deep to land here! Gliding on to the shore');
+    v.wet = true; return;
+  }
   if (p.y <= .02 && v.vy <= 0) land(v);
 }
 

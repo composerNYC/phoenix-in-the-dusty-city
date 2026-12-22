@@ -210,6 +210,7 @@ function setGrade(E, t) {
   }
   g.uShockAmt.value = amt;
 }
+const _fr = new THREE.Frustum(), _m4 = new THREE.Matrix4(), _sph = new THREE.Sphere();
 function updateBlast(dt) {
   const E = C.blast; if (!E) { setGrade(null, 0); return; }
   E.t += dt; const t = E.t, px = E.x, pz = E.z, f = X.focusPos(), dist = d2(f, C.pos);
@@ -237,6 +238,13 @@ function updateBlast(dt) {
   const morph = sstep(1.2, 6, t), roll = t * .5, grow = sstep(0, 4.5, t);
   const T0 = Math.exp(-t / 5.5), fade = 1 - sstep(LAST - 14, LAST, t), glow = clamp(X.night * 1.3, .35, 1);
   const wallA = sstep(0, .25, t) * (1 - sstep(3.5, 9, t)) * .75;
+  // the 5,400 particles are recomputed from t alone, so frames can be skipped: none while the cloud is off camera, fewer when far away
+  const cam = X.camera, cd = Math.hypot(cam.position.x - px, cam.position.z - pz);
+  _sph.center.set(px, H * .5, pz); _sph.radius = Math.max(S, H) + 90;
+  _fr.setFromProjectionMatrix(_m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  E.n = (E.n || 0) + 1; const every = cd > 1200 ? 3 : cd > 600 ? 2 : 1;
+  if (t <= LAST && (!_fr.intersectsSphere(_sph) || (E.n % every && E.drawn))) return;
+  E.drawn = true;
   const pos = B.pos, fc = B.fc, fa = B.fa, sc = B.sc, sa = B.sa;
   for (let i = 0; i < N; i++) {
     const th = B.th[i] + t * .05, k = i * 3, jx = B.j[k], jy = B.j[k + 1], jz = B.j[k + 2];

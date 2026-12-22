@@ -721,11 +721,11 @@ function drawFrame() {
 }
 
 // ================= music: full volume in a seat, fading to nothing at 90 m =================
-let mg = null;
+let mg = null, mgTo = -1;
 function musicGain() { const A = X.audio; if (!A || !A.ctx || !A.musicVol) return null; if (!mg) { mg = A.ctx.createGain(); mg.gain.value = 0; mg.connect(A.musicVol); } return mg; }
 function music(vol) {
   const g = musicGain(); if (!g) return; const ctx = X.audio.ctx, now = ctx.currentTime, M = S.mus;
-  g.gain.setTargetAtTime(vol, now, .25);
+  if (Math.abs(vol - mgTo) > .01 || (vol === 0 && mgTo !== 0)) { mgTo = vol; g.gain.setTargetAtTime(vol, now, .25); }   // a new automation event only when the level really moves, not every frame
   const f = cur(), T = TUNES[f.music];
   if (vol <= .001 || S.paused || S.mode !== 'film' || !T || S.t < .4 || S.t > f.len - .6) { M.next = 0; return; }
   if (M.film !== S.film) { M.film = S.film; M.step = 0; M.next = 0; }
@@ -774,6 +774,7 @@ const _sp = new THREE.Vector3(), _cp = new THREE.Vector3();
 function screenW() { return _sp.copy(W3(0, SCR.y, SCR.z)); }
 function distToScreen() { const f = X.focusPos(); return Math.hypot(f.x - wx(0, 10), f.z - wz(0, 10)); }
 function lerpVol(d) { return S.seat ? 1 : Math.pow(clamp(1 - (d - 12) / 78, 0, 1), 1.3); }
+const _bulbC = new THREE.Color(), _strC = new THREE.Color();   // reused every frame
 export function update(dt) {
   if (!X || !C0) return;
   const now = performance.now(), rdt = S.lastNow ? Math.min(.1, (now - S.lastNow) / 1000) : dt; S.lastNow = now;
@@ -791,11 +792,11 @@ export function update(dt) {
   const n = X.night, late = LATE();
   S.chase += rdt * (late ? 9 : 2.5);
   if (parts.bulbs) {
-    const B = parts.bulbs, c = new THREE.Color(), step = Math.floor(S.chase), m = B.count / 2;
+    const B = parts.bulbs, c = _bulbC, step = Math.floor(S.chase), m = B.count / 2;
     if (step !== S.lit) { S.lit = step; for (let i = 0; i < m; i++) { const on = late ? (i + step) % 4 === 0 || (i + step) % 4 === 1 : (i + step) % 6 === 0; const k = on ? (late ? 2.2 : 1.2) : (late ? .35 : .55); c.setRGB(1 * k, .78 * k, .38 * k); B.setColorAt(i * 2, c); B.setColorAt(i * 2 + 1, c); } B.instanceColor.needsUpdate = true; }
   }
   if (parts.strings && Math.abs((parts.strings.userData.n ?? -1) - n) > .02) {
-    const sb = parts.strings, c = new THREE.Color(), k = .45 + n * 1.5; sb.userData.n = n;
+    const sb = parts.strings, c = _strC, k = .45 + n * 1.5; sb.userData.n = n;
     sb.userData.base.forEach((b, i) => sb.setColorAt(i, c.copy(b).multiplyScalar(k))); sb.instanceColor.needsUpdate = true;
   }
   const playing = S.mode === 'video' ? !!(S.vEl && !S.vEl.paused) : !S.paused;
@@ -986,6 +987,7 @@ function nextVideo(auto) { if (S.mode !== 'video') return; S.vi++; if (S.vi >= S
 function stopVideo(keepFilm) {
   const v = S.vEl; if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
   parts.vidMesh.visible = false; S.mode = 'film';
+  for (const it of S.vids) if (it.own) URL.revokeObjectURL(it.url); S.vids = [];   // back to the shorts: only playFiles() starts own movies again, so let the files go
   if (!keepFilm) { S.t = 0; S.watched = 0; S.paused = false; marquee(); drawFrame(); render(true); if (S.big) bigShow(); }
 }
 function video(d) {
@@ -1053,12 +1055,16 @@ body.cin-seated #hotbar{visibility:hidden}
 #cinBig .cbm{position:absolute;inset:0;display:grid;place-items:center}
 #cinBig .cbm canvas,#cinBig .cbm video{width:100%;height:100%;object-fit:contain;display:block}
 #cinBig .cbh{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,15,11,.7);color:var(--dust);font-family:var(--body);font-size:13px;padding:7px 14px;border-radius:8px;white-space:nowrap;transition:opacity .6s;text-shadow:0 1px 2px #000}
+#cinBig .cbx{display:none;position:absolute;right:calc(14px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));font:inherit;font-family:var(--body);font-size:15px;color:var(--dust);background:rgba(20,15,11,.75);border:1px solid rgba(234,220,192,.35);border-radius:10px;padding:10px 16px;z-index:1}
+body.touch #cinBig .cbx{display:block}
+body.touch #cinBig .cbh{display:none}
 `;
 function buildPanel() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const hold = document.createElement('div'); hold.id = 'cinHold'; document.body.appendChild(hold); hold.appendChild(parts.canvas);
-  const bg = document.createElement('div'); bg.id = 'cinBig'; bg.hidden = true; bg.innerHTML = `<div class="cbm"></div><div class="cbh"><kbd>Esc</kbd><kbd>F</kbd>Back to the seat · <kbd>Space</kbd>Pause · <kbd>←</kbd><kbd>→</kbd>Next · <kbd>1</kbd>–<kbd>9</kbd>Pick · <kbd>E</kbd>Leave</div>`; document.body.appendChild(bg);
+  const bg = document.createElement('div'); bg.id = 'cinBig'; bg.hidden = true; bg.innerHTML = `<div class="cbm"></div><div class="cbh"><kbd>Esc</kbd><kbd>F</kbd>Back to the seat · <kbd>Space</kbd>Pause · <kbd>←</kbd><kbd>→</kbd>Next · <kbd>1</kbd>–<kbd>9</kbd>Pick · <kbd>E</kbd>Leave</div><button class="cbx" type="button">✕ Back to the seat</button>`; document.body.appendChild(bg);
   bg.addEventListener('pointerdown', e => { e.preventDefault(); bigHint(0, true); });
+  bg.querySelector('.cbx').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (S.big) setBig(false); });   // touch has no Esc / F: a visible way out
   const el = document.createElement('div'); el.id = 'cin'; el.hidden = true;
   el.innerHTML = `<div class="cih"><b>Phoenix Picture Palace</b><span id="cinnow"></span><span class="ciw" id="cinword"></span></div>
     <div class="cif" id="cinf">${FILMS.map((f, i) => `<button data-f="${i}"><kbd>${(i + 1) % 10}</kbd><span></span><small></small></button>`).join('')}</div>

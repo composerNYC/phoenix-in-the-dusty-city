@@ -17,7 +17,7 @@ const BUILD_FULL = 3;                                         // seconds of buil
 
 const S = {
   camp: null, hype: 0, build: 0, building: false, touchHold: false, riser: null, rollNext: 0,
-  setT: 0, sameT: 0, lastMix: -99, lastDrop: -99, hornCd: 0, hornNag: 0, staleTold: false, earlyNag: 0,
+  setT: 0, sameT: 0, lastMix: -99, lastDrop: -99, lastTip: -99, hornCd: 0, hornNag: 0, staleTold: false, earlyNag: 0,
   pullT: 0, fans: 0, best: 0, tips: 0, drops: 0, uiT: 0, lastWord: '', wordT: 0,
 };
 
@@ -49,7 +49,7 @@ function start(c) {
   const P = X.P;
   if (X.armed()) X.holster();
   P.sitting = P.dancing = false; P.vel.set(0, 0, 0); P.vy = 0;
-  Object.assign(S, { camp: c, hype: 20, build: 0, building: false, touchHold: false, setT: 0, sameT: 0, lastMix: -99, lastDrop: -99,
+  Object.assign(S, { camp: c, hype: 20, build: 0, building: false, touchHold: false, setT: 0, sameT: 0, lastMix: -99, lastDrop: -99, lastTip: -99,
     hornCd: 0, hornNag: 0, staleTold: false, earlyNag: 0, pullT: 0, fans: 0, best: 0, tips: 0, drops: 0, uiT: 0, lastWord: '', wordT: 0 });
   X.audio.cue = null; X.audio.onCue = mixed; X.audio.station = c.station;
   const st = X.state.stats; st.djSets = (st.djSets || 0) + 1;
@@ -144,7 +144,11 @@ function drop() {
   if (c.drop) c.drop(k);                                      // indoors: confetti and a flash of light instead of fireworks
   else if (k > .6 && S.hype >= 45) for (const x of [-6.2, 6.2]) { const p = local(c, x, c.bus ? 9 : 10, 0); X.burst(p.x, p.y, p.z, c.colors[x < 0 ? 0 : 1]); }
   let tip = 0;
-  if (S.fans >= 3 && k > .4) { tip = Math.min(80, Math.round(S.fans * (.3 + .5 * k))); S.tips += tip; X.earn(tip, 'DJ tips'); }
+  if (S.fans >= 3 && k > .4) {                               // the crowd tips a drop, not a stutter: nothing within 4 s of the last tip, full again after 8 s
+    const fresh = clamp((S.setT - S.lastTip - 4) / 4, 0, 1);
+    tip = Math.round(Math.min(80, S.fans * (.3 + .5 * k)) * fresh);
+    if (tip > 0) { S.lastTip = S.setT; S.tips += tip; X.earn(tip, 'DJ tips'); }
+  }
   const big = k > .9 ? 'THE DROP!' : k > .6 ? 'Drop!' : 'Small drop';
   X.stuntText(big, `${S.fans} dancing${tip ? ` · $${tip} in tips` : ''}`);
   render(true);

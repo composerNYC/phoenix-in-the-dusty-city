@@ -177,14 +177,14 @@ function buildCow(sunnies) {
 }
 function buildUFO(s) {
   const g = new THREE.Group(), metal = new THREE.MeshStandardMaterial({ color: 0xc8ccd6, metalness: .9, roughness: .25 });
-  const disc = new THREE.Mesh(new THREE.SphereGeometry(4, 28, 12), metal); disc.scale.set(1, .22, 1); g.add(disc);
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(4, 28, 12), metal); disc.scale.set(1, .22, 1); disc.userData.ownMat = true; g.add(disc);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1.8, 20, 12, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x46f1ff, emissive: 0x1aa8c0, emissiveIntensity: .8, transparent: true, opacity: .7, roughness: .1 }));
-  dome.position.y = .6; g.add(dome);
+  dome.position.y = .6; dome.userData.ownMat = true; g.add(dome);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(3.9, .12, 6, 40), X.neon(0xb4ff39, 1.6)); ring.rotation.x = Math.PI / 2; g.add(ring);
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; const b = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), X.neon(i % 2 ? 0xff4fa8 : 0xffd23f, 2)); b.position.set(Math.sin(a) * 3.2, -.55, Math.cos(a) * 3.2); g.add(b); }
   g.scale.setScalar(s || 1); return g;
 }
-function beamCone(h, r, col) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.6, r, h, 20, 1, true), new THREE.MeshBasicMaterial({ color: col || 0xb4ff39, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.y = -h / 2; return m; }
+function beamCone(h, r, col) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.6, r, h, 20, 1, true), new THREE.MeshBasicMaterial({ color: col || 0xb4ff39, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.y = -h / 2; m.userData.ownMat = true; return m; }
 
 // ======================================================================= the props that stand in the world from boot
 const owl = { g: null, head: null, eyes: [], pos: null, last: null, blink: 0 };
@@ -396,7 +396,7 @@ function tiers(loud) {
 const fx = [];
 function addFx(dur, upd, end) { const f = { t: 0, dur, upd, end }; fx.push(f); return f; }
 function updateFx(dt) { for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; if (f.upd) f.upd(dt, f.t, f); if (f.t >= f.dur) { fx.splice(i, 1); if (f.end) f.end(); } } }
-function dispose(o) { X.scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.isSprite) m.material.dispose(); }); }   // shared maps and cached materials stay
+function dispose(o) { X.scene.remove(o); o.traverse(m => { if (m.isSprite) m.material.dispose(); else if (m.geometry) m.geometry.dispose(); if (m.userData.ownMat) m.material.dispose(); }); }   // shared maps, cached materials and three.js's one sprite quad stay; ownMat = made for this object alone
 
 function bubbleAt(text, pos, scale, life) {
   const b = X.makeBubble(text); b.position.copy(pos); b.scale.multiplyScalar(scale || 1); X.scene.add(b);
@@ -566,7 +566,7 @@ function askOwl() {
   if (!open.length) { X.modal('The All-Knowing Owl', '"Hoo-hoo! You have found all eighteen secrets. Even I don\'t know any more. Well. Maybe one. But I\'m keeping that one."', 'Thanks, Owl', null); return; }
   let s = pick(open.length > 1 ? open.filter(q => q.id !== owlLast) : open); owlLast = s.id;
   let riddle = s.riddle, spot = null;
-  if (s.id === 'ducks') { const left = DUCKS.map((d, i) => i).filter(i => !e.ducks[i]); const i = pick(left); riddle = `A golden duck: ${DUCKS[i].riddle}`; spot = DUCKS[i].where(); }
+  if (s.id === 'ducks') { const left = DUCKS.map((d, i) => i).filter(i => !e.ducks[i]); if (left.length) { const i = pick(left); riddle = `A golden duck: ${DUCKS[i].riddle}`; spot = DUCKS[i].where(); } else if (s.where) spot = s.where(); }
   else if (s.where) spot = s.where();
   for (const q of owl.eyes) q.scale.set(1.4, 1.4, .6);
   glide('sine', 520, 400, .25, .1, 0); glide('sine', 470, 360, .35, .1, .3);
@@ -740,6 +740,7 @@ function resync() { // after a load (state.story replaced) put the world back th
   for (const k of ducks) { const got = !!e.ducks[k.i]; k.got = got; k.pop = 0; k.m.visible = !got; if (!got) k.m.scale.setScalar(1.4); }
   if (has('hangar')) openHangar(false);
   tiers(false); hookCinema();
+  if (ducksFound() >= 12 && find('ducks', 'every horn quacks now · +$2,000')) { X.earn(2000, 'Duck Commander'); buildCrown(); }   // the game closed inside getDuck's 0.7 s wait: pay the secret now
 }
 export function update(dt) {
   if (!X) return;

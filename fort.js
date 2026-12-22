@@ -7,7 +7,7 @@
 // Progress lives in state.story.fort, so the save format does not change. Math.random only, never the seeded rnd().
 // Local frame: F0 = clockPos(7.2, 1500), +Z looks at the Man; local(lx, lz) turns a spot on the base into the world.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as FV from './fortvehicles.js?v=3';
+import * as FV from './fortvehicles.js?v=5';
 const { Kit, G, slab, fin, mats, textTex, camoTex, triplanar } = FV;
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -302,8 +302,11 @@ function smokeMat() {
 }
 // ---- bubbles from the Double Scoop
 const BB_N = 24; let bbMesh = null; const BB = [];
-// ---- the Big Canvas keeps every splat
-const CV = { c: null, g: null, tex: null, grid: new Uint8Array(40 * 14), list: [], done: false };
+// ---- the Big Canvas keeps its last CV_MAX splats (own key, so the save format does not change). The painting belongs to
+// one week: state.story.fort.cv is that week's id and the stored canvas carries it, so "Start a new week" (which drops the
+// save) starts a clean canvas and the Masterpiece can be earned again. A load swaps state.story; update() then re-syncs.
+const CV_KEY = 'phoenix-canvas-v1', CV_MAX = 600;
+const CV = { c: null, g: null, tex: null, grid: new Uint8Array(40 * 14), list: [], done: false, story: null, id: null, dirty: false, saveT: 0 };   // id: the week the painting belongs to
 function canvasPaint(lx, y, r, col, quiet) {
   const g = CV.g, px = (lx + 20) / 40 * 512, py = (15 - y) / 14 * 180, pr = r / 40 * 512;
   g.fillStyle = '#' + new THREE.Color(col).getHexString(); g.beginPath();
@@ -312,17 +315,39 @@ function canvasPaint(lx, y, r, col, quiet) {
   CV.tex.needsUpdate = true;
   for (let cx = 0; cx < 40; cx++) for (let cy = 0; cy < 14; cy++) if ((cx + .5 - (lx + 20)) ** 2 + (cy + .5 - (y - 1)) ** 2 < r * r) CV.grid[cy * 40 + cx] = 1;
   if (quiet) return;
-  CV.list.push([+lx.toFixed(2), +y.toFixed(2), r, col]); if (CV.list.length > 80) CV.list.shift();
+  CV.list.push([+lx.toFixed(2), +y.toFixed(2), r, col]); if (CV.list.length > CV_MAX) CV.list.shift();
   const cov = CV.grid.reduce((a, b) => a + b, 0) / CV.grid.length;
-  if (cov >= .6 && !CV.done) { CV.done = true; X.stuntText('Masterpiece!', 'The Big Canvas is officially art. The Rangers checked. Twice.'); X.earn && X.earn(100, 'Big Canvas masterpiece'); X.sfx.chime(); }
-  try { localStorage.setItem('phoenix-canvas-v1', JSON.stringify({ l: CV.list, done: CV.done })); } catch (_) { }
+  if (cov >= .6 && !CV.done) { CV.done = true; X.stuntText('Masterpiece!', 'The Big Canvas is officially art. The Rangers checked. Twice.'); X.earn && X.earn(100, 'Big Canvas masterpiece'); X.sfx.chime(); CV.dirty = true; canvasSave(); }   // stored at once, so the $100 can't pay twice after a quick quit
+  if (!CV.id) CV.id = canvasId(); CV.dirty = true;   // written by canvasSave() at most once a second (a minigun paints 22 times a second)
+}
+function canvasId() { const f = S(); return f.cv || (f.cv = Date.now().toString(36) + Math.random().toString(36).slice(2, 7)); }
+function canvasSave() { CV.dirty = false; try { localStorage.setItem(CV_KEY, JSON.stringify({ id: CV.id || canvasId(), l: CV.list, done: CV.done })); } catch (_) { } }
+function canvasClear() { CV.g.fillStyle = '#f7f3ea'; CV.g.fillRect(0, 0, 512, 180); CV.grid.fill(0); CV.list = []; CV.done = false; CV.tex.needsUpdate = true; }
+// show the stored canvas if it belongs to this story's week; a canvas from another week is hidden, not deleted (the save
+// may still be on its way in), and the first new splat overwrites it
+function canvasSync() {
+  if (CV.dirty) canvasSave();   // still under the old week's id
+  CV.story = X.state.story; canvasClear(); CV.id = S().cv || null;
+  let d = null; try { d = JSON.parse(localStorage.getItem(CV_KEY) || 'null'); } catch (_) { }
+  if (!d || !Array.isArray(d.l)) return;
+  const f = S();
+  if (!d.id && !f.cv) CV.id = canvasId();   // a canvas from before week ids: it joins this week
+  else if (d.id !== f.cv) return;
+  for (const s of d.l) canvasPaint(s[0], s[1], s[2], s[3], true);
+  CV.list = d.l.slice(-CV_MAX); CV.done = !!d.done;
+  if (!d.id) canvasSave();
+}
+addEventListener('pagehide', () => { if (CV.dirty) canvasSave(); });   // the last second of paint before a quit
+function canvasUpdate(dt) {
+  if (!CV.g) return;
+  if (X.state.story !== CV.story) canvasSync();
+  if (CV.dirty && (CV.saveT -= dt) <= 0) { CV.saveT = 1; canvasSave(); }
 }
 function buildCanvas() {
   CV.c = document.createElement('canvas'); CV.c.width = 512; CV.c.height = 180; CV.g = CV.c.getContext('2d'); CV.g.fillStyle = '#f7f3ea'; CV.g.fillRect(0, 0, 512, 180);
   CV.tex = new THREE.CanvasTexture(CV.c); CV.tex.colorSpace = THREE.SRGBColorSpace; CV.tex.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshStandardMaterial({ map: CV.tex, emissiveMap: CV.tex, emissive: 0xffffff, emissiveIntensity: .12, roughness: .9 }));
   const p = local(0, -222); m.position.set(p.x, 8, p.z); m.rotation.y = ROT; m.receiveShadow = true; X.scene.add(m); NIGHT.canvas = m.material;
-  try { const d = JSON.parse(localStorage.getItem('phoenix-canvas-v1') || 'null'); if (d && d.l) { for (const s of d.l) canvasPaint(s[0], s[1], s[2], s[3], true); CV.list = d.l; CV.done = !!d.done; } } catch (_) { }
 }
 // ---- pop-up targets: plywood bullseyes, a cactus and a grumpy cloud
 const TG_SPOTS = [[-50, -130], [-25, -138], [0, -132], [25, -140], [50, -128], [-40, -160], [-12, -168], [15, -162], [42, -158], [0, -190]];
@@ -697,7 +722,8 @@ function updateCargo(dt) {
       c.vy = lerp(c.vy, -6, Math.min(1, dt * 2)); c.g.position.y += c.vy * dt; const gh = X.groundHeight(c.g.position.x, c.g.position.z);
       if (c.g.position.y <= gh) {
         c.g.position.y = gh; c.chute.visible = false; confetti(c.g.position.x, gh + 1.5, c.g.position.z, 80, 10, [c.col, 0xffffff, 0xffd23f]); X.sfx.tone(800, .15, 'square', .05);
-        if (c.ok) { c.ok = false; CH.done[c.id] = 1; X.earn && X.earn(150, `${c.what} delivered`); X.stuntText('Special delivery!', `${c.what[0].toUpperCase() + c.what.slice(1)} for ${c.to}`); cheer(c.g.position.x, c.g.position.z, 40); if (CRATES.every(q => CH.done[q.id])) finishHeli(); }
+        if (c.ok && CH && CH.id === 'heli' && CH.done && !CH.done[c.id]) { c.ok = false; CH.done[c.id] = 1; X.earn && X.earn(150, `${c.what} delivered`); X.stuntText('Special delivery!', `${c.what[0].toUpperCase() + c.what.slice(1)} for ${c.to}`); cheer(c.g.position.x, c.g.position.z, 40); if (CRATES.every(q => CH.done[q.id])) finishHeli(); }
+        c.ok = false;
         c.st = 'gone'; c.t = 4; c.g.visible = false;
       }
     } else if (c.st === 'gone') { c.t -= dt; if (c.t <= 0) { c.st = 'home'; c.g.position.copy(c.home); c.g.visible = true; } }
@@ -727,6 +753,7 @@ function startChallenge(id) {
 function raiseNext() { if (!CH || !CH.pool.length) return; const i = CH.pool.shift(); CH.up.push(i); TG[i].want = 1; }
 function endChallenge(msg) {
   if (!CH) return; const id = CH.id; CH = null; ringMesh.visible = false; beam.visible = false;
+  for (const c of CRATES) c.ok = false;   // a crate still in the air no longer counts
   if (id === 'tank') for (const t of TG) t.want = 1;
   if (msg) X.toast(msg);
 }
@@ -819,6 +846,7 @@ let nightK = 0, lastHour = -1;
 export function update(dt) {
   if (!X || !fleet) return;
   if (X.state.story !== muStory) redrawMurals();
+  canvasUpdate(dt);
   const P = X.P, f = X.focusPos(), near = Math.hypot(f.x - F0.x, f.z - F0.z) < 1100;
   FV.update(dt);
   smClock += dt; smPts.material.uniforms.uTime.value = smClock;
@@ -870,7 +898,8 @@ function nearThing() {
   if (general && d(general.g.position) < 4.2) return { k: 'general' };
   for (const b of DYN.boards) if (d(b.pos) < 3.2) return { k: 'board', b };
   if (DYN.cannon && d(DYN.cannon.pos) < 4.2 && !CAN.on) return { k: 'cannon' };
-  let best = null, bd = 1e9; for (const v of fleet) { if (v.st === 'ride' || v.st === 'auto' || v.pos.y > 1.5) continue; const dd = d(v.pos); if (dd < v.r + 2.5 && dd < bd) { bd = dd; best = v; } }
+  // a helicopter left hovering low or on a roof is boarded where it is (same height test as far from the fort)
+  let best = null, bd = 1e9; for (const v of fleet) { if (v.st === 'ride' || v.st === 'auto' || (v.pos.y > 1.5 && !(v.st === 'left' && Math.abs(v.pos.y - p.y) < 3))) continue; const dd = d(v.pos); if (dd < v.r + 2.5 && dd < bd) { bd = dd; best = v; } }
   if (best) return { k: 'veh', v: best };
   return null;
 }

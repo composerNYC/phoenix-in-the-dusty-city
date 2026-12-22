@@ -17,11 +17,11 @@ function open() {
     document.body.append(box);
     $('#bibleClose').addEventListener('click', close);
   }
-  box.hidden = false;
+  box.hidden = false; document.body.classList.add('cover-bible');   // game.js skips drawing the start-screen flyover while this covers it
   const f = box.querySelector('iframe');
   setTimeout(() => { try { f.contentWindow.focus(); } catch (_) {} }, 50);
 }
-function close() { if (box) box.hidden = true; $('#bibleBtn')?.focus(); }
+function close() { if (box) box.hidden = true; document.body.classList.remove('cover-bible'); $('#bibleBtn')?.focus(); }
 
 function init() {
   if (!BIBLE_ON) return;

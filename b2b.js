@@ -62,6 +62,7 @@ export function start() {
   if (X.wantedStars() > 0 || X.jailed()) { X.toast('The Rangers are on your tail. Lose them before you take the decks.'); return false; }
   if (X.armed()) X.holster();
   P.sitting = P.dancing = false; P.vel.set(0, 0, 0); P.vy = 0;
+  qaCache = {};
   Object.assign(S, { on: true, mode: 'his', round: 0, t: 0, len: 0, waitCue: false, hype: 32, mark: 0, kept: 0, res: [], building: false, build: 0, touchHold: false,
     sweepOn: false, touchSweep: false, cd: {}, last: '', lastT: -9, combo: 0, setT: 0, plan: [], hornCd: 0, hornNag: 0, earlyNag: 0, waitNag: 0,
     fans: 0, best: 0, tips: 0, drops: 0, uiT: 0, word: '', wordT: 0, deckA: 4, deckB: 0, xf: 0, camInit: false, his: { building: false, t: 0 }, pending: null, lastMix: -99, lastDrop: -99 });
@@ -118,11 +119,13 @@ export function camera(cam, dt) {
 const _cp = new THREE.Vector3(), _cl = new THREE.Vector3();
 
 // ---- the battle: his turn, then yours ----
+let qaCache = {};   // render() runs ~16 times a second: look the panel's nodes up once per set
+const qa = sel => { const c = qaCache[sel]; if (c && c.length && c[0].isConnected) return c; return (qaCache[sel] = document.querySelectorAll(sel)); };
 function cueTrack(st) {
   const A = X.audio;
   if (!A.ctx || A.musicLevel < .005) { A.station = st; mixed(st); return; }
   if (A.station === st && A.cue == null) { mixed(st); return; }
-  A.cue = st; S.waitCue = true;
+  A.cue = st; S.waitCue = true; S.cueWait = 0;
 }
 function mixed(st) {   // the music scheduler calls this when a cued track comes in on the bar
   if (!S.on) return;
@@ -186,6 +189,8 @@ export function update(dt) {
   const b = bus(), P = X.P;
   if (!b || X.wantedStars() > 0 || X.jailed() || P.struggle || P.dead > 0) { stop('The set is cut short. DJ Stadenco grabs both decks.'); return; }
   S.setT += dt; S.wordT -= dt; S.hornCd -= dt; S.hornNag -= dt; S.earlyNag -= dt; S.waitNag -= dt;
+  // the scheduler mixes a cued track in on the bar; if the audio is suspended it never does, so after 4 s just cut over
+  if (S.waitCue && (S.cueWait = (S.cueWait || 0) + dt) > 4) { const A = X.audio, st = A.cue; A.cue = null; if (st != null) A.station = st; mixed(st != null ? st : A.station); }
   if (!S.waitCue && S.mode !== 'free') S.t += dt;
   // holds: Space builds (Phoenix's turn and the free party), S sweeps the filter
   if (S.mode !== 'his') {   // DJ Stadenco's own build runs in the turn code below
@@ -519,21 +524,21 @@ function render(force) {
     d.querySelector('.jog').style.transform = `rotate(${live ? (t * 200) % 360 : 0}deg)`;
     drawWave(d.querySelector('canvas'), st, live, t);
   }
-  document.querySelectorAll('#bbB .tr button').forEach((b, i) => { b.classList.toggle('on', A.station === MINE[i] && A.cue == null); b.classList.toggle('cue', A.cue === MINE[i] || (S.mode === 'his' && S.deckB === MINE[i])); });
+  qa('#bbB .tr button').forEach((b, i) => { b.classList.toggle('on', A.station === MINE[i] && A.cue == null); b.classList.toggle('cue', A.cue === MINE[i] || (S.mode === 'his' && S.deckB === MINE[i])); });
   // the mixer
   const kick = A.ctx && A.beatT ? Math.pow(Math.max(0, Math.cos((((A.ctx.currentTime - A.beatT) / beatSec()) % 1) * TAU)), 6) : .5 + .5 * Math.sin(t * 8);
-  document.querySelectorAll('#bbVu i').forEach((v, i) => { v.style.height = `${clamp((20 + kick * 70 + Math.sin(t * 9 + i) * 10) * (.5 + S.hype / 200), 5, 100)}%`; });
+  qa('#bbVu i').forEach((v, i) => { v.style.height = `${clamp((20 + kick * 70 + Math.sin(t * 9 + i) * 10) * (.5 + S.hype / 200), 5, 100)}%`; });
   $('#bbHyp .f').style.height = S.hype.toFixed(1) + '%';
   $('#bbHyp .hv').textContent = Math.round(S.hype);
   const mk = $('#bbHyp .mk'); mk.style.display = S.mode === 'free' ? 'none' : ''; mk.style.bottom = S.mark + '%'; mk.querySelector('span').textContent = `STADENCO ${S.mark}`;
   $('#bbXf i').style.left = `${50 + S.xf * 38}%`;
   $('#bbFans').textContent = S.fans; $('#bbTips').textContent = '$' + S.tips; $('#bbKept').textContent = S.kept;
   // rounds and bars left
-  $('#bbRd').querySelectorAll('i').forEach((d, i) => { d.className = i < S.res.length ? (S.res[i] ? 'ok' : 'no') : i === S.round - 1 && S.mode !== 'free' ? 'now' : ''; });
+  qa('#bbRd i').forEach((d, i) => { d.className = i < S.res.length ? (S.res[i] ? 'ok' : 'no') : i === S.round - 1 && S.mode !== 'free' ? 'now' : ''; });
   const left = S.len > 0 && S.mode !== 'free' ? Math.max(0, Math.ceil((S.len - S.t) / barSec(A.station >= 0 ? A.station : 0))) : 0;
   $('#bbBars').textContent = S.waitCue ? 'mixing on the bar…' : S.mode === 'free' ? '' : `${left} bar${left === 1 ? '' : 's'} left`;
   // pads: dimmed on his turn (the horn stays live), the drop bar fills while building
-  document.querySelectorAll('#bbPads .pad').forEach(b => b.classList.toggle('dim', S.mode === 'his' && b.dataset.p !== 'horn'));
+  qa('#bbPads .pad').forEach(b => b.classList.toggle('dim', S.mode === 'his' && b.dataset.p !== 'horn'));
   $('#bbPads .drop .bb').style.width = (S.building && S.mode !== 'his' ? clamp(S.build / BUILD_FULL, 0, 1) * 100 : 0).toFixed(0) + '%';
   const w = $('#bbWord'); w.textContent = S.wordT > 0 ? S.word : S.building && S.mode !== 'his' ? (S.build / BUILD_FULL < 1 ? 'building… let go to drop' : 'FULL! let go!') : ''; w.classList.toggle('hot', S.wordT > 0 && S.wordHot);
   void bannerT;
