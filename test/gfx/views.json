@@ -9,7 +9,7 @@
  {"name":"temple","setup":"g.P.pos.set(g.TEMPLE.x+6,0,g.TEMPLE.z+46)","cam":"0,.1,9"},
  {"name":"artcar","setup":"const v=g.artCars[3];g.P.pos.set(v.pos.x+14,0,v.pos.z+14)","cam":"0.8,.2,12"},
  {"name":"stadenco-bus","setup":"const v=g.artCars.find(v=>v.bus||v.type==='stadenco'||/stadenco/i.test(v.name||''))||g.artCars[0];g.P.pos.set(v.pos.x+22,0,v.pos.z+16)","cam":"0.95,.16,14"},
- {"name":"club-inside","setup":"const c=g.CLUBS._test.list[0];const p=g.CLUBS._test.toWorld(c,0,0,6);g.P.pos.set(p.x,0,p.z);g.P.heading=c.rot+Math.PI","cam":"0,.12,6","camExpr":"club"},
+ {"name":"club-inside","setup":"const c=g.CLUBS._test.list[0];const p=g.CLUBS._test.toWorld(c,0,0,6);g.P.pos.set(p.x,0,p.z);g.P.heading=c.rot+Math.PI","after":"(()=>{const g=__game,c=g.CLUBS._test.list[0],p=g.CLUBS._test.toWorld(c,0,0,6);g.P.pos.set(p.x,0,p.z)})()","cam":"0,.12,6","camExpr":"club"},
  {"name":"deep-art","setup":"const v=g.masters&&g.masters[0];const p=v&&(v.pos||v.g&&v.g.position);if(p)g.P.pos.set(p.x+18,0,p.z+18);else g.P.pos.set(-150,0,-150)","cam":"0.8,.2,12"},
  {"name":"giant-city","setup":"const h=4.25/12*Math.PI*2;g.P.pos.set(Math.sin(h)*884,0,-Math.cos(h)*884)","cam":"0.6,.3,16"},
  {"name":"lake","setup":"const L=g.LK._dbg.LAKE;const a=Math.atan2(-L.cz,-L.cx);const r=g.LK._dbg.shoreR(a)+14;g.P.pos.set(L.cx+Math.cos(a)*r,0,L.cz+Math.sin(a)*r)","cam":"0.2,.18,12"},

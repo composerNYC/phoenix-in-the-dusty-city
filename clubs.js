@@ -6,6 +6,7 @@
 // Local axes of a club: +Z is the front door (it faces the Man), the DJ booth stands at the back (-Z).
 // game.js calls build(ctx) once, update(dt) with the sound camps, late(dt) after the lights are set, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { soft } from './gfx/air.js?v=1';
 
 const HW = 12, HD = 15, H = 7, T = .3, DOOR = 2.1, DOOR_H = 3.5;   // half width, half depth, height, wall, half door width, door height
 const FLOOR = { w: 14, d: 14, z: 1.5 };                            // the LED dance floor
@@ -192,7 +193,7 @@ function show(c) {
   const wl = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 4.6), sm(WALL_FS[c.style])); wl.position.set(0, 3.9, -HD + .06); g.add(wl);
   const add = (col, op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
   c.beams = [];
-  for (const z of [-6, 8.5]) for (const x of [-5, 0, 5]) { const m = add(cols[c.beams.length % 3].clone(), .16); m.vertexColors = true; const b = new THREE.Mesh(coneGeo, m); b.position.set(x, 5.9, z); b.rotation.order = 'YXZ'; g.add(b); c.beams.push({ b, m, dir: z < 0 ? -1 : 1, ph: c.beams.length * 1.1 }); }
+  for (const z of [-6, 8.5]) for (const x of [-5, 0, 5]) { const m = add(cols[c.beams.length % 3].clone(), .16); m.vertexColors = true; soft(m, 'y'); const b = new THREE.Mesh(coneGeo, m); b.position.set(x, 5.9, z); b.rotation.order = 'YXZ'; g.add(b); c.beams.push({ b, m, dir: z < 0 ? -1 : 1, ph: c.beams.length * 1.1 }); }
   if (c.style) {
     // the mirror ball and its travelling dots
     const bg = new THREE.IcosahedronGeometry(.85, 3), n = bg.attributes.position.count, col = new Float32Array(n * 3);

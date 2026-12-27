@@ -43,7 +43,7 @@ export function paint(sh, o) {
 	c *= mix( 1., ambientOcclusion, .5 );
 	#endif
 	c += gPoint;
-	if ( fxLFk.x > 0. ) c += fxPool( pos.xz ) * fxLFk.x * ( .72 * patt );
+	if ( fxLFk.x > 0. ) c += fxPool( pos.xz ) * fxLFk.x * ( mix( .42, .72, lit ) * patt );   // a shadow at night is a dark place in the pool, not a yellow one
 	outgoingLight = c;
 	}
 	#include <opaque_fragment>`);
