@@ -455,6 +455,7 @@ export function spec(o = {}, d = {}) {
   else if (role === 'swat') { Object.assign(sp, { type: 'broad', top: 'long', bot: 'pants', skirt: 0, coat: 'armor', shoes: 'boot', hat: 'visor', neck: 0, back: 0, mask: 0, glow: 0, pat: 0, eye: 0, beard: 0 }); Object.assign(c, { top: 0x39435a, bot: 0x2c3448, hat: 0x232a3a, acc: 0x3b7bff, glow: 0x3b7bff, coat: 0x1b2130, shoe: 0x15161f }); sp.f.mouth.s = -.25; sp.f.lip = 0; }
   else if (role === 'grey') { Object.assign(sp, { top: 'suit', bot: 'pants', skirt: 0, coat: 0, shoes: 'boot', hat: 'greycap', neck: 'tie', back: 0, mask: 0, glow: 0, pat: 0, eye: v & 1 ? 'specs' : 0, beard: 0 }); sp.f.paint = 0; sp.f.shadow = 0; sp.f.lip = 0; sp.f.blush = .08; sp.f.mouth.s = -.5; sp.f.lid = .5; sp.skin = lerpHex(sp.skin, 0xb8b0a8, .55); Object.assign(c, { top: o.body, bot: o.legs != null ? o.legs : lerpHex(o.body, 0x6a6862, .25), hat: o.hat != null ? o.hat : 0x74736f, acc: 0x5c5a56, glow: 0xc9c7bd, shoe: 0x4c4a48 }); sp.hair = { s: 'crop', c: 0x6f6c6a }; }
   if (['helmet', 'visor'].includes(sp.hat) && !['long', 'braids', 'pony', 'bun', 'locs', 'bald'].includes(sp.hair.s)) sp.hair = { s: 'buzz', c: sp.hair.c };
+  if (sp.role === 'swat' && ['long', 'braids', 'locs'].includes(sp.hair.s)) sp.hair = { s: 'buzz', c: sp.hair.c }; // nothing hangs out of an officer's helmet
   if (sp.mask && sp.mask[1] && sp.hair.s === 'mohawk') sp.hair = { s: 'buzz', c: sp.hair.c };
   if (o.wear) for (const k in o.wear) { if (k === 'c' || k === 'f') Object.assign(sp[k], o.wear[k]); else sp[k] = o.wear[k]; }
   return sp;
