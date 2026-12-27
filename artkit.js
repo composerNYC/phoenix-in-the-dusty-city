@@ -19,6 +19,7 @@ export const HUE = { pink: 0xff4fa8, cyan: 0x46f1ff, sun: 0xffd23f, lime: 0xb4ff
 
 let neonRef = { emissiveIntensity: 1 }, API = null;
 export function initKit(api) { API = api; if (api && api.neon) neonRef = api.neon(0xffffff, 1); }
+export const kitReady = () => !!API;
 
 // ============================================================ the surface
 const mats = [];
@@ -311,3 +312,24 @@ export function paperLamp(p, c, r, x, y, z, k = .9) {
 }
 export function railing(p, pts, y, h, post, top) { for (let i = 0; i < pts.length - 1; i++) { const a = vec(pts[i][0], y + h, pts[i][1]), b = vec(pts[i + 1][0], y + h, pts[i + 1][1]), n = Math.max(1, Math.round(a.distanceTo(b) / 1.1)); for (let k = 0; k <= n; k++) { const q = a.clone().lerp(b, k / n); put(CYL, post, p, q.x, y + h / 2, q.z).scale.set(.055, h, .055); } const r = put(CYL, top, p); placeSeg(r, a, b, .07); } }
 
+
+// ============================================================ the festival masks the crowd wears and hangs on poles
+// Eight papier-mâché faces: sun, moon, fox, owl, cloud, cat, flower, wave. S: size of the square, k: which one.
+export function playaMask(g, ox, oy, S, k) {
+  const X = v => ox + v * S, Y = v => oy + v * S, ink = '#3a2036', el = (x, y, rx, ry, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(X(x), Y(y), rx * S, ry * S, a, 0, TAU); g.fill(); }, li = (p, c, w) => { g.strokeStyle = c; g.lineWidth = w * S; g.beginPath(); p.forEach((q, i) => q.length > 2 ? g.quadraticCurveTo(X(q[0]), Y(q[1]), X(q[2]), Y(q[3])) : i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.stroke(); },
+    po = (p, c, r = .03) => { g.fillStyle = g.strokeStyle = c; g.lineWidth = r * 2 * S; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.closePath(); g.fill(); g.stroke(); },
+    eyes = (y = .47, d = .15, r = .055, lid) => { for (const s of [-1, 1]) { if (lid) li([[.5 + s * d - r, y], [.5 + s * d, y + r * 1.5, .5 + s * d + r, y]], ink, .022); else { el(.5 + s * d, y, r * 1.25, r * 1.45, '#fffaf0'); el(.5 + s * d + r * .2, y + r * .2, r * .72, r * .85, ink); el(.5 + s * d - r * .1, y - r * .25, r * .24, r * .24, '#fff'); } } },
+    smile = (y = .66, w = .1, h = .07) => li([[.5 - w, y], [.5, y + h * 2, .5 + w, y]], ink, .024), cheeks = (c, y = .6, d = .24) => { for (const s of [-1, 1]) el(.5 + s * d, y, .055, .042, c); };
+  g.save(); g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.rect(ox, oy, S, S); g.clip();
+  switch (((k % 8) + 8) % 8) {
+    case 0: for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = a + .15, r = i % 2 ? .46 : .4; po([[.5 + Math.cos(a - .14) * .33, .5 + Math.sin(a - .14) * .33], [.5 + Math.cos(q) * r, .5 + Math.sin(q) * r], [.5 + Math.cos(a + .2) * .33, .5 + Math.sin(a + .2) * .33]], i % 2 ? '#ff7a4a' : '#ffb03a', .012); } el(.5, .5, .33, .33, '#ffd65a'); el(.5, .44, .27, .2, 'rgba(255,255,255,.25)'); eyes(.46, .13, .05); cheeks('#ff9a6a', .57, .2); smile(.6, .1, .07); break;
+    case 1: el(.5, .5, .42, .44, '#5a62b8'); el(.42, .5, .33, .42, '#e6e9ff'); el(.3, .3, .05, .045, '#c3c9f2'); el(.36, .76, .04, .035, '#c3c9f2'); eyes(.47, .13, .055, true); cheeks('#f0a8c8', .57, .2); smile(.63, .06, .04); for (const [x, y, r] of [[.78, .3, .025], [.84, .52, .018], [.76, .7, .022]]) el(x, y, r, r, '#ffe9a0'); break;
+    case 2: for (const s of [-1, 1]) { po([[.5 + s * .4, .1], [.5 + s * .1, .28], [.5 + s * .42, .42]], '#e8743a'); po([[.5 + s * .35, .19], [.5 + s * .2, .29], [.5 + s * .36, .36]], '#5a2f3a', .01); } po([[.1, .42], [.5, .24], [.9, .42], [.5, .9]], '#f0853f', .05); po([[.16, .5], [.44, .56], [.5, .86]], '#fff0dc', .02); po([[.84, .5], [.56, .56], [.5, .86]], '#fff0dc', .02); eyes(.48, .16, .045); el(.5, .87, .05, .038, ink); li([[.5, .3], [.5, .42]], '#ffd23f', .03); break;
+    case 3: for (const s of [-1, 1]) po([[.5 + s * .38, .06], [.5 + s * .08, .24], [.5 + s * .4, .36]], '#6a4a9a'); el(.5, .54, .41, .4, '#8a66c0'); for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) li([[.3 + i * .1 - .035, .8 + j * .06], [.3 + i * .1, .84 + j * .06, .3 + i * .1 + .035, .8 + j * .06]], '#d8c4f4', .014); for (const s of [-1, 1]) { el(.5 + s * .18, .47, .16, .16, '#ffd98a'); el(.5 + s * .18, .47, .115, .115, '#fffaf0'); el(.5 + s * .165, .48, .06, .065, ink); el(.5 + s * .15, .455, .02, .02, '#fff'); } po([[.44, .56], [.56, .56], [.5, .69]], '#ff9f3a', .012); break;
+    case 4: for (const [x, y, r] of [[.26, .56, .19], [.42, .36, .22], [.64, .38, .2], [.77, .57, .17], [.5, .62, .24]]) el(x, y, r, r * .95, '#dff1ff'); el(.48, .4, .2, .1, '#ffffff'); eyes(.5, .13, .05, true); cheeks('#ffb0cc', .6, .22); el(.5, .66, .04, .05, '#5a6a9a'); for (const [x, y] of [[.3, .86], [.5, .92], [.7, .86]]) el(x, y, .022, .038, '#6ac0f0'); break;
+    case 5: for (const s of [-1, 1]) { po([[.5 + s * .36, .08], [.5 + s * .1, .24], [.5 + s * .4, .4]], '#2ea89a'); po([[.5 + s * .33, .17], [.5 + s * .2, .26], [.5 + s * .35, .33]], '#ffb0c8', .008); } el(.5, .54, .41, .37, '#3cc0ae'); for (const y of [.24, .3]) li([[.42, y], [.5, y + .05, .58, y]], '#1f7a78', .026); for (const s of [-1, 1]) { el(.5 + s * .17, .49, .09, .1, '#ffe98a'); el(.5 + s * .17, .49, .028, .085, ink); for (const d of [-.03, .03]) li([[.5 + s * .2, .65], [.5 + s * .4, .63 + d * 1.6]], '#eafff8', .012); } po([[.47, .6], [.53, .6], [.5, .635]], '#ff6a9a', .01); li([[.4, .69], [.45, .76, .5, .68], [.55, .76, .6, .69]], ink, .022); break;
+    case 6: for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; el(.5 + Math.cos(a) * .3, .5 + Math.sin(a) * .3, .15, .105, i % 2 ? '#ff8ac0' : '#ff6aa8', a); } el(.5, .5, .26, .26, '#ffe08a'); eyes(.47, .1, .042); smile(.58, .07, .05); cheeks('#ff9a7a', .56, .16); break;
+    default: el(.5, .54, .41, .4, '#2f78c8'); for (let j = 0; j < 3; j++) li([[.1, .7 + j * .1], [.23, .62 + j * .1, .36, .7 + j * .1], [.5, .78 + j * .1, .64, .7 + j * .1], [.78, .62 + j * .1, .9, .7 + j * .1]], j % 2 ? '#8ad4f4' : '#d8f4ff', .03); for (const [x, y, r] of [[.22, .26, .1], [.38, .17, .12], [.56, .16, .1], [.72, .23, .11]]) el(x, y, r, r, '#f4fbff'); eyes(.45, .15, .052); cheeks('#7ab8f0', .56, .24); smile(.55, .07, .04);
+  }
+  g.restore();
+}
