@@ -116,24 +116,6 @@ function makeLasers(n, colors, len) {
   g.userData.beams = beams; g.visible = false; return g;
 }
 
-// vertex-coloured flat-panel kit (cubist planes with thick black outlines)
-class Kit {
-  constructor() { this.P = []; this.C = []; this.c = new THREE.Color(); }
-  tri(a, b, c, col) { this.P.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (let i = 0; i < 3; i++) this.C.push(col.r, col.g, col.b); }
-  poly(pts, hex) { const c = new THREE.Color(hex); for (let i = 1; i < pts.length - 1; i++) this.tri(pts[0], pts[i], pts[i + 1], c); }
-  bar(a, b, w, hex = 0x111111) {
-    const c = new THREE.Color(hex), P0 = V(...a), P1 = V(...b), d = P1.clone().sub(P0).normalize();
-    const ref = Math.abs(d.y) < .9 ? _UP : V(1, 0, 0); const u = V().crossVectors(d, ref).normalize().multiplyScalar(w), v = V().crossVectors(d, u).normalize().multiplyScalar(w);
-    P0.addScaledVector(d, -w * .7); P1.addScaledVector(d, w * .7);
-    const cs = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
-    const ca = cs.map(([p, q]) => P0.clone().addScaledVector(u, p).addScaledVector(v, q).toArray()), cb = cs.map(([p, q]) => P1.clone().addScaledVector(u, p).addScaledVector(v, q).toArray());
-    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.tri(ca[i], cb[i], cb[j], c); this.tri(ca[i], cb[j], ca[j], c); }
-  }
-  line(pts, w, hex, closed) { for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) this.bar(pts[i], pts[(i + 1) % pts.length], w, hex); }
-  panel(pts, hex, w = .065) { this.poly(pts, hex); this.line(pts, w, 0x111111, true); }
-  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.computeVertexNormals(); return g; }
-}
-
 // ============================================================ shared geometry
 const G = {
   box: new THREE.BoxGeometry(1, 1, 1),

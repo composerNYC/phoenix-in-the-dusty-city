@@ -249,7 +249,6 @@ function robeTex() {
   return (TX.robe = ctex(c));
 }
 function meadowTex() { return dotTex('meadow', '#2f6b2a', ['#ff6ab4', '#ffd23f', '#6aa8ff', '#ffffff', '#ff3b3b', '#48b03a', '#8ad85a'], 1400, 4, 10, 256); }
-// ---------- Haring
 // ---------- Munch
 function fjordTex() {
   if (TX.fjord) return TX.fjord; const W = 1024, H = 256, [c, x] = cnv(W, H), r = srnd(1893);

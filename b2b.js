@@ -419,8 +419,8 @@ body.photo #b2b{visibility:hidden}
 #b2b .bt .rd i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(234,220,192,.35)}
 #b2b .bt .rd i.ok{background:#b4ff39;border-color:#b4ff39;box-shadow:0 0 8px #b4ff39}
 #b2b .bt .rd i.no{background:#ff4fa8;border-color:#ff4fa8}
-#b2b .bt .rd i.now{border-color:#ffd23f;animation:bbp .5s steps(2) infinite}
-@keyframes bbp{50%{border-color:transparent}}
+#b2b .bt .rd i.now{border-color:#ffd23f;animation:bbp 1s ease-in-out infinite}
+@keyframes bbp{50%{border-color:rgba(255,210,63,.3)}}
 #b2b .bm{display:grid;grid-template-columns:1fr 230px 1fr;gap:10px}
 #b2b .deck{background:rgba(255,255,255,.035);border:1px solid rgba(234,220,192,.14);border-radius:10px;padding:8px;display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center;transition:border-color .2s,box-shadow .2s}
 #b2b .deck.live{border-color:var(--dc);box-shadow:0 0 16px color-mix(in srgb,var(--dc) 40%,transparent)}
