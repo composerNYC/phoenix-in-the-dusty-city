@@ -1,4 +1,4 @@
-(async()=>{const g=__game,S=g.state,r=g.renderer,sl=ms=>new Promise(q=>setTimeout(q,ms)),out={};g.settings.gfx='high';g.applySettings();g.fixPR(1.5);S.landed=true;if(S.quest===0)S.quest=1;S.nextStorm=S.nextRain=1e9;
+(async()=>{const g=__game,S=g.state,r=g.renderer,sl=ms=>new Promise(q=>setTimeout(q,ms)),out={};g.settings.gfx='high';g.applySettings();g.fixPR(1.5);g.clearAir();S.landed=true;if(S.quest===0)S.quest=1;S.nextStorm=S.nextRain=1e9;
 const orig=r.renderBufferDirect.bind(r);let O=null;
 r.renderBufferDirect=function(cam,scene,geo,mat,obj,group){if(O){const sh=mat.isMeshDepthMaterial;let q=obj,top='',nm=[];while(q&&q!==g.scene){if(q.name)nm.unshift(q.name);q=q.parent;}
  const n=(obj._batch?0:(geo.index?geo.index.count:geo.attributes.position?geo.attributes.position.count:0)/3*(obj.isInstancedMesh?obj.count:1));

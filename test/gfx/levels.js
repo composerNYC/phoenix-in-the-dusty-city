@@ -1,5 +1,5 @@
 // Changing the quality while playing: High, Low, High, Medium, Ultra, High again. Is the picture the same at the end, and does the graphics card complain? (?look=old too)
-(async()=>{const g=__game,S=g.state,r=g.renderer,gl=r.getContext(),sl=ms=>new Promise(q=>setTimeout(q,ms)),out={};S.landed=true;if(S.quest===0)S.quest=1;S.nextStorm=S.nextRain=1e9;g.P.pos.set(0,0,80);g.cam(0,.12,9);S.time=13;g.fixPR(1.5);await sl(3000);
+(async()=>{const g=__game,S=g.state,r=g.renderer,gl=r.getContext(),sl=ms=>new Promise(q=>setTimeout(q,ms)),out={};g.clearAir();S.landed=true;if(S.quest===0)S.quest=1;S.nextStorm=S.nextRain=1e9;g.P.pos.set(0,0,80);g.cam(0,.12,9);S.time=13;g.fixPR(1.5);await sl(3000);
 const c=document.createElement('canvas');c.width=96;c.height=60;const x=c.getContext('2d',{willReadFrequently:true});
 const look=()=>new Promise(q=>requestAnimationFrame(()=>{x.drawImage(r.domElement,0,0,96,60);q(x.getImageData(0,0,96,60).data);}));
 const raf=window.requestAnimationFrame;let first=null;

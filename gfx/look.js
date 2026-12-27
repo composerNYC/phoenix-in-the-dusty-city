@@ -90,6 +90,8 @@ const K = {
 };
 const num = (name, hour) => { const h = ((hour % 24) + 24) % 24, P = K[name]; let i = 0; while (KEYS[i + 1][0] <= h) i++; const [a, x] = KEYS[i], [b, y] = KEYS[i + 1]; return lerp(P[x], P[y], (h - a) / (b - a)); };
 const v3 = () => new THREE.Vector3();
+// "no shadow here", as a picture: while the sun has none (before the first frame, or just after the quality changed) its shader still wants one of the right kind
+export const NO_SHADOW = new THREE.DepthTexture(1, 1); NO_SHADOW.compareFunction = THREE.AlwaysCompare; NO_SHADOW.needsUpdate = true;
 export const AIR = {
   fxShade: { value: C(0) }, fxKeyL: { value: 0 }, fxEnvD: { value: 1 }, fxFogFar: { value: C(0) }, fxFloor: { value: C(0) },
   fxGround: { value: C(1, 1, 1) }, fxGroundSh: { value: C(0) },
@@ -97,7 +99,7 @@ export const AIR = {
   fxSide: { value: new THREE.Vector4(0, 0, 0, 0) }, fxSideC: { value: C(0) },   // the afterglow: where it is, how much it shapes the shade; its colour
   fxAzim: { value: new THREE.Vector2(1, 0) },                   // the warm side of the sky (x, z); shorter than 1 while the sun hands over to the moon
   fxLampN: { value: 99 },                                       // how many real lamps are in use (gfx/lamps.js)
-  fxShMap: { value: null },                                     // the sun's shadow picture, as the card can compare it (game.js, shadow pass)
+  fxShMap: { value: NO_SHADOW },                                     // the sun's shadow picture, as the card can compare it (game.js, shadow pass)
   fxCloud: { value: new THREE.Vector4(0, 0, 0, 0) },            // drift x, z, how much a cloud darkens, 0
   fxDet: { value: 0 },                                          // surface detail: 0 off (another scene), 1 gradient only, 2 with paint, 3 all
   fxNoise: { value: null }, fxLFn: { value: null }, fxLFf: { value: null },

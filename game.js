@@ -191,7 +191,7 @@ const FARSH={U:{uFarSh:{value:null},uFarM:{value:new THREE.Matrix4()},uFarOn:{va
 // the new look reads the sun's shadow picture as a depth texture the card itself can compare (gfx/shade.js, fxSunShadow): made here for whichever scene is about to be drawn
 function sunMap(L){const s=L&&L.shadow;if(LOOKS.OLD||!s)return;
   if(!s.map){const w=Math.min(renderer.capabilities.maxTextureSize,s.mapSize.x),d=new THREE.DepthTexture(w,w,THREE.UnsignedIntType);d.compareFunction=THREE.LessEqualCompare;d.minFilter=d.magFilter=THREE.LinearFilter;
-    s.map=new THREE.WebGLRenderTarget(w,w,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:d});s.map.texture.name=L.name+'.shadowMap';s.camera.updateProjectionMatrix();}
+    s.map=new THREE.WebGLRenderTarget(w,w,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:d});s.map.texture.name=L.name+'.shadowMap';s.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;}   // drawn now, even in a frame that would have skipped its shadows: until then there is no picture on the card to read
   FX.fxShMap.value=s.map.depthTexture;}
 {const sm=renderer.shadowMap,r0=sm.render.bind(sm);sm.render=function(a,b,c){sunMap(a[0]);CULL.shadow=true;if(b===scene){if(FARSH.pending&&FARSH.light)WALK.restore();else if(CULL.main)WALK.use('shade',c);}try{
   if(FARSH.pending&&b===scene&&FARSH.light){FARSH.pending=false;const L=FARSH.light;r0(a.concat([L]),b,c);if(L.shadow.map){const U=FARSH.U;U.uFarSh.value=L.shadow.map.texture;U.uFarM.value.copy(L.shadow.matrix);U.uFarTx.value=1/L.shadow.mapSize.x;}}
@@ -1734,7 +1734,7 @@ function applySettings(){
   const U=q==='ultra',H=q==='high'||U;
   const ms=U?4096:H?2048:1024;
   const sb=U?130:H?95:75;Object.assign(sun.shadow.camera,{left:-sb,right:sb,top:sb,bottom:-sb});sun.shadow.camera.updateProjectionMatrix();if(motes)motes.visible=q!=='low';
-  if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+  if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;if(!LOOKS.OLD)FX.fxShMap.value=LOOKS.NO_SHADOW;}}
   bloom.enabled=q!=='low';
   {const aa=H?4:q==='medium'?2:0;if(sceneRT.samples!==aa){sceneRT.samples=aa;sceneRT.dispose();}}
   CULL.px=U?.0007:H?.0011:q==='medium'?.002:.0035;CULL.sh=U?.002:H?.003:.006;
@@ -5385,7 +5385,7 @@ function indoors(){return clamp(TENTS.light*(TENTS.cur&&(TENTS.cur.club||TENTS.c
 // The sun's shadows are redrawn every second frame (Ultra: every frame). The map and its matrix belong together, so what stands still
 // is exact; only the shadow of something that moves is a sixtieth of a second old. A jump to another place redraws at once.
 const SHD={x:1e9,z:0};
-function shadowTurn(){const m=renderer.shadowMap,p=P.pos,far=Math.abs(p.x-SHD.x)+Math.abs(p.z-SHD.z)>4;m.autoUpdate=MOON.away()||far||settings.gfx==='ultra'||FARSH.pending||(drawN&1)===1;if(m.autoUpdate){SHD.x=p.x;SHD.z=p.z;}}
+function shadowTurn(){const m=renderer.shadowMap,p=P.pos,far=Math.abs(p.x-SHD.x)+Math.abs(p.z-SHD.z)>4;m.autoUpdate=MOON.away()||far||!sun.shadow.map||settings.gfx==='ultra'||FARSH.pending||(drawN&1)===1;if(m.autoUpdate){SHD.x=p.x;SHD.z=p.z;}}
 function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,veil());if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
   if(!OLD_PEOPLE)PEOPLE.update(dt,camera,{night,focus:P.pos||null});
   if(GD){drawTimed(dt);return;}
