@@ -428,7 +428,8 @@ body.touch #wantedbox .label{white-space:nowrap}
 body.touch .badges svg{width:22px;height:22px}
 body.touch .starpay{display:none}
 body.touch .tag{position:absolute;right:112px;top:46px;white-space:nowrap}
-body.touch #tl{width:min(300px,calc(50vw - 142px))}
+body.touch #tl{width:min(300px,calc(50vw - 150px));grid-template-columns:minmax(0,1fr)}
+body.touch #when{flex-wrap:wrap;height:auto;min-height:30px;row-gap:0;box-sizing:border-box;padding-top:3px;padding-bottom:4px}
 body.touch #tl .quest p{font-size:12px;line-height:1.35}
 body.touch #tl .quest h3{font-size:16px}
 body.touch #tl .quest.mini h3{font-size:14px;max-width:180px}
@@ -438,14 +439,15 @@ body.touch #botc{left:calc(164px + env(safe-area-inset-left,0px));right:calc(256
 body.touch #prompt{font-size:14px;line-height:1.45;padding:7px 13px 8px}
 body.touch #hotbar:not(.mini) .slot{flex:0 1 60px;height:44px}
 body.touch #speedo{bottom:calc(200px + env(safe-area-inset-bottom,0px));right:calc(120px + env(safe-area-inset-right,0px))}
-body.touch #topc{top:calc(54px + env(safe-area-inset-top,0px));width:clamp(284px,calc(100vw - 650px),440px)}
+body.touch #topc{top:calc(54px + env(safe-area-inset-top,0px));width:clamp(250px,calc(100vw - 650px),440px)}
+@media (max-height:480px){body.touch .toast{font-size:12.5px;padding:5px 11px 6px 14px}}
 body.touch #gps{top:calc(52px + env(safe-area-inset-top,0px));max-width:calc(100vw - 560px);min-width:240px}
 body.touch:has(#gps:not([hidden])) #topc{top:calc(108px + env(safe-area-inset-top,0px))}
 body.touch #bossbar{top:calc(52px + env(safe-area-inset-top,0px));width:clamp(220px,calc(100vw - 560px),420px)}
 body.touch.bossfight #topc{top:calc(122px + env(safe-area-inset-top,0px))}
 body.touch #struggle{top:auto;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:calc(50% - 46px);width:260px;padding-bottom:12px}
 body.touch #struggle b{font-size:24px}
-body.touch:has(#struggle:not([hidden])) #prompt{display:none}
+body.touch:has(#struggle:not([hidden])) :is(#prompt,#hotbar){display:none}
 body.touch #botc>#dj,body.touch #botc>#cin{position:fixed;left:50%;transform:translateX(-50%)}
 
 /* a panel that brings its own buttons owns the screen: the stick and the round buttons under it step aside */
@@ -453,6 +455,7 @@ body.map #touchUI,body.touch:has(#dj:not([hidden])) #joy,body.touch:has(#dj:not(
 body.touch.b2b #topc{top:auto;bottom:calc(100% - 60px);visibility:hidden}
 body.touch #lakeRace{right:auto!important;left:calc(16px + env(safe-area-inset-left,0px))!important;top:calc(82px + env(safe-area-inset-top,0px))!important}
 body.touch #b2b .tr button{padding:3px 0;letter-spacing:-.02em}
+@media (max-height:480px){body.touch #b2b .bt .sub{white-space:normal;font-size:12px;line-height:1.2}body.touch #b2b .dinfo .tg{white-space:normal;line-height:1.2}body.touch #b2b .bm{grid-template-columns:1fr 184px 1fr}body.touch #b2b .deck{grid-template-columns:70px 1fr}body.touch #b2b .jog{width:70px;height:70px}}
 @media (max-height:480px){body.touch:has(#cin:not([hidden])) #topc{visibility:hidden}body.touch #titlecard{transform:translateX(24px) scale(.8)}}
 body.touch #gps b{white-space:normal;font-size:13px;line-height:1.2}
 
