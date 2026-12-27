@@ -75,6 +75,7 @@ html,body{height:100%;margin:0;background:#140a22;overflow:hidden}
 #loader.wait .what{font:400 clamp(24px,4vmin,36px)/1.2 'Rubik Dirt','Rubik',system-ui,sans-serif;animation:ldWait 1.6s ease-in-out infinite}
 #loader.lit .bird{animation:ldRise .95s cubic-bezier(.5,0,.8,.4) forwards}
 #loader.lit .flash{animation:ldFlash 1s ease-out forwards}
+body.calm #loader.lit .flash{animation-name:ldCalm}body.calm #loader .em{animation-duration:9s!important}
 #loader.lit .dark{opacity:1}
 #loader.lit .ldtext{opacity:0;transition:opacity .25s}
 #loader.failed .halo,#loader.failed .em,#loader.failed .pct,#loader.failed .tip{display:none}
@@ -82,6 +83,7 @@ html,body{height:100%;margin:0;background:#140a22;overflow:hidden}
 @keyframes ldEmber{0%{opacity:0;transform:translate(0,0) scale(.5)}12%{opacity:1}70%{opacity:.8}100%{opacity:0;transform:translate(var(--dx),-72vh) scale(.2)}}
 @keyframes ldRise{30%{transform:translate(-50%,-46%) scale(.94)}100%{transform:translate(-50%,-64%) scale(2.1)}}
 @keyframes ldFlash{0%{opacity:0}45%{opacity:1}100%{opacity:.9}}
+@keyframes ldCalm{0%{opacity:0}70%,100%{opacity:.3}}
 @keyframes ldWait{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){#loader .em,#loader .bob,#loader.wait .what{animation:none}}
 </style>
@@ -109,6 +111,9 @@ html,body{height:100%;margin:0;background:#140a22;overflow:hidden}
 <script>
 // The loading screen. It is a plain script so it is up before the game's own files have arrived.
 // game.js calls set(0..1, what), finish(soundOn, turnSoundOn) and fail(message).
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){   // Safari before 16, Firefox before 112
+  r=Array.isArray(r)?r:[r||0];var a=r[0]||0,b=r.length>1?r[1]:a,c=r.length>2?r[2]:a,d=r.length>3?r[3]:b,m=Math.min(Math.abs(w),Math.abs(h))/2;a=Math.min(a,m);b=Math.min(b,m);c=Math.min(c,m);d=Math.min(d,m);
+  this.moveTo(x+a,y);this.lineTo(x+w-b,y);this.quadraticCurveTo(x+w,y,x+w,y+b);this.lineTo(x+w,y+h-c);this.quadraticCurveTo(x+w,y+h,x+w-c,y+h);this.lineTo(x+d,y+h);this.quadraticCurveTo(x,y+h,x,y+h-d);this.lineTo(x,y+a);this.quadraticCurveTo(x,y,x+a,y);this.closePath();};
 (function(){
   var q=function(s){return document.getElementById(s);},el=q('loader'),now=0,shown=0,dead=false;
   var TIPS=['Press V to fly. Phoenix is the only one in the city with real wings.','Press Z to dodge roll. Rangers can’t grab you in the middle of one.','Hide in a porta-potty when the Rangers are after you. Nobody looks in there.','Hold Q for the gun wheel. Tap it to put the gun away.','Press G to dance. Burners nearby join in.','Press V in your own car to fly it for ten seconds.','Open your phone with Tab to find side jobs, the shop and your outfits.','Press M for the map. Click a place and the GPS takes you there.','Walk up to an artwork and press E to find out who it is after.','Grabbed by a Ranger? Mash Space to break free.','There is a very big duck out on the deep playa.'];
@@ -213,6 +218,13 @@ html,body{height:100%;margin:0;background:#140a22;overflow:hidden}
 <div id="sleep" hidden><div class="zz">Z z z</div><div id="sleepClock"></div><small id="sleepLine"></small></div>
 <div class="hud" id="struggle" hidden><b>Break free!</b><span id="strHint">Mash Space!</span><i><em id="strBar"></em></i><u><em id="strTime"></em></u></div>
 
+<div class="overlay" id="first" role="dialog" aria-modal="true" aria-labelledby="firstT" aria-describedby="firstP" hidden>
+  <div class="card">
+    <h2 id="firstT">How bright shall we go?</h2>
+    <p id="firstP">This game has flashing lights, fire and fast colours. If they bother you, or anyone in your family has had seizures from lights, choose softer lights. You can change it any time in the pause menu.</p>
+    <div class="row"><button class="btn" id="firstFull">Full lights</button><button class="btn ghost" id="firstCalm">Reduce flashing</button></div>
+  </div>
+</div>
 <div class="overlay" id="start" hidden>
   <div class="card">
     <h1 class="title"><span>Phoenix</span><small>in the</small><span>Dusty City</span></h1>

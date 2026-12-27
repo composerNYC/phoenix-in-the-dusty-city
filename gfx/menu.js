@@ -6,6 +6,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
 const HOUR = 17.42, FOV = 36, SEAT = { x: 158, y: 33, z: -92 };       // on the side of the city from which the sun goes down behind the Man
+const lessMotion = matchMedia('(prefers-reduced-motion:reduce)');
 let X = null, keep = null, perch = null, t = 0;
 const D = new THREE.Vector3(), R = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), L = new THREE.Vector3();
 export const S = { on: false, face: 1.3, dist: 5.4, lift: .5, out: .62, yaw: .05 };   // open to tests
@@ -53,7 +54,7 @@ export function end() {
 }
 export function frame(dt) {
   if (!S.on || document.body.matches('.cover-teaser,.cover-bible')) return; t += dt;
-  const C = X.world(), { P, player, camera } = C, g = player.g, still = document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const C = X.world(), { P, player, camera } = C, g = player.g, still = document.body.classList.contains('calm') || lessMotion.matches;
   // the camera swings a little way round him and back in about two minutes; he keeps his place on the screen
   const yaw = S.yaw + (still ? 0 : Math.sin(t * .05) * .13), base = Math.atan2(-SEAT.x, -SEAT.z) + yaw, fov = FOV, asp = camera.aspect;
   D.set(Math.sin(base), 0, Math.cos(base)); R.crossVectors(D, UP).normalize();

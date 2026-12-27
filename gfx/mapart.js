@@ -27,7 +27,7 @@ function findAnchors() {
 const tint = (x, z) => { let b = null, bd = 1e9; for (const a of anchors) { const d = (a.x - x) ** 2 + (a.z - z) ** 2; if (d < bd) { bd = d; b = a; } } return b.c; };
 
 function paint(nite) {
-  const C = nite ? NITE : DAY, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), k = N / W;
+  const C = nite ? NITE : DAY, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', {}), k = N / W;   // {}: on the graphics card, it is copied all the time (game.js, canvasCtx)
   if (!anchors) findAnchors();
   g.fillStyle = C.out; g.fillRect(0, 0, N, N); g.setTransform(k, 0, 0, k, N / 2, N / 2); g.lineJoin = g.lineCap = 'round';
   // hills in the corners, rows of them, the near ones last
@@ -100,6 +100,17 @@ function buildLines() {
   D.moveTo(28, 0); D.arc(0, 0, 28, 0, TAU); D.moveTo(X.CENTER.x + 22, X.CENTER.z); D.arc(X.CENTER.x, X.CENTER.z, 22, 0, TAU);
   lines = { A, B, R, D };
 }
+// The minimap: nothing in the sheet moves, so it is drawn once onto a square a good deal larger than the round window, and again only
+// when Phoenix nears its edge, the light changes a step, something burnt, or every eight seconds (tents are still being marked while the city loads)
+let tile = null;
+export function mini(ctx, tents, S, k, cx, cz) {
+  const n = Math.round(Math.max(0, Math.min(1, X.night)) * 24), burnt = (X.state.manBurnt ? 1 : 0) + (X.state.templeBurnt ? 2 : 0), now = performance.now(), T = Math.ceil(S * 1.7), slack = (T - S) / 2 / k;
+  if (!tile || tile.S !== S || tile.k !== k || tile.n !== n || tile.b !== burnt || now - tile.at > 8000 || Math.abs(cx - tile.x) > slack || Math.abs(cz - tile.z) > slack) {
+    const c = tile ? tile.c : document.createElement('canvas'), g = c.getContext('2d', {}); if (c.width !== T) c.width = c.height = T;
+    g.setTransform(k, 0, 0, k, T / 2 - cx * k, T / 2 - cz * k); base(g, tents, T, k, cx, cz, false); tile = { c, S, k, n, b: burnt, x: cx, z: cz, at: now };
+  }
+  const w = T / k; ctx.drawImage(tile.c, tile.x - w / 2, tile.z - w / 2, w, w);
+}
 // ctx is in world space (metres), as game.js sets it up; tents = the canvas on which the game marks every tent and shop
 export function base(ctx, tents, S, k, cx, cz, big) {
   if (!lines) buildLines(); const n = Math.max(0, Math.min(1, X.night)), px = 1 / k, H = W / 2, m = (a, b) => mix(DAY[a], NITE[b || a], n);
@@ -113,7 +124,14 @@ export function base(ctx, tents, S, k, cx, cz, big) {
   // the Dust Rail: a dark rail with sleepers
   ctx.strokeStyle = mix('#5a2740', '#0b0c30', n); ctx.lineWidth = 4.4; ctx.stroke(R); ctx.lineWidth = 9; ctx.setLineDash([2.4, 6]); ctx.stroke(R); ctx.setLineDash([]); ctx.strokeStyle = mix('#ff8a3c', '#63e6ff', n); ctx.lineWidth = 2; ctx.stroke(R);
   ctx.restore();
+  // the dock and the whirlpool of the lake
+  if (lake.marks) { const { dock, whirl } = lake.marks(); ctx.lineCap = ctx.lineJoin = 'round'; const wood = new Path2D(); for (const L of dock) L.forEach((p, i) => i ? wood.lineTo(p.x, p.z) : wood.moveTo(p.x, p.z));
+    ctx.strokeStyle = m('ink'); ctx.lineWidth = 7 + rim * 2; ctx.stroke(wood); ctx.strokeStyle = mix('#c98a4b', '#a5734c', n); ctx.lineWidth = 7; ctx.stroke(wood);
+    ctx.strokeStyle = mix('#ffffff', '#a0ebff', n); ctx.globalAlpha = .85; ctx.lineWidth = Math.max(3, 1.2 * dpr * px); for (const L of whirl) { ctx.beginPath(); L.forEach((p, i) => i ? ctx.lineTo(p.x, p.z) : ctx.moveTo(p.x, p.z)); ctx.stroke(); } ctx.globalAlpha = 1; }
   if (tents) ctx.drawImage(tents, -H, -H, W, W);
+  // what the fire left: a black star of ash with embers in the middle
+  const ash = (x, z, r) => { ctx.fillStyle = m('ink'); ctx.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, q = r * (i % 2 ? .62 + h(i, r) * .16 : .9 + h(i, r, 3) * .25); i ? ctx.lineTo(x + Math.cos(a) * q, z + Math.sin(a) * q) : ctx.moveTo(x + q, z); } ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ff7a2b'; ctx.beginPath(); ctx.arc(x, z, r * .34, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, z, r * .15, 0, TAU); ctx.fill(); };
+  if (X.state.manBurnt) ash(0, 0, 25); if (X.state.templeBurnt) ash(X.TEMPLE.x, X.TEMPLE.z, 27);
 }
 // clock hours and street names, in screen space, big map only
 export function letters(ctx, S, k, cx, cz) {
@@ -123,6 +141,7 @@ export function letters(ctx, S, k, cx, cz) {
   ctx.font = `400 ${Math.round(19 * dpr * f)}px 'Rubik Dirt', Rubik, sans-serif`;
   if (z > .34) for (let t = 2; t <= 10; t++) write(t + ':00', ...at(t, 469), 5);
   if (X.BIG) for (let t = 1; t <= 12; t++) write(t + ':00', ...at(t, X.BIG.R1 + 40), 5);
+  if (z > .6 && X.WALKIN) { ctx.font = `700 ${Math.round(12 * dpr * f)}px Rubik, system-ui, sans-serif`; write('Walk-in Camping', ...at(6, X.WALKIN.r1 + 22), 4); }
   const names = X.STREETS.concat(X.BIG && z > .45 ? X.BIG.STREETS : []), hs = z > 1.1 ? [5.75, 2.25, 9.75] : [5.75];
   ctx.font = `700 ${Math.round(12 * dpr)}px Rubik, system-ui, sans-serif`;
   if (z > .4) names.forEach(([name, r], i) => { if (z < .75 && i % 2) return; for (const t of hs) { const [x, y] = at(t, r); let a = t / 12 * TAU - Math.PI; while (a > Math.PI / 2) a -= Math.PI; while (a < -Math.PI / 2) a += Math.PI; ctx.save(); ctx.translate(x, y); ctx.rotate(a); if (x > -60 && y > -40 && x < S + 60 && y < S + 40) { ctx.lineWidth = 4 * dpr; ctx.strokeText(name, 0, 0); ctx.fillText(name, 0, 0); } ctx.restore(); } });

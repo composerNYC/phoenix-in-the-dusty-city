@@ -314,7 +314,7 @@ const iconCache = new Map();
 // a place on the map: its painted sticker on a cream coin with an ink rim, the ring in the colour of the place; the destination is a pin
 function iconImg(icon, col, px, pin) {
   const n = X.night > .5, key = icon + col + px + (pin ? 'p' : '') + (n ? 'n' : ''); let c = iconCache.get(key); if (c) return c;
-  const has = IC.has(icon), pic = has ? IC.image(icon, col) : null;
+  const pic = IC.has(icon) ? IC.image(icon, col) : undefined, has = pic !== undefined;
   const pad = Math.ceil(px * .16), w = px + pad * 2, h = pin ? Math.round(px * 1.45) + pad * 2 : w;
   c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const cx = w / 2, cy = pad + px / 2, r = px / 2, ink = n ? '#0b0c30' : '#3b1733';
   g.shadowColor = n ? 'rgba(4,4,24,.7)' : 'rgba(59,23,51,.45)'; g.shadowBlur = pad * .8; g.shadowOffsetY = pad * .4; g.lineJoin = 'round';
@@ -325,7 +325,7 @@ function iconImg(icon, col, px, pin) {
   c.anchorY = pin ? h - pad : h / 2; if (pic || !has) iconCache.set(key, c); return c; // a sticker that is still being decoded is asked for again next time
 }
 // the painted sheet under everything: game.js calls it with its world transform set; tents = the canvas with every tent and shop
-export function drawBase(ctx, tents, S, k, cx, cz, big) { ART.base(ctx, tents, S, k, cx, cz, big); if (big) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ART.letters(ctx, S, k, cx, cz); ctx.restore(); } }
+export function drawBase(ctx, tents, S, k, cx, cz, big) { if (!big) { ART.mini(ctx, tents, S, k, cx, cz); return; } ART.base(ctx, tents, S, k, cx, cz, big); { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ART.letters(ctx, S, k, cx, cz); ctx.restore(); } }
 export const carMark = (ctx, p, k, big, col) => ART.car(ctx, p.x, p.z, k, big, col);
 // the rim of the minimap: 12 at the top, and the key that opens the big map until the player has used it a few times
 let opened = 0; try { opened = +localStorage.getItem('phoenix.mapOpened') || 0; } catch (_) {}
@@ -472,7 +472,16 @@ function renderPanel() {
     const seen = {}; list = list.filter(p => { const c = list.filter(q => q.name === p.name).length; seen[p.name] = (seen[p.name] || 0) + 1; return c <= 4 || seen[p.name] <= 2; });
     h += `<h6>${n}</h6>` + list.map(p => `<div class="gp-row${D && D.id === p.id ? ' on' : ''}" data-act="go" data-id="${esc(p.id)}"><i style="--c:${p.col}">${pic(p.icon, p.col)}</i><span>${esc(p.name)}<small>${esc(p.sub || '')}</small></span><em>${fmtDist(dist(p))}</em></div>`).join('');
   }
-  const st = pan.scrollTop; pan.innerHTML = h; pan.scrollTop = st;
+  const st = pan.scrollTop; pan.innerHTML = h; pan.scrollTop = st; shownFor = panelKey();
+}
+// while the map stays open only the distances change: written into the rows that are there (building 200 rows of drawings again took a whole frame)
+let shownFor = '';
+const panelKey = () => { const q = questTarget(); return (G.dest ? G.dest.id + G.dest.name : '') + '|' + (q ? q.name : '') + '|' + places().length; };
+function refreshPanel() {
+  const pan = $('#gpsPanel'); if (!pan || pan.hidden) return; if (panelKey() !== shownFor) { renderPanel(); return; }
+  const f = X.focusPos(), by = new Map(places().map(p => [p.id, p])), put = (el, s) => { if (el && el.textContent !== s) el.textContent = s; }, dist = p => fmtDist(Math.hypot(p.pos.x - f.x, p.pos.z - f.z));
+  for (const r of pan.querySelectorAll('.gp-row[data-id]')) { const p = by.get(r.dataset.id); if (p) put(r.lastElementChild, dist(p)); }
+  const q = questTarget(); if (q) put(pan.querySelector('.gp-quest small'), `story goal · ${dist(q)}`); if (G.dest) put(pan.querySelector('.gp-route span'), `${fmtDist(G.total)} by the streets · follow the blue line`);
 }
 export function onMap(open) {
   const pan = $('#gpsPanel'), dim = $('#mapdim');
@@ -487,7 +496,7 @@ export function initGPS(ctx) {
   X = ctx; buildGraph(); buildRibbon(); bindMap();
   ART.init(ctx); G.hud = $('#gps');
   setTimeout(ART.warm, 0);
-  setInterval(() => { if (X.state.mapOpen) renderPanel(); }, 1500);
+  setInterval(() => { if (X.state.mapOpen) refreshPanel(); }, 1500);
 }
 // for tests
 export const _dbg = { G, nodes, edges, blocked, findRoute, toLegs, places, links, get frontier() { return frontier; } };
