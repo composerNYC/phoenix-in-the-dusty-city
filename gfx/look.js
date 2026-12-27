@@ -154,7 +154,7 @@ function painted(E, h, elev, dust, rain, goggles) {
   pal('rim', h, E.rim).multiplyScalar(num('rim', h) * (1 - dust * .5));
   E.falloff = lerp(.0085, .0025, dust); E.fogNear = lerp(num('near', h), .5, dust); E.fogFar = lerp(num('far', h) * (1 - rain * .55), goggles ? 80 : 28, dust);
   E.motes.setRGB(.60, .47, .33).multiplyScalar(1 - rain * .45); E.stars *= .5; E.mount.copy(E.haze); E.ray.copy(E.key);
-  AIR.fxDet.value = now.surface + 1; const t = performance.now() * .001; AIR.fxCloud.value.set(t * .0016 % 1, t * .0007 % 1, now.clouds && E.sunUp ? .30 * step(.02, .22, elev) * (1 - dust) * (1 - rain) : 0, 0);   // clouds drift over the playa
+  AIR.fxDet.value = now.surface + 1; const t = performance.now() * .001; AIR.fxCloud.value.set(t * .0016 % 1, t * .0007 % 1, now.clouds && E.sunUp ? .22 * step(.02, .22, elev) * (1 - dust) * (1 - rain) : 0, 0);   // clouds drift over the playa
   E.exposure = 1; E.bloom.strength = num('bloom', h); E.bloom.threshold = num('thr', h); E.bloom.radius = .42;
   const g = E.grade; g.warm = 0; g.sat = num('sat', h) * (1 - rain * .22); g.contrast = num('contrast', h);
   // split toning: the shadows lean to the shade colour, the lights to the key, very lightly: the paint is already the right colour

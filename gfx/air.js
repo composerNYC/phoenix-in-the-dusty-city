@@ -16,10 +16,12 @@ export function init(ctx) {
   X.VFX.each(() => {
     const f = X.focus(); if (!q().air || !f || X.off()) return; const t = performance.now() * .001, low = E.low || 0, k = (.10 + .20 * low * E.day + .06 * E.night + .5 * E.dust) * (1 - E.rain); if (k < .02) return;
     _c.copy(E.haze).lerp(E.key, .12 * E.day); if (E.day > .2) _c.lerp(E.ground0, .35);
+    const go = []; for (const v of X.vehicles || []) if (Math.abs(v.speed || 0) > 2 && v.g.visible && (v.pos.x - f.x) ** 2 + (v.pos.z - f.z) ** 2 < W * W) go.push(v);   // whatever drives stirs the dust up
     for (let i = 0; i < N; i++) {   // each one belongs to a place on an endless sheet that drifts with the wind
       const a = i * 12.9898, h = v => { const x = Math.sin(a + v) * 43758.5453; return x - Math.floor(x); }, sp = 1.1 + h(1) * 1.6;
-      const x = f.x + ((h(2) * W * 2 + t * sp - f.x) % (W * 2) + W * 2) % (W * 2) - W, z = f.z + ((h(3) * W * 2 + t * sp * .35 - f.z) % (W * 2) + W * 2) % (W * 2) - W, d = Math.hypot(x - f.x, z - f.z), e = Math.min(1, (W - d) / 14) * Math.min(1, Math.max(0, (d - 4) / 6)); if (e <= 0) continue;
-      const w = 7 + h(4) * 8; X.VFX.quad(x, .42 + h(5) * .35, z, w, w * .17, _c, k * e * (.55 + .45 * Math.sin(t * .3 + i)), tex);
+      let x = f.x + ((h(2) * W * 2 + t * sp - f.x) % (W * 2) + W * 2) % (W * 2) - W, z = f.z + ((h(3) * W * 2 + t * sp * .35 - f.z) % (W * 2) + W * 2) % (W * 2) - W, d = Math.hypot(x - f.x, z - f.z), e = Math.min(1, (W - d) / 14) * Math.min(1, Math.max(0, (d - 4) / 6)); if (e <= 0) continue; let stir = 0;
+      for (const v of go) { const dx = x - v.pos.x, dz = z - v.pos.z, r = Math.hypot(dx, dz); if (r < 9) { const s = (1 - r / 9) * Math.min(1, Math.abs(v.speed) / 9); stir = Math.max(stir, s); x += dx / (r + .1) * s * 3; z += dz / (r + .1) * s * 3; } }
+      const w = 7 + h(4) * 8; X.VFX.quad(x, .42 + h(5) * .35 + stir * .7, z, w, w * (.17 + stir * .2), _c, k * e * (1 + stir * 2.2) * (.55 + .45 * Math.sin(t * .3 + i)), tex);
     }
   });
 }

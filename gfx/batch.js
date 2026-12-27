@@ -48,13 +48,17 @@ function material(which) {
   if (mats[which]) return mats[which]; const cut = which >= 4;
   const m = mats[which] = new THREE.MeshStandardMaterial({ color: 0xffffff, side: which & 3 }); m.userData.fxWrapped = true; m.userData.batch = true;
   m.onBeforeCompile = sh => {
-    X.fxUniforms(sh); Object.assign(sh.uniforms, ATLAS.uniforms, X.uni);
+    X.fxUniforms(sh); Object.assign(sh.uniforms, ATLAS.uniforms, X.uni, { lkTime: U_.lkTime });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCol,aEm,aK;varying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;uniform float uNeon,uNight;' + OBJ)
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCol,aEm,aK;varying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;uniform float uNeon,uNight,lkTime;' + OBJ)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 	{ vec4 r4 = btRow( 4 ), r5 = btRow( 5 ), r7 = btRow( 7 ); vBP = btRow( 6 ); vec4 c8 = aCol * aCol, e8 = aEm * aEm; vBCol = c8 * r4;
 	vBEm = vec4( e8.rgb * r5.rgb * ( ( aK.x + aK.y * uNeon + aK.z * uNight ) * ${K_MAX}.0 ), e8.a * r5.a ); vBUV = uv * r7.xy + r7.zw;
-	float fl = floor( vBP.x / 32. ); vFam = fl > 0. ? fl : floor( aK.w * 255. + .5 );${ OLD ? '' : ` vec3 sc = max( vec3( length( btRow( 0 ).xyz ), length( btRow( 1 ).xyz ), length( btRow( 2 ).xyz ) ), 1e-4 ); vBPos = position * sc; vBNor = normalize( normal / sc );` } }`);
+	float fl = floor( vBP.x / 32. ); vFam = fl > 0. ? fl : floor( aK.w * 255. + .5 );${ OLD ? '' : ` vec3 sc = max( vec3( length( btRow( 0 ).xyz ), length( btRow( 1 ).xyz ), length( btRow( 2 ).xyz ) ), 1e-4 ); vBPos = position * sc; vBNor = normalize( normal / sc );
+	if ( vFam == 1. ) {   // canvas breathes in the wind: a slow swell that runs over tents and tarps, a few centimetres, nothing at the ground
+	  vec3 w = ( getBatchingMatrix( 0. ) * vec4( position, 1. ) ).xyz; float a = w.x * .55 + w.z * .38, s = ( sin( a + lkTime * 1.5 ) * .6 + sin( a * 2.7 - w.y * .8 + lkTime * 2.6 ) * .4 ) * .045 * smoothstep( .5, 2.6, w.y );
+	  vec3 d = vec3( .8, .55, .5 ) * s; transformed += vec3( dot( d, btRow( 0 ).xyz ), dot( d, btRow( 1 ).xyz ), dot( d, btRow( 2 ).xyz ) ) / ( sc * sc );
+	}` } }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;\n' + OBJ + ATLAS.GLSL.pars)
       // one flag per thing: does it take shadows (three.js has this as one switch per draw call)
