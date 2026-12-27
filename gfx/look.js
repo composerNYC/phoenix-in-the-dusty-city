@@ -147,6 +147,7 @@ function painted(E, h, elev, dust, rain, goggles) {
   AIR.fxEnvD.value = .22; AIR.fxKeyL.value = 1 / Math.max(1e-4, (E.key.r + E.key.g + E.key.b) * E.keyK); AIR.fxFogFar.value.copy(E.haze).lerp(E.farSky, .8 * calm);
   AIR.fxFloor.value.setRGB(.0035, .0048, .0135).multiplyScalar(night);
   pal('ground', h, E.ground0); pal('groundShade', h, E.groundSh); const gk = (1 - rain * .38) * lerp(1, .8, dust); E.ground0.multiplyScalar(gk); E.groundSh.multiplyScalar(gk); if (dust > 0) { _a.copy(storm).multiplyScalar(.8); E.ground0.lerp(_a, dust * .6); E.groundSh.lerp(_a, dust * .6); }
+  { const m = _a.copy(E.ground0).lerp(E.groundSh, .5), over = Math.max(rain * .8, dust * .5); E.ground0.lerp(m, over); E.groundSh.lerp(m, over); }   // under rain clouds and dust there is hardly any shadow
   AIR.fxGround.value.copy(E.ground0); AIR.fxGroundSh.value.copy(E.groundSh).lerp(E.ground0, glow * .55);
   if (E.burn > .003) {   // fire takes the blue out of the night: ember ground, plum shade, a red sky low down
     const b = E.burn * night; AIR.fxGround.value.lerp(_a.copy(SPECIAL.burnKey).multiplyScalar(.10), b * .8); AIR.fxGroundSh.value.lerp(_a.copy(SPECIAL.burnShade).multiplyScalar(1.1), b * .85); AIR.fxShade.value.lerp(_a.copy(SPECIAL.burnShade).multiplyScalar(1.7), b * .7);
