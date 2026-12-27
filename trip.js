@@ -7,6 +7,7 @@
 // Hooks in game.js: initTrip(ctx) at boot (after the obstacle grid), update(dt) each frame, prompt()/interact() for E,
 // post(renderer, rt) inside the grade pass (returns the target the grade should read), resize(w, h), places() for the map.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { SAFE } from './gfx/look.js?v=2';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import { FullScreenQuad } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js/+esm';
 
@@ -205,7 +206,7 @@ function beatPulse(t) {
     const st = X.STATIONS && X.STATIONS[A.station], bl = 60 / ((st && st.bpm) || 120), dt = A.ctx.currentTime - A.beatT;
     ph = ((dt / bl) % 1 + 1) % 1; n = (A.beatN || 0) * 4 + Math.floor(dt / bl);
   } else { ph = (t * 2) % 1; n = Math.floor(t * 2); }
-  return { p: Math.exp(-ph * 5), n };
+  const bps = ((X.STATIONS && A && X.STATIONS[A.station] && X.STATIONS[A.station].bpm) || 120) / 60; return { p: SAFE.beat(n + ph, bps), n };
 }
 const PENTA = [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5];
 let clock = 0;

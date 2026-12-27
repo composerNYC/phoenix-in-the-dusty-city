@@ -1246,7 +1246,7 @@ function makeFire(cx,cz,radius,height,count){
     }
     f.alive=alive>0;
     geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
-    light.intensity=f.intensity*14000*(.85+Math.sin(performance.now()*.013)*.15);
+    light.intensity=f.intensity*11900*LOOKS.SAFE.flame(performance.now()*.001,.16,cx);
   }};
   return f;
 }
@@ -1269,7 +1269,7 @@ function makeSmoke(cx,cz,radius,base,count){
   }};
   return s;
 }
-const FW=1800;const fwPos=new Float32Array(FW*3),fwCol=new Float32Array(FW*3),fwVel=new Float32Array(FW*3),fwLife=new Float32Array(FW),fwBase=new Float32Array(FW*3);let fwCursor=0,fwGeo;
+const FW=1800;const fwPos=new Float32Array(FW*3),fwCol=new Float32Array(FW*3),fwVel=new Float32Array(FW*3),fwLife=new Float32Array(FW),fwAge=new Float32Array(FW),fwBase=new Float32Array(FW*3);let fwCursor=0,fwGeo;
 function buildParticles(){
   manFire=makeFire(0,0,13,70,1300);templeFire=makeFire(TEMPLE.x,TEMPLE.z,15,55,1100);
   manSmoke=makeSmoke(0,0,9,30,700);templeSmoke=makeSmoke(TEMPLE.x,TEMPLE.z,10,24,600);
@@ -1279,8 +1279,13 @@ function buildParticles(){
   dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
   dustPts=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xd8c39c,size:.6,map:glowMap,transparent:true,opacity:0,depthWrite:false}));dustPts.frustumCulled=false;scene.add(dustPts);
 }
-function burst(x,y,z,color){const c=new THREE.Color(color).multiplyScalar(3);for(let k=0;k<150;k++){const i=fwCursor;fwCursor=(fwCursor+1)%FW;const t=R(0,TAU),p=Math.acos(R(-1,1)),s=R(10,19);fwPos[i*3]=x;fwPos[i*3+1]=y;fwPos[i*3+2]=z;fwVel[i*3]=Math.sin(p)*Math.cos(t)*s;fwVel[i*3+1]=Math.cos(p)*s;fwVel[i*3+2]=Math.sin(p)*Math.sin(t)*s;fwLife[i]=R(1.2,1.9);fwBase[i*3]=c.r;fwBase[i*3+1]=c.g;fwBase[i*3+2]=c.b;}sfx.boom();}
-function updateFireworks(dt){for(let i=0;i<FW;i++){if(fwLife[i]<=0){fwCol[i*3]=fwCol[i*3+1]=fwCol[i*3+2]=0;continue;}fwLife[i]-=dt;fwVel[i*3+1]-=7*dt;for(let j=0;j<3;j++){fwVel[i*3+j]*=1-dt*.8;fwPos[i*3+j]+=fwVel[i*3+j]*dt;}const l=Math.min(1,fwLife[i]);for(let j=0;j<3;j++)fwCol[i*3+j]=fwBase[i*3+j]*l;}fwGeo.attributes.position.needsUpdate=true;fwGeo.attributes.color.needsUpdate=true;}
+// Fireworks open together: the sky lights up 3 times a second at most, once with Reduce flashing, and every burst swells in over a tenth of a second (SAFE).
+// Bursts asked for in between wait for the next opening, so a barrage becomes a few big blooms. stream: a fuse or a fountain, one steady light, goes straight through
+const fwWait=[];let fwGap=0;
+function burst(x,y,z,color,stream){if(stream||fwWait.length<14)fwWait.push([x,y,z,color,!!stream]);if(stream||(fwGap<=0&&fwWait.length===1))openBursts(!!stream);}
+function openBursts(stream){let n=0;for(let i=0;i<fwWait.length;i++){const w=fwWait[i];if(w[4]!==stream)continue;fwWait.splice(i--,1);openBurst(...w,n++<2);}if(!stream&&n)fwGap=1/LOOKS.SAFE.hz(3);}
+function openBurst(x,y,z,color,stream,loud){const c=new THREE.Color(color).multiplyScalar(LOOKS.SAFE.amount(3));for(let k=0;k<150;k++){const i=fwCursor;fwCursor=(fwCursor+1)%FW;const t=R(0,TAU),p=Math.acos(R(-1,1)),s=R(10,19);fwPos[i*3]=x;fwPos[i*3+1]=y;fwPos[i*3+2]=z;fwVel[i*3]=Math.sin(p)*Math.cos(t)*s;fwVel[i*3+1]=Math.cos(p)*s;fwVel[i*3+2]=Math.sin(p)*Math.sin(t)*s;fwLife[i]=R(1.2,1.9);fwAge[i]=stream?.2:0;fwBase[i*3]=c.r;fwBase[i*3+1]=c.g;fwBase[i*3+2]=c.b;}if(loud)sfx.boom();}
+function updateFireworks(dt){fwGap-=dt;if(fwGap<=0&&fwWait.length)openBursts(false);for(let i=0;i<FW;i++){if(fwLife[i]<=0){fwCol[i*3]=fwCol[i*3+1]=fwCol[i*3+2]=0;continue;}fwLife[i]-=dt;fwAge[i]+=dt;fwVel[i*3+1]-=7*dt;for(let j=0;j<3;j++){fwVel[i*3+j]*=1-dt*.8;fwPos[i*3+j]+=fwVel[i*3+j]*dt;}const l=Math.min(1,fwLife[i])*Math.min(1,fwAge[i]*8+.05);for(let j=0;j<3;j++)fwCol[i*3+j]=fwBase[i*3+j]*l;}fwGeo.attributes.position.needsUpdate=true;fwGeo.attributes.color.needsUpdate=true;}
 
 // ================= audio =================
 const audio={ctx:null,musicLevel:0};
@@ -1850,7 +1855,7 @@ function cycleRadio(){
   if(v===FTS.car){if(v.song){v.song=false;v.station=0;}else if(v.station<0)v.song=true;else v.station=v.station>=RADIO_N-1?-1:v.station+1;showRadio(v.song?'song':v.station);return;}
   v.station=v.station>=RADIO_N-1?-1:v.station+1;showRadio(v.station);
 }
-const POOF_N=1200;const poofPos=new Float32Array(POOF_N*3),poofVel=new Float32Array(POOF_N*3),poofLife=new Float32Array(POOF_N),poofCol=new Float32Array(POOF_N*3);let poofCursor=0,poofGeo,poofLight,poofFlash=0;
+const POOF_N=1200;const poofPos=new Float32Array(POOF_N*3),poofVel=new Float32Array(POOF_N*3),poofLife=new Float32Array(POOF_N),poofCol=new Float32Array(POOF_N*3);let poofCursor=0,poofGeo,poofLight,poofHit=false;const poofGlow={};
 function initPoofs(){
   poofGeo=new THREE.BufferGeometry();poofGeo.setAttribute('position',new THREE.BufferAttribute(poofPos,3));poofGeo.setAttribute('color',new THREE.BufferAttribute(poofCol,3));
   const pts=new THREE.Points(poofGeo,new THREE.PointsMaterial({size:1.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(fxPts('poofs',pts));
@@ -1858,13 +1863,13 @@ function initPoofs(){
 }
 const _pp=new THREE.Vector3();
 function poof(v){
-  if(!v.poofers)return;const now=performance.now();if(v.lastPoof&&now-v.lastPoof<350)return;v.lastPoof=now;
+  if(!v.poofers)return;const now=performance.now();if(v.lastPoof&&now-v.lastPoof<1050/LOOKS.SAFE.hz(3))return;v.lastPoof=now;
   for(const p of v.poofers){
     _pp.set(p[0],p[1],p[2]);v.g.localToWorld(_pp);
     for(let k=0;k<70;k++){const i=poofCursor;poofCursor=(poofCursor+1)%POOF_N;poofPos[i*3]=_pp.x;poofPos[i*3+1]=_pp.y;poofPos[i*3+2]=_pp.z;poofVel[i*3]=R(-1.5,1.5);poofVel[i*3+1]=R(12,24);poofVel[i*3+2]=R(-1.5,1.5);poofLife[i]=R(.55,.95);}
     poofLight.position.copy(_pp);poofLight.position.y+=3;
   }
-  poofFlash=1;sfx.whoosh(d2(v.pos,focusPos()));
+  poofHit=true;sfx.whoosh(d2(v.pos,focusPos()));
   for(const n of npcs)if(n.p.g.visible&&d2(n.pos,v.pos)<35)n.happy=Math.max(n.happy,2.5);
   for(let i=0;i<crowdN;i++){if((cX[i]-v.pos.x)**2+(cZ[i]-v.pos.z)**2<900)crowdCheer(i,3);}
   if(v===P.vehicle)state.stats.poofs++;
@@ -1877,7 +1882,7 @@ function updatePoofs(dt){
     poofCol[i*3]=1.15*Math.min(1,l*1.8);poofCol[i*3+1]=.6*l*l;poofCol[i*3+2]=.2*Math.max(0,l-.6);
   }
   poofGeo.attributes.position.needsUpdate=true;poofGeo.attributes.color.needsUpdate=true;
-  poofFlash=Math.max(0,poofFlash-dt*2.4);poofLight.intensity+=(poofFlash*1100-poofLight.intensity)*Math.min(1,dt*9); // the glow swells with the flame, it does not snap on
+  poofLight.intensity=LOOKS.SAFE.swell(poofGlow,dt,poofHit,.22)*900;poofHit=false; // the glow swells with the flame, it does not snap on
 }
 function horn(){
   const v=P.vehicle;
@@ -3439,8 +3444,8 @@ function updateDropFx(dt){
   if(!landRing)return;
   const S=P.sky;
   if(S&&S.vel.y<0){const gh=groundHeight(P.pos.x,P.pos.z);const tf=clamp((P.pos.y-gh)/Math.max(4,-S.vel.y),0,25);
-    landRing.visible=true;landRing.position.set(P.pos.x+S.vel.x*tf*.6,gh+.15,P.pos.z+S.vel.z*tf*.6);const sc=1+clamp((P.pos.y-gh)/250,0,3);landRing.scale.setScalar(sc);landRing.material.opacity=.45+.3*Math.sin(performance.now()*.008);}
-  else if(P.ride&&P.ride.drop&&drop.active){const D=drop.active;const ahead=Math.min(P.pos.y*.18,120);const lx=P.pos.x+D.dir.x*ahead,lz=P.pos.z+D.dir.z*ahead;landRing.visible=true;landRing.position.set(lx,groundHeight(lx,lz)+.15,lz);landRing.scale.setScalar(2+P.pos.y/150);landRing.material.opacity=.45+.3*Math.sin(performance.now()*.008);}
+    landRing.visible=true;landRing.position.set(P.pos.x+S.vel.x*tf*.6,gh+.15,P.pos.z+S.vel.z*tf*.6);const sc=1+clamp((P.pos.y-gh)/250,0,3);landRing.scale.setScalar(sc);landRing.material.opacity=.2+.5*LOOKS.SAFE.wave(performance.now()*.001,1.2);}
+  else if(P.ride&&P.ride.drop&&drop.active){const D=drop.active;const ahead=Math.min(P.pos.y*.18,120);const lx=P.pos.x+D.dir.x*ahead,lz=P.pos.z+D.dir.z*ahead;landRing.visible=true;landRing.position.set(lx,groundHeight(lx,lz)+.15,lz);landRing.scale.setScalar(2+P.pos.y/150);landRing.material.opacity=.2+.5*LOOKS.SAFE.wave(performance.now()*.001,1.2);}
   else landRing.visible=false;
   const v=S?S.vel:(P.flying?P.fv:(P.ride&&P.ride.drop?_plV:null));const sp=v?v.length():0;const k=v===_plV?clamp(.25+(sp-110)/120,.25,.8):clamp((sp-22)/40,0,1);
   if(k<=0){slMesh.visible=false;return;}
@@ -3479,7 +3484,7 @@ async function loadWeapons(){try{WP=await import('./weapons.js?v=19');if(WP.init
 const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,
   // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
   // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
-  kick:0,kickY:0,burst:0,lastShot:-9,clock:0,seed:0,punch:0,gunKick:0,dip:0,aimD:-1,snap:true,gq:null,shT:0,zf:1,sf:0,ml:null,mlI:0,hmT:0,
+  kick:0,kickY:0,burst:0,lastShot:-9,clock:0,seed:0,punch:0,gunKick:0,dip:0,aimD:-1,snap:true,gq:null,shT:0,zf:1,sf:0,ml:null,mlI:0,mlS:{},shotNow:false,hmT:0,
   // reloadT = seconds of reload left (0 = not reloading), dryT = when the last 'out of ammo' click played
   reloadT:0,dryT:-9};
 const mouse={l:false,r:false};
@@ -3595,7 +3600,7 @@ function updateArms(dt){
   if(W.kick>0){const rec=Math.min(W.kick,W.kick*Math.min(1,dt*7)+dt*.02);W.kick-=rec;camPitch=clamp(camPitch+rec,AIM_UP,1.25);}
   if(W.kickY){const rec=Math.abs(W.kickY)<1e-4?W.kickY:W.kickY*Math.min(1,dt*7);W.kickY-=rec;camYaw-=rec;}
   W.nextShot-=dt;W.shake=Math.max(0,W.shake-dt*3);W.hitT-=dt;
-  W.punch*=Math.exp(-dt*14);W.gunKick*=Math.exp(-dt*16);W.mlI*=Math.exp(-dt*28);
+  W.punch*=Math.exp(-dt*14);W.gunKick*=Math.exp(-dt*16);
   W.dip+=((W.over||W.reloadT>0?1:0)-W.dip)*Math.min(1,dt*(W.over||W.reloadT>0?8:5));
   // reloading: R, or on its own when the gun runs dry. Getting on a ride or hiding stops it; switching guns does too (equip).
   const am=def?ammoOf(def.id):null;
@@ -3619,7 +3624,7 @@ function updateArms(dt){
   if(W.over&&on&&W.gun&&W.sys.vent&&frameNo%3===0)W.sys.vent(W.gun.muzzle);
   if(def&&def.speed===Infinity){
     if(firing){W.shotAt=performance.now();W.gun.muzzle.getWorldPosition(_wb);aimPoint(_wc);_wa.copy(_wc).sub(_wb).normalize();W.sys.beam(def.id,_wb,_wa,true);W.heat+=def.heatPerShot*def.rate*dt;if(W.heat>=1){W.heat=1;W.over=true;if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'overheat');floatText('Overheated!');}W.beamOn=true;W.shake=Math.max(W.shake,def.shake*.5);
-      W.mlI=Math.max(W.mlI,.45);if(W.ml)W.ml.color.setHex(def.color);
+      W.shotNow=true;if(W.ml)W.ml.color.setHex(def.color);
       if(W.nextShot<=0){W.nextShot=1/def.rate;am.m--;if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'fire');}}
     else if(W.beamOn){W.sys.beam(def.id,_wb,_wa,false);W.beamOn=false;}
   }else if(def&&firing&&W.nextShot<=0&&(def.auto||W.trigger)){
@@ -3634,13 +3639,14 @@ function updateArms(dt){
       const p0=camPitch;camPitch=clamp(camPitch-k,AIM_UP,1.25);W.kick+=p0-camPitch;
       const ky=k*.35*Math.sin(W.burst*.55+W.seed);camYaw+=ky;W.kickY+=ky;}
     W.shake=Math.max(W.shake,def.shake);W.punch+=def.shake*.012;W.gunKick=Math.min(1.2,W.gunKick+(def.auto?.18:.45)+def.recoil*5);
-    W.mlI=1;if(W.ml)W.ml.color.setHex(def.color);
+    W.shotNow=true;if(W.ml)W.ml.color.setHex(def.color);
     if(audio.ctx)WP.weaponSound(def.id,audio.ctx,audio.sfx,'fire');
     state.stats.shots=(state.stats.shots||0)+1;state.stats.gunUse=state.stats.gunUse||{};state.stats.gunUse[def.id]=(state.stats.gunUse[def.id]||0)+1;
     // burners nearby react
     if(frameNo%3===0)for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<200)crowdCheer(i,1.5);}
   }
-  // the muzzle flash lights the ground for a moment (strongest at night)
+  // the shots light the ground (strongest at night): one soft swell that stays on while the gun keeps firing, never a flicker (SAFE)
+  W.mlI=LOOKS.SAFE.swell(W.mlS,dt,W.shotNow,.07);W.shotNow=false;
   if(W.ml){const lit=on&&W.mlI>.01&&W.gun;if(lit)W.gun.muzzle.getWorldPosition(W.ml.position);W.ml.intensity=lit?W.mlI*(2+night*8):0;}
   // the full target list (every Ranger, NPC and up to 1,500 burners) is only built while a gun is out or shots may still be flying (REVIEW 98)
   const needT=armed()||performance.now()-(W.shotAt||-1e9)<12000;
@@ -4131,7 +4137,7 @@ function updateSwat(dt,f,st){
   if(st>=SWAT_STARS&&!RG.swat){const b=RG.swatVan||(RG.swatVan=buildSwatVan());scene.add(b.g);RG.swat={b,pos:b.g.position,mode:'in',t:0,heading:0,speed:0,left:0,side:1,cool:0};swatVanSpot(RG.swat,f,90,130);sfx.ranger();}
   const S=RG.swat;if(!S)return;
   const t=performance.now()*.001,d=d2(S.pos,f);S.t+=dt;
-  S.b.lb.forEach((m,i)=>{const k=.5+.5*Math.sin(t*(SB.reduceFlash()?5:9)+i*Math.PI);m.material.emissiveIntensity=.5+(SB.reduceFlash()?1.6:3.5)*k*k;}); // the two lamps swell in turn, 1.4 times a second, never a hard switch
+  S.b.lb.forEach((m,i)=>{const k=LOOKS.SAFE.wave(t,LOOKS.SAFE.hz(2.8)/2,i*Math.PI);m.material.emissiveIntensity=.5+3.5*k*k;}); // the two lamps swell in turn, 2.8 swells a second together, never a hard switch
   if(st<SWAT_STARS&&S.mode!=='out'){S.mode='out';S.t=0;}
   else if(st>=SWAT_STARS&&S.mode==='out'){S.mode='in';S.t=0;S.best=1e9;S.stuck=0;}
   if(st>=SWAT_STARS)for(const r of RG.list)if(r.swat&&r.st==='patrol'&&!r.fx){r.st='search';r.stT=0;r.target.copy(RG.lastSeen);} // officers still around from an earlier chase rejoin
@@ -4378,7 +4384,7 @@ function initLaserField(){
 function addCarBeams(v){for(let k=0;k<2;k++)LZ.beams.push({kind:'car',v,k,off:true,ph:R(0,TAU),sp:R(.6,1.4),col:pick(LASER_COLS),w:.05,len:R(160,320)});}
 function updateLaserField(t){
   if(!LZ.mesh)return;const show=night>.35&&state.dust<.55;LZ.mesh.visible=show;if(!show){AIRP.sync();return;}
-  const f=focusPos();let n=0;const beat=.75+.25*Math.max(0,Math.sin(t*12.8));const glow=clamp((night-.35)*2.2,0,1)*(1-state.dust);
+  const f=focusPos();let n=0;const beat=.75+.25*LOOKS.SAFE.beat(t*2.03,2.03);const glow=clamp((night-.35)*2.2,0,1)*(1-state.dust);
   const manTop=man.userData.fig.rotation.x<.2;
   for(const b of LZ.beams){
     if(n>=LZ.max)break;if(b.off)continue;let len=b.len||0;
@@ -4700,7 +4706,7 @@ function turboFlames(v,k){
     poofPos[i*3]=_tb.x+R(-.2,.2);poofPos[i*3+1]=_tb.y+R(-.2,.2);poofPos[i*3+2]=_tb.z+R(-.2,.2);
     const out=R(9,16);poofVel[i*3]=-s*out+R(-1,1);poofVel[i*3+1]=R(-1,2);poofVel[i*3+2]=-c*out+R(-1,1);poofLife[i]=R(.25,.45)*k+.1;
   }
-  poofLight.position.copy(_tb);poofFlash=Math.max(poofFlash,.35*k);
+  poofLight.position.copy(_tb);poofHit=true;
 }
 function artTurbo(v,dt,thr,steer,jumpEdge){
   v.turboCd=Math.max(0,(v.turboCd||0)-dt);
@@ -4792,7 +4798,7 @@ function updateRanger(dt){
     toast(P.vehicle?'A Ranger truck is coming. Slow down or lose them.':'A Ranger truck joins the search.');sfx.ranger();
   }
   if(!ranger.active)return;
-  ranger.g.userData.lb.material.emissiveIntensity=(Math.sin(performance.now()*.02)>0)?6:.3;
+  ranger.g.userData.lb.material.emissiveIntensity=.6+4.4*LOOKS.SAFE.pulse(performance.now()*.001,1.4,.5);
   animPerson(rangerDriver,'ride',dt,0);
   // on foot the truck only knows where Phoenix was last seen, unless a Ranger has eyes on him right now
   const onFoot=!P.vehicle,spotted=!onFoot||RG.seenT<1.5;
@@ -5228,14 +5234,14 @@ function drawMinimap(){
   const dot=(p,r,col)=>{mctx.fillStyle=col;mctx.beginPath();mctx.arc(p.x,p.z,r*mdpr*.62/k,0,TAU);mctx.fill();if(r>=2.5){mctx.lineWidth=.8*mdpr/k;mctx.strokeStyle=ink;mctx.stroke();}};
   for(const pk of pickups)if(pk.active)dot(pk.g.position,big?2:1.6,pk.kind==='gift'?'#ff8fcf':'#8fd6ff');
   for(const n of npcs)if(n.wants)dot(n.pos,big?2.2:2,'#ff4fa8');
-  artCars.forEach((v,i)=>GPS.carMark(mctx,v.pos,k,big,v===FTS.car?'#46d5ff':v.stadenco?'#f0559b':['#ffc93c','#ff8a2b','#2bb3c0','#c98be8','#8fcf6a'][i%5]));
+  artCars.forEach((v,i)=>{if(big||d2(v.pos,f)<viewR*1.05)GPS.carMark(mctx,v.pos,k,big,v===FTS.car?'#46d5ff':v.stadenco?'#f0559b':['#ffc93c','#ff8a2b','#2bb3c0','#c98be8','#8fcf6a'][i%5]);});
   if(airport.park){mctx.strokeStyle=sky;mctx.lineWidth=2/k;const ap=airport.park;mctx.beginPath();mctx.moveTo(ap.x-6/k,ap.z);mctx.lineTo(ap.x+6/k,ap.z);mctx.moveTo(ap.x,ap.z-6/k);mctx.lineTo(ap.x,ap.z+6/k);mctx.stroke();}
   if(ambientSky.active)dot(ambientSky.plane.g.position,3,'#ffffff');
   if(drop.active){const D=drop.active;mctx.strokeStyle='rgba(255,255,255,.75)';mctx.setLineDash([10/k,8/k]);mctx.lineWidth=2.5/k;mctx.beginPath();mctx.moveTo(D.pos.x,D.pos.z);mctx.lineTo(D.pos.x+D.dir.x*400,D.pos.z+D.dir.z*400);mctx.stroke();mctx.setLineDash([]);dot(D.pos,5,'#ffd23f');}
   for(const pd of pads){mctx.strokeStyle=sky;mctx.lineWidth=2/k;mctx.beginPath();mctx.arc(pd.pos.x,pd.pos.z,(big?4:3.5)/k,0,TAU);mctx.stroke();}
   for(const c of soundCamps)dot(c.pos,3.5,c.on?'#9b6bff':'#5a4a6a');
 
-  if(ranger.active&&Math.sin(performance.now()*.012)>0)dot(ranger.pos,4,'#c9b57c');
+  if(ranger.active)dot(ranger.pos,3+1.4*LOOKS.SAFE.wave(performance.now()*.001,1),'#c9b57c');
   for(const r of RG.list){if(d2(r.pos,f)>viewR*1.1)continue;const col=r.swat?(r.st==='chase'?'#ff3b2e':'#3b7bff'):r.st==='chase'?'#ff3b2e':r.st==='search'||r.st==='notice'?'#ffd23f':'#d9c690';
     if(!big){mctx.fillStyle=col+'33';mctx.beginPath();mctx.moveTo(r.pos.x,r.pos.z);const vd=viewDist();mctx.arc(r.pos.x,r.pos.z,vd,Math.PI/2-r.heading-1,Math.PI/2-r.heading+1);mctx.closePath();mctx.fill();}
     dot(r.pos,big?3:2.6,col);}
@@ -5349,7 +5355,7 @@ function frameStep(now){
   else if(P.vehicle===null&&player.cur==='Lie_Idle'){player.mixer.update(dt);}
   if(HS&&audio.ctx&&(!state.started||state.paused))HS.out.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);   // was a link in the chain above and shadowed the menu and sleep branches
   if(FTS.gain&&(!state.started||state.paused||MOON.away()))FTS.gain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);
-  if(state.started&&!mm.hidden&&(state.mapOpen||now-mmT>30)){mmT=now;drawMinimap();}
+  if(state.started&&!mm.hidden&&(state.mapOpen||now-mmT>45)){mmT=now;drawMinimap();}
   if(state.started||!document.body.matches('.cover-teaser,.cover-bible'))draw(dt);   // the menu's 3D scene is hidden behind the trailer and the Bible
   requestAnimationFrame(frame);
 }
@@ -5456,7 +5462,7 @@ async function boot(data){
   await LS.finish(()=>{const c=audio.ctx;return !c||c.state==='running';},()=>{if(audio.ctx)audio.ctx.resume().catch(()=>{});});
   ready=true;$('#go').disabled=false;
   // the opening film plays on the first launch only; "Watch the intro" on the menu plays it again
-  try{if(introSeen())showMenu();else playIntro();}catch(e){console.error('intro',e);IN.S.on=false;$('#intro').hidden=true;showMenu();}
+  try{if(introSeen())showMenu();else{MENU.start();HUD.askFlash(playIntro);}}catch(e){console.error('intro',e);IN.S.on=false;$('#intro').hidden=true;showMenu();}
   requestAnimationFrame(t=>{last=t;frame(t);});
 }
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data?hot.data:{});

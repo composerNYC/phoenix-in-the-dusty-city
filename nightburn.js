@@ -316,7 +316,7 @@ function updateBurn(dt) {
   // the fuse: a hot spark races along the ground from Phoenix to the base
   if (!B.lit) {
     const k = clamp(B.t / FUSE, 0, 1), x = lerp(B.from.x, 0, k), z = lerp(B.from.z, 0, k);
-    if (Math.random() < .9) X.burst(x * .95 + R(-.3, .3), .4, z * .95 + R(-.3, .3), 0xffb35a);
+    if (Math.random() < .9) X.burst(x * .95 + R(-.3, .3), .4, z * .95 + R(-.3, .3), 0xffb35a, true);
     if (B.t >= FUSE) ignite();
     return;
   }

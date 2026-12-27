@@ -1,5 +1,6 @@
 // Phoenix in the Dusty City — "Rise": story missions S36–S43 (STORY.md), objectives 41–48 in the game.
 // friday.js runs them (see missionkit.js). The Great Grey wakes, Grayson, the three anchors, the gift, the final boss and the Temple burn.
+import { SAFE } from './gfx/look.js?v=2';
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, hoop, disc, ringFlat, person, act, look, follow, GRAYSON,
   flyThrough, tip, ask, later, prize, has, cheer, shove, solid, storm, calmSky } from './missionkit.js?v=2';
 import { hat, bowler, buildMesa } from './saturday.js?v=5';
@@ -55,7 +56,7 @@ function buildSky() {
 function tickSky(dt) {
   const s = S(); if (!s.core) return; const f = P().pos, n = s.hoops.filter(h => h.done).length; s.t = (s.t || 0) + dt;
   for (const w of s.wisps) { w.a += dt * w.v; w.w.position.set(s.c.x + Math.sin(w.a) * w.r, w.y, s.c.z + Math.cos(w.a) * w.r); }
-  s.core.rotation.y += dt * .5; s.hoops.forEach((h, i) => { if (!h.done) h.o.material.emissiveIntensity = i === n ? 1.4 + Math.sin(s.t * 6) * .5 : .25; });
+  s.core.rotation.y += dt * .5; s.hoops.forEach((h, i) => { if (!h.done) h.o.material.emissiveIntensity = i === n ? .9 + SAFE.wave(s.t, .95) : .25; });
   const d = d2(s.c, f); if (P().flying && d < 70 && f.y > 8) { const a = Math.atan2(f.x - s.c.x, f.z - s.c.z), k = (3 + Math.sin(s.t * .9) * 3) * dt; f.x += Math.cos(a) * k; f.z -= Math.sin(a) * k; f.y += Math.sin(s.t * 1.7) * 1.6 * dt; }
   const h = s.hoops[n]; if (h && flyThrough(h.pos, 7)) { h.done = true; h.o.visible = false; got().push(h.i); X().sfx.tone(500 + h.i * 80, .3, 'sine', .14); X().floatText(`Wind ring ${n + 1} of 7`); K.saveSoon(); if (n === 6) X().toast('There is the anchor! Fly straight through it with Shift. Three times should do it.'); }
   if (!h) { const q = s.core.position; if (!s.away && Math.hypot(f.x - q.x, f.y - q.y, f.z - q.z) > 17) s.away = true; if (s.away && flyThrough(q, 6)) { s.away = false; s.hits++; got().push(99 + s.hits); K.saveSoon(); s.cm.emissiveIntensity = s.hits * .5; X().sfx.boom(); X().W.shake = Math.max(X().W.shake, .6); X().burst(q.x, q.y, q.z, pick(PAINT)); if (s.hits >= 3) { F().st = 2; s.core.visible = false; for (const w of s.wisps) w.w.visible = false; cheer(V(s.c.x, 60, s.c.z), 6); X().stuntText('Anchor two is gone!', 'It falls apart in a shower of sparks.'); } else X().stuntText(`${s.hits} of 3!`, 'Turn around and go again.'); } }
@@ -86,7 +87,7 @@ function tickGolem(dt) {
     if (d < 42 && K.canSee() && !P().vehicle && !X().state.paused && !G.asked) { G.asked = true; ask('BOSS: The Pale Golem', 'The Stone Cup has stopped. The grey has soaked into the stones, and half the stadium has stuck together into one enormous, sleepy, very heavy giant.\n\n"Those are my PLAYERS in there!" cries Pebble.\n\nOne crack at a time glows orange. Paint the glowing crack. When he stomps, jump over the ring of dust (Space)!', 'Let’s rock', () => { G.on = S().hot = true; G.t = 0; }); } return; }
   if (d > 95) { G.on = G.asked = S().hot = false; G.now = -1; G.shock.visible = false; K.showBar(''); X().toast('The Golem yawns and waits. Go back when you’re ready.'); return; }
   const left = G.cracks.filter(c => !c.done); K.calm(); K.showBar('The Pale Golem', 1 - left.reduce((a, c) => a + Math.max(0, c.hp), 0) / (CHP * 5));
-  K.face({ c: { g: G.g } }, f, dt, .9); G.g.updateMatrixWorld(true); for (const c of G.cracks) { c.o.getWorldPosition(c.w); c.w.y -= 1.3; c.gl.material.opacity = G.now === c.i ? .6 + Math.sin(G.t * 8) * .25 : 0; if (!c.done && G.now !== c.i) c.cm.emissiveIntensity = .1; }
+  K.face({ c: { g: G.g } }, f, dt, .9); G.g.updateMatrixWorld(true); for (const c of G.cracks) { c.o.getWorldPosition(c.w); c.w.y -= 1.3; c.gl.material.opacity = G.now === c.i ? .35 + .5 * SAFE.wave(G.t, 1.2) : 0; if (!c.done && G.now !== c.i) c.cm.emissiveIntensity = .1; }
   if (G.now < 0 && G.t > 1) { G.now = pick(left).i; G.cracks[G.now].cm.emissiveIntensity = 1.5; }
   G.st = (G.st || 0) + dt; const up = G.st > 3.8 ? Math.min(1, (G.st - 3.8) / .9) : 0; G.arms.forEach((a, i) => { a.rotation.x = -up * 2.6 + (up ? 0 : Math.sin(G.t * 2 + i * 3) * .15); });
   if (G.st > 4.9) { G.st = 0; G.r = 3; G.hit = false; X().sfx.boom(); X().W.shake = Math.max(X().W.shake, .6); K.puffs(G.pos, 10, 3, 2); }

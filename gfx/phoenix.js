@@ -4,6 +4,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { Sculpt, TAU, clamp, lerp, smooth, hex, mix, shadeOf, lightOf, FIN, CHIN, B, W, mapBody, sub, add3, sc, norm, cross } from './peoplekit.js?v=1';
 import * as PEOPLE from './people.js?v=1';
+import { SAFE } from './look.js?v=2';
 const K = PEOPLE.KIT, PI = Math.PI;
 
 // ================= plumage colors =================
@@ -185,7 +186,7 @@ export function featherGeometry(sp, q) {
 }
 export const PIVOT = { wing: [.06, 1.36, -.14], tail: [0, 1.0, -.14] }; // where wings and tail turn, in the rest pose
 const v3 = p => p.map(x => x.toFixed(3)).join(', '), DECL = `
-attribute vec4 aP0; attribute vec4 aP1; attribute vec4 aRV; uniform vec4 uWing; uniform vec4 uWing2; uniform vec4 uTail; uniform vec4 uCrest; varying float vFl;
+attribute vec4 aP0; attribute vec4 aP1; attribute vec4 aRV; uniform vec4 uWing; uniform vec4 uWing2; uniform vec4 uTail; uniform vec4 uCrest; uniform float uCalm; varying float vFl;
 vec3 phxRot( vec3 v, vec3 k, float a ) { float c = cos( a ), s = sin( a ); return v * c + cross( k, v ) * s + k * dot( k, v ) * ( 1.0 - c ); }
 // uWing: open, flap (tips back +), raise, time. uWing2: size, shown, flutter, pitch. uTail: open, lift, sway, shown. uCrest: laid back, sway, flicker, shown
 void phxFeather( inout vec3 p, inout vec3 n ) {
@@ -193,14 +194,14 @@ void phxFeather( inout vec3 p, inout vec3 n ) {
   float o = wing ? uWing.x : tail ? uTail.x : uCrest.x; if ( wing ) o = clamp( o * 1.3 - ph * 0.3 * ( 1.0 - o ), 0.0, 1.0 );
   vec3 q = p - aP0.xyz; float ang = length( aRV.xyz ); vec3 k = ang > 0.0001 ? aRV.xyz / ang : vec3( 0.0, 1.0, 0.0 ); q = phxRot( q, k, ang * o ) * mix( 1.0, aRV.w, o ); n = phxRot( n, k, ang * o );
   float d = length( q ), fl = wing ? uWing2.z : tail ? uWing2.z * 0.8 : uCrest.z; q += vec3( 0.0, kind > 2.5 ? 0.45 : 0.15, -1.0 ) * sin( t * ( kind > 2.5 ? 7.0 : 5.0 ) + ph * 11.0 + d * 5.0 ) * d * d * fl; if ( kind > 2.5 ) q += vec3( 1.0, 0.0, 0.0 ) * sin( t * 9.0 + ph * 23.0 ) * d * d * fl * 0.7;
-  p = mix( aP0.xyz, aP1.xyz, o ) + q; vFl = 0.88 + 0.12 * sin( t * 2.3 + ph * 17.0 ) + 0.06 * sin( t * 7.1 + ph * 31.0 );
+  p = mix( aP0.xyz, aP1.xyz, o ) + q; vFl = 0.88 + uCalm * ( 0.12 * sin( t * 2.3 + ph * 17.0 ) + 0.06 * sin( t * 6.2 + ph * 31.0 ) );
   if ( wing ) { vec3 S = vec3( ${v3(PIVOT.wing)} ) * vec3( kind, 1.0, 1.0 ); vec3 r = p - S; float reach = smoothstep( 0.0, 1.5, abs( r.x ) );
     float a = kind * uWing.y * ( 0.65 + 0.85 * reach ), b = kind * uWing.z; r = phxRot( r, vec3( 0.0, 1.0, 0.0 ), a ); n = phxRot( n, vec3( 0.0, 1.0, 0.0 ), a ); r = phxRot( r, vec3( 0.0, 0.0, 1.0 ), b ); n = phxRot( n, vec3( 0.0, 0.0, 1.0 ), b ); r = phxRot( r, vec3( 1.0, 0.0, 0.0 ), uWing2.w ); n = phxRot( n, vec3( 1.0, 0.0, 0.0 ), uWing2.w ); p = S + r * uWing2.x * uWing2.y; }
   else if ( tail ) { vec3 S = vec3( ${v3(PIVOT.tail)} ); vec3 r = p - S; r = phxRot( r, vec3( 1.0, 0.0, 0.0 ), uTail.y ); n = phxRot( n, vec3( 1.0, 0.0, 0.0 ), uTail.y ); float y = uTail.z * ( 0.6 + d ); r = phxRot( r, vec3( 0.0, 0.0, 1.0 ), y ); n = phxRot( n, vec3( 0.0, 0.0, 1.0 ), y ); p = S + r * uTail.w; }
   else { p.x += uCrest.y * d * 0.5; p = mix( aP0.xyz, p, uCrest.w ); }
 }`;
 function featherMaterials() {
-  const u = { uWing: { value: new THREE.Vector4(0, 0, 0, 0) }, uWing2: { value: new THREE.Vector4(1, 1, .02, 0) }, uTail: { value: new THREE.Vector4(0, 0, 0, 1) }, uCrest: { value: new THREE.Vector4(0, 0, .12, 1) } };
+  const u = { uWing: { value: new THREE.Vector4(0, 0, 0, 0) }, uWing2: { value: new THREE.Vector4(1, 1, .02, 0) }, uTail: { value: new THREE.Vector4(0, 0, 0, 1) }, uCrest: { value: new THREE.Vector4(0, 0, .12, 1) }, uCalm: { value: 1 } };
   const patch = depth => sh => { Object.assign(sh.uniforms, u); let v = sh.vertexShader.replace('#include <common>', '#include <common>\n' + DECL); if (!depth) v = v.replace('#include <beginnormal_vertex>', 'vec3 phP = position; vec3 objectNormal = vec3( normal ); phxFeather( phP, objectNormal );').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = phP;'); else v = v.replace('#include <begin_vertex>', 'vec3 phP = position; vec3 phN = vec3( 0.0, 0.0, 1.0 ); phxFeather( phP, phN ); vec3 transformed = phP;'); sh.vertexShader = v; };
   const m = PEOPLE.makeMaterial('feathers', { vertex: patch(false), glow: 'vFl' }); m.side = THREE.DoubleSide; const obc = m.onBeforeCompile; m.onBeforeCompile = function (sh, r) { obc.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFl;'); };
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.userData.fxWrapped = true; d.onBeforeCompile = patch(true); d.customProgramCacheKey = () => 'feathersDepth1'; return { m, d, u };
@@ -227,7 +228,7 @@ export function make(sp, o = {}) {
     a.pitch = lerp(a.pitch || 0, sit ? (/Floor/.test(base) ? .42 : .22) : 0, k(6)); a.raise += ((dance ? .16 : 0) + (jump ? .20 : 0) + ruffle * .10 + sides[1].rotation.z - a.raise) * k(8);
     a.tail += (clamp((air ? 1 : jump ? .8 : dance ? .7 : run ? .35 : walk ? .12 : 0) + ruffle * .4, 0, 1) - a.tail) * k(6); a.lift += ((sit ? 1.2 : lie ? 0 : air ? .10 : run ? .32 : walk ? .08 : dance ? .22 : 0) + clamp(-vy * .02, -.2, .2) - a.lift) * k(6);
     a.sw += ((-turn * .10 + (walk || run ? .07 * Math.sin(a.t * (run ? 9.4 : 5)) : .035 * Math.sin(a.t * 1.3)) + (dance ? .22 * Math.sin(a.t * 6) : 0)) - a.sw) * k(8); a.crest += (clamp(a.v / 14, 0, .85) - a.crest) * k(5); a.show += ((shown ? 1 : 0) - a.show) * k(10);
-    const U = c.fu, n = env.night || 0; U.uWing.value.set(a.open, a.flap + a.open * .12 - a.tuck * .05, a.raise, a.t); U.uWing2.value.set(lerp(1, 1.16, big) * (1 - a.tuck * .16), a.show < .02 ? 0 : a.show, .05 + .10 * a.open + clamp(a.v * .012, 0, .12), a.pitch); U.uTail.value.set(a.tail, a.lift, a.sw, 1); U.uCrest.value.set(a.crest, a.sw * 1.6, .20 + clamp(a.v * .02, 0, .25), 1);
+    const U = c.fu; U.uCalm.value = SAFE.amount(1); U.uWing.value.set(a.open, a.flap + a.open * .12 - a.tuck * .05, a.raise, a.t); U.uWing2.value.set(lerp(1, 1.16, big) * (1 - a.tuck * .16), a.show < .02 ? 0 : a.show, .05 + .10 * a.open + clamp(a.v * .012, 0, .12), a.pitch); U.uTail.value.set(a.tail, a.lift, a.sw, 1); U.uCrest.value.set(a.crest, a.sw * 1.6, .20 + clamp(a.v * .02, 0, .25), 1);
   };
   c.free = () => { for (const g of c.fgeo) if (g) g.dispose(); M.m.dispose(); M.d.dispose(); f.geometry = new THREE.BufferGeometry(); };
   c.pose = p => { if (p.open != null || p.flap != null) c.pin = { open: p.open, flap: p.flap }; if (p.fly) { w.scale.setScalar(1.35); c.g.rotation.x = p.fly === true ? .5 : p.fly; c.g.rotation.order = 'YXZ'; } if (p.st) c.st = p.st; };

@@ -3,6 +3,7 @@
 //   { g, deck, seat, dancers, spot, poofers, anims, lasers, update(dt,t,ctx), length, height }
 // g origin = ground centre, car faces +Z. ctx = { night: 0..1, speed: m/s } (may be undefined).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { SAFE } from './gfx/look.js?v=2';
 import { initKit, chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, lean, panelMat, tiles, skin, ruffle, barrelFn, ballFn, garland, lathe, PT, WD, CL, CHROME, BRASS, lampBall, railing } from './artkit.js?v=2';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -433,7 +434,7 @@ function buildKlimt() {
     update(dt, t, ctx, night) {
       tt.rotation.y += dt * .3;
       const sh = .85 + .15 * Math.sin(t * 2.1); hullM.emissiveIntensity *= sh; robeM.emissiveIntensity *= 1.15 - (sh - .85);
-      for (let i = 0; i < 3; i++) tess[i].emissiveIntensity = .05 + night * (.25 + 1.6 * Math.pow(.5 + .5 * Math.sin(t * 3 + i * 2.1), 3));
+      for (let i = 0; i < 3; i++) tess[i].emissiveIntensity = .05 + night * (.35 + (i === 2 ? .7 : 1.2) * SAFE.wave(t, .4, i * 2.1) ** 2);   // the red stones glow softest
       for (const s of spirals) s.sw.rotation.x = t * s.sp;
       kiss.rotation.z = .02 * Math.sin(t * .8);
     },
@@ -633,9 +634,8 @@ function buildPixelQuilt() {
   const ball = grp(g, -.35, y + .62, -4.75); { const fb = ballFn(.52, .52, .52, 0, 0, 0); for (const [geo, i, j] of tiles(fb, 12, 7, { gap: .05, lift: .02, puff: .01, seg: 1 })) put(geo, PT(pads[(i + j * 3) % 7]), ball); put(new THREE.SphereGeometry(.5, 12, 9), plum, ball); }
   const merged = mergeGeo(parts), qm = put(merged, padM, g); qm.castShadow = false;
   const lasers = makeLasers(4, [0xff9ad0, 0x7fe8d0], 80); lasers.position.set(.5, 7.6, -4.0);
-  let last = -1;
-  const paintSteps = (t, dt) => { const st = Math.floor(t * SEQ_BPM / 60 * 4) % NX, fresh = st !== last; last = st; const k = Math.exp(-dt * 3.2);
-    for (let y0 = 0; y0 < NY; y0++) for (let x = 0; x < NX; x++) { const i = y0 * NX + x; lev[i] *= k; if (fresh && x === st) lev[i] = Math.max(lev[i], on[i] ? 1 : .22); const near = Math.max(0, 1 - Math.min((st - x + NX) % NX, (x - st + NX) % NX) / 3) * .1, v = (.2 + near + lev[i] * .8), c = base[(y0 + (x >> 2) * 3) % 7], q = i * 4; data[q] = Math.min(255, Math.sqrt(c.r) * 255 * v); data[q + 1] = Math.min(255, Math.sqrt(c.g) * 255 * v); data[q + 2] = Math.min(255, Math.sqrt(c.b) * 255 * v); data[q + 3] = 255; } T.needsUpdate = true; };
+  const paintSteps = (t, dt) => { const pos = t * SAFE.hz(SEQ_BPM / 60) % NX, st = Math.floor(pos), into = pos - st, k = Math.exp(-dt * 1.7), up = 1 - Math.exp(-dt * 12);   // one column a beat; a pad swells when its note comes round and fades slowly, nothing switches
+    for (let y0 = 0; y0 < NY; y0++) for (let x = 0; x < NX; x++) { const i = y0 * NX + x; lev[i] = x === st && into < .5 ? Math.max(lev[i], lev[i] + (SAFE.amount(on[i] ? 1 : .22) - lev[i]) * up) : lev[i] * k; const near = Math.max(0, 1 - Math.min((pos - x + NX) % NX, (x - pos + NX) % NX) / 3) * .1, v = (.2 + near + lev[i] * .8), c = base[(y0 + (x >> 2) * 3) % 7], q = i * 4; data[q] = Math.min(255, Math.sqrt(c.r) * 255 * v); data[q + 1] = Math.min(255, Math.sqrt(c.g) * 255 * v); data[q + 2] = Math.min(255, Math.sqrt(c.b) * 255 * v); data[q + 3] = 255; } T.needsUpdate = true; };
   let acc = 1;
   return finishCar('mondrian', g, {
     deck, seat: [0, deck, 3.4], dancers: [[-.7, deck, 1.9], [.7, deck, .8], [-.6, deck, -.7], [.6, deck, -2.3]],

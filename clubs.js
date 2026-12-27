@@ -6,6 +6,7 @@
 // Local axes of a club: +Z is the front door (it faces the Man), the DJ booth stands at the back (-Z).
 // game.js calls build(ctx) once, update(dt) with the sound camps, late(dt) after the lights are set, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { SAFE } from './gfx/look.js?v=2';
 import { soft } from './gfx/air.js?v=1';
 
 const HW = 12, HD = 15, H = 7, T = .3, DOOR = 2.1, DOOR_H = 3.5;   // half width, half depth, height, wall, half door width, door height
@@ -162,20 +163,20 @@ function furnish(c) {
 
 // ================= the light show =================
 const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const HEAD = 'varying vec2 vUv;uniform float uB,uP,uF,uK;uniform vec3 c0,c1,c2;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}vec3 pal(float t){t=fract(t)*3.;return t<1.?mix(c0,c1,t):t<2.?mix(c1,c2,t-1.):mix(c2,c0,t-2.);}\n';
-// uB = beats so far (a whole number at every kick), uP = 1 on the kick and fading to 0, uF = flash after a drop, uK = build-up
+const HEAD = 'varying vec2 vUv;uniform float uB,uP,uF,uK,uN,uC;uniform vec3 c0,c1,c2;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}vec3 pal(float t){t=fract(t)*3.;return t<1.?mix(c0,c1,t):t<2.?mix(c1,c2,t-1.):mix(c2,c0,t-2.);}\n';
+// uB = beats so far (a whole number at every kick), uP = 1 on the kick and fading to 0 (SAFE.beat: every second or fourth kick when the music is too fast), uN = beats per pulse, uF = flash after a drop, uK = build-up
 const FLOOR_FS = [
   HEAD + `void main(){vec2 g=vUv*10.,id=floor(g),f=abs(fract(g)-.5);float edge=smoothstep(.5,.44,max(f.x,f.y));
-    float d=length(id-vec2(4.5));float w=fract(d*.16-uB*.25);float on=smoothstep(.55,1.,w);float sp=step(.86,h(id+floor(uB)));
-    vec3 c=pal(d*.07+uB*.03)*(.05+on*.5+sp*.45*uP);c+=pal(uB*.1)*uF*.8;c*=1.+uK*sin(uB*6.2832)*.22;
+    float d=length(id-vec2(4.5));float w=fract(d*.16-uB*.25);float on=smoothstep(.55,1.,w);float sb=uB/uN+.12,sp=mix(step(.86,h(id+floor(sb)-1.)),step(.86,h(id+floor(sb))),smoothstep(0.,.24,fract(sb)));
+    vec3 c=pal(d*.07+uB*.03)*(.05+on*.5+sp*.45*uP);c+=pal(uB*.1)*uF*.8;c*=1.+uK*(uP-.3)*.4;
     gl_FragColor=vec4(c*edge+c0*.16*(1.-edge),1.);}`,
   HEAD + `void main(){vec2 g=vUv*8.,id=floor(g),f=abs(fract(g)-.5);float edge=smoothstep(.5,.43,max(f.x,f.y));
-    float t=floor(uB);float ck=mod(id.x+id.y+t,2.);vec3 c=pal(h(id+floor(t*.5))+ck*.33)*(ck>.5?.5+.22*uP:.14);c*=.75+.25*smoothstep(.5,0.,length(fract(g)-.5));
+    float sb=uB/uN+.12,t=floor(sb),k1=mod(id.x+id.y+t,2.),ck=mix(1.-k1,k1,smoothstep(0.,.24,fract(sb)));vec3 c=pal(h(id+floor(t*.5))+.33*ck)*mix(.14,.5+.22*uP,mix(.5,ck,uC));c*=.75+.25*smoothstep(.5,0.,length(fract(g)-.5));
     c+=c1*uF*.8;gl_FragColor=vec4(c*edge,1.);}`,
 ];
 const WALL_FS = [
   HEAD + `void main(){vec2 p=(vUv-.5)*vec2(2.6,1.);float n=floor(vUv.x*32.);float a=abs(n-15.5)/16.;
-    float v=.16+.5*h(vec2(n,floor(uB*2.)))*(1.-a*.6)*(.45+.55*uP)+uK*.25;float bar=step(abs(p.y),v*.5)*step(.18,fract(vUv.x*32.))*step(.25,fract(vUv.y*28.));
+    float s2=uB*2./uN,v=.16+.5*mix(h(vec2(n,floor(s2))),h(vec2(n,floor(s2)+1.)),smoothstep(0.,1.,fract(s2)))*(1.-a*.6)*(.45+.55*uP)+uK*.25;float bar=step(abs(p.y),v*.5)*step(.18,fract(vUv.x*32.))*step(.25,fract(vUv.y*28.));
     float r=abs(p.x)+abs(p.y)*1.4;float ring=smoothstep(.06,0.,abs(fract(r*1.6-uB*.5)-.5)-.02);
     vec3 c=pal(a*.6+uB*.04)*bar*.9+pal(r*.4-uB*.1)*ring*.4+c0*.02;gl_FragColor=vec4(c*(1.+uF*1.3),1.);}`,
   HEAD + `void main(){vec2 p=(vUv-vec2(.5,.35))*vec2(2.6,1.);float a=atan(p.y,p.x),r=length(p);float ray=smoothstep(-.15,.15,sin(a*14.+uB*.39));
@@ -187,7 +188,7 @@ const DOTS = 120, CONF = 220;
 function show(c) {
   const g = new THREE.Group(); g.position.copy(c.pos); g.rotation.y = c.rot; g.visible = false; X.scene.add(g); c.g = g;
   const cols = c.colors.map(v => new THREE.Color(v)); c.cols = cols;
-  c.u = { uB: { value: 0 }, uP: { value: 0 }, uF: { value: 0 }, uK: { value: 0 }, c0: { value: cols[0] }, c1: { value: cols[1] }, c2: { value: cols[2] } };
+  c.u = { uB: { value: 0 }, uP: { value: 0 }, uF: { value: 0 }, uK: { value: 0 }, uN: { value: 1 }, uC: { value: 1 }, c0: { value: cols[0] }, c1: { value: cols[1] }, c2: { value: cols[2] } };
   const sm = fs => new THREE.ShaderMaterial({ uniforms: c.u, vertexShader: VS, fragmentShader: fs, fog: false });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR.w, FLOOR.d), sm(FLOOR_FS[c.style])); fl.rotation.x = -Math.PI / 2; fl.position.set(0, .07, FLOOR.z); g.add(fl);
   const wl = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 4.6), sm(WALL_FS[c.style])); wl.position.set(0, 3.9, -HD + .06); g.add(wl);
@@ -244,7 +245,7 @@ export function update(dt) {
     const decks = X.djCamp() === c; if (!decks) c.build = 0;
     c.dj.g.visible = vis && !decks; for (const s of c.staff) s.g.visible = vis; for (const r of c.regulars) r.p.g.visible = vis;
     if (c.want) { c.flash = Math.min(c.want, c.flash + dt * 3.4); if (c.flash >= c.want) c.want = 0; } else c.flash = Math.max(0, c.flash - dt * 1.1); if (!vis) continue;
-    const b = beatNow(c), ph = b - Math.floor(b), pulse = (1 - ph) * (1 - ph), u = c.u; c.pulse = pulse; c.beat = b;
+    const b = beatNow(c), bps = X.STATIONS[c.station].bpm / 60, pulse = SAFE.beat(b, bps), u = c.u; u.uN.value = SAFE.bars(bps); u.uC.value = SAFE.amount(1); c.pulse = pulse; c.beat = b;
     u.uB.value = b % 4096; u.uP.value = pulse; u.uF.value = c.flash; u.uK.value = c.build;
     // lights
     const dim = 1 - c.build * .6, sweep = b * .39;
