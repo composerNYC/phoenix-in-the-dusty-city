@@ -20,7 +20,7 @@ import * as CLUBS from './clubs.js?v=5';
 import * as SHOPS from './shops.js?v=4';
 import * as FU from './fuse.js?v=4';
 import * as BT from './gfx/batch.js?v=2';
-import * as VFX from './gfx/vfx.js?v=1';
+import * as VFX from './gfx/vfx.js?v=2';
 import * as WALK from './gfx/walk.js?v=1';
 import * as LOOKS from './gfx/look.js?v=2';
 import * as CL from './gfx/citylights.js?v=1';
@@ -5090,7 +5090,7 @@ function roofClamp(x,z,y,eye){
   {const g=BC.ground(x,z);if(g&&y<g+.7)y=g+.7;}
   if(y>16)return y;
   for(const r of gridAt(ROOFS,x,z)){const h=roofHeight(r,x,z);if(h<0)continue;
-    if(r.t==='rect'){if(Math.abs(y-h)<.4)y=eye<h?h-.4:h+.4;}
+    if(r.t==='rect'){if(Math.abs(y-h)<.4||!LOOKS.OLD&&eye<h&&y>h-.4&&y<h+3)y=eye<h?h-.4:h+.4;}   // under a tarp with Phoenix: stay under it
     else if(y<h+.4)y=h+.4;}
   if(TENTS.list.length){const T=tentAt(x,z,-.3);if(T){const q=tentLocal(T,x,z);const h=T.shop?T.peak:T.roofAt(q.x,q.z);if(y<h+.4)y=h+.4;}}
   {const C=CLUBS.at(x,z,-.4);if(C)y=Math.max(y,C.wallH+.9);}
@@ -5352,13 +5352,27 @@ function frameStep(now){
   requestAnimationFrame(frame);
 }
 let drawN=0;
+// Is a roof, a tarp or a tent wall between the camera and Phoenix? Cheap: walk along the line of sight. Then the batches draw what is
+// in the way with a dotted see-through circle (gfx/batch.js, hole).
+const _vlA=new THREE.Vector3(),_vlB=new THREE.Vector3();
+function veil(){
+  const p=P.pos;if(LOOKS.OLD||!p||!state.started||P.hidden||P.dead>0||scoped()||CIN.active()||MOON.away()){BT.hole(null,null,false);return false;}
+  const a=_vlA.copy(camera.position),b=_vlB.set(p.x,p.y+1.15,p.z),L=a.distanceTo(b);let hit=false;
+  if(L<60&&(a.y<20||b.y<16)){const n=Math.min(48,Math.ceil(L/.45)),home=tentAt(p.x,p.z,0);let was=null;
+    for(let i=0;i<=n&&!hit;i++){const t=i/n,x=lerp(a.x,b.x,t),y=lerp(a.y,b.y,t),z=lerp(a.z,b.z,t),over=[];
+      for(const r of gridAt(ROOFS,x,z)){const h=roofHeight(r,x,z);if(h>0)over.push(r,y>h);}
+      if(was)for(let k=0;k<over.length;k+=2){const j=was.indexOf(over[k]);if(j>=0&&was[j+1]!==over[k+1])hit=true;else if(j<0&&!/rect|cone/.test(over[k].t)&&!over[k+1])hit=true;}
+      if(!hit&&y<8){const T=tentAt(x,z,0);if(T&&T!==home&&T.roofAt){const q=tentLocal(T,x,z);if(y<T.roofAt(q.x,q.z))hit=true;}}
+      was=over;}}
+  BT.hole(a,b,hit||LOOKS.U.lkHero.value.w>.02);return hit;
+}
 // 0 outdoors .. 1 inside a club, a shop or a tent, where the pools of the street do not reach
 function indoors(){return clamp(TENTS.light*(TENTS.cur&&(TENTS.cur.club||TENTS.cur.shop)?1:.55),0,1);}
 // The sun's shadows are redrawn every second frame (Ultra: every frame). The map and its matrix belong together, so what stands still
 // is exact; only the shadow of something that moves is a sixtieth of a second old. A jump to another place redraws at once.
 const SHD={x:1e9,z:0};
 function shadowTurn(){const m=renderer.shadowMap,p=P.pos,far=Math.abs(p.x-SHD.x)+Math.abs(p.z-SHD.z)>4;m.autoUpdate=MOON.away()||far||settings.gfx==='ultra'||FARSH.pending||(drawN&1)===1;if(m.autoUpdate){SHD.x=p.x;SHD.z=p.z;}}
-function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,false);if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
+function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,veil());if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
   if(!OLD_PEOPLE)PEOPLE.update(dt,camera,{night,focus:P.pos||null});
   if(GD){drawTimed(dt);return;}
   // building fused props and far stand-ins a slice at a time: they take turns, so their costs never land in the same frame

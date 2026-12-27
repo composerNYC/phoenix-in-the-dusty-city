@@ -9,7 +9,7 @@
 // mirrored) push() says no and three.js draws it as always. bypass(true) turns it all off, to compare.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as ATLAS from './atlas.js?v=1';
-import { OLD } from './look.js?v=2';
+import { OLD, U as U_ } from './look.js?v=2';
 import { famOf } from './surface.js?v=1';
 
 const KEEP = /[?&]gfxkeep/.test(location.search);   // tests: keep the JavaScript copies, so bypass(true) can draw everything the old way
@@ -40,10 +40,11 @@ const PARS = `
 #endif`;
 // where a point is on its own thing, in metres, and which way it faces there: the paint (gfx/shade.js) stays put when the thing moves
 const OBJ = OLD ? '' : '\n#define FX_OBJ\nvarying vec3 vBPos,vBNor;\n';
-const mats = {};
+const mats = {}, view = { value: new THREE.Vector2(1, 1) };
 // which: 0 front, 1 back, 2 both sides; +4 for cut-out pictures. Those need "discard", and a shader with it anywhere makes a Mac's
 // graphics card shade every hidden layer behind the picture too, so everything else is drawn by one without.
 function material(which) {
+  if (which > 7) return holed(which);
   if (mats[which]) return mats[which]; const cut = which >= 4;
   const m = mats[which] = new THREE.MeshStandardMaterial({ color: 0xffffff, side: which & 3 }); m.userData.fxWrapped = true; m.userData.batch = true;
   m.onBeforeCompile = sh => {
@@ -72,6 +73,23 @@ function material(which) {
       .replace('#include <opaque_fragment>', 'if ( btBit( 4 ) ) outgoingLight = btFlat;\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => cut ? 'batch-cut' : 'batch'; return m;
+}
+// +8: the same with a dotted see-through circle round Phoenix. Only what stands between the camera and Phoenix is drawn with it, and only
+// while something does (hole(), set by the game), because a shader that can throw pixels away is slow everywhere it is used.
+let gap = null;
+export function hole(from, to, on) { gap = on ? { a: from, b: to } : null; }
+const _h = new THREE.Vector3(), _l = new THREE.Vector3();
+function inGap(o) { const g = o.geometry; if (!g.boundingSphere) return false; _h.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); _l.subVectors(gap.b, gap.a); const L = _l.lengthSq() || 1, t = Math.max(0, Math.min(1, _h.clone().sub(gap.a).dot(_l) / L)); return _l.multiplyScalar(t).add(gap.a).distanceToSquared(_h) < r * r; }
+function holed(which) {
+  const m = material(which & 7).clone(), base = material(which & 7).onBeforeCompile; mats[which] = m; m.userData.fxWrapped = true;
+  m.onBeforeCompile = function (sh, r) { base.call(this, sh, r); sh.uniforms.lkHero = U_.lkHero; sh.uniforms.uView = view;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 lkHero;uniform vec2 uView;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+	if ( lkHero.w > .01 && length( vViewPosition ) < lkHero.z - .8 ) {
+		vec2 q = gl_FragCoord.xy / uView - lkHero.xy; q.x *= uView.x / uView.y; float c = 1. - smoothstep( .13, .23, length( q ) );
+		vec2 g = floor( mod( gl_FragCoord.xy, 4. ) ); float b = fract( ( g.x * 5. + g.y * 7. + mod( g.x + g.y, 2. ) * 8. + .5 ) / 16. );
+		if ( c * lkHero.w * .94 > b ) discard;
+	}`); };
+  m.customProgramCacheKey = () => 'batch-hole' + (which & 4); return m;
 }
 const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
@@ -215,7 +233,7 @@ function part(o, m, b, shadow, test) {
   let cls = -1, lay = 0, T = null; if (L.tex && !shadow) { T = L.tex; b.ready = false; if (loading) return false; const q = ATLAS.layer(T); if (!q) { if (q === false) { if (b.g._gone && ATLAS.can(T, true)) return false; b.no = true; b.why = 'picture'; return true; } return ++b.wait > 60 && !b.g._gone; } /* its picture is packed within a frame or two; drawing it the old way meanwhile would upload it twice */ b.wait = 0; cls = q.c; lay = q.l; }
   const w = o.matrixWorld.elements; if (w[0] * (w[5] * w[10] - w[6] * w[9]) - w[4] * (w[1] * w[10] - w[2] * w[9]) + w[8] * (w[1] * w[6] - w[2] * w[5]) <= 0) { b.why = 'mirrored'; return true; }
   b.ready = true; e.used = frame; if (test) return false;
-  const which = m.alphaTest > 0 ? m.side + 4 : m.side, M = e.p.mesh[which] || e.p.on(which), Q = shadow ? M.shade : M.main, n = Q.n; if (n >= Q.cap) Q.grow(Q.cap * 2);
+  const which = (m.alphaTest > 0 ? m.side + 4 : m.side) + (gap && !shadow && inGap(o) ? 8 : 0), M = e.p.mesh[which] || e.p.on(which), Q = shadow ? M.shade : M.main, n = Q.n; if (n >= Q.cap) Q.grow(Q.cap * 2);
   Q.starts[n] = (e.i + (b.at || 0)) * 4; Q.counts[n] = b.count || e.ni; const d = Q.data; let k = n * ROW; Q.n = n + 1;
   d[k] = w[0]; d[k + 1] = w[1]; d[k + 2] = w[2]; d[k + 3] = 0; d[k + 4] = w[4]; d[k + 5] = w[5]; d[k + 6] = w[6]; d[k + 7] = 0; d[k + 8] = w[8]; d[k + 9] = w[9]; d[k + 10] = w[10]; d[k + 11] = 0; d[k + 12] = w[12]; d[k + 13] = w[13]; d[k + 14] = w[14]; d[k + 15] = 1;
   if (shadow) return false;
@@ -240,7 +258,7 @@ export function start() { ready = loading = true; }
 export function loaded() { loading = false; }   // the loading screen is about to go: from here on a little at a time
 // once per frame, before the scene is drawn
 export function begin(scene) {
-  frame++; S.addMs = 0; S.lastMain = S.main; S.lastShadow = S.shadow; S.main = S.shadow = 0; if (!ready) return;
+  frame++; R && R.getDrawingBufferSize(view.value); S.addMs = 0; S.lastMain = S.main; S.lastShadow = S.shadow; S.main = S.shadow = 0; if (!ready) return;
   ATLAS.flush(ATLAS.pending() > 30 ? 2.5 : 1.5); const c = scene.children; if (c[c.length - 1] !== root) { const i = c.indexOf(root); if (i >= 0) c.splice(i, 1); c.push(root); root.parent = scene; }
 }
 // at the start of every draw of the scene (a second camera, a picture for a screen): the lists are for this draw only
