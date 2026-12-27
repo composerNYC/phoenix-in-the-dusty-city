@@ -46,6 +46,12 @@ if(vFin.y<1.5){float b=akN(vObj*vec3(2.1,.7,2.1))*.6+akN(vObj*vec3(7.,2.2,7.)+9.
   m.customProgramCacheKey = () => 'painted-dust';
   return (mats[i] = m);
 }
+// for instanced little things (they cannot be baked): colour per instance, and at night they hold some of their own light
+export function crowdMat(rough = .35, glow = .4) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: rough }), u = { get value() { return neonRef.emissiveIntensity; }, set value(_) {} };
+  m.onBeforeCompile = sh => { sh.uniforms.uNeon = u; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(clamp((uNeon-.7)/1.6,0.,1.)*${glow.toFixed(2)});`); };
+  m.customProgramCacheKey = () => 'crowd' + glow; return m;
+}
 const DUST = new THREE.Color(0xcdb38c), _c = new THREE.Color(), _p = new THREE.Vector3(), _n = new THREE.Vector3(), _nm = new THREE.Matrix3(), _m = new THREE.Matrix4();
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 // the hand of the painter: darker and cooler toward the ground and underneath, warm on top, playa dust low down and on flat tops
