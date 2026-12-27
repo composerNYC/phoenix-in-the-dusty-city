@@ -2,7 +2,7 @@
 // Each build() returns { g, deck, seat, dancers, spot, poofers, anims, lasers, update(dt,t,ctx), length, height }
 // g origin = ground centre, car faces +Z. ctx = { night: 0..1, speed: m/s }.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { initKit, chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, lean, panelMat, tiles, barrelFn, tentFn, ballFn, garland, lathe } from './artkit.js?v=1';
+import { initKit, chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, lean, panelMat, tiles, barrelFn, tentFn, ballFn, garland, lathe, PT, WD, CL, MT, CHROME, BRASS, cut, lampBall, paperLamp, railing } from './artkit.js?v=1';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -450,19 +450,6 @@ function buildLily() {
     },
   });
 }
-
-// ============================================================ paints and small shared pieces
-const PT = (c) => mat(c, { roughness: .3 }), WD = (c) => mat(c, { roughness: .8 }), CL = (c) => mat(c, { roughness: .92 }), MT = (c, r = .3) => mat(c, { roughness: r, metalness: .8 });
-const CHROME = () => MT(0xdfe3ea, .18), BRASS = () => MT(0xe0a93c, .28);
-// a flat 2D cut-out standing on a car: pts, material, depth, place
-const cut = (p, pts, m, d, x, y, z, rx, ry, rz, bev) => put(slab(pts, d, bev ?? Math.min(.05, d * .3)), m, p, x, y, z, rx, ry, rz);
-function lampBall(p, c, r, x, y, z, k = 1) { const o = quiet(put(r < .16 ? G.lamp : new THREE.SphereGeometry(1, 12, 9), neon(c, k), p, x, y, z)); o.scale.setScalar(r); return o; }
-// a paper lantern: ribbed glowing body between two dark caps
-function paperLamp(p, c, r, x, y, z, k = .9) {
-  const g = grp(p, x, y, z), geo = new THREE.SphereGeometry(r, 16, 10), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const f = 1 + .05 * Math.cos(q.getY(i) / r * 14); q.setX(i, q.getX(i) * f); q.setZ(i, q.getZ(i) * f); } geo.computeVertexNormals();
-  quiet(put(geo, neon(c, k), g)); for (const s of [-1, 1]) put(G.cyl, WD(0x4a2a1c), g, 0, s * r * .97, 0).scale.set(r * .42, r * .16, r * .42); return g;
-}
-function railing(p, pts, y, h, post, top) { for (let i = 0; i < pts.length - 1; i++) { const a = V(pts[i][0], y + h, pts[i][1]), b = V(pts[i + 1][0], y + h, pts[i + 1][1]), n = Math.max(1, Math.round(a.distanceTo(b) / 1.1)); for (let k = 0; k <= n; k++) { const q = a.clone().lerp(b, k / n); put(G.cyl, post, p, q.x, y + h / 2, q.z).scale.set(.055, h, .055); } const r = put(G.cyl, top, p); placeSeg(r, a, b, .07); } }
 
 // ============================================================ 4. SCRAPYARD STAG (welded from bonnets, road signs and one very good reflector)
 function signTexs() {   // six road signs nobody has ever obeyed, on one sheet

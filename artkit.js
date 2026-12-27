@@ -244,7 +244,7 @@ export function finishCar(type, g, o) {
   };
   update(0, 0, NOCTX); g.userData.artType = type;
   const car = { g, deck: o.deck, seat: o.seat, dancers: o.dancers, spot, poofers, anims: [], lasers: o.lasers || null, update, length: o.len, height: o.height };
-  bake(car, { keep: [spot, o.lasers], height: Math.min(o.height, 8), lights: o.lights }); update(0, 0, NOCTX); return car;
+  bake(car, { keep: [spot, o.lasers], height: Math.min(o.height, 8), lights: o.lights, lit: o.lit }); update(0, 0, NOCTX); return car;
 }
 
 // ============================================================ surfaces made of many small handmade pieces
@@ -280,7 +280,7 @@ export function skin(fn, nu, nv, ru = 1, rv = 1, capped = true) {
   const o = new THREE.BufferGeometry(); for (const [nm, sz, ex] of [['position', 3, pp], ['normal', 3, nn], ['uv', 2, uu]]) { const a = q.attributes[nm].array, r = new Float32Array(a.length + ex.length); r.set(a); r.set(ex, a.length); o.setAttribute(nm, new THREE.BufferAttribute(r, sz)); } return o;
 }
 // a ruffled flower head: a ball whose surface is all petal edges
-export function ruffle(r, petals = 9, seed = 1, w = 22, h = 9) { const g = new THREE.SphereGeometry(r, w, h, 0, TAU, 0, PI * .72), p = g.attributes.position; for (let i = 0; i < p.count; i++) { _p.fromBufferAttribute(p, i); const a = Math.atan2(_p.x, _p.z), y = _p.y / r, k = 1 + .13 * Math.sin(a * petals + Math.round((1 - y) * 5) * PI + seed) + .06 * Math.sin(y * 21); p.setXYZ(i, _p.x * k, _p.y * (.72 + .08 * Math.sin(a * petals)), _p.z * k); } g.computeVertexNormals(); return g; }
+export function ruffle(r, petals = 7, seed = 1, w = 15, h = 7) { const g = new THREE.SphereGeometry(r, w, h, 0, TAU, 0, PI * .72), p = g.attributes.position; for (let i = 0; i < p.count; i++) { _p.fromBufferAttribute(p, i); const a = Math.atan2(_p.x, _p.z), y = _p.y / r, k = 1 + .13 * Math.sin(a * petals + Math.round((1 - y) * 5) * PI + seed) + .06 * Math.sin(y * 21); p.setXYZ(i, _p.x * k, _p.y * (.72 + .08 * Math.sin(a * petals)), _p.z * k); } g.computeVertexNormals(); return g; }
 // surface functions for tiles(): a barrel along Z with a rounded-square section, a tent, a ball
 export const barrelFn = (sect, z0, z1, a0 = -PI * .5, a1 = PI * 1.5) => (u, v, o) => { const z = z0 + (z1 - z0) * v, s = sect(v), a = a0 + (a1 - a0) * u, c = Math.cos(a), q = Math.sin(a), k = s.k || .8; return o.set((s.x || 0) + Math.sign(c) * Math.pow(Math.abs(c), k) * s.w, s.y + Math.sign(q) * Math.pow(Math.abs(q), k) * s.h, z); };
 export const tentFn = (r0, y0, r1, y1, sag = .3, sectors = 0, scoop = 0) => (u, v, o) => { const a = u * TAU, r = r0 + (r1 - r0) * v, s = sectors ? 1 - scoop * Math.abs(Math.sin(a * sectors / 2)) * (1 - v) : 1; return o.set(Math.sin(a) * r * s, y0 + (y1 - y0) * v - Math.sin(v * PI) * sag, Math.cos(a) * r * s); };
@@ -288,3 +288,20 @@ export const ballFn = (rx, ry, rz, cx = 0, cy = 0, cz = 0, v0 = .04, v1 = .96) =
 // a string of little lamps along a sagging line: { wire, bulbs:[pos] }
 export function garland(a, b, sag, n) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(A.clone().lerp(B, t).add(new THREE.Vector3(0, -sag * 4 * t * (1 - t), 0))); } const c = new THREE.CatmullRomCurve3(pts), bulbs = []; for (let i = 0; i < n; i++) bulbs.push(c.getPointAt((i + .5) / n)); return { wire: new THREE.TubeGeometry(c, 14, .022, 4), bulbs }; }
 export { lathe };
+
+// ============================================================ paints and the small pieces everybody uses
+const LAMP = new THREE.IcosahedronGeometry(1, 1), vec = (x, y, z) => new THREE.Vector3(x, y, z), UP = vec(0, 1, 0);
+export function grp(parent, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); if (parent) parent.add(g); return g; }
+export function placeSeg(o, a, b, r) { const d = b.clone().sub(a), l = d.length() || 1e-4; o.position.addVectors(a, b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / l)); o.scale.set(r, l, r); return o; }
+export const PT = (c) => API.mat(c, { roughness: .3 }), WD = (c) => API.mat(c, { roughness: .8 }), CL = (c) => API.mat(c, { roughness: .92 }), MT = (c, r = .3) => API.mat(c, { roughness: r, metalness: .8 });
+export const CHROME = () => MT(0xdfe3ea, .18), BRASS = () => MT(0xe0a93c, .28);
+// a flat 2D cut-out standing on a car: pts, material, depth, place
+export const cut = (p, pts, m, d, x, y, z, rx, ry, rz, bev) => put(slab(pts, d, bev ?? Math.min(.05, d * .3)), m, p, x, y, z, rx, ry, rz);
+export function lampBall(p, c, r, x, y, z, k = 1) { const o = quiet(put(r < .16 ? LAMP : new THREE.SphereGeometry(1, 12, 9), API.neon(c, k), p, x, y, z)); o.scale.setScalar(r); return o; }
+// a paper lantern: ribbed glowing body between two dark caps
+export function paperLamp(p, c, r, x, y, z, k = .9) {
+  const g = grp(p, x, y, z), geo = new THREE.SphereGeometry(r, 16, 10), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const f = 1 + .05 * Math.cos(q.getY(i) / r * 14); q.setX(i, q.getX(i) * f); q.setZ(i, q.getZ(i) * f); } geo.computeVertexNormals();
+  quiet(put(geo, API.neon(c, k), g)); for (const s of [-1, 1]) put(CYL, WD(0x4a2a1c), g, 0, s * r * .97, 0).scale.set(r * .42, r * .16, r * .42); return g;
+}
+export function railing(p, pts, y, h, post, top) { for (let i = 0; i < pts.length - 1; i++) { const a = vec(pts[i][0], y + h, pts[i][1]), b = vec(pts[i + 1][0], y + h, pts[i + 1][1]), n = Math.max(1, Math.round(a.distanceTo(b) / 1.1)); for (let k = 0; k <= n; k++) { const q = a.clone().lerp(b, k / n); put(CYL, post, p, q.x, y + h / 2, q.z).scale.set(.055, h, .055); } const r = put(CYL, top, p); placeSeg(r, a, b, .07); } }
+

@@ -3,7 +3,7 @@
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path');
 const E = process.env, OUT = path.join(__dirname, '..', '..', E.OUT || 'shots-art'); fs.mkdirSync(OUT, { recursive: true });
-app.setPath('userData', path.join(__dirname, 'ud')); if (app.dock) app.dock.hide();
+app.setPath('userData', path.join(__dirname, '..', 'udgallery')); if (app.dock) app.dock.hide();
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 800, height: 600, show: false, webPreferences: { backgroundThrottling: false, offscreen: true } });
   win.webContents.on('console-message', (_e, level, msg) => { if (level >= 2) console.log('ERR', msg.slice(0, 500)); });
