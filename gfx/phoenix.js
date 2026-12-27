@@ -200,7 +200,9 @@ void phxFeather( inout vec3 p, inout vec3 n ) {
   else if ( tail ) { vec3 S = vec3( ${v3(PIVOT.tail)} ); vec3 r = p - S; r = phxRot( r, vec3( 1.0, 0.0, 0.0 ), uTail.y ); n = phxRot( n, vec3( 1.0, 0.0, 0.0 ), uTail.y ); float y = uTail.z * ( 0.6 + d ); r = phxRot( r, vec3( 0.0, 0.0, 1.0 ), y ); n = phxRot( n, vec3( 0.0, 0.0, 1.0 ), y ); p = S + r * uTail.w; }
   else { p.x += uCrest.y * d * 0.5; p = mix( aP0.xyz, p, uCrest.w ); }
 }`;
+const spare = []; // the feather materials of a Phoenix who has changed clothes, with their programs, ready for the next one
 function featherMaterials() {
+  if (spare.length) return spare.pop();
   const u = { uWing: { value: new THREE.Vector4(0, 0, 0, 0) }, uWing2: { value: new THREE.Vector4(1, 1, .02, 0) }, uTail: { value: new THREE.Vector4(0, 0, 0, 1) }, uCrest: { value: new THREE.Vector4(0, 0, .12, 1) }, uCalm: { value: 1 } };
   const patch = depth => sh => { Object.assign(sh.uniforms, u); let v = sh.vertexShader.replace('#include <common>', '#include <common>\n' + DECL); if (!depth) v = v.replace('#include <beginnormal_vertex>', 'vec3 phP = position; vec3 objectNormal = vec3( normal ); phxFeather( phP, objectNormal );').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = phP;'); else v = v.replace('#include <begin_vertex>', 'vec3 phP = position; vec3 phN = vec3( 0.0, 0.0, 1.0 ); phxFeather( phP, phN ); vec3 transformed = phP;'); sh.vertexShader = v; };
   const m = PEOPLE.makeMaterial('feathers', { vertex: patch(false), glow: 'vFl' }); m.side = THREE.DoubleSide; const obc = m.onBeforeCompile; m.onBeforeCompile = function (sh, r) { obc.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFl;'); };
@@ -216,7 +218,7 @@ export function make(sp, o = {}) {
   const a = { open: 0, tail: 0, lift: 0, flap: 0, crest: 0, sway: 0, t: (sp.seed || 0) % 10, show: 1, yaw: 0, raise: 0, sw: 0, ruf: 6 }, pos = new THREE.Vector3(), last = new THREE.Vector3(), q0 = new THREE.Quaternion(); let first = true; c.fan = a;
   // st (optional, set by the game as c.st): {air, canopy, speed, armed}. Without it the pose is guessed from the clip that plays
   c.tick = (dt, env = {}) => {
-    const lod = Math.max(0, c.lod); if (c.lod >= 0) { if (!c.fgeo[lod]) c.fgeo[lod] = featherGeometry(c.spec, lod); if (f.geometry !== c.fgeo[lod]) f.geometry = c.fgeo[lod]; f.visible = true; }
+    const lod = Math.max(0, c.lod); if (c.lod >= 0) { if (!c.fgeo[lod]) c.fgeo[lod] = featherGeometry(c.spec, lod); if (f.geometry !== c.fgeo[lod]) f.geometry = c.fgeo[lod]; f.visible = true; if (c.fhold) { c.fhold.dispose(); c.fhold = null; } }
     const st = c.st || {}, cur = c.cur || 'Idle', S = w.scale.x, big = clamp((S - 1) / .3, 0, 1), low = /__low/.test(cur); a.t += dt; c.g.updateWorldMatrix(true, false); pos.setFromMatrixPosition(c.g.matrixWorld); if (first) { last.copy(pos); first = false; }
     let v = st.speed != null ? st.speed : dt > 0 ? pos.distanceTo(last) / dt : 0; if (v > 80) v = 0; a.v = lerp(a.v || 0, v, Math.min(1, dt * 6)); const vy = dt > 0 ? (pos.y - last.y) / dt : 0; last.copy(pos); c.g.getWorldQuaternion(q0); const yaw = Math.atan2(2 * (q0.w * q0.y + q0.x * q0.z), 1 - 2 * (q0.y * q0.y + q0.x * q0.x)); let dy = yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw = yaw; const turn = clamp(dt > 0 ? dy / dt : 0, -6, 6);
     const base = cur.replace(/__.*/, ''), run = /Run/.test(base), walk = /Walk/.test(base), jump = /^Jump_(Idle|Full|Start)/.test(base), dance = /Cheer|Dance/.test(base), sit = /Sit|Ride/.test(base), lie = /Lie|Death/.test(base), air = st.air || big > .05, arm = st.armed != null ? st.armed : low;
@@ -230,7 +232,9 @@ export function make(sp, o = {}) {
     a.sw += ((-turn * .10 + (walk || run ? .07 * Math.sin(a.t * (run ? 9.4 : 5)) : .035 * Math.sin(a.t * 1.3)) + (dance ? .22 * Math.sin(a.t * 6) : 0)) - a.sw) * k(8); a.crest += (clamp(a.v / 14, 0, .85) - a.crest) * k(5); a.show += ((shown ? 1 : 0) - a.show) * k(10);
     const U = c.fu; U.uCalm.value = SAFE.amount(1); U.uWing.value.set(a.open, a.flap + a.open * .12 - a.tuck * .05, a.raise, a.t); U.uWing2.value.set(lerp(1, 1.16, big) * (1 - a.tuck * .16), a.show < .02 ? 0 : a.show, .05 + .10 * a.open + clamp(a.v * .012, 0, .12), a.pitch); U.uTail.value.set(a.tail, a.lift, a.sw, 1); U.uCrest.value.set(a.crest, a.sw * 1.6, .20 + clamp(a.v * .02, 0, .25), 1);
   };
-  c.free = () => { for (const g of c.fgeo) if (g) g.dispose(); M.m.dispose(); M.d.dispose(); f.geometry = new THREE.BufferGeometry(); };
+  c.free = () => { for (const g of c.fgeo) if (g) g.dispose(); if (c.fhold) c.fhold.dispose(); c.fhold = null; if (spare.length < 2) spare.push(M); else { M.m.dispose(); M.d.dispose(); } f.geometry = new THREE.BufferGeometry(); };
+  // the wings of the Phoenix this one replaces, until these are ready (with PEOPLE.inherit)
+  c.takeOver = was => { PEOPLE.inherit(c, was); const w = was.feathers && was.feathers.geometry; if (!w || !was.feathers.visible) return; was.fgeo = was.fgeo.map(x => x === w ? null : x); if (was.fhold === w) was.fhold = null; c.fhold = w; f.geometry = w; f.visible = true; if (was.fan) Object.assign(a, was.fan); };
   c.pose = p => { if (p.open != null || p.flap != null) c.pin = { open: p.open, flap: p.flap }; if (p.fly) { w.scale.setScalar(1.35); c.g.rotation.x = p.fly === true ? .5 : p.fly; c.g.rotation.order = 'YXZ'; } if (p.st) c.st = p.st; };
   return c;
 }

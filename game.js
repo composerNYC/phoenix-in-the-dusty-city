@@ -1787,7 +1787,7 @@ FT.OUTFIT,
 ];
 function wearOutfit(id,quiet){
   const o=OUTFITS.find(x=>x.id===id);if(!o)return;
-  const old=player;const np=makeCharacter(Object.assign({},o.o,{id:o.id,skin:0xf0d0b8,wings:true,mask:false,bird:true,crest:!!o.crest}));np.wingSides=np.wings&&np.wings.userData.sides;
+  const old=player;const np=makeCharacter(Object.assign({},o.o,{id:o.id,skin:0xf0d0b8,wings:true,mask:false,bird:true,crest:!!o.crest}));np.wingSides=np.wings&&np.wings.userData.sides;if(np.takeOver)np.takeOver(old);
   np.g.position.copy(old.g.position);np.g.rotation.copy(old.g.rotation);
   np.g.visible=old.g.visible;   // hiding in a potty, in a plane or a jet: stay hidden
   scene.remove(old.g);scene.add(np.g);player=np;P.pos=np.g.position;state.outfit=id;
@@ -4113,12 +4113,14 @@ function swatTex(){
     x.fillStyle='#ffffff';x.font='900 66px Rubik, system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('SWAT',128,44);_swatTex=new THREE.CanvasTexture(c);_swatTex.colorSpace=THREE.SRGBColorSpace;}
   return _swatTex;
 }
-let _swatSignMat=null;
-function swatSign(w,h){if(!_swatSignMat)_swatSignMat=new THREE.MeshStandardMaterial({map:swatTex(),emissive:0xffffff,emissiveMap:swatTex(),emissiveIntensity:.35,roughness:.6});return new THREE.Mesh(new THREE.PlaneGeometry(w,h),_swatSignMat);}
+let _swatSignMat=null;const _swatGeo={};
+// both signs of an officer's vest as one mesh, one shape for the whole team
+function swatVestSigns(){const s=swatSign(.30,.098);if(!_swatGeo.vest){const a=s.geometry,P=[],N=[],U=[],I=[];for(const f of[1,-1])for(let i=0;i<4;i++){P.push(a.attributes.position.getX(i)*f,a.attributes.position.getY(i)+1.26,f>0?.212:-.207);N.push(0,0,f);U.push(a.attributes.uv.getX(i),a.attributes.uv.getY(i));}for(const o of[0,4])for(const k of a.index.array)I.push(k+o);const q=_swatGeo.vest=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));q.setIndex(I);}s.geometry=_swatGeo.vest;return s;}
+function swatSign(w,h){if(!_swatSignMat)_swatSignMat=new THREE.MeshStandardMaterial({map:swatTex(),emissive:0xffffff,emissiveMap:swatTex(),emissiveIntensity:.35,roughness:.6});return new THREE.Mesh(_swatGeo[w+'x'+h]||(_swatGeo[w+'x'+h]=new THREE.PlaneGeometry(w,h)),_swatSignMat);}
 function makeSwatLook(){
   const c=makeCharacter({mask:false,kind:'knight',body:0x2b313b,cape:0x14171c,hat:0x20252d,neon:0x3b7bff}),chest=c.model.getObjectByName('chest');
   // armor vest with SWAT on the front and back, fixed to the chest so it moves with the body
-  if(c.dusty){const v=new THREE.Group();for(const f of[1,-1]){const s=swatSign(.30,.098);s.position.set(0,1.26,f>0?.212:-.207);if(f<0)s.rotation.y=Math.PI;v.add(s);}c.g.add(v);c.g.updateMatrixWorld(true);if(chest)chest.attach(v);return c;}
+  if(c.dusty){const v=swatVestSigns();c.g.add(v);c.g.updateMatrixWorld(true);if(chest)chest.attach(v);return c;}
   const v=new THREE.Group(),dark=mat(0x14181f,{roughness:.6});v.add(M(G.box,dark,.5,.34,.1,0,.68,.27),M(G.box,dark,.5,.34,.1,0,.68,-.36));
   const a=swatSign(.46,.15);a.position.set(0,.71,.325);const b=swatSign(.46,.15);b.position.set(0,.71,-.415);b.rotation.y=Math.PI;v.add(a,b);shadowAll(v);
   c.g.add(v);if(chest){c.g.updateMatrixWorld(true);chest.attach(v);}
@@ -5380,8 +5382,8 @@ function indoors(){return clamp(TENTS.light*(TENTS.cur&&(TENTS.cur.club||TENTS.c
 // is exact; only the shadow of something that moves is a sixtieth of a second old. A jump to another place redraws at once.
 const SHD={x:1e9,z:0};
 function shadowTurn(){const m=renderer.shadowMap,p=P.pos,far=Math.abs(p.x-SHD.x)+Math.abs(p.z-SHD.z)>4;m.autoUpdate=MOON.away()||far||settings.gfx==='ultra'||FARSH.pending||(drawN&1)===1;if(m.autoUpdate){SHD.x=p.x;SHD.z=p.z;}}
-function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,veil());if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
-  if(!OLD_PEOPLE)PEOPLE.update(dt,camera,{night,focus:P.pos||null});
+function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,veil());if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:null});MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
+  if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:P.pos||null});
   if(GD){drawTimed(dt);return;}
   // building fused props and far stand-ins a slice at a time: they take turns, so their costs never land in the same frame
   FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}

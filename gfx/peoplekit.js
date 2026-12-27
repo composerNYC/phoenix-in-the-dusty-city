@@ -67,7 +67,10 @@ export class Sculpt {
   constructor(q) { this.q = q; this.sp = null; const b = this.buf = POOL.pop() || grow(null, 9000); this.use(b); this.I = []; this.nv = 0; this.fin = FIN.cloth; this.w = W.torso; this.paint = true; this.part = 0; }
   use(b) { this.buf = b; this.P = b.P; this.N = b.N; this.C = b.C; this.F = b.F; this.K = b.K; this.S = b.S; }
   free() { if (this.buf && POOL.length < 3) POOL.push(this.buf); this.buf = null; }
-  seg(n, min = 3) { return Math.max(min, Math.round(n * (this.q === 0 ? .73 : this.q === 1 ? .43 : .28))); }
+  seg(n, min = 3) { return Math.max(min, Math.round(n * (this.q === 0 ? .67 : this.q === 1 ? .36 : .28))); }
+  // how many corners something round of radius R (meters) needs: a finger or a bead gets few, a torso all it asked for. slack: how far
+  // the edge may cut the true curve (1.7 mm at the head and hands of somebody close by). Heads and hair ask seg() directly and stay fine
+  corners(n, min, R) { const k = this.q === 0 ? .56 : this.q === 1 ? .31 : .28, slack = this.q === 0 ? .0017 : .0045; n = Math.round(n * k); return Math.max(min, R > slack ? Math.min(n, Math.ceil(Math.PI / Math.acos(1 - slack / R))) : min); }
   vert(p, c, ao, w, fin) {
     const M = w.map || this.sp, d0 = p; if (M) p = M(p); // from the pattern to the body
     if (this.nv >= this.buf.n) this.use(grow(this.buf, this.buf.n * 2)); const n = this.nv, a = n * 3, f = n * 4, g = n * 6, P = this.P, N = this.N, C = this.C, F = this.F, S = this.S;
@@ -102,11 +105,23 @@ export class Sculpt {
     }
   }
   tri(a, b, c, flip) { if (flip) this.I.push(a, c, b); else this.I.push(a, b, c); }
+  // rings that say nothing new are left out: where place, size, color, shade and bones run straight from the ring before to the ring after
+  thin(R, w) {
+    const e = this.q === 0 ? .0011 : this.q === 1 ? .0028 : .005, out = [R[0]], W = r => { const k = (r.w || w)(r.p[0], r.p[1], r.p[2]), m = {}; for (let i = 0; i < k.length; i += 2) m[k[i]] = (m[k[i]] || 0) + k[i + 1]; return m; }; let a = 0;
+    const same = (A, r, D, t) => { for (let k = 0; k < 3; k++) if (Math.abs(lerp(A.p[k], D.p[k], t) - r.p[k]) > e) return false; if (Math.abs(lerp(A.a, D.a, t) - r.a) > e || Math.abs(lerp(A.b, D.b, t) - r.b) > e || (A.e || 1) !== (r.e || 1) || (D.e || 1) !== (r.e || 1)) return false;
+      if (A.f !== r.f || D.f !== r.f) return false; for (const X of [A, D]) if (X.c !== r.c && (!X.c || !r.c || Math.abs(X.c[0] - r.c[0]) + Math.abs(X.c[1] - r.c[1]) + Math.abs(X.c[2] - r.c[2]) > .02)) return false;
+      if (A.u && r.u && (dot(A.u, r.u) < .995 || dot(D.u, r.u) < .995)) return false; const ao = x => x.ao == null ? 1 : x.ao; if (Math.abs(lerp(ao(A), ao(D), t) - ao(r)) > .05) return false; const p = W(A), q = W(r), s = W(D); for (const k of new Set([...Object.keys(p), ...Object.keys(q), ...Object.keys(s)])) if (Math.abs(lerp(p[k] || 0, s[k] || 0, t) - (q[k] || 0)) > .05) return false; return true; };
+    const L = (x, y) => Math.hypot(x.p[0] - y.p[0], x.p[1] - y.p[1], x.p[2] - y.p[2]);
+    for (let i = 1; i < R.length - 1; i++) { const D = R[i + 1]; let ok = true; for (let j = a + 1; j <= i && ok; j++) { const l = L(R[a], R[j]), t = l / (l + L(R[j], D) || 1); ok = same(R[a], R[j], D, t); } if (!ok) { out.push(R[i]); a = i; } }
+    out.push(R[R.length - 1]); return R.length < 3 ? R : out;
+  }
   // A skin over a list of rings. ring: {p, u, v, a, b, e (squareness), c, ao, f, w}. o: n, cap0/cap1 (0 open, 1 flat, 2 round), mod(angle, i), col(angle, i)
   loft(R, o = {}) {
-    const n = this.seg(o.n || 12, o.min || 5 - this.q), v0 = this.nv, i0 = this.I.length, w = o.w || this.w, fin = o.fin || this.fin, idx = []; R = R.slice();
+    let big = 0; for (const r of R) big = Math.max(big, r.a, r.b); if (o.mod) big *= 1.6;
+    const n = this.corners(o.n || 12, o.min || 5 - this.q, big), v0 = this.nv, i0 = this.I.length, w = o.w || this.w, fin = o.fin || this.fin, idx = []; R = R.slice();
+    if (!o.col && !o.mod && !o.warp) R = this.thin(R, w);
     const dir = (a, b) => norm(sub(a.p, b.p));
-    const dome = (e, d, k) => { const out = []; const rr = Math.min(e.a, e.b) * k; const S = this.q ? [.8] : [.5, .85]; for (const s of S) { const c = Math.sqrt(1 - s * s); out.push(Object.assign({}, e, { p: add3(e.p, sc(d, rr * s)), a: e.a * c, b: e.b * c })); } out.pole = add3(e.p, sc(d, rr)); return out; };
+    const dome = (e, d, k) => { const out = []; const rr = Math.min(e.a, e.b) * k; const S = this.q ? [.8] : rr < .013 ? [.72] : [.5, .85]; for (const s of S) { const c = Math.sqrt(1 - s * s); out.push(Object.assign({}, e, { p: add3(e.p, sc(d, rr * s)), a: e.a * c, b: e.b * c })); } out.pole = add3(e.p, sc(d, rr)); return out; };
     let pole0 = null, pole1 = null;
     if (o.cap1) { const e = R[R.length - 1], d = dir(e, R[R.length - 2]); if (o.cap1 === 1) pole1 = e.p; else { const x = dome(e, d, o.round || .8); pole1 = x.pole; R.push(...x); } }
     if (o.cap0) { const e = R[0], d = dir(e, R[1]); if (o.cap0 === 1) pole0 = e.p; else { const x = dome(e, d, o.round || .8); pole0 = x.pole; R.unshift(...x.reverse()); } }
@@ -140,7 +155,7 @@ export class Sculpt {
   }
   // a closed ring of tube: pts go round once; r: number or [a,b] or fn(t); o.mod/o.col as in loft
   hoop(pts, r, o = {}) {
-    const n = this.seg(o.n || 7, this.q ? 3 : 4), v0 = this.nv, i0 = this.I.length, w = o.w || this.w, fin = o.fin || this.fin, id = []; if (this.q && pts.length > 15) pts = pts.filter((_, i) => i % 2 === 0); const m = pts.length; let c = [0, 0, 0]; for (const p of pts) c = add3(c, sc(p, 1 / m)); if (o.center) c = o.center;
+    const r0 = typeof r === 'function' ? Math.max(...[0, .25, .5, .75].map(t => Math.max(...[].concat(r(t))))) : Math.max(...[].concat(r)), n = this.corners(o.n || 7, this.q ? 3 : 4, r0), v0 = this.nv, i0 = this.I.length, w = o.w || this.w, fin = o.fin || this.fin, id = []; if (this.q && pts.length > 15) pts = pts.filter((_, i) => i % 2 === 0); const m = pts.length; let c = [0, 0, 0]; for (const p of pts) c = add3(c, sc(p, 1 / m)); if (o.center) c = o.center;
     for (let i = 0; i < m; i++) {
       const d = norm(sub(pts[(i + 1) % m], pts[(i + m - 1) % m])); let u = sub(pts[i], c); u = norm(sub(u, sc(d, dot(u, d)))); const v = cross(d, u), t = i / m, q = typeof r === 'function' ? r(t) : r, a = Array.isArray(q) ? q[0] : q, b = Array.isArray(q) ? q[1] : q, row = [];
       for (let j = 0; j < n; j++) { const th = j / n * TAU, k = o.mod ? o.mod(th, i, t) : 1, x = Math.cos(th) * a * k, y = Math.sin(th) * b * k; row.push(this.vert([pts[i][0] + u[0] * x + v[0] * y, pts[i][1] + u[1] * x + v[1] * y, pts[i][2] + u[2] * x + v[2] * y], o.col ? o.col(t, th) : o.c, o.ao == null ? 1 : o.ao, w, fin)); } id.push(row);
@@ -150,7 +165,7 @@ export class Sculpt {
   }
   // an egg: c center, r [x,y,z], rot [x,y,z] euler; def(p unit) may bend it; col(unit)
   blob(c, r, o = {}) {
-    const n = this.seg(o.n || 12, 5 - (this.q > 1)), m = this.seg(o.m || 8, 4 - (this.q > 1)), v0 = this.nv, i0 = this.I.length, w = o.w || this.w, fin = o.fin || this.fin, E = o.rot ? new THREE.Euler(o.rot[0], o.rot[1], o.rot[2]) : null, t = new THREE.Vector3(); let prev = null, first, last;
+    const big = Math.max(r[0], r[1], r[2]) * (o.def ? 1.6 : 1), n = this.corners(o.n || 12, 5 - (this.q > 1), big), m = Math.min(this.seg(o.m || 8, 4 - (this.q > 1)), Math.max(4 - (this.q > 1), Math.ceil(n * .7))), v0 = this.nv, i0 = this.I.length, w = o.w || this.w, fin = o.fin || this.fin, E = o.rot ? new THREE.Euler(o.rot[0], o.rot[1], o.rot[2]) : null, t = new THREE.Vector3(); let prev = null, first, last;
     const at = (th, ph) => { const s = Math.sin(ph), d = [Math.cos(th) * s, Math.cos(ph), Math.sin(th) * s]; const k = o.def ? o.def(d) : 1; t.set(d[0] * r[0] * k, d[1] * r[1] * k, d[2] * r[2] * k); if (E) t.applyEuler(E); return this.vert([c[0] + t.x, c[1] + t.y, c[2] + t.z], o.col ? o.col(d) : o.c, o.aof ? o.aof(d) : o.ao == null ? 1 : o.ao, w, fin); };
     first = at(0, o.p0 || 0);
     for (let i = 1; i < m; i++) { const row = []; for (let j = 0; j < n; j++) row.push(at(j / n * TAU, lerp(o.p0 || 0, Math.PI, i / m))); for (let j = 0; j < n; j++) { const k = (j + 1) % n; if (!prev) this.tri(first, row[k], row[j]); else { this.tri(prev[j], row[k], row[j]); this.tri(prev[j], prev[k], row[k]); } } prev = row; }

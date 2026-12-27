@@ -121,7 +121,7 @@ function buildEyes(S) {
 }
 function buildBrows(S) {
   const { s, sp } = S, H = S.F, F = sp.f, w = [B.browl, B.browr], y0 = CHIN + (.1435 + .0025 * (F.browUp || 0)) * H.L, th = F.brow, sp0 = s.sp; if (s.q === 2) return; s.sp = null;
-  for (const e of [1, -1]) { const pts = []; const m = s.q ? 2 : 4; for (let i = 0; i <= m; i++) { const t = i / m; pts.push(H.at(e * lerp(.0125, .0545, t), y0 + .0062 * Math.sin(PI * (.14 + .62 * t)) - .0012 + F.browT * (t - .4) * .010, .0006)); } s.tube(pts, t => [.0031 * th * (1 - .72 * t * t) * smooth(-.3, .18, t) + .0005, .0020], { up: [0, 1, 0], n: 5, c: mix(S.browC || S.hairC, S.skin, .12), fin: FIN.hair, w: W.rigid(e > 0 ? w[0] : w[1]), flat: true }); }
+  for (const e of [1, -1]) { const pts = []; const m = s.q ? 2 : 4; for (let i = 0; i <= m; i++) { const t = i / m; pts.push(H.at(e * lerp(.0125, .0545, t), y0 + .0062 * Math.sin(PI * (.14 + .62 * t)) - .0012 + F.browT * (t - .4) * .010, .0006)); } s.tube(pts, t => [.0031 * th * (1 - .72 * t * t) * smooth(-.3, .18, t) + .0005, .0020], { up: [0, 1, 0], n: 5, cap0: s.q ? 0 : 2, cap1: s.q ? 0 : 2, c: mix(S.browC || S.hairC, S.skin, .12), fin: FIN.hair, w: W.rigid(e > 0 ? w[0] : w[1]), flat: true }); }
   s.sp = sp0;
 }
 export const MOUTH_OPEN = .017; // meters the mouth bone drops when wide open
@@ -427,7 +427,7 @@ const NECKS = {
   scarf(S) { const c = S.acc, d = S.c.scarf2 || lightOf(c, .4); S.s.hoop(ring([0, 1.158, -.004], [.086, .088], [0, 1, -.12], S.s.q ? 12 : 18), [.030, .046], { n: 10, w: W.torso, fin: FIN.knit, mod: (th, i) => 1 + .06 * Math.sin(i * 1.9 + th * 2), col: t => Math.floor(t * 12) % 3 === 0 ? d : c }); for (const [e, l] of S.sp.v & 1 ? [[1, 1]] : [[1, .95], [.25, .62]]) S.s.tube([[e * .05, 1.13, .12], [e * .075 + .01, 1.03, .175 + .012 * e], [e * .09 + .01, 1.12 - .22 * l, .188 + .012 * e], [e * .115 + .01, 1.12 - .36 * l, .180 + .012 * e]], t => [.036 + .012 * t, .013], { n: 8, up: [1, 0, 0], cap1: 1, cf: t => Math.floor(t * 9) % 3 === 0 ? d : c, fin: FIN.knit, w: W.torso }); },
   bandana(S) { const c = S.acc; S.s.hoop(ring([0, 1.145, .0], [.080, .080], [0, 1, -.2], 16), [.018, .026], { n: 8, c, w: W.torso }); S.s.cloth((u, v) => { const w = .105 * (1 - v * .95), x = lerp(-w, w, u); return [x, 1.135 - .125 * v, .085 + .062 * Math.sin(v * 2.2) + .02 * (1 - (u * 2 - 1) ** 2)]; }, 8, 5, { th: .010, col: (u, v) => (Math.sin(u * 19) * Math.sin(v * 17) > .55 ? hex(0xfff4e0) : c), w: W.torso, center: [0, 1.1, -.2] }); },
   dustmask(S) { const c = S.acc; S.s.cloth((u, v) => { const a = lerp(-1.5, 1.5, u), y = lerp(1.186, 1.128, v), r = lerp(.074, .096, v); return [Math.sin(a) * r, y - .02 * Math.cos(a), .0 + Math.cos(a) * (r + .012)]; }, 14, 5, { th: .012, col: (u, v) => Math.sin(u * 26 + v * 9) > .3 ? c : shadeOf(c, .3), w: W.torso, center: [0, 1.18, 0] }); },
-  beads(S) { const q = S.s.q, n = q === 0 ? 24 : 12, cs = [S.acc, S.c.glowC, S.c.top, hex(0xffe8c0)], l = S.sp.coat ? .026 : S.sp.top === 'bare' || S.sp.top === 'harness' ? .008 : .020; if (q === 2) return; const at = a => onNeck(S, a, .080, 1.262, l), P = [], D = [0]; for (let i = 0; i <= 96; i++) { P.push(at(i / 96 * TAU)); if (i) D.push(D[i - 1] + Math.hypot(...sub(P[i], P[i - 1]))); } // evenly strung
+  beads(S) { const q = S.s.q, n = 24, cs = [S.acc, S.c.glowC, S.c.top, hex(0xffe8c0)], l = S.sp.coat ? .026 : S.sp.top === 'bare' || S.sp.top === 'harness' ? .008 : .020; if (q === 2) return; const at = a => onNeck(S, a, .080, 1.262, l); if (q) { S.s.hoop(Array.from({ length: 12 }, (_, i) => at(i / 12 * TAU)), .0105, { n: 4, col: t => cs[Math.round(t * 12) % 4], fin: FIN.gloss, w: wNeck }); return; } const P = [], D = [0]; for (let i = 0; i <= 96; i++) { P.push(at(i / 96 * TAU)); if (i) D.push(D[i - 1] + Math.hypot(...sub(P[i], P[i - 1]))); } // evenly strung
     for (let i = 0, k = 0; i < n; i++) { const d = (i + .5) / n * D[96]; while (D[k + 1] < d) k++; S.s.blob(P[k], [.0130, .0130, .0130], { n: 7, m: 5, c: cs[i % 4], fin: FIN.gloss, w: wNeck }); } S.s.hoop(P.filter((_, i) => i < 96 && i % 6 === 0), .0035, { n: 4, c: shadeOf(S.acc, .4), w: wNeck }); },
   lei(S) { const n = S.s.q === 0 ? 18 : S.s.q === 1 ? 12 : 8, cs = [hex(0xff5aa8), hex(0xffd23f), hex(0xffffff), hex(0xff7a3a), hex(0x9b6bff)], l = S.sp.coat ? .040 : .026; for (let i = 0; i < n; i++) { const c = cs[i % 5]; S.s.blob(onNeck(S, i / n * TAU, .092, 1.29, l), [.030, .030, .026], { n: 10, m: 6, c, fin: FIN.knit, w: wNeck, def: d => 1 + .16 * Math.sin(d[0] * 9) * Math.sin(d[1] * 9 + d[2] * 9), col: d => mix(shadeOf(c, .3), c, d[2] * .5 + .5) }); } },
   tie(S) { const c = S.acc; S.s.tube([[0, 1.105, .10], [0, 1.06, .142], [0, .94, .152], [0, .83, .148]], t => [t < .1 ? .018 : .016 + .02 * t, .008], { n: 8, up: [1, 0, 0], c, w: W.torso }); S.s.blob([0, 1.112, .098], [.022, .018, .014], { n: 8, m: 5, c, w: W.torso }); },
@@ -466,16 +466,18 @@ export const ROLES = { // how the game's fixed looks are recognised without touc
 };
 const roleOf = o => { if (o.role) return o.role; for (const k in ROLES) if (ROLES[k].includes(o.body) && (k !== 'grey' || o.flat)) return k; return null; };
 function hashOf(...a) { let h = 2166136261; for (const x of a) { const s = String(x); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ 31, 16777619); } return h >>> 0; }
+const twins = {}; // Rangers, officers and grey suits all ask for the same look: each one still gets a face of their own
 // o: makeCharacter's options; d: the values it drew; both together name one person
 export function spec(o = {}, d = {}) {
-  const seed = o.seed != null ? o.seed >>> 0 : hashOf(d.kind, d.body, d.cape, d.hat, d.skin, d.mask, d.neon, o.name || ''), r = rng(seed); for (let i = 0; i < 3; i++) r();
+  let seed = o.seed != null ? o.seed >>> 0 : hashOf(d.kind, d.body, d.cape, d.hat, d.skin, d.mask, d.neon, o.name || ''); if (o.seed == null && !o.name && !o.wear && roleOf(o)) { const n = twins[seed] = (twins[seed] || 0) + 1; if (n > 1) seed = hashOf(seed, n); }
+  const r = rng(seed); for (let i = 0; i < 3; i++) r();
   const pick = a => a[Math.floor(r() * a.length)], chance = p => r() < p, W1 = L => { let t = 0; for (const x of L) t += x[1]; let k = r() * t; for (const x of L) if ((k -= x[1]) < 0) return x[0]; return L[0][0]; }, role = roleOf(o), kind = d.kind || o.kind || 'rogue';
   const P = pick(PALS), fixed = o.body != null, si = SKIN_OF[d.skin != null ? d.skin : o.skin], skin = si != null ? SKINS[si] : o.skin != null ? o.skin : pick(SKINS), v = Math.floor(r() * 64);
   const fem = r(), age = r() < .16 ? 2 : r() < .12 ? 0 : 1, type = age === 0 ? 'small' : W1([['slim', 3], ['soft', 2.4], ['pear', fem > .5 ? 2 : .4], ['broad', fem < .5 ? 2.4 : .5], ['round', 1.7], ['tall', 1.7], ['small', .9]]);
   const c = { top: fixed ? o.body : P[0], coat: o.cape != null ? o.cape : P[1], bot: o.legs != null ? o.legs : P[2], hat: o.hat != null ? o.hat : pick([P[1], P[3], P[2]]), glow: o.neon ? o.neon : d.neon != null && d.neon !== false ? d.neon : P[4], acc: fixed ? (o.hat != null ? o.hat : P[3]) : P[3], shoe: pick([0x4a2c22, 0x2b2030, 0x7a4a2a, 0xe8dcc8, 0x8c2f39]), fur: P[1], pack: P[3], skirt: P[3] };
   const dark = si >= 4;
   const sp = {
-    v, seed, role, type, skin, c, fem: age === 0 ? .3 : fem > .5 ? 1 : 0, pat: chance(.42) ? 1 + Math.floor(r() * 5) : 0,
+    v, seed, role, kind, type, skin, c, fem: age === 0 ? .3 : fem > .5 ? 1 : 0, pat: chance(.42) ? 1 + Math.floor(r() * 5) : 0,
     f: {
       shape: Math.floor(r() * SHAPES.length), wide: .965 + r() * .07, tall: .97 + r() * .06, cheek: r() * .0018, chin: (r() - .4) * .0045 - (fem > .5 ? .001 : -.0008), full: (r() - .5) * .004, ridge: .5 + r() * .9, gap: .97 + r() * .07, tilt: (r() - .38) * .16, age: age === 2 ? 1 : 0, blush: dark ? .30 : .30 + r() * .35, ear: .9 + r() * .25,
       eye: 1.06 + r() * .12 + (fem > .5 ? .05 : 0), iris: pick(IRIS), lid: .42 + r() * .17, low: .36 + r() * .12, lash: fem > .5 ? 1.3 + r() * .6 : .7 + r() * .2, brow: fem > .5 ? .62 + r() * .35 : 1.0 + r() * .5, browT: r() * 1.1 - .60, browUp: r() * 2 - 1, shadow: fem > .45 && chance(.5) ? pick([P[4], P[3], 0x9b6bff, 0x46d8ea]) : 0,
@@ -659,7 +661,7 @@ function author(CL, name, base, dur, N, fn) {
     const L = bones(), t = i / N; for (const [[n, p], I] of src) { const v = I.evaluate(t % 1 * CL[base].duration); if (p === 'quaternion') L[B[n]].quaternion.fromArray(v); else L[B[n]].position.fromArray(v); } L[0].updateMatrixWorld(true); const up = () => L[0].updateMatrixWorld(true), V = (x, y, z) => new THREE.Vector3(x, y, z);
     const an = {}; for (const e of ['l', 'r']) an[e] = V().setFromMatrixPosition(L[B['foot' + e]].matrixWorld);
     fn(L, t, { up, V, an, turn: (n, q) => L[B[n]].quaternion.multiply(q), hand: (e, x, y, z, px = .8, py = -.6, pz = -.2) => solveArm(L, e, V(x, y, z), V(px * (e === 'l' ? 1 : -1), py, pz)), foot: (e, x, y, z, rx = 0, ry = 0) => { const s = e === 'l' ? 1 : -1; solveLeg(L, e, V(x, y, z), V(s * .22, .3, 1), qy(ry).multiply(qx(rx)).multiply(F[e])); } });
-    push('hips', 'position', L[B.hips].position.toArray()); for (const n of BONES.slice(1, 22)) if (!/slot/.test(n)) push(n, 'quaternion', L[B[n]].quaternion.toArray());
+    push('hips', 'position', L[B.hips].position.toArray()); for (const n of BONES.slice(1, 23)) if (!/slot/.test(n)) push(n, 'quaternion', L[B[n]].quaternion.toArray());
   }
   const k = new THREE.AnimationClip(name, dur, Object.keys(out).map(n => new (/position/.test(n) ? THREE.VectorKeyframeTrack : THREE.QuaternionKeyframeTrack)(n, times, out[n]))); k.userData = { dusty: true }; CL[name] = k;
 }
@@ -703,25 +705,30 @@ export function make(sp, o = {}) {
   // stand-ins for the parts other files look for by name: the head's box (to size a hat: its top is where a hat rests, just above the forehead) and a hat that can be taken off
   const hb = new THREE.Mesh(headBox, material()); hb.name = 'Head_box'; hb.visible = false; hb.position.set(0, 1.587 - J.head[1], HEAD.z); L[B.head].add(hb);
   const ht = new THREE.Mesh(noGeo, material()); ht.name = 'Hat_part'; L[B.head].add(ht);
-  const c = { g, model: m, mixer: new THREE.AnimationMixer(m), actions: {}, cur: null, lock: 0, acc: 0, kind: o.kind || 'rogue', wings: null, spec: sp, mesh, bones: L, geo: [null, null, null], lod: -1, seen: -9, d: 1e9, idle: sp.role || sp.bird ? null : IDLES[(sp.seed >>> 5) % 5], dance: sp.bird ? null : DANCES[(sp.seed >>> 9) % 4], face: { t: (sp.seed % 97) / 20, blink: 0, open: 0, up: 0, yaw: 0, pitch: 0 }, dusty: true };
+  const c = { g, model: m, mixer: new THREE.AnimationMixer(m), actions: {}, cur: null, lock: 0, acc: 0, kind: o.kind || sp.kind || 'rogue', wings: null, spec: sp, mesh, bones: L, geo: [null, null, null], lod: -1, seen: -9, d: 1e9, idle: sp.role || sp.bird ? null : IDLES[(sp.seed >>> 5) % 5], dance: sp.bird ? null : DANCES[(sp.seed >>> 9) % 4], face: { t: (sp.seed % 97) / 20, blink: 0, open: 0, up: 0, yaw: 0, pitch: 0 }, dusty: true };
   Object.defineProperty(ht, 'visible', { get: () => false, set: v => { if (!v && c.spec.hat) respec(c, Object.assign({}, c.spec, { hat: 0, hatGone: 1 })); } });
   mesh.onBeforeRender = () => { c.seen = frame; }; g.userData.char = c; live.add(c); return c;
 }
 let job = null; // {c, q, sp, j}: the person being sculpted right now, a few steps a frame
 function work(c, q, end) { if (job && (job.c !== c || job.q !== q || job.sp !== c.spec)) { if (job.c.gone || job.c.spec !== job.sp) { job.j.s.free(); job = null; } else c = job.c, q = job.q; } if (!job) { const j = plan(c.spec, q); job = { c, q, sp: c.spec, j }; } while (job.j.st.length) { job.j.st.shift()(); if (performance.now() > end && job.j.st.length) return false; } c.geo[q] = job.j.s.geometry(); job = null; return true; }
-export function respec(c, sp) { c.spec = sp; c.geo.forEach(x => x && x.dispose()); c.geo = [null, null, null]; if (c.lod >= 0) use(c, c.lod); }
-function use(c, q) { if (!c.geo[q]) c.geo[q] = geometryFor(c.spec, q); if (c.mesh.geometry !== c.geo[q]) c.mesh.geometry = c.geo[q]; c.lod = q; }
-export function dispose(c) { live.delete(c); if (c.free) c.free(); c.geo.forEach(x => x && x.dispose()); c.geo = [null, null, null]; c.mesh.geometry = stub; c.mixer.stopAllAction(); c.mixer.uncacheRoot(c.model); c.mesh.skeleton.dispose(); c.gone = true; }
+// a change of clothes: the old ones stay on (c.hold) until the new ones are sewn, a few steps a frame, so nobody blinks out or turns plain
+export function respec(c, sp) { const on = c.lod >= 0 ? c.geo[c.lod] : c.hold; c.spec = sp; c.geo.forEach(x => x && x !== on && x.dispose()); c.geo = [null, null, null]; if (c.hold && c.hold !== on) c.hold.dispose(); c.hold = on || null; c.lod = -1; }
+// c is about to take the place of was: it wears what was wore until its own look is ready
+export function inherit(c, was) { const on = was.lod >= 0 ? was.geo[was.lod] : was.hold; if (!on) return; was.geo = was.geo.map(x => x === on ? null : x); if (was.hold === on) was.hold = null; c.hold = on; c.mesh.geometry = on; }
+function use(c, q) { if (!c.geo[q]) c.geo[q] = geometryFor(c.spec, q); if (c.mesh.geometry !== c.geo[q]) c.mesh.geometry = c.geo[q]; c.lod = q; if (c.hold) { c.hold.dispose(); c.hold = null; } }
+export function dispose(c) { live.delete(c); if (c.free) c.free(); c.geo.forEach(x => x && x.dispose()); c.geo = [null, null, null]; if (c.hold) c.hold.dispose(); c.hold = null; c.mesh.geometry = stub; c.mixer.stopAllAction(); c.mixer.uncacheRoot(c.model); c.mesh.skeleton.dispose(); c.gone = true; }
 export function force(c, q) { c.fixed = q; use(c, q); }
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 // once per frame, after the animations and before drawing. env: {night 0..1, focus: Vector3 (where Phoenix is), time}
+// Out of sight for 900 frames: only the plainest shape is kept (Phoenix keeps hers). Who already holds a fine place keeps it against
+// somebody only a step nearer, so two people never swap back and forth.
 export function update(dt, camera, env = {}) {
   frame++; uni.uTime.value += dt; if (env.night != null) uni.uGlow.value = lerp(.35, 1.25, env.night); const list = [], cp = _v.setFromMatrixPosition(camera.matrixWorld).clone();
-  for (const c of live) { if (frame - c.seen > 2) { if (c.lod < 0 || frame - c.seen < 900) continue; if (c.geo[0] && !c.fixed) { c.geo[0].dispose(); c.geo[0] = null; if (c.lod === 0) { c.lod = -1; c.mesh.geometry = c.geo[2] || c.geo[1] || stub; } } continue; } const e = c.g.matrixWorld.elements; c.d = Math.hypot(e[12] - cp.x, e[13] + 1 - cp.y, e[14] - cp.z); list.push(c); }
-  list.sort((a, b) => a.d - b.d); const end = performance.now() + Q.ms; let h = Q.hero, m = Q.mid;
+  for (const c of live) { if (frame - c.seen > 2) { if (c.lod < 0 || frame - c.seen < 900) continue; if (c.fixed == null && !c.main) { const keep = c.geo[2] ? 2 : c.geo[1] ? 1 : 0; for (let q = 0; q < keep; q++) if (c.geo[q]) { if (c.lod === q) use(c, keep); c.geo[q].dispose(); c.geo[q] = null; } } continue; } const e = c.g.matrixWorld.elements; c.d = Math.hypot(e[12] - cp.x, e[13] + 1 - cp.y, e[14] - cp.z); c.rank = c.d * (c.lod === 0 ? .88 : c.lod === 1 ? .94 : 1); list.push(c); }
+  list.sort((a, b) => a.rank - b.rank); const end = performance.now() + Q.ms; let h = Q.hero, m = Q.mid;
   for (const c of list) {
     let q = c.fixed != null ? c.fixed : c.spec.bird && c.main ? 0 : c.d < Q.heroD * (c.lod === 0 ? 1.12 : 1) && h > 0 ? 0 : c.d < Q.midD * (c.lod === 1 ? 1.1 : 1) && m > 0 ? 1 : 2; if (q === 0) h--; else if (q === 1) m--;
-    if (q !== c.lod) { if (c.geo[q]) use(c, q); else if (performance.now() < end) { if (c.lod < 0 && q === 0 && !c.geo[2]) { if (work(c, 2, end)) use(c, 2); } else if (work(c, q, end) && c.geo[q]) use(c, q); } if (q > 0 && c.geo[0] && c.d > 30 && c.fixed == null) { c.geo[0].dispose(); c.geo[0] = null; } }
+    if (q !== c.lod) { if (c.geo[q]) use(c, q); else if (performance.now() < end) { if (c.lod < 0 && q === 0 && !c.geo[2] && !c.hold) { if (work(c, 2, end)) use(c, 2); } else if (work(c, q, end) && c.geo[q]) use(c, q); } if (q > 0 && c.geo[0] && c.d > 30 && c.fixed == null) { c.geo[0].dispose(); c.geo[0] = null; } }
     if (c.tick) c.tick(dt, env); if (c.lod < 2 && c.d < 22) faceLife(c, dt, env);
   }
 }
