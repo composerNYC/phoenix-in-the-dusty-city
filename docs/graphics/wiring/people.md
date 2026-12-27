@@ -249,15 +249,28 @@ Replace with:
 
 ## 18. `mansion.js`
 
-The flower crowns of the mansion ladies: a little wider, so they lie on the new hair instead of inside it.
+The mansion ladies wear the new flower crown, made for the new hair, instead of the ring of balls.
 
 Find:
 ```js
-g.add(cr); g.updateMatrixWorld(true); head.attach(cr); }
+mask: false, flat: true, body: DRESS[i % DRESS.length]
 ```
 Replace with:
 ```js
-g.add(cr); if (c.dusty) cr.scale.setScalar(1.34); g.updateMatrixWorld(true); head.attach(cr); }
+mask: false, flat: true, wear: { hat: 'flowers' }, body: DRESS[i % DRESS.length]
+```
+
+## 19. `mansion.js`
+
+The mansion ladies wear the new flower crown, made for the new hair, instead of the ring of balls. (same reason, another place)
+
+Find:
+```js
+    if (head) { g.updateMatrixWorld(true); const b = new THREE.Box3()
+```
+Replace with:
+```js
+    if (head && !c.dusty) { g.updateMatrixWorld(true); const b = new THREE.Box3()
 ```
 
 ## Notes for the integrator
@@ -268,3 +281,4 @@ g.add(cr); if (c.dusty) cr.scale.setScalar(1.34); g.updateMatrixWorld(true); hea
 - **Distance levels.** `PEOPLE.update` picks them. The first frames after a crowd appears build a few bodies per frame, within a time budget.
 - **Multiplayer.** `PEOPLE.spec()` and `PHX.spec()` return plain JSON. The same spec always gives the same figure.
 - **Not done here.** `buildCrowd` / `crowdGeometry` (the far instanced crowd) is G20 and still shows the old figures.
+- **Cache tags.** `mansion.js` changes, so raise `mansion.js?v=2` to `?v=3` in both importers (`game.js`, `economy.js`), and raise `game.js?v=` in `index.html`.
