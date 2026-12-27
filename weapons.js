@@ -381,6 +381,36 @@ function glowInst(m, k) {
 
 // ============================================================ the weapon system
 const MAX_PROJ = 400;
+// shared iridescent bubble material (works for Mesh and InstancedMesh)
+let _bubbleMat = null;
+function bubbleMat() {
+  if (_bubbleMat) return _bubbleMat;
+  _bubbleMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main(){ vec4 p = vec4(position,1.);
+        #ifdef USE_INSTANCING
+        p = instanceMatrix * p; vec3 n = mat3(instanceMatrix) * normal;
+        #else
+        vec3 n = normal;
+        #endif
+        vec4 w = modelMatrix * p; vP = position; vN = normalize(mat3(modelMatrix) * n); vV = normalize(cameraPosition - w.xyz);
+        gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uTime; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main(){ vec3 n = normalize(vN); float f = 1. - abs(dot(n, normalize(vV)));
+        float ph = f*6. + vP.y*3. + uTime*.8;
+        vec3 ir = .5 + .5*cos(6.2831*(vec3(0.,.33,.67) + ph));
+        float spec = pow(max(dot(n, normalize(vec3(.4,.8,.3))),0.), 60.);
+        float a = .14 + pow(f, 1.8)*.85 + spec;
+        vec3 col = mix(vec3(.85,.95,1.), ir, .9) * (.7 + f*1.3) + spec*3.;
+        gl_FragColor = vec4(col, clamp(a,0.,1.));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  return _bubbleMat;
+}
+
 export function createWeaponSystem(scene, camera) {
   A();
   const root = new THREE.Group(); root.name = 'weapons-fx'; scene.add(root);
