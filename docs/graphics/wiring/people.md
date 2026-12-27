@@ -247,7 +247,20 @@ Replace with:
   sun.castShadow=q!=='low';
 ```
 
-## 18. `mansion.js`
+## 18. `game.js`
+
+The lamp that follows Phoenix at night hung 70 cm above the new crest and burnt it white. It hangs higher now and is stronger, so the pool of light on the ground stays the same.
+
+Find:
+```js
+headlight.intensity=P.vehicle?night*90:night*25;headlight.position.set(f.x,(P.vehicle?6:3)+f.y,f.z);
+```
+Replace with:
+```js
+headlight.intensity=night*(P.vehicle?90:OLD_PEOPLE?25:52);headlight.position.set(f.x,(P.vehicle?6:OLD_PEOPLE?3:4.6)+f.y,f.z);
+```
+
+## 19. `mansion.js`
 
 The mansion ladies wear the new flower crown, made for the new hair, instead of the ring of balls.
 
@@ -260,7 +273,7 @@ Replace with:
 mask: false, flat: true, wear: { hat: 'flowers' }, body: DRESS[i % DRESS.length]
 ```
 
-## 19. `mansion.js`
+## 20. `mansion.js`
 
 The mansion ladies wear the new flower crown, made for the new hair, instead of the ring of balls. (same reason, another place)
 
