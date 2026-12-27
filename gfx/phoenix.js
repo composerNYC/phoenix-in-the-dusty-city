@@ -163,7 +163,7 @@ export function featherGeometry(sp, q) {
     blade(3, hw, { p, d: dn, n: N }, { p, d: norm([dn[0] * 1.2, dn[1] * .5, dn[2] - .9]), n: N }, len, wd, 1.05, u => rb ? hued(i + row * 2, u * .9) : ramp([P.head[2], P.head[2], P.cov[2], P.cov[3]], .1 + u * .9), .3 + .1 * i, { camber: .10, vane: .30, glow: .25, dark: .75, pt: .15 }); }
   const n = s.nv, geo = s.geometry(), I = new THREE.InterleavedBuffer(new Float32Array(A), 12); geo.setAttribute('aP0', new THREE.InterleavedBufferAttribute(I, 4, 0)); geo.setAttribute('aP1', new THREE.InterleavedBufferAttribute(I, 4, 4)); geo.setAttribute('aRV', new THREE.InterleavedBufferAttribute(I, 4, 8));
   // the crest is lit at its tips, not its roots
-  const fin = geo.attributes.fin; for (let i = 0; i < n; i++) if (A[i * 12 + 3] === 3 && A[i * 12 + 1] > 1.6) fin.setX(i, clamp(.10 + .55 * smooth(.0, .45, geo.attributes.position.getY(i) - 1.62), 0, 1) * G); return geo;
+  const fin = geo.attributes.fin; for (let i = 0; i < n; i++) if (A[i * 12 + 3] === 3 && A[i * 12 + 1] > 1.6) fin.setX(i, clamp(.10 + .34 * smooth(.0, .45, geo.attributes.position.getY(i) - 1.62), 0, 1) * G); return geo;
 }
 const DECL = `
 attribute vec4 aP0; attribute vec4 aP1; attribute vec4 aRV; uniform vec4 uWing; uniform vec4 uWing2; uniform vec4 uTail; uniform vec4 uCrest; varying float vFl;
