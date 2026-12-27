@@ -43,6 +43,8 @@ export const Q = {
   high:   { level: 2, pr: 1.5, aa: 4, shadow: 2048, shadowBox: 95,  surface: 2, bevel: .15, light: 3, lightHz: 4, fogReads: 1, clouds: true,  air: true,  ao: 8,  bloom: true,  view: 200, cullPx: .0011, cullShadow: .003, crowd: 1,  hero: 8,  mid: 30, particles: 2500, fire: 90,  lights: 5 },
   ultra:  { level: 3, pr: 2,   aa: 4, shadow: 4096, shadowBox: 130, surface: 2, bevel: .15, light: 3, lightHz: 8, fogReads: 2, clouds: true,  air: true,  ao: 12, bloom: true,  view: 260, cullPx: .0007, cullShadow: .002, crowd: 1,  hero: 12, mid: 48, particles: 4000, fire: 120, lights: 7 },
 };
+// for measuring: ?q=ao:0,surface:1 changes those entries on every level
+if (typeof location !== 'undefined') for (const p of (/[?&]q=([^&]+)/.exec(location.search) || ['', ''])[1].split(',')) { const [k, v] = p.split(':'); if (v !== undefined && k in Q.high) for (const l in Q) Q[l][k] = typeof Q.high[k] === 'boolean' ? v === '1' : +v; }
 let now = Q.high, listeners = [], frames = [];
 export const q = () => now;
 // applySettings() calls this; a module that must react to a new level registers with onQuality

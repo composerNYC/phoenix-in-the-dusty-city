@@ -34,7 +34,7 @@ export function paint(sh, o) {
 	vec3 gUp = ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz, patt = diffuseColor.rgb / ${v}, pos = cameraPosition + vFogRay; patt = mix( vec3( dot( patt, vec3( .333 ) ) ), patt, .8 );
 	float flat0 = dot( gUp, directionalLights[ 0 ].direction ), rel = clamp( 1. + ( dot( geometryNormal, directionalLights[ 0 ].direction ) - flat0 ) / max( flat0, .34 ) * .42, .74, 1.24 ), lit = fxSh * gFar;
 	${o.cracks ? `// clean, large plates of mud close by, half buried by drifts
-	float near = 1. - smoothstep( 14., 46., gDist ); if ( near > 0. ) { vec4 q = texture2D( gNet, pos.xz / 8. ); float open = ( 1. - drift * .92 ) * near * smoothstep( .42, .60, texture2D( uNoise, pos.xz * .013 ).r );
+	float near = 1. - smoothstep( 14., 46., gDist ); if ( near > 0. ) { vec4 q = texture2D( gNet, pos.xz / 8. ); float open = ( 1. - drift * .92 ) * near * smoothstep( .40, .58, meso );
 	  float line = 1. - smoothstep( .02, .15, q.r );
 	  patt *= 1. + ( ( q.g - .5 ) * .11 + ( smoothstep( .10, .20, q.r ) - smoothstep( .20, .50, q.r ) ) * .07 - ( 1. - smoothstep( .04, .16, q.b ) ) * .035 ) * open; patt *= mix( vec3( 1. ), vec3( .74, .66, .78 ), line * open ); }` : ''}
 	// the side of a ridge that turns away from the sun goes toward the shade colour, not toward grey

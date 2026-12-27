@@ -944,7 +944,7 @@ float gfbm(vec2 p){return gn(p)*.5+gn(p*2.1)*.3+gn(p*4.3)*.2;}`)
   diffuseColor.rgb*=1.-(1.-smoothstep(.0,.25,micro))*.05*(1.-smoothstep(10.,60.,gDist));
   // the crack photo, sampled twice at different sizes and angles and blended by noise, so it never repeats like wallpaper
   float tw=smoothstep(.35,.65,n0.g);vec2 ruv=mat2(.8,-.6,.6,.8)*vGW/7.9+.37;
-  {vec3 md=mix(texture2D(uMud,vGW/5.5).rgb,texture2D(uMud,ruv).rgb,tw);float ml=dot(md,vec3(.3,.59,.11))/.36;diffuseColor.rgb*=mix(1.,clamp(ml,.45,1.35),${LOOKS.OLD?'.85':'.10'}*(1.-drift*.75)*(1.-smoothstep(25.,160.,gDist)));}`)
+  ${LOOKS.OLD?`{vec3 md=mix(texture2D(uMud,vGW/5.5).rgb,texture2D(uMud,ruv).rgb,tw);float ml=dot(md,vec3(.3,.59,.11))/.36;diffuseColor.rgb*=mix(1.,clamp(ml,.45,1.35),.85*(1.-drift*.75)*(1.-smoothstep(25.,160.,gDist)));}`:'' /* the new look draws its own cracks: gfx/ground.js */}`)
     .replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;','vec3 mapN = mix( texture2D( normalMap, vNormalMapUv ).xyz, texture2D( normalMap, ruv ).xyz, tw ) * 2.0 - 1.0;').replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*mix(1.,.12,smoothstep(12.,140.,gDist))*(.75+meso*.5)*(1.-drift*.7)'+(LOOKS.OLD?'':'*mix(.8,.32,lkNight)')+';'))
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   if(uFarOn>0.){float fw=uFarOn*smoothstep(uFarC.z,uFarC.w,length(vGW-uFarC.xy));

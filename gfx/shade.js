@@ -39,9 +39,11 @@ vec3 fxPool( vec2 q ) {
 const SURFACE = pbr => `
 #if defined( USE_FOG ) && !defined( FX_NO_DUST )
 if ( fxDet > 0. ) {
-  vec3 fxW = cameraPosition + vFogRay, fxN3 = inverseTransformDirection( normal, viewMatrix ); float fxD = length( vFogRay ), fam = floor( fxFam + .5 );
+  vec3 fxW = cameraPosition + vFogRay; float fxD = length( vFogRay ), fam = floor( fxFam + .5 ), fxHand = 1. - smoothstep( 70., 120., fxD ), fxPatch = .5;   // brush work ends where nobody can see it: small far things are the dear ones
   ${pbr ? 'if ( fam < .5 ) fam = metalnessFactor > .5 ? 4. : roughnessFactor < .45 ? 3. : 6.; if ( fam > 4.5 && fam < 6.5 || fam < 2.5 ) metalnessFactor *= .25;   // half-metal paint mirrors the grey of the sky picture: paint is paint' : 'if ( fam < .5 ) fam = 6.;'}
-  bool fxGlow = fam > 6.5;
+  if ( fam < 6.5 && fxHand <= 0. ) { float low = smoothstep( -.2, 3.4, fxW.y ); diffuseColor.rgb = mix( max( diffuseColor.rgb * mix( .87, 1.04, low ), vec3( .012, .011, .018 ) ), fxDustCol, ( 1. - smoothstep( 0., .72, fxW.y ) ) * fxDust.x ); }
+  else if ( fam < 6.5 ) {
+  vec3 fxN3 = inverseTransformDirection( normal, viewMatrix );
   #ifdef FX_OBJ
     vec3 fxP = vBPos, fxQ = abs( vBNor );   // stays on the thing when it moves
   #else
@@ -49,7 +51,8 @@ if ( fxDet > 0. ) {
   #endif
   bool fxTop = fxQ.y > .7; vec2 fxU = fxTop ? fxP.xz : fxQ.x > fxQ.z + .004 ? fxP.zy : fxP.xy;
   vec4 n1 = fxDet > 1.5 ? texture2D( fxNoise, fxU * .011 + fxP.y * .0007 ) : vec4( .5 );
-  if ( ! fxGlow ) {
+  n1 = mix( vec4( .5 ), n1, fxHand ); fxPatch = n1.r;
+  {
     float low = smoothstep( -.2, 3.4, fxW.y ), brush = ( n1.g + n1.a - 1. ), fine = 0.;
     vec3 c = diffuseColor.rgb;
     c *= mix( .87, 1.04, low ) * ( 1. + brush * .34 ); c *= 1. + vec3( .06, .0, -.07 ) * ( n1.r - .5 ) * 2.;   // lighter up, brush work, warm and cool patches
@@ -75,8 +78,9 @@ if ( fxDet > 0. ) {
     diffuseColor.rgb = mix( diffuseColor.rgb, fxDustCol, coat );
     ${pbr ? 'metalnessFactor *= 1. - coat; roughnessFactor = mix( roughnessFactor, 1., coat );' : ''}
   }
+  }
   // tents are lanterns: the light inside sits low, near the door and the lamp, and dies away toward the peak and the floor
-  if ( fam < 1.5 ) { float h = ( fxW.y - 1.25 ) / 1.25; totalEmissiveRadiance *= ( .32 + 1.5 * exp( - h * h ) ) * ( .72 + n1.r * .56 ); }
+  if ( fam < 1.5 ) { float h = ( fxW.y - 1.25 ) / 1.25; totalEmissiveRadiance *= ( .32 + 1.5 * exp( - h * h ) ) * ( .72 + fxPatch * .56 ); }
 }
 #endif
 `;
