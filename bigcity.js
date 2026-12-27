@@ -11,6 +11,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as MID from './playa.js?v=3';
 import { soft } from './gfx/air.js?v=1';
+import { thinning } from './gfx/thin.js?v=1';
 import { edge as lakeEdge } from './lake.js?v=2';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
@@ -177,11 +178,15 @@ function matFor(m, coarse) {
 // keep = leave textures on big flat things like paintings (fewer than 60 triangles)
 // A generator, so a stand-in can be made a slice at a time (farPass); it yields after each mesh. The meshes and where they sit
 // are taken when it starts, so a moving group (an art car) still comes out in one piece.
-function* flattening(group, coarse, keep) {
+// far (coarse stand-ins only): how near one is ever looked at, in metres. Parts that would be less than a pixel or two there are left
+// out, as the renderer leaves them out one by one, and the rest is thinned to what can be seen from there (gfx/thin.js)
+const OLD_LOOK = /[?&]look=old/.test(location.search);
+function* flattening(group, coarse, keep, far) {
   const by = new Map(), list = [];
   if (Array.isArray(group)) for (const o of group) list.push([o, o.matrixWorld]); else { group.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(); group.traverseVisible(o => { if (o.isMesh) list.push([o, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)]); }); }
   for (const [o, rel] of list) {
     if (o.isInstancedMesh || o.isSkinnedMesh || o._fused || Array.isArray(o.material) || !o.geometry) continue;
+    if (far && !OLD_LOOK && !Array.isArray(group)) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < far * .0007) continue; }
     const tx = coarse > 1 && (o.material.map || o.material.emissiveMap); if (tx && !tinyTex.has(tx)) { yield 'tex'; tiny(tx); yield 'tex'; }   // reading a texture's colors is slow: a slice of its own
     let q0 = matFor(o.material, coarse); if (!q0) continue; if (keep && q0.tex && (o.geometry.index || o.geometry.attributes.position).count < 180) q0 = { u: null };
     let src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (!src.attributes.normal) src.computeVertexNormals();
@@ -204,13 +209,16 @@ function* flattening(group, coarse, keep) {
     yield;
   }
   const cat = a => { let n = 0; for (const x of a) n += x.length; const o = new Float32Array(n); n = 0; for (const x of a) { o.set(x, n); n += x.length; } return o; };
-  return [...by.values()].map(b => {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(cat(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(cat(b.nor), 3));
+  const out = [];
+  for (const b of by.values()) {
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(cat(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(cat(b.nor), 3));
     if (b.map) g.setAttribute('uv', new THREE.BufferAttribute(cat(b.uv), 2)); if (b.u) g.setAttribute('color', new THREE.BufferAttribute(cat(b.col), 3));
-    return { m: b.m, g, neon: X.neonMats.includes(b.m), glow: !!(b.m.userData && b.m.userData.glow), tris: b.n / 3 };
-  });
+    if (far && !OLD_LOOK && !b.map && b.n > 60) { b.pos = b.nor = b.col = null; g = yield* thinning(g, far / 1300); }
+    out.push({ m: b.m, g, neon: X.neonMats.includes(b.m), glow: !!(b.m.userData && b.m.userData.glow), tris: b.n / 3 });
+  }
+  return out;
 }
-function flatten(group, coarse, keep) { const it = flattening(group, coarse, keep); let r; while (!(r = it.next()).done); return r.value; }
+function flatten(group, coarse, keep, far) { const it = flattening(group, coarse, keep, far); let r; while (!(r = it.next()).done); return r.value; }
 const merged = (group, shadow = true) => { const g = new THREE.Group(); for (const p of flatten(group, 1)) { const o = new THREE.Mesh(p.g, p.m); o.castShadow = shadow; o.receiveShadow = true; g.add(o); } return g; };
 
 // ================= kits: the models that get repeated =================
@@ -493,7 +501,7 @@ export function initTiles(baked) {
   const by = new Map(); for (const b of baked) { const k = b.cell = Math.floor(b.c.x / 80) + ':' + Math.floor(b.c.z / 80); if (b.tier === 'small' || !b.m.isMesh) continue; let l = by.get(k); if (!l) by.set(k, l = []); l.push(b); }
   for (const [cell, l] of by) {
     if (l.length < 4) continue; const c = new THREE.Vector3(); for (const b of l) c.add(b.c); c.divideScalar(l.length); const px = new THREE.Group(); px.position.copy(c); px.userData.tile = true;
-    for (const p of flatten(l.map(b => b.m), 2)) { p.g.translate(-c.x, -c.y, -c.z); p.g.computeBoundingSphere(); drop(p.g); const o = new THREE.Mesh(p.g, p.m); px.add(o); }
+    for (const p of flatten(l.map(b => b.m), 2, false, 200)) { p.g.translate(-c.x, -c.y, -c.z); p.g.computeBoundingSphere(); drop(p.g); const o = new THREE.Mesh(p.g, p.m); px.add(o); }
     const root = new THREE.Group(); root.position.copy(c); px.position.set(0, 0, 0); X.scene.add(root); groups.push({ g: root, r: 60, bike: false, v: null, near: 250, hide: 1e9, st: 0, list: [], cell, px });
   }
 }
@@ -560,7 +568,7 @@ function farPass() {
     const d = Math.hypot(g.position.x - cp.x, g.position.y - cp.y, g.position.z - cp.z), edge = e.st ? -8 : 8;   // 16 m of slack, so nothing flickers at the limit
     const w = e.v && e.v.driven ? 0 : d > e.hide * V + edge ? 2 : d > e.near + edge && !e.bike ? 1 : 0; if (w === e.st) continue;
     if (!e.list) { e.list = []; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o._fused) e.list.push(o); }); }
-    if (w === 1 && !e.px) { if (!job) job = { e, it: flattening(g, 2, !e.v) }; continue; }
+    if (w === 1 && !e.px) { if (!job) job = { e, it: flattening(g, 2, !e.v, e.near - e.r) }; continue; }
     e.st = w; g._far = w > 0; for (const o of e.list) o.layers.set(w ? 1 : 0); if (e.px) { if (w === 1) g.add(e.px); else g.remove(e.px); }
   }
 }

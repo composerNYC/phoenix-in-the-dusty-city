@@ -112,7 +112,7 @@ const END = `
     #endif
     vec3 fxC = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( .3, .5, .2 ) ) ), own );
     float fxW1 = dot( fxNw, fxSide.xyz ) * .5 + .5; fxW1 *= fxW1;   // while neither sun nor moon is up: the side of the afterglow is lighter and warmer
-    reflectedLight.indirectDiffuse += ( fxC * fxShade * ( ( 1. - fxLit ) * ( .74 + .26 * fxNw.y ) * mix( 1., .62 + .76 * fxW1, fxSide.w ) ) + material.diffuseColor * ( fxFloor + fxSideC * fxW1 ) ) * fxAlive;
+    reflectedLight.indirectDiffuse += ( fxC * fxShade * ( ( 1. - fxLit ) * ( .74 + .26 * fxNw.y ) * mix( 1., .5 + .95 * fxW1, fxSide.w ) ) + material.diffuseColor * ( fxFloor + fxSideC * fxW1 ) ) * fxAlive;
     #ifdef USE_FOG
     if ( fxNearG.r > 0. ) reflectedLight.indirectDiffuse += material.diffuseColor * fxNearG * ( ( 1. - fxLit ) * ( .62 - .38 * fxNw.y ) * exp( - max( cameraPosition.y + vFogRay.y, 0. ) * .55 ) );   // the sunlit playa throws its warm light into the shade close above it
     #endif

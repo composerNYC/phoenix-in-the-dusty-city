@@ -86,6 +86,8 @@ app.whenReady().then(async () => {
       console.log('AB', s.name, tod, 'changed pixels %', (big / px * 100).toFixed(3), 'noise %', (noise / px * 100).toFixed(3), 'mean', (sum / px).toFixed(3), st);
       await js('delete performance.now;__game.state.paused=false;0'); await sleep(500); continue;
     }
+    // HOURS=18.2,18.6,19: the same view at each of these hours, pictures only
+    if (process.env.HOURS) { for (const h of process.env.HOURS.split(',')) { await js(`__game.state.time=${h};0`); await sleep(1600); await shot(`${s.name}-${h}`); } continue; }
     const m = await js(MEASURE);
     if (process.env.TRACE) {   // what the page's main thread does besides the game's own code (layout, painting, garbage): total ms per frame by event
       const T = require('electron').contentTracing, n0 = await js('__game.renderer.info.render.frame'), f = `new Promise(r=>{let n=0;const t=performance.now(),k=()=>{n++;performance.now()-t<3000?requestAnimationFrame(k):r(n)};requestAnimationFrame(k)})`;
