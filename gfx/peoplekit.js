@@ -30,7 +30,7 @@ export const FIN = { skin: [0, .58, 0, .55], cloth: [0, .92, 0, .2], knit: [0, 1
 // 1.206 to 1.73, arm from .165 to .744) and fitted to the body by the maps below, the way a tailor's block is fitted to a client.
 export const J = {
   hips: [0, .76, 0], spine: [0, 1.0, -.004], chest: [0, 1.205, -.006], head: [0, 1.492, -.004],
-  arm: [.158, 1.380, -.008], elbow: [.436, 1.380, -.008], wrist: [.688, 1.380, -.008], hand: [.732, 1.380, -.008], slot: [.782, 1.354, .0],
+  arm: [.158, 1.368, -.008], elbow: [.436, 1.368, -.008], wrist: [.688, 1.368, -.008], hand: [.732, 1.368, -.008], slot: [.782, 1.342, .0],
   leg: [.087, .9, -.004], knee: [.087, .492, -.004], ankle: [.087, .1, -.004], toes: [.087, .022, .122],
 };
 export const CHIN = 1.484, HEAD = { y: 1.6065, z: .004, rx: .080, ry: .1225, rz: .092 }; // the skull; hair comes on top
