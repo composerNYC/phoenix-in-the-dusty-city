@@ -139,7 +139,7 @@ function buildDialInBed() {
   // bedside: a candle and two very small slippers
   put(lathe([[0, 0], [.2, 0], [.18, .06], [.1, .1], [.1, .42], [0, .44]], 14), sheet, g, .5, 0, 1.25); lampBall(g, 0xffc86a, .09, .5, .52, 1.25, 1.5); for (const s of [-1, 1]) { put(puffy(.13, .02, 1, 10, 7), CL(CAPS[i % 5]), g, -.3 + s * .16, .09, 1.28 + s * .06).scale.set(.8, .6, 1.4); }
   const clock = grp(g, -.62, 1.02, 0), h = sundialHead(clock, .6, { c: q, cap: CAPS[i % 5], side: 1 }); h.rotation.set(-PI / 2 + .5, 0, PI / 2, 'YXZ'); h.rotation.y = PI / 2; h.rotation.x = -.95; h.rotation.z = 0; const zz = snores(clock, .1, .7, 0);
-  return done({ g, obs: [[0, 0, 1.55]], clock, update(dt, t) { const b = 1 + .025 * Math.sin(t * 1.0); h.scale.set(1, 1, b); h.position.y = .03 * Math.sin(t * 1.0); updSnores(zz, t); } }, { anchors: [clock, h], height: 3, lights: [[.4, 1.4, 1.5, 0xffc86a, 3], [-.6, 1.8, 0, 0xffd27a, 2], [0, 1.2, -1.6, 0xb48aff, 2.5], [2, .8, 0, 0xff9a6a, 1.5]] });
+  return done({ g, obs: [[0, 0, 1.55]], clock, update(dt, t) { const b = 1 + .025 * Math.sin(t * 1.0); h.scale.set(1, 1, b); h.position.y = .03 * Math.sin(t * 1.0); updSnores(zz, t); } }, { anchors: [clock, h], height: 3, lights: [[.4, 1.4, 1.5, 0xffc86a, 1.7], [-.6, 1.8, 0, 0xffd27a, 1.1], [0, 1.2, -1.6, 0xb48aff, 2.5], [2, .8, 0, 0xff9a6a, 1.5]] });
 }
 function buildLooseDial(o = {}) { const g = new THREE.Group(), h = sundialHead(g, (o.size || 1.4) / 2); h.position.y = (o.size || 1.4) * .6; return done({ g, obs: [], update() { } }); }
 

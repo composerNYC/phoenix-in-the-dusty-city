@@ -164,16 +164,16 @@ function buildBus() {
 
   // the nose: a big rabbit who is very pleased to see everybody; headlights, a toothy grille; the tail: brake lights, bass bins
   const face = grp(g, 0, 2.28, L + .02);
-  put(lathe([[0, .3], [.45, .26], [.78, .12], [.84, 0]], 30).rotateX(PI / 2), milk, face); for (const s of [-1, 1]) {
+  put(lathe([[.84, 0], [.78, .12], [.45, .26], [0, .3]], 30).rotateX(PI / 2), milk, face); for (const s of [-1, 1]) {
     put(slab(curvy([[-.2, 0], [-.26, .55], [0, 1.12], [.26, .55], [.2, 0]], 26), .16, .05), milk, face, s * .36, .6, .02, 0, 0, -s * .2); put(slab(curvy([[-.1, .1], [-.13, .5], [0, .9], [.13, .5], [.1, .1]], 22), .06, .02), rose, face, s * .36, .6, .13, 0, 0, -s * .2);
     ball(.13, night, s * .28, .16, .24, face).scale.set(.1, .14, .06); ball(.04, milk, s * .28 + .03, .22, .3, face); ball(.13, PT(0xff9ab4), s * .5, -.12, .17, face).scale.z = .05; ball(.17, milk, s * .13, -.14, .28, face).scale.set(.18, .14, .1);
     for (const k of [-1, 1]) seg([s * .3, -.12 + k * .03, .34], [s * .78, -.1 + k * .13, .3], .014, plum, face); box(.12, .2, .06, milk, s * .066, -.36, .26, face, .03); }
   ball(.09, rose, 0, -.04, .37, face).scale.set(.1, .07, .06); quiet(put(new THREE.TorusGeometry(.88, .05, 7, 40), neon(0xff4fa8, 1.6), face, 0, 0, .04));
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) box(.16, .62 - i * .07, .1, chrome, s * (1.12 + i * .24), 1.86, L + .02, g, .05);
-  for (const s of [-1, 1]) { put(lathe([[.42, 0], [.44, .1], [.36, .16]], 22).rotateX(PI / 2), gold, g, s * 2.28, 1.92, L - .1); quiet(put(lathe([[0, .14], [.2, .11], [.34, 0]], 20).rotateX(PI / 2), neon(0xfff0c8, 1.5), g, s * 2.28, 1.92, L)); }
+  for (const s of [-1, 1]) { put(lathe([[.42, 0], [.44, .1], [.36, .16]], 22).rotateX(PI / 2), gold, g, s * 2.28, 1.92, L - .1); quiet(put(lathe([[.36, 0], [.22, .11], [0, .14]], 20).rotateX(PI / 2), neon(0xfff0c8, 1.5), g, s * 2.28, 1.92, L)); }
   box(5.2, .34, .5, chrome, 0, 1.2, L - .18, g, .14); box(WID - .8, .34, .5, chrome, 0, 1.2, -L + .18, g, .14);
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) quiet(put(rbox(.3, .3, .1, .1), neon(i === 1 ? 0xffb35a : 0xff3a4a, .9), g, s * 2.72, 1.72 + i * .36, -L - .02));
-  const back = glowMat(bannerTex(1024, 256), .35);
+  const back = glowMat(bannerTex(1024, 256), .6);
   plane(5.2, 1.3, back, 0, 3.78, -L - .07, PI); box(5.5, 1.56, .14, gold, 0, 3.78, -L + .02, g, .06);
 
   // ===== the top deck =====
@@ -198,7 +198,7 @@ function buildBus() {
     const piv = grp(g, x, TR_Y - .2, TR_Z - .6), i = heads.length; put(rbox(.38, .16, .3, .06), night, piv, 0, -.02, 0); put(lathe([[.0, 0], [.17, .03], [.2, .2], [.18, .4], [.21, .44], [.21, .48]], 16).rotateX(PI), night, piv, 0, -.06, 0); quiet(put(new THREE.CylinderGeometry(.17, .17, .05, 16), neon(HC[i], 2), piv, 0, -.53, 0)); heads.push({ o: piv, ph: i * 1.3 });
   }
   // their beams: soft cones of colour that only show after dark (one instanced mesh, no lights)
-  const BL = 13, coneG = new THREE.CylinderGeometry(.16, 1.7, BL, 20, 6, true).translate(0, -BL / 2 - .5, 0); { const p = coneG.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = Math.pow(1 - (-p.getY(i) - .5) / BL, 1.8); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; } coneG.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  const BL = 7.5, coneG = new THREE.CylinderGeometry(.16, 1.15, BL, 20, 6, true).translate(0, -BL / 2 - .5, 0); { const p = coneG.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = Math.pow(1 - (-p.getY(i) - .5) / BL, 1.8); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; } coneG.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
   const beamM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), beams = new THREE.InstancedMesh(coneG, beamM, 4); beams.frustumCulled = false; beams.visible = false; HC.forEach((c, i) => beams.setColorAt(i, new THREE.Color(c))); g.add(beams);
   const lasers = X.makeLasers ? X.makeLasers(10, [0x46f1ff, 0xff4fa8, 0xb4ff39, 0xffd23f], 150) : null;
   if (lasers) { lasers.position.set(0, TR_Y - .1, TR_Z - .6); g.add(lasers); }
@@ -214,7 +214,7 @@ function buildBus() {
   for (const y of [SY - SH / 2 - .1, SY + SH / 2 + .1]) box(SW + .5, .2, .5, gold, 0, y, WALL_Z, g, .08);
   for (const s of [-1, 1]) { box(.2, SH + .4, .5, gold, s * (SW / 2 + .12), SY, WALL_Z, g, .08); for (let i = 0; i < 8; i++) for (const f of [-1, 1]) lampBall(g, HC[i % 4], .06, s * (SW / 2 + .12), SY - SH / 2 + .2 + i * .5, WALL_Z + f * .25, 1); }
   // the name above the screen, both ways, and the bunny ears on top
-  const top = glowMat(bannerTex(2048, 420), .35), TB_Y = SY + SH / 2 + .95;
+  const top = glowMat(bannerTex(2048, 420), .6), TB_Y = SY + SH / 2 + .95;
   plane(SW, 1.2, top, 0, TB_Y, WALL_Z - .24, PI); plane(SW, 1.2, top, 0, TB_Y, WALL_Z + .24, 0);
   put(slab(curvy([[-3.2, -.66], [-3.32, 0], [-3.14, .66], [-1.6, .74], [0, .9], [1.6, .74], [3.14, .66], [3.32, 0], [3.2, -.66], [0, -.72]], 60), .44, .08), gold, g, 0, TB_Y, WALL_Z);
   const earOut = PT(0xfff4ee), earIn = neon(0xff6ab0, .8), earO = puffy(1, .025, 2, 22, 16), earI = puffy(1, .02, 3, 18, 12);
@@ -262,7 +262,7 @@ function buildBus() {
     const kick = kickNow(t), boost = drop.on ? (drop.step >= 2 ? 1.8 : 1.2) : 1 + FXS.hype * .4, calm = reduceFlash() ? .4 : 1;
     for (const p of pulse) p.scale.z = 1 + kick * 1.6 * boost;
     const k = (c && c.night) || 0, sw = calm < 1 ? .6 : 1;
-    heads.forEach((h, i) => { h.o.rotation.x = Math.sin(t * 1.1 * sw + h.ph) * .7; h.o.rotation.z = Math.cos(t * .8 * sw + h.ph) * .55; h.o.updateMatrix(); beams.setMatrixAt(i, h.o.matrix); }); beams.instanceMatrix.needsUpdate = true;
+    heads.forEach((h, i) => { h.o.rotation.x = Math.sin(t * 1.1 * sw + h.ph) * .62; h.o.rotation.z = Math.cos(t * .8 * sw + h.ph) * .3 - Math.sign(h.o.position.x) * .12; h.o.updateMatrix(); beams.setMatrixAt(i, h.o.matrix); }); beams.instanceMatrix.needsUpdate = true;
     beams.visible = k > .12; beamM.opacity = k * (.2 + FXS.hype * .1 + (drop.on ? .08 : 0) + FXS.flash * .2);
     for (const m of glowMats) m.emissiveIntensity = m.userData.k * (.55 + k * .65) + kick * .05 * calm + (m === ledM ? FXS.flash * .5 : 0);
     marquee.t.offset.x = (t * .05) % 1;
