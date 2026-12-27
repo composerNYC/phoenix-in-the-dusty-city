@@ -8,7 +8,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 const HOUR = 17.42, FOV = 36, SEAT = { x: 158, y: 33, z: -92 };       // on the side of the city from which the sun goes down behind the Man
 let X = null, keep = null, perch = null, t = 0;
 const D = new THREE.Vector3(), R = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), L = new THREE.Vector3();
-export const S = { on: false, face: 1.0, dist: 5.4, lift: .5, out: .62, yaw: 0 };   // open to tests
+export const S = { on: false, face: 1.3, dist: 5.4, lift: .5, out: .62, yaw: .05 };   // open to tests
 
 export function init(ctx) { X = ctx; }
 
@@ -38,7 +38,7 @@ function settleCrest(c) {
   crest = []; if (!c.crest || !c.crest.length) return; c.g.updateMatrixWorld(true);
   const f = c.crest[Math.floor(c.crest.length / 2)].f, p = f.getWorldPosition(new THREE.Vector3()), ray = new THREE.Raycaster(p, new THREE.Vector3(0, -1, 0), 0, 1), body = []; c.model.traverse(m => { if (m.isMesh && m.visible && /Head/.test(m.name)) body.push(m); });
   let hit = null; try { hit = ray.intersectObjects(body, false)[0]; } catch (_) {} if (!hit || hit.distance < .08) return;
-  for (const k of c.crest) { const o = k.f, w = o.getWorldPosition(new THREE.Vector3()); crest.push([o, o.position.clone()]); w.y -= hit.distance - .05; o.position.copy(o.parent.worldToLocal(w)); }
+  for (const k of c.crest) { const o = k.f, w = o.getWorldPosition(new THREE.Vector3()); crest.push([o, o.position.clone()]); w.y -= hit.distance + .05; o.position.copy(o.parent.worldToLocal(w)); }
 }
 
 export function start() {
@@ -55,7 +55,7 @@ export function frame(dt) {
   if (!S.on || document.body.matches('.cover-teaser,.cover-bible')) return; t += dt;
   const C = X.world(), { P, player, camera } = C, g = player.g, still = document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
   // the camera swings a little way round him and back in about two minutes; he keeps his place on the screen
-  const yaw = S.yaw + (still ? 0 : Math.sin(t * .05) * .22), base = Math.atan2(-SEAT.x, -SEAT.z) + yaw, fov = FOV, asp = camera.aspect;
+  const yaw = S.yaw + (still ? 0 : Math.sin(t * .05) * .13), base = Math.atan2(-SEAT.x, -SEAT.z) + yaw, fov = FOV, asp = camera.aspect;
   D.set(Math.sin(base), 0, Math.cos(base)); R.crossVectors(D, UP).normalize();
   const face = Math.atan2(-SEAT.x, -SEAT.z) + S.face + yaw * .45;          // he looks along the street of light, over his shoulder a little
   P.pos.set(SEAT.x, SEAT.y, SEAT.z); P.heading = face; g.position.set(SEAT.x + Math.sin(face) * S.out, SEAT.y - S.lift, SEAT.z + Math.cos(face) * S.out); g.rotation.set(0, face, 0);

@@ -14,7 +14,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ROUTE = '#3d9bff';
-const DEFAULT_VIEW = { x: 0, z: 80, r: 640 }, WHOLE = { x: 0, z: 0, r: 1440 };
+const DEFAULT_VIEW = { x: 0, z: 80, r: 640 }, WHOLE = { x: 0, z: 0, r: 1500 };
 
 const G = {
   dest: null,          // {name, icon, col, pos:{x,z}, r, id?}

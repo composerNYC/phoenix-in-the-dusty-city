@@ -24,7 +24,8 @@
  {"name": "wheel", "setup": "for(const w of g.WP.WEAPONS.slice(0,8))g.giveWeapon(w.id);g.equip(S.weapons[1]);g.keys.KeyQ=true;g.handleKey('KeyQ')", "wait": 1200, "end": "window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyQ'}))"},
  {"name": "trip", "setup": "g.TRIP._dbg.start()", "wait": 6000, "end": "g.TRIP._dbg.stop&&g.TRIP._dbg.stop()"},
  {"name": "race", "setup": "const b=g.LK._dbg.boats[0];g.P.pos.set(b.pos.x,0,b.pos.z);g.LK._dbg.board(b);g.LK._dbg.startRace(b)", "wait": 3500, "end": "g.LK._dbg.endRace&&g.LK._dbg.endRace()"},
- {"name": "dj", "time": 23, "setup": "const c=g.soundCamps[1];g.P.pos.set(c.pos.x,0,c.pos.z+6);g.DJ.start?g.DJ.start(c):0", "wait": 4000, "end": "g.DJ.stop&&g.DJ.stop()"},
+ {"name": "dj", "time": 23, "setup": "const c=g.soundCamps[1],d=c.club?-5:c.bus?5.5:3.2;g.P.pos.set(c.pos.x+Math.sin(c.rot)*d,0,c.pos.z+Math.cos(c.rot)*d);g.DJ.interact()", "wait": 4000, "end": "g.DJ.stop&&g.DJ.stop()"},
+ {"name": "cinema", "setup": "g.P.pos.copy(g.CIN.seatPos(5));g.CIN.interact()", "wait": 3000, "end": "g.CIN.interact&&g.CIN.key&&g.CIN.key('KeyE');if(g.CIN.active())g.CIN.stop&&g.CIN.stop()"},
  {"name": "b2b", "time": 23, "setup": "g.B2B.start()", "wait": 4000, "end": "g.B2B.stop&&g.B2B.stop()"},
- {"name": "moon", "setup": "g.moonTrip()", "wait": 3000, "after": "g.MOON._dbg.toMoon&&g.MOON._dbg.toMoon()", "wait2": 7000}
+ {"name": "moon", "setup": "const u=g.BC.PLACES.find(p=>p.id==='ufo');g.P.pos.set(u.x,0,u.z);g.moonTrip({x:u.x,z:u.z})", "wait": 3000, "after": "g.MOON._dbg.toMoon&&g.MOON._dbg.toMoon()", "wait2": 7000}
 ]

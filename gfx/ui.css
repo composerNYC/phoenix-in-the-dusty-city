@@ -140,8 +140,8 @@ body.nite .hearts .on path{stroke:#ffd0d5}
 /* what E does right here: the one thing that must be easy to see, so it floats closest to the middle */
 #prompt{padding:9px 18px 10px;font-size:17px;font-weight:600;line-height:1.6;text-align:center;text-wrap:balance;box-shadow:0 3px 0 var(--hot),0 9px 22px rgba(48,14,40,.36);animation:popIn .22s cubic-bezier(.2,1.5,.5,1)}
 #prompt kbd{font-size:14px;line-height:1.5;padding:0 7px;margin:0 7px 0 3px}
-#prompt>kbd:first-child{font-size:18px;line-height:1.55;min-width:1.25em;padding:0 8px;margin:0 10px 0 -6px;background:linear-gradient(180deg,#ffd45c,#ff9a3c);color:#3b1733;border-color:#3b1733;border-width:2px 2px 4px}
-#prompt>kbd:first-child~kbd:nth-child(2){margin-left:-4px}
+#prompt.act>kbd:first-child{font-size:18px;line-height:1.55;min-width:1.25em;padding:0 8px;margin:0 10px 0 -6px;background:linear-gradient(180deg,#ffd45c,#ff9a3c);color:#3b1733;border-color:#3b1733;border-width:2px 2px 4px}
+#prompt.act>kbd:first-child~kbd:nth-child(2){margin-left:-4px}
 @keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.94)}}
 #prompt .pbase{font-size:13px;color:var(--pen-2);margin-left:12px;padding-left:12px;border-left:2px dotted var(--rule)}
 #prompt .psep,#keys .psep{display:inline-block;width:12px}
@@ -155,7 +155,7 @@ body.nite .hearts .on path{stroke:#ffd0d5}
 #keys.all{max-width:760px!important;gap:8px 18px;padding:12px 20px 13px}
 #keys b{font-weight:700}
 #hotbar{display:flex;gap:5px;max-width:100%}
-#hotbar .slot{width:76px;flex:0 1 auto;min-width:0;height:50px;overflow:hidden;display:grid;place-items:center;position:relative;padding:9px 5px 3px;background:linear-gradient(180deg,var(--wc) 0 6px,transparent 6px),var(--sheet)}
+#hotbar .slot{width:76px;flex:0 1 auto;min-width:0;height:60px;overflow:hidden;display:grid;place-items:center;position:relative;padding:9px 5px 3px;background:linear-gradient(180deg,var(--wc) 0 6px,transparent 6px),var(--sheet)}
 #hotbar .slot b{position:absolute;left:6px;top:8px;font:700 12px/1 var(--body);color:var(--pen-2)}
 #hotbar .slot span{font-size:12px;font-weight:600;line-height:1.05;text-align:center;margin-top:9px;max-width:100%;overflow-wrap:break-word}
 #hotbar .slot.on{transform:translateY(-5px);box-shadow:0 0 0 2.5px var(--wc),var(--lift)}
@@ -306,7 +306,7 @@ body.nite #gpsPanel i:has(svg){background:#fff3dc;border-radius:50%;padding:4px;
 /* the big map covers the middle of the screen: the HUD under it steps aside */
 body.map .hud,body.map #dj,body.map #cin{visibility:hidden}
 /* the gun wheel is big with many blasters: the bottom lane and the top column step aside while it is held open */
-body.wheel #botc,body.wheel #topc{visibility:hidden}
+body.wheel #botc,body.wheel #topc,body.wheel #crosshair{visibility:hidden}
 
 /* ================= panels: pause, messages, settings ================= */
 .overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow-y:auto}
@@ -400,6 +400,7 @@ body #cin .cih,body #cin .cim,body #cin .cim .lbl,body #cin .cif button,body #ci
 body #b2b{background:linear-gradient(180deg,#4a1c44,#2a0f33);border-color:#ff8ac4;border-radius:18px 14px 19px 13px}
 body #b2b .bt .rd i.now{animation-timing-function:ease-in-out;animation-duration:1s}
 body #b2b .deck .dh,body #b2b .tr button,body #b2b .mx .row,body #b2b .hyp .mk span{font-size:12px}
+body #b2b .hyp .mk span{letter-spacing:0;font-family:var(--body);font-weight:700}body #b2b .tr{align-items:stretch}body #b2b .tr button{white-space:normal;line-height:1.1;font-family:var(--body)}body #cin .cif button small{white-space:normal}
 #lakeRace{background:var(--sheet)!important;color:var(--pen)!important;border-radius:var(--cut)!important;box-shadow:var(--lift)!important;font-family:var(--body)!important;font-weight:600;top:calc(64px + env(safe-area-inset-top,0px))!important;right:calc(16px + env(safe-area-inset-right,0px))!important}
 #lakeRace>div:first-child{color:var(--sea)!important;letter-spacing:0!important}
 #lakeRace b[style]{color:var(--earth)!important}

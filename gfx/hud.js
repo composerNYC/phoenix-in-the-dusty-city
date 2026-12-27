@@ -107,6 +107,7 @@ export function prompt(msg, keys, kind) {
   const steady = kind === 'fly' || kind === 'drive' || kind === 'ride';
   if (steady && !(X.touch && X.touch.on) && /<kbd>/.test(msg) && !msg.startsWith('<b>') && !(kind === 'ride' && /\d/.test(msg))) { keys = msg + (keys ? '<i class="psep"></i>' + keys : ''); msg = ''; }
   if (msg !== lastMsg) { const same = !pr.hidden && plain(lastMsg || '') === plain(msg); lastMsg = msg; if (msg) { pr.innerHTML = msg; if (!same) replay(pr); } }
+  pr.classList.toggle('act', !!pr.firstChild && pr.firstChild.nodeName === 'KBD');   // the big golden key only when the prompt starts with it
   if (pr.hidden !== !msg) { pr.hidden = !msg; if (msg && pr.innerHTML !== msg) pr.innerHTML = msg; }   // (the Moon writes in here too)
   const L = hints(keys); if (L === K.list && about === K.ctx) return;
   const fresh = about !== K.ctx && T - (K.shownAt[about] ?? -999) > 25; K.list = L; K.ctx = about;
