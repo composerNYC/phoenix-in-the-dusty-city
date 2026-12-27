@@ -7,6 +7,11 @@ import { FOOT as STAD_FOOT } from './stadium.js?v=11';   // same tag as game.js:
 import * as CLUBS from './clubs.js?v=4';                 // same tags as game.js: these only tell deliverCar where a door is
 import * as SHOPS from './shops.js?v=4';
 import * as MN from './mansion.js?v=2';
+import * as IC from './gfx/icons.js?v=1';               // the shop's pictures
+// a blaster in its own colour, drawn after its build
+const GUN_PIC = { gunLong: /^(voidkey|starry|glitter|lily|cubist|hose|prism|wave)$/, gunBig: /^(pow|clock|firework|subwoofer|foam|hammock|lantern|devil)$/, gunMany: /^(dots|confetti|crown|crane|silly)$/ };
+export const carPic = id => IC.has(id) ? `<i class="eco-pic">${IC.html(id)}</i>` : '';
+const gunSw = w => { const k = Object.keys(GUN_PIC).find(q => GUN_PIC[q].test(w.id)) || '🔫', c = hex(w.color); return `<i class="eco-sw gun" style="--c:${c}">${IC.html(k, c)}</i>`; };
 
 let X = null;                 // the game context
 const TAU = Math.PI * 2;
@@ -639,7 +644,7 @@ export function renderShop() {
     for (const w of X.WP.WEAPONS) {
       if (!w.ammo || !X.state.weapons.includes(w.id)) continue;
       const a = X.ammoOf(w.id), A = w.ammo, full = a.r >= A.max, free = freeRefill(w.id), n = Math.min(A.pack, A.max - a.r);
-      h += `<div class="eco-tile${gun === w.id ? ' on' : ''}"><i class="eco-sw" style="background:${hex(w.color)}"></i><b>${esc(w.name)}</b><small>${fmt(a.m)} loaded · ${fmt(a.r)} of ${fmt(A.max)} spare</small>
+      h += `<div class="eco-tile${gun === w.id ? ' on' : ''}">${gunSw(w)}<b>${esc(w.name)}</b><small>${fmt(a.m)} loaded · ${fmt(a.r)} of ${fmt(A.max)} spare</small>
         <button data-act="eco" data-id="ammo:${w.id}" ${!full && (free || e.cash >= A.price) ? '' : 'disabled'}>${full ? 'Full' : free ? `Free refill: ${fmt(A.mag)} shots` : `+${fmt(n)} shots · $${fmt(A.price)}`}</button></div>`;
     }
     h += '</div>';
@@ -650,7 +655,7 @@ export function renderShop() {
     for (const w of X.WP.WEAPONS) {
       if (w.story && !X.state.weapons.includes(w.id)) continue; // story blasters are won, not bought
       const own = X.state.weapons.includes(w.id), price = GUN_PRICE[w.id] ?? 500;
-      h += `<div class="eco-tile${gun === w.id ? ' on' : ''}"><i class="eco-sw" style="background:${hex(w.color)}"></i><b>${esc(w.name)}</b><small>${esc(w.artist)}</small>
+      h += `<div class="eco-tile${gun === w.id ? ' on' : ''}">${gunSw(w)}<b>${esc(w.name)}</b><small>${esc(w.artist)}</small>
         ${own ? `<button data-act="eco" data-id="equip:${w.id}" ${gun === w.id ? 'disabled' : ''}>${gun === w.id ? 'In hand' : 'Owned · hold it'}</button>` : `<button data-act="eco" data-id="buy:gun:${w.id}" ${e.cash >= price ? '' : 'disabled'}>Buy $${fmt(price)}</button>`}</div>`;
     }
     h += '</div>';
@@ -670,7 +675,7 @@ export function renderShop() {
   h += '<h5>Playa Motors</h5>';
   for (const c of CAR_DEFS) {
     const own = e.cars.includes(c.id), driving = drivingCar === c.id;
-    h += `<div class="ph-card${car === c.id ? ' on' : ''}"><span class="meta">${own ? (driving ? 'Driving it' : 'In your garage') : `$${fmt(c.price)}`} · cruises ${mph(c.max)} mph, floored ${mph(c.boost)}</span><h4>${esc(c.name)}</h4><p>${esc(c.blurb)}</p>
+    h += `<div class="ph-card eco-car${car === c.id ? ' on' : ''}">${carPic(c.id)}<span class="meta">${own ? (driving ? 'Driving it' : 'In your garage') : `$${fmt(c.price)}`} · cruises ${mph(c.max)} mph, floored ${mph(c.boost)}</span><h4>${esc(c.name)}</h4><p>${esc(c.blurb)}</p>
       ${own ? `<button data-act="eco" data-id="call:${c.id}" ${driving ? 'disabled' : ''}>${driving ? 'Driving' : 'Bring it here'}</button>` : `<button data-act="eco" data-id="buy:car:${c.id}" ${e.cash >= c.price ? '' : 'disabled'}>Buy $${fmt(c.price)}</button>`}</div>`;
   }
   return h;

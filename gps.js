@@ -5,6 +5,8 @@
 // and show up three ways: a blue line on both maps, a glowing chevron path on the ground, and a turn-by-turn bar.
 // game.js hands this module a context (initGPS) and calls view(), drawMap(), drawTop(), update(dt) and onMap(open).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import * as ART from './gfx/mapart.js?v=1';
+import * as IC from './gfx/icons.js?v=1';
 
 let X = null;
 const TAU = Math.PI * 2;
@@ -309,15 +311,30 @@ function walk(pts, dist) { let acc = 0; for (let i = 1; i < pts.length; i++) { c
 
 // ================= drawing on the minimap and the big map =================
 const iconCache = new Map();
+// a place on the map: its painted sticker on a cream coin with an ink rim, the ring in the colour of the place; the destination is a pin
 function iconImg(icon, col, px, pin) {
-  const key = icon + col + px + (pin ? 'p' : ''); let c = iconCache.get(key); if (c) return c;
-  const pad = Math.ceil(px * .15), w = px + pad * 2, h = pin ? Math.round(px * 1.45) + pad * 2 : w;
-  c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const cx = w / 2, cy = pad + px / 2, r = px / 2;
-  g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = pad; g.shadowOffsetY = pad * .3;
-  if (pin) { g.fillStyle = ROUTE; g.beginPath(); g.arc(cx, cy, r, Math.PI * .8, Math.PI * .2); g.lineTo(cx, pad + px * 1.42); g.closePath(); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, r * .78, 0, TAU); g.fill(); }
-  else { g.fillStyle = '#17110d'; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); g.shadowColor = 'transparent'; g.lineWidth = Math.max(1.5, px * .09); g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, r - g.lineWidth / 2, 0, TAU); g.stroke(); }
-  g.font = `${Math.round(px * (pin ? .5 : .56))}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(icon, cx, cy + px * .04);
-  c.anchorY = pin ? h - pad : h / 2; iconCache.set(key, c); return c;
+  const n = X.night > .5, key = icon + col + px + (pin ? 'p' : '') + (n ? 'n' : ''); let c = iconCache.get(key); if (c) return c;
+  const has = IC.has(icon), pic = has ? IC.image(icon, col) : null;
+  const pad = Math.ceil(px * .16), w = px + pad * 2, h = pin ? Math.round(px * 1.45) + pad * 2 : w;
+  c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const cx = w / 2, cy = pad + px / 2, r = px / 2, ink = n ? '#0b0c30' : '#3b1733';
+  g.shadowColor = n ? 'rgba(4,4,24,.7)' : 'rgba(59,23,51,.45)'; g.shadowBlur = pad * .8; g.shadowOffsetY = pad * .4; g.lineJoin = 'round';
+  if (pin) { g.beginPath(); g.arc(cx, cy, r, Math.PI * .8, Math.PI * .2); g.lineTo(cx, pad + px * 1.42); g.closePath(); g.fillStyle = ROUTE; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = Math.max(1.5, px * .07); g.strokeStyle = ink; g.stroke(); g.fillStyle = '#fff8e6'; g.beginPath(); g.arc(cx, cy, r * .78, 0, TAU); g.fill(); }
+  else { g.fillStyle = ink; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = col; g.beginPath(); g.arc(cx, cy, r - Math.max(1, px * .055), 0, TAU); g.fill(); g.fillStyle = n ? '#fff3dc' : '#fffaf0'; g.beginPath(); g.arc(cx, cy, r - Math.max(2.4, px * .15), 0, TAU); g.fill(); }
+  if (pic) { const q = px * (pin ? .66 : .8); g.imageSmoothingQuality = 'high'; g.drawImage(pic, cx - q / 2, cy - q / 2, q, q); }
+  else if (!has) { g.font = `${Math.round(px * (pin ? .5 : .56))}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3b1733'; g.fillText(icon, cx, cy + px * .04); }
+  c.anchorY = pin ? h - pad : h / 2; if (pic || !has) iconCache.set(key, c); return c; // a sticker that is still being decoded is asked for again next time
+}
+// the painted sheet under everything: game.js calls it with its world transform set; tents = the canvas with every tent and shop
+export function drawBase(ctx, tents, S, k, cx, cz, big) { ART.base(ctx, tents, S, k, cx, cz, big); if (big) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ART.letters(ctx, S, k, cx, cz); ctx.restore(); } }
+export const carMark = (ctx, p, k, big, col) => ART.car(ctx, p.x, p.z, k, big, col);
+// the rim of the minimap: 12 at the top, and the key that opens the big map until the player has used it a few times
+let opened = 0; try { opened = +localStorage.getItem('phoenix.mapOpened') || 0; } catch (_) {}
+export function drawRim(ctx, S, touch) {
+  const n = X.night > .5, badge = (t, x, y, f, bg, fg, w) => { ctx.font = `800 ${f}px Rubik, system-ui, sans-serif`; ctx.fillStyle = bg; ctx.strokeStyle = n ? '#0b0c30' : '#3b1733'; ctx.lineWidth = S * .009; ctx.beginPath(); ctx.roundRect(x - w / 2, y - f * .72, w, f * 1.44, f * .4); ctx.fill(); ctx.stroke(); ctx.fillStyle = fg; ctx.fillText(t, x, y + f * .06); };
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  badge('12', S / 2, S * .068, S * .075, n ? '#2f3577' : '#fff8e6', n ? '#ffeed0' : '#3b1733', S * .135);
+  if (!touch && opened < 5) { badge('M', S * .39, S * .925, S * .08, '#ffb35a', '#3b1733', S * .12); badge('Map', S * .57, S * .925, S * .08, n ? '#2f3577' : '#fff8e6', n ? '#ffeed0' : '#3b1733', S * .2); }
+  ctx.restore();
 }
 let lastXf = null; // the transform used for the last big-map frame, for clicks and hovers
 export function view() { return G.view; }
@@ -327,24 +344,16 @@ export function drawMap(ctx, S, k, cx, cz, big) {
   // the route, in world space (the caller's transform)
   if (G.dest && G.legs.length) {
     ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
-    for (const [col, w] of [['rgba(10,25,60,.75)', 7.5], [ROUTE, 4.5]]) {
+    for (const [col, w] of [['#12305e', 8.5], ['#fff8e6', 6.4], ['#1f86f2', 4]]) {
       ctx.strokeStyle = col; ctx.lineWidth = w * dpr / k; ctx.beginPath(); let first = true;
       for (const lg of G.legs) for (const p of lg.pts) { if (first) { ctx.moveTo(p.x, p.z); first = false; } else ctx.lineTo(p.x, p.z); }
       ctx.stroke();
     }
     ctx.restore();
   }
-  // icons and street names, in screen space (the clip stays)
+  // icons, in screen space (the clip stays)
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   const sx = x => S / 2 + (x - cx) * k, sz = z => S / 2 + (z - cz) * k;
-  if (big) { // street names written on the rings where they run flat (between 5:30 and 6:00), and on 2:00/10:00 when zoomed in
-    ctx.font = `700 ${Math.round(9 * dpr)}px 'Martian Mono', monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    const hs = k / dpr > 1.1 ? [5.75, 2.25, 9.75] : [5.75];
-    for (const [name, r] of X.STREETS.concat(X.BIG && k / dpr > .45 ? X.BIG.STREETS : [])) for (const h of hs) {
-      const q = X.clockPos(h, r), a = h / 12 * TAU; ctx.save(); ctx.translate(sx(q.x), sz(q.z)); let rot = a - Math.PI; while (rot > Math.PI / 2) rot -= Math.PI; while (rot < -Math.PI / 2) rot += Math.PI; ctx.rotate(rot);
-      ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(29,22,18,.9)'; ctx.strokeText(name.toUpperCase(), 0, 0); ctx.fillStyle = 'rgba(255,236,200,.92)'; ctx.fillText(name.toUpperCase(), 0, 0); ctx.restore();
-    }
-  }
   const zoomed = k / dpr;
   for (const p of places()) {
     if (big && G.hidden.has(p.cat)) continue;
@@ -352,13 +361,13 @@ export function drawMap(ctx, S, k, cx, cz, big) {
     if (big && tooFar(p, zoomed)) continue;
     if (G.dest && G.dest.id === p.id) continue;
     const x = sx(p.pos.x), y = sz(p.pos.z); if (x < -20 || y < -20 || x > S + 20 || y > S + 20) continue;
-    const px = Math.round((big ? (p.small ? 17 : p.major ? 26 : 21) : 15) * dpr * (G.hover === p ? 1.25 : 1));
+    const px = Math.round((big ? (p.small ? 20 : p.major ? 30 : 25) : 18) * dpr * (G.hover === p ? 1.25 : 1));
     const im = iconImg(p.icon, p.col, px, false); ctx.drawImage(im, x - im.width / 2, y - im.anchorY);
   }
   if (G.dest) { // the destination pin; on the minimap it sticks to the rim when it's out of view
     let x = sx(G.dest.pos.x), y = sz(G.dest.pos.z);
     if (!big) { const dx = x - S / 2, dy = y - S / 2, dl = Math.hypot(dx, dy), lim = S / 2 * .84; if (dl > lim) { x = S / 2 + dx / dl * lim; y = S / 2 + dy / dl * lim; } }
-    const im = iconImg(G.dest.icon, G.dest.col, Math.round((big ? 30 : 19) * dpr), true);
+    const im = iconImg(G.dest.icon, G.dest.col, Math.round((big ? 36 : 22) * dpr), true);
     const bob = Math.sin(performance.now() * .005) * 2 * dpr; ctx.drawImage(im, x - im.width / 2, y - im.anchorY + bob);
   }
   ctx.restore();
@@ -371,11 +380,11 @@ export function drawTop(ctx, S, big) {
   const l1 = p.name, l2 = `${p.sub ? p.sub + ' · ' : ''}${fmtDist(d)} · ${G.dest && G.dest.id === p.id ? 'click to stop' : 'click for directions'}`;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.font = `700 ${Math.round(14 * dpr)}px Rubik, system-ui, sans-serif`; const w1 = ctx.measureText(l1).width;
-  ctx.font = `500 ${Math.round(11 * dpr)}px Rubik, system-ui, sans-serif`; const w2 = ctx.measureText(l2).width;
+  ctx.font = `500 ${Math.round(12 * dpr)}px Rubik, system-ui, sans-serif`; const w2 = ctx.measureText(l2).width;
   const w = Math.max(w1, w2) + 20 * dpr, h = 44 * dpr; let bx = clamp(x - w / 2, 6 * dpr, S - w - 6 * dpr), by = y - h - 6 * dpr; if (by < 6 * dpr) by = y + 50 * dpr;
-  ctx.fillStyle = 'rgba(16,11,8,.92)'; ctx.strokeStyle = p.col; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.roundRect(bx, by, w, h, 8 * dpr); ctx.fill(); ctx.stroke();
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff3dc'; ctx.font = `700 ${Math.round(14 * dpr)}px Rubik, system-ui, sans-serif`; ctx.fillText(l1, bx + 10 * dpr, by + 7 * dpr);
-  ctx.fillStyle = 'rgba(234,220,192,.8)'; ctx.font = `500 ${Math.round(11 * dpr)}px Rubik, system-ui, sans-serif`; ctx.fillText(l2, bx + 10 * dpr, by + 26 * dpr);
+  const n = X.night > .5; ctx.shadowColor = 'rgba(30,8,30,.45)'; ctx.shadowBlur = 10 * dpr; ctx.shadowOffsetY = 3 * dpr; ctx.fillStyle = n ? '#2f3577' : '#fff8e6'; ctx.strokeStyle = n ? '#0b0c30' : '#3b1733'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.roundRect(bx, by, w, h, [11 * dpr, 7 * dpr, 12 * dpr, 8 * dpr]); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = n ? '#ffeed0' : '#3b1733'; ctx.font = `700 ${Math.round(14 * dpr)}px Rubik, system-ui, sans-serif`; ctx.fillText(l1, bx + 10 * dpr, by + 7 * dpr);
+  ctx.fillStyle = n ? '#c3b9ec' : '#75495f'; ctx.font = `500 ${Math.round(12 * dpr)}px Rubik, system-ui, sans-serif`; ctx.fillText(l2, bx + 10 * dpr, by + 26 * dpr);
   ctx.restore();
 }
 
@@ -443,13 +452,16 @@ function questTarget() {
   const Q = X.QUESTS && X.QUESTS[X.state.quest]; const t = Q && Q.target && Q.target(); if (!t) return null;
   return { id: 'quest', name: Q.title, icon: '⭐', col: '#46f1ff', pos: t, r: 14 };
 }
+const TOOL = { in: ['Zoom in', 'M12 5V19M5 12H19'], out: ['Zoom out', 'M5 12H19'], me: ['Center on Phoenix', 'M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5M12 6.5a5.5 5.5 0 1 0 .01 0Z'], all: ['Whole city', 'M4 9V4H9M15 4h5V9M20 15v5H15M9 20H4V15'], close: ['Close (M)', 'M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5'] };
+const tool = a => `<button data-act="${a}" title="${TOOL[a][0]}" aria-label="${TOOL[a][0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TOOL[a][1]}"/></svg></button>`;
+const pic = (i, c) => IC.has(i) ? IC.html(i, c) : i;
 function renderPanel() {
   const pan = $('#gpsPanel'); if (!pan || pan.hidden) return;
   const f = X.focusPos(), dist = p => Math.hypot(p.pos.x - f.x, p.pos.z - f.z), D = G.dest, q = questTarget();
-  let h = `<div class="gp-head"><b>Map</b><span class="gp-tools"><button data-act="in" title="Zoom in">＋</button><button data-act="out" title="Zoom out">−</button><button data-act="me" title="Center on Phoenix">◎</button><button data-act="all" title="Whole city">⤢</button><button data-act="close" title="Close (M)">✕</button></span></div>`;
-  h += D ? `<div class="gp-route"><i>${D.icon}</i><div><b>${esc(D.name)}</b><span>${fmtDist(G.total)} by the streets · follow the blue line</span></div><button data-act="stop">Stop</button></div>`
+  let h = `<div class="gp-head"><b>Map</b><span class="gp-tools">${Object.keys(TOOL).map(tool).join('')}</span></div>`;
+  h += D ? `<div class="gp-route"><i>${pic(D.icon, D.col)}</i><div><b>${esc(D.name)}</b><span>${fmtDist(G.total)} by the streets · follow the blue line</span></div><button data-act="stop">Stop</button></div>`
     : `<div class="gp-hint">Click a place on the map or in this list for directions. Click empty map to drop a pin. Scroll to zoom, drag to move.</div>`;
-  if (q) h += `<div class="gp-row gp-quest" data-act="quest"><i>⭐</i><span>${esc(q.name)}<small>story goal · ${fmtDist(dist(q))}</small></span></div>`;
+  if (q) h += `<div class="gp-row gp-quest" data-act="quest"><i>${pic('⭐')}</i><span>${esc(q.name)}<small>story goal · ${fmtDist(dist(q))}</small></span></div>`;
   h += `<div class="gp-cats">${CATS.map(([c, n]) => `<button data-act="cat" data-cat="${c}" class="${G.hidden.has(c) ? 'off' : ''}">${n}</button>`).join('')}</div>`;
   const all = places();
   for (const [c, n] of CATS) {
@@ -458,7 +470,7 @@ function renderPanel() {
     if (!list.length) continue;
     // repeated things (launch pads, porta-potties, closets): only the nearest two of each
     const seen = {}; list = list.filter(p => { const c = list.filter(q => q.name === p.name).length; seen[p.name] = (seen[p.name] || 0) + 1; return c <= 4 || seen[p.name] <= 2; });
-    h += `<h6>${n}</h6>` + list.map(p => `<div class="gp-row${D && D.id === p.id ? ' on' : ''}" data-act="go" data-id="${esc(p.id)}"><i style="--c:${p.col}">${p.icon}</i><span>${esc(p.name)}<small>${esc(p.sub || '')}</small></span><em>${fmtDist(dist(p))}</em></div>`).join('');
+    h += `<h6>${n}</h6>` + list.map(p => `<div class="gp-row${D && D.id === p.id ? ' on' : ''}" data-act="go" data-id="${esc(p.id)}"><i style="--c:${p.col}">${pic(p.icon, p.col)}</i><span>${esc(p.name)}<small>${esc(p.sub || '')}</small></span><em>${fmtDist(dist(p))}</em></div>`).join('');
   }
   const st = pan.scrollTop; pan.innerHTML = h; pan.scrollTop = st;
 }
@@ -467,12 +479,14 @@ export function onMap(open) {
   if (pan) pan.hidden = !open; if (dim) dim.hidden = !open;
   mm.style.pointerEvents = open ? 'auto' : ''; mm.style.cursor = open ? 'grab' : '';
   G.hover = null; G.drag = null;
-  if (open) { const f = X.focusPos(); Object.assign(G.view, DEFAULT_VIEW); if (Math.hypot(f.x - G.view.x, f.z - G.view.z) > G.view.r * .8) { G.view.x = f.x; G.view.z = f.z; } G.list = null; renderPanel(); }
+  if (open) { try { localStorage.setItem('phoenix.mapOpened', ++opened); } catch (_) {}
+    const f = X.focusPos(); Object.assign(G.view, DEFAULT_VIEW); if (Math.hypot(f.x - G.view.x, f.z - G.view.z) > G.view.r * .8) { G.view.x = f.x; G.view.z = f.z; } G.list = null; renderPanel(); }
 }
 
 export function initGPS(ctx) {
   X = ctx; buildGraph(); buildRibbon(); bindMap();
-  G.hud = $('#gps');
+  ART.init(ctx); G.hud = $('#gps');
+  setTimeout(ART.warm, 0);
   setInterval(() => { if (X.state.mapOpen) renderPanel(); }, 1500);
 }
 // for tests

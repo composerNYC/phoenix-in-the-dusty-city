@@ -1,4 +1,4 @@
-// teaser.js — the WATCH TEASER #2 button on the start screen.
+// teaser.js — the Watch the teaser button on the start screen.
 // It plays trailer/teaser2.mp4 (the 99 s trailer filmed in the game, 2026-12-17) full screen over the menu.
 // Space pauses, Esc or Close returns to the menu. Keys never reach the game while it is open.
 // The full-quality master and the project to re-cut it live outside the repo (~/Documents/Phoenix Trailer).
@@ -31,8 +31,6 @@ function init() {
   if (!row || $('#teaserBtn')) return;
   const css = document.createElement('style');
   css.textContent = `
-#teaserBtn{background:linear-gradient(135deg,#ff4fa8,#ff7a1a);color:#fff;box-shadow:0 0 24px rgba(255,79,168,.5);letter-spacing:.12em}
-#teaserBtn:hover{filter:brightness(1.08)}
 #teaserBox{position:fixed;inset:0;z-index:210;background:#000;display:flex;align-items:center;justify-content:center}
 #teaserBox[hidden]{display:none}
 #teaserBox video{width:100%;height:100%;object-fit:contain;background:#000;outline:none}
@@ -40,7 +38,7 @@ function init() {
 #teaserBox #teaserClose:hover{opacity:1}`;
   document.head.append(css);
   const b = document.createElement('button');
-  b.className = 'btn'; b.id = 'teaserBtn'; b.type = 'button'; b.textContent = 'WATCH TEASER #2';
+  b.className = 'btn ghost'; b.id = 'teaserBtn'; b.type = 'button'; b.textContent = 'Watch the teaser';
   b.addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); open(); });
   if (intro) intro.after(b); else row.append(b);
   // while it plays, the keyboard belongs to the video: Esc closes, Space pauses, nothing reaches the game
