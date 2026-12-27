@@ -144,7 +144,7 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
 })();
 </script>
 <!-- after the loading screen on purpose: it is drawn before this file has arrived -->
-<link rel="stylesheet" href="gfx/ui.css?v=1">
+<link rel="stylesheet" href="gfx/ui.css?v=1" onerror="if(!this.dataset.n){this.dataset.n=1;var l=this;setTimeout(function(){l.href=l.href+'&again'},1200)}">
 
 <div id="intro" hidden>
   <p id="introCap" aria-live="polite"></p>
