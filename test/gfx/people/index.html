@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><title>people harness</title>
+<script type="importmap">
+{
+ "imports": {
+  "three": "/vendor/three-0.170.0/three.module.min.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm": "/vendor/three-0.170.0/three.module.min.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm": "/vendor/three-0.170.0/jsm/loaders/GLTFLoader.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js/+esm": "/vendor/three-0.170.0/jsm/postprocessing/EffectComposer.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js/+esm": "/vendor/three-0.170.0/jsm/postprocessing/OutputPass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js/+esm": "/vendor/three-0.170.0/jsm/postprocessing/Pass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js/+esm": "/vendor/three-0.170.0/jsm/postprocessing/RenderPass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js/+esm": "/vendor/three-0.170.0/jsm/postprocessing/ShaderPass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js/+esm": "/vendor/three-0.170.0/jsm/postprocessing/UnrealBloomPass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm": "/vendor/three-0.170.0/jsm/utils/BufferGeometryUtils.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js/+esm": "/vendor/three-0.170.0/jsm/utils/SkeletonUtils.js"
+ }
+}
+</script>
+<style>html,body{margin:0;overflow:hidden;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+// Character harness: H.show({chars:[{o|spec, x, z, ry, clip, t, lod}], cam, look, fov, tod, sil}) draws one still in neutral light.
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm';
+import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js/+esm';
+import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js/+esm';
+import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js/+esm';
+import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js/+esm';
+import { installFX, FX } from '/fx.js?v=11';
+installFX();
+const PEOPLE = await import('/gfx/people.js?v=1'); let PHX = null; try { PHX = await import('/gfx/phoenix.js?v=1'); } catch (e) { console.warn('no phoenix', e.message); }
+const W = innerWidth, Hh = innerHeight, r = new THREE.WebGLRenderer({ canvas: document.querySelector('#c'), antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W, Hh); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, W / Hh, .1, 200); scene.fog = new THREE.Fog(0xbcd5ea, 60, 400);
+const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(r, rt); comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), .4, .5, 1); comp.addPass(bloom); comp.addPass(new OutputPass());
+const sun = new THREE.DirectionalLight(0xffffff, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 60 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; scene.add(sun, sun.target); const hemi = new THREE.HemisphereLight(); scene.add(hemi);
+const lamp = new THREE.PointLight(0xffb35a, 0, 22), lamp2 = new THREE.PointLight(0xff4fa8, 0, 16); scene.add(lamp, lamp2);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 40), new THREE.MeshStandardMaterial({ color: 0xd9c4a0, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const pm = new THREE.PMREMGenerator(r); const envs = {}; const TOD = {
+  noon: { top: 0x1552c4, hz: 0xbcd5ea, sunc: 0xfff1d6, sun: 2.7, dir: [.45, .85, .42], hemi: [0xbdd4ff, 0xa88a60, .72], env: .75, exp: .84, rim: [.42, .45, .52], night: 0, bloom: [.2, 2.6, .35] },
+  gold: { top: 0x2c3a86, hz: 0xf2945a, sunc: 0xff9a4a, sun: 2.4, dir: [.85, .22, .42], hemi: [0xc9a0d0, 0x9a6a50, .6], env: .5, exp: .95, rim: [.8, .48, .3], night: .35, bloom: [.35, 1.6, .4] },
+  night: { top: 0x070b2a, hz: 0x1a2456, sunc: 0x8fb2ff, sun: .75, dir: [-.5, .75, .3], hemi: [0x33407a, 0x1c1a2e, .45], env: .2, exp: 1.05, rim: [.26, .24, .5], night: 1, bloom: [.55, .95, .45] } };
+function env(k) { if (envs[k]) return envs[k]; const t = TOD[k], s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 16), c = [], a = new THREE.Color(t.top), b = new THREE.Color(t.hz), gr = new THREE.Color(0xc9a878).multiplyScalar(k === 'night' ? .08 : .8), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 10, q = y < 0 ? gr.clone() : b.clone().lerp(a, Math.pow(y, .6)); c.push(q.r, q.g, q.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false }))); return envs[k] = pm.fromScene(s, .02).texture; }
+const L = new GLTFLoader(); async function glb(n) { const j = await (await fetch('/assets/' + n + '.json')).json(); return L.parseAsync(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, ''); }
+const full = await glb('anims_full'), CLIPS = {}; for (const a of full.animations) CLIPS[a.name] = a; PEOPLE.init({ templ: full.scene, clips: CLIPS }); PEOPLE._dbg.Q.ms = 1e9;
+const KINDS = ['rogue', 'barbarian', 'knight', 'mage', 'hooded'], T = [0xff8cc6, 0x8cf3ff, 0xffe68c, 0xc3a8ff, 0xffab7a, 0x9effcf, 0xffffff, 0xa9b0ff, 0xff8080, 0xd8d8d8, 0xfff2c0], SK = [0xffffff, 0xf0d0b8, 0xd9a982, 0xb07a52, 0x8a5a3a, 0x6a432b], NE = [0xff4fa8, 0x46f1ff, 0xffd23f, 0xb4ff39, 0x9b6bff, 0xff6b35];
+const crowd = seed => { let a = seed * 7919 + 13; const q = () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; const p = L => L[Math.floor(q() * L.length)]; return { kind: p(KINDS), body: p(T), cape: p(T), hat: p(T), skin: p(SK), mask: q() < .38 ? Math.floor(q() * 8) : -1, neon: p(NE) }; };
+let chars = [];
+window.H = { PEOPLE, PHX, CLIPS, THREE, r, scene, cam, crowd,
+  show(j) {
+    for (const c of chars) { scene.remove(c.g); PEOPLE.dispose(c); } chars = []; const t = TOD[j.tod || 'noon'];
+    scene.background = new THREE.Color(j.sil ? 0xffffff : t.hz); if (!j.sil) { scene.background.lerp(new THREE.Color(t.top), .35); } scene.fog.color.copy(scene.background); ground.visible = !j.sil; scene.environment = j.sil ? null : env(j.tod || 'noon'); scene.environmentIntensity = t.env;
+    sun.color.set(t.sunc); sun.intensity = j.sil ? 0 : t.sun; const cx = j.look ? j.look[0] : 0; sun.position.set(cx + t.dir[0] * 25, t.dir[1] * 25, t.dir[2] * 25); sun.target.position.set(cx, 0, 0); hemi.color.set(t.hemi[0]); hemi.groundColor.set(t.hemi[1]); hemi.intensity = j.sil ? 0 : t.hemi[2]; r.toneMappingExposure = t.exp; FX.fxRim.value.setRGB(...(j.sil ? [0, 0, 0] : t.rim)); FX.fxSunDir.value.set(...t.dir).normalize(); FX.fxFalloff.value = .011;
+    lamp.intensity = j.sil ? 0 : t.night * (j.lamp != null ? j.lamp : 26); lamp.position.set(cx - 2.6, 3.0, 3.2); lamp2.intensity = j.sil ? 0 : t.night * (j.lamp != null ? j.lamp : 16); lamp2.position.set(cx + 3.4, 2.4, -2.2); [bloom.strength, bloom.threshold, bloom.radius] = j.sil ? [0, 9, 0] : t.bloom;
+    const out = []; for (const q of j.chars) {
+      const o = q.o || {}, sp = q.spec || (q.bird ? PHX.spec(q.bird, o) : PEOPLE.spec(o, q.d || (q.seed != null ? crowd(q.seed) : o))); const c = q.bird ? PHX.make(sp, o) : PEOPLE.make(sp, o); c.g.position.set(q.x || 0, q.y || 0, q.z || 0); c.g.rotation.y = q.ry || 0; scene.add(c.g); PEOPLE.force(c, q.lod || 0); c.awake = !!q.awake; chars.push(c);
+      const cl = CLIPS[q.clip || 'Idle']; if (q.clip !== 'rest') { const a = c.mixer.clipAction(cl); a.play(); c.mixer.setTime(q.t == null ? .3 : q.t * cl.duration); c.cur = q.clip || 'Idle'; } if (q.mood) c.mood = q.mood; if (c.pose) c.pose(q); const G = c.geo[c.lod]; out.push({ tris: G.index.count / 3, verts: G.attributes.position.count, spec: q.say ? sp : undefined }); }
+    cam.fov = j.fov || 30; cam.position.set(...(j.cam || [0, 1.2, 6])); cam.lookAt(...(j.look || [0, .9, 0])); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); scene.updateMatrixWorld(true);
+    for (let i = 0; i < 40; i++) PEOPLE.update(.03, cam, { night: t.night, focus: j.focus ? new THREE.Vector3(...j.focus) : cam.position.clone().setY(cam.position.y - 1.3) });
+    for (const c of chars) { c.seen = 1e9; } for (let i = 0; i < 40; i++) { for (const c of chars) { c.face.t = 2; if (c.tick) c.tick(.03); } PEOPLE.update(.03, cam, { night: t.night, focus: j.focus ? new THREE.Vector3(...j.focus) : cam.position.clone().setY(cam.position.y - 1.3) }); }
+    if (j.sil) { scene.overrideMaterial = null; const bm = window._bm || (window._bm = new THREE.MeshBasicMaterial({ color: 0x15101c })); for (const c of chars) c.g.traverse(o => { if (o.isSkinnedMesh) { o.userData.m0 = o.material; o.material = bm; } }); }
+    r.info.reset(); if (j.sil) r.render(scene, cam); else comp.render(); return out; },
+  // lowest point of the body and slip of the planted foot, per clip
+  check(o, names, bird) {
+    const sp = bird ? PHX.spec(bird, o) : PEOPLE.spec(o, o), c = bird ? PHX.make(sp, o) : PEOPLE.make(sp, o); scene.add(c.g); PEOPLE.force(c, 1); const v = new THREE.Vector3(), P = c.mesh.geometry.attributes.position, res = {}; const B = PEOPLE._dbg.B;
+    for (const n of names) { c.mixer.stopAllAction(); const cl = CLIPS[n], a = c.mixer.clipAction(cl); a.play(); let lo = 9, hi = -9; const N = 12, slip = []; for (let k = 0; k < N; k++) { c.mixer.setTime(k / N * cl.duration * .999); c.g.updateMatrixWorld(true); c.mesh.skeleton.update(); let m = 9; for (let i = 0; i < P.count; i += 2) { c.mesh.getVertexPosition(i, v); v.applyMatrix4(c.mesh.matrixWorld); if (v.y < m) m = v.y; } lo = Math.min(lo, m); hi = Math.max(hi, m); }
+      const M = 48; let pz = null; for (let k = 0; k <= M; k++) { c.mixer.setTime(k / M * cl.duration * .9999); c.g.updateMatrixWorld(true); const f = ['l', 'r'].map(e => { const t = v.setFromMatrixPosition(c.bones[B['toes' + e]].matrixWorld).clone(); return t; }); if (pz) f.forEach((p, i) => { if (Math.min(p.y, pz[i].y) < .062) slip.push((p.z - pz[i].z) * M / cl.duration); }); pz = f; } slip.sort((a, b) => a - b); res[n] = { lo: +lo.toFixed(3), hi: +hi.toFixed(3), foot: slip.length ? +slip[slip.length >> 1].toFixed(2) : null, dur: +cl.duration.toFixed(2) }; } scene.remove(c.g); PEOPLE.dispose(c); return res; } };
+window.__ready = true;
+</script>
