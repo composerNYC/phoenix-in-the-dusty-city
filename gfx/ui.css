@@ -452,10 +452,11 @@ body.touch #botc>#dj,body.touch #botc>#cin{position:fixed;left:50%;transform:tra
 
 /* a panel that brings its own buttons owns the screen: the stick and the round buttons under it step aside */
 body.map #touchUI,body.touch:has(#dj:not([hidden])) #joy,body.touch:has(#dj:not([hidden])) .tpad,body.touch:has(#cin:not([hidden])) #joy,body.touch:has(#cin:not([hidden])) .tpad,body.touch.b2b #touchUI,body.touch.b2b #tl,body.touch.b2b #tr,body.touch.b2b #mm,body.touch:has(#cin:not([hidden])) #mm,body.touch:has(#cin:not([hidden])) #tl .quest{visibility:hidden}
+@media (max-height:480px){body.touch:has(#dj:not([hidden])) #tl .quest:not(.mini){visibility:hidden}}
 body.touch.b2b #topc{top:auto;bottom:calc(100% - 60px);visibility:hidden}
 body.touch #lakeRace{right:auto!important;left:calc(16px + env(safe-area-inset-left,0px))!important;top:calc(82px + env(safe-area-inset-top,0px))!important}
 body.touch #b2b .tr button{padding:3px 0;letter-spacing:-.02em}
-@media (max-height:480px){body.touch #b2b .bt .sub{white-space:normal;font-size:12px;line-height:1.2}body.touch #b2b .dinfo .tg{white-space:normal;line-height:1.2}body.touch #b2b .bm{grid-template-columns:1fr 184px 1fr}body.touch #b2b .deck{grid-template-columns:70px 1fr}body.touch #b2b .jog{width:70px;height:70px}}
+@media (max-height:480px){body.touch #b2b .bt .sub{white-space:normal;font-size:12px;line-height:1.2}body.touch #b2b .dinfo .tg{white-space:normal;line-height:1.2}body.touch #b2b .bm{grid-template-columns:1fr 200px 1fr}body.touch #b2b .vu{gap:2px}body.touch #b2b .vu i{width:4px}body.touch #b2b .hyp .mk span{white-space:nowrap}body.touch #b2b .deck{grid-template-columns:70px 1fr}body.touch #b2b .jog{width:70px;height:70px}}
 @media (max-height:480px){body.touch:has(#cin:not([hidden])) #topc{visibility:hidden}body.touch #titlecard{transform:translateX(24px) scale(.8)}}
 body.touch #gps b{white-space:normal;font-size:13px;line-height:1.2}
 
