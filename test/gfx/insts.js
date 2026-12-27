@@ -1,0 +1,4 @@
+// Which instanced meshes are on screen at the burners, how many copies each has and how big the pictures of the whole are
+(async()=>{const g=__game,S=g.state,c=g.soundCamps[0];S.landed=true;if(S.quest===0)S.quest=1;g.clearAir();S.time=23;g.P.pos.set(c.pos.x+4,0,c.pos.z+9);g.cam(2.2,.1,4.5);await new Promise(r=>setTimeout(r,5000));const M={};let all=0,still=0;
+g.scene.traverse(o=>{if(!o.isInstancedMesh)return;all++;const a=o.geometry.attributes.position.count,k=[o._src||'',o.geometry.type,a+'v',o.material.type,o.material.transparent?'transp':'',o.material.map?'map':'',o.instanceColor?'colors':'',o.castShadow?'casts':'',o.instanceMatrix.usage===35048?'moves':'still',o.frustumCulled?'':'nocull',o.material.onBeforeCompile!==g.THREE?.Material?.prototype.onBeforeCompile?'':''].join(' ');const m=M[k]=M[k]||{n:0,copies:0};m.n++;m.copies+=o.count;});
+return Object.entries(M).sort((a,b)=>b[1].n-a[1].n).slice(0,50).map(([k,v])=>v.n+' meshes '+v.copies+' copies '+k);})()

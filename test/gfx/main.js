@@ -4,7 +4,7 @@ const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', process.env.OUT || 'shots-gfxplan'); fs.mkdirSync(OUT, { recursive: true });
 app.setPath('userData', path.join(__dirname, 'ud'+(process.env.UD||'')));
-if (app.dock) app.dock.hide();
+app.commandLine.appendSwitch('disable-http-cache'); if (app.dock) app.dock.hide();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const GFX = process.env.GFX || 'high', PR = +(process.env.PR || 1.5);
 const VIEWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'views.json'), 'utf8'));
@@ -30,7 +30,13 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 1440, height: 900, show: false, webPreferences: { backgroundThrottling: false, offscreen: true } });
   win.webContents.setFrameRate(60);
   const errs = [];
-  win.webContents.on('console-message', (_e, level, msg) => { if (level >= 2) errs.push(msg); });
+  // a page can log 'MARK name' and later 'MARK end frames': prints how much processor time the page and the graphics process used per frame in between
+  let mk = null; const used = () => { const M = app.getAppMetrics(), id = [M.find(m => m.type === 'GPU').pid, win.webContents.getOSProcessId()]; return id.map(p => { const t = require('child_process').execFileSync('ps', ['-o', 'time=', '-p', String(p)], { encoding: 'utf8' }).trim().split(':').map(Number); return t.reduce((a, b) => a * 60 + b, 0) * 1000; }); };
+  const mark = msg => { const u = used(), a = msg.split(' '); if (a[1] !== 'end') { mk = [msg.slice(5), u]; return; } const n = +a[2]; console.log('CPU per frame:', mk[0], '| graphics process', ((u[0] - mk[1][0]) / n).toFixed(1), 'ms | page', ((u[1] - mk[1][1]) / n).toFixed(1), 'ms', a.slice(3).join(' ')); };
+  win.webContents.on('console-message', (_e, level, msg) => { if (/^MARK/.test(msg)) mark(msg); if (level >= 2 && !/Electron Security/.test(msg)) errs.push(msg.slice(0, 600)); });
+  if (process.env.INJECT) { await win.loadURL('about:blank'); if (!win.webContents.debugger.isAttached()) win.webContents.debugger.attach(); await win.webContents.debugger.sendCommand('Page.enable'); await win.webContents.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, process.env.INJECT), 'utf8') }); }
+  // PIN=1: the same picture every run. Math.random is seeded before the game loads and art cars and other vehicles are held where they spawned, so two builds can be compared.
+  if (process.env.PIN) { await win.loadURL('about:blank'); if (!win.webContents.debugger.isAttached()) win.webContents.debugger.attach(); await win.webContents.debugger.sendCommand('Page.enable'); await win.webContents.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{let a=${+process.env.PIN * 7919 | 0};Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})()` }); }
   await win.loadURL(`http://127.0.0.1:${process.env.PORT||8792}/index.html${process.env.QUERY||''}`);
   const js = s => win.webContents.executeJavaScript(s).catch(e => 'ERR ' + e.message);
   for (let i = 0; i < 60; i++) { if (await js('!!window.__game')) break; await sleep(1000); }
@@ -40,9 +46,14 @@ app.whenReady().then(async () => {
   for (let i = 0; i < 60 && !(await js('!!window.__game')); i++) await sleep(1000);
   if (batch === 'ui') { await sleep(1500); await shot('ui-01-start'); }
   for (let i = 0; i < 30; i++) { if (await js(`(()=>{if(!__game.state.started)__game.startGame(false);return __game.state.started})()`) === true) break; await sleep(1000); }
+  if (process.env.PIN) await js(`(()=>{const g=__game,L=g.vehicles.map(v=>[v,v.g.position.clone(),v.heading]);const hold=()=>{for(const [v,p,h] of L){if(v.driven||v===g.P.vehicle||!v.g.parent)continue;v.g.position.copy(p);v.heading=h;v.speed=0;}requestAnimationFrame(hold);};requestAnimationFrame(hold);})()`);
   await sleep(2500);
-  console.log('SETUP', JSON.stringify(await js(`(()=>{const g=__game;g.settings.gfx='${GFX}';g.settings.fps=60;g.applySettings();g.fixPR(${PR});return{gfx:g.settings.gfx,dpr:window.devicePixelRatio,gl:(()=>{const gl=g.renderer.getContext();const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'?'})(),webgpu:!!navigator.gpu,ua:navigator.userAgent}})()`)));
-  if (process.env.EVAL_FILE) { const r = await js(fs.readFileSync(path.join(__dirname, process.env.EVAL_FILE), 'utf8')); console.log('RESULT', typeof r === 'string' ? r : JSON.stringify(r, null, 1)); console.log('ERRORS', JSON.stringify(errs.slice(0, 10))); app.quit(); return; }
+  console.log('SETUP', JSON.stringify(await js(`(()=>{const g=__game;g.settings.gfx='${GFX}';g.settings.fps=60;g.applySettings();g.fixPR(${PR});return{loadMs:g.loadMs|0,gfx:g.settings.gfx,dpr:window.devicePixelRatio,gl:(()=>{const gl=g.renderer.getContext();const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'?'})(),webgpu:!!navigator.gpu,ua:navigator.userAgent}})()`)));
+  // memory held by the graphics process, in MB (a leak on the card shows only here)
+  const mem = () => { try { const g = app.getAppMetrics().find(m => m.type === 'GPU'); const o = require('child_process').execFileSync('/usr/bin/footprint', [String(g.pid)], { encoding: 'utf8' }); return (o.match(/Footprint: ([\d.]+ \w+)/) || [])[1] || '?'; } catch (e) { return 'unknown'; } };
+  if (process.env.EVAL_FILE) {   // one script, or several with commas between them
+    for (const f of process.env.EVAL_FILE.split(',')) { const r = await js(fs.readFileSync(path.join(__dirname, f), 'utf8')); console.log('RESULT', f, typeof r === 'string' ? r : JSON.stringify(r, null, 1)); console.log('GPU MEMORY after', f, mem()); }
+    console.log('ERRORS', JSON.stringify(errs.slice(0, 10))); app.quit(); return; }
   const prep = (s, time) => `(()=>{if(!document.querySelector('#modal').hidden)document.querySelector('#mbtn').click();const g=__game,S=g.state;g.clearAir();S.landed=true;if(S.quest===0)S.quest=1;g.setWanted&&g.setWanted(0);${s.setup || ''};S.time=${time};S.nextStorm=S.time+50;S.nextRain=S.time+50;S.dust=0;S.dustTarget=0;S.rain=0;S.rainTarget=0;g.cam(${s.cam || '0,.25,9'});return 'ok'})()`;
   if (batch === 'ui') {
     const s = VIEWS.find(v => v.name === 'camp-home');
@@ -58,10 +69,28 @@ app.whenReady().then(async () => {
   const list = VIEWS.filter((v, i) => (process.env.ONLY ? process.env.ONLY.split(',').includes(v.name) : (half === 'A' ? i % 2 === 0 : i % 2 === 1)) && !(v.skip || []).includes(tod));
   for (const s of list) {
     const r = await js(prep(s, TIMES[tod]));
-    await sleep(s.wait || 3800); if (s.after) { await js(s.after); await sleep(1200); }
+    await sleep(+process.env.WAIT || s.wait || 3800); if (s.after) { await js(s.after); await sleep(1200); }
+    // AB=1 (needs QUERY='?gfxkeep'): one frozen moment drawn with the batches and without them; prints how many pixels differ and saves both and the difference
+    if (process.env.AB) {
+      await js(`(()=>{const n=performance.now.bind(performance),t=n();__game.state.paused=true;performance.now=()=>t;})()`); await sleep(1500); const A = await win.webContents.capturePage(); const st = await js('JSON.stringify([__game.BT.stats(),__game.VFX.stats(),__game.WALK.stats(),__game.renderer.info.render.calls])');
+      await js('__game.BT.bypass(true);__game.VFX.bypass(true);__game.WALK.bypass(true);0'); await sleep(2500); const B = await win.webContents.capturePage(); await js('__game.BT.bypass(false);__game.VFX.bypass(false);__game.WALK.bypass(false);0'); await sleep(1200); const A2 = await win.webContents.capturePage();
+      const a = A.toBitmap(), b = B.toBitmap(), c = A2.toBitmap(), d = Buffer.alloc(a.length), sz = A.getSize(); let big = 0, noise = 0, sum = 0; for (let i = 0; i < a.length; i += 4) { const e = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])), f = Math.max(Math.abs(a[i] - c[i]), Math.abs(a[i + 1] - c[i + 1]), Math.abs(a[i + 2] - c[i + 2])); sum += e; if (e > 20) big++; if (f > 20) noise++; d[i] = d[i + 1] = d[i + 2] = Math.min(255, e * 4); d[i + 3] = 255; }
+      const px = a.length / 4, W = Math.round(Math.sqrt(px * sz.width / sz.height)), H = Math.round(px / W); for (const [n, im] of [['batched', A], ['plain', B], ['diff', require('electron').nativeImage.createFromBitmap(d, { width: W, height: H })]]) fs.writeFileSync(path.join(OUT, `ab-${tod}-${s.name}-${n}.png`), im.resize({ width: 1152 }).toPNG());
+      console.log('AB', s.name, tod, 'changed pixels %', (big / px * 100).toFixed(3), 'noise %', (noise / px * 100).toFixed(3), 'mean', (sum / px).toFixed(3), st);
+      await js('delete performance.now;__game.state.paused=false;0'); await sleep(500); continue;
+    }
     const m = await js(MEASURE);
+    if (process.env.PROFILE) {   // where the main thread's time goes: self and total ms per frame by function
+      const D = win.webContents.debugger; if (!D.isAttached()) D.attach(); await D.sendCommand('Profiler.enable'); await D.sendCommand('Profiler.setSamplingInterval', { interval: 200 });
+      await D.sendCommand('Profiler.start'); const f0 = await js('__game.renderer.info.render.frame'); await sleep(3000); const f1 = await js('__game.renderer.info.render.frame'); const { profile: P } = await D.sendCommand('Profiler.stop');
+      const N = new Map(P.nodes.map(n => [n.id, n])), self = new Map(), par = new Map(); for (const n of P.nodes) for (const c of n.children || []) par.set(c, n.id); P.samples.forEach((id, i) => self.set(id, (self.get(id) || 0) + P.timeDeltas[i] / 1000));
+      const name = n => (n.callFrame.functionName || '(anon)') + ' ' + n.callFrame.url.split('/').pop().replace(/\?.*/, '') + ':' + (n.callFrame.lineNumber + 1) + ':' + n.callFrame.columnNumber, S = {}, T = {};
+      for (const [id, ms] of self) { S[name(N.get(id))] = (S[name(N.get(id))] || 0) + ms; const seen = new Set(); for (let q = id; q; q = par.get(q)) { const k = name(N.get(q)); if (!seen.has(k)) { seen.add(k); T[k] = (T[k] || 0) + ms; } } }
+      const wall = (P.endTime - P.startTime) / 1000, frames = (await js('0'), wall / m.ms), top = (O, n) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => (v / frames).toFixed(2) + '  ' + k).join('\n');
+      console.log('SELF ms/frame\n' + top(S, 40) + '\nTOTAL ms/frame\n' + top(T, 60)); void f0; void f1;
+    }
     await shot(`${tod}-${s.name}`);
-    console.log('ROW', JSON.stringify(Object.assign({ view: s.name, tod, ok: r }, m)));
+    console.log('ROW', JSON.stringify(Object.assign({ view: s.name, tod, ok: r, gpuMem: mem() }, m)));
   }
   console.log('ERRORS', JSON.stringify(errs.slice(0, 10)));
   app.quit();

@@ -16,4 +16,4 @@ PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));prin
 python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 & SRV=$!
 trap 'kill $SRV 2>/dev/null; rm -f "$LOCK/pid"; rmdir "$LOCK" 2>/dev/null' EXIT
 sleep 1
-"$MAIN/desktop/node_modules/.bin/electron" "test/gfx${RUNNER:+/$RUNNER}" 2>&1 | grep -vE 'ERROR:|Security Warning|^$|Policy set|this app|For more info|electronjs|This warning|once the app'
+"$MAIN/desktop/node_modules/.bin/electron" "test/gfx${RUNNER:+/$RUNNER}" 2>&1 | grep --line-buffered -vE 'ERROR:|Security Warning|^$|Policy set|this app|For more info|electronjs|This warning|once the app'

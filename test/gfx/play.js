@@ -1,0 +1,26 @@
+// Play smoke test: does the game still work? Walk, shoot, bike, art car, bus, club, tent, a day and a night, the burn, the Moon and back.
+// Prints one line per step with the facts it checked, the frame counters and any page errors.
+(async()=>{const g=__game,S=g.state,P=g.P,sl=ms=>new Promise(r=>setTimeout(r,ms)),out=[],bad=[];
+const oe=console.error;console.error=(...a)=>{bad.push(a.map(x=>x&&x.stack||String(x)).join(' ').slice(0,300));oe(...a);};window.addEventListener('error',e=>bad.push('page '+e.message));
+const key=(c,d)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:c,key:c,bubbles:true})),tap=async(c,ms=120)=>{key(c,1);await sl(ms);key(c,0);await sl(150);};
+const close=()=>{const m=document.querySelector('#modal');if(m&&!m.hidden)document.querySelector('#mbtn').click();S.paused=false;};
+const step=async(n,f)=>{let r;try{close();r=await f();close();}catch(e){r='FAILED '+(e.stack||e).slice(0,300);}out.push(n+': '+(typeof r==='string'?r:JSON.stringify(r))+' | mode '+[P.vehicle&&P.vehicle.kind,P.sky&&'sky',P.flying&&'fly',g.MOON.S.on&&'moon'].filter(Boolean).join()+' at '+(P.pos.x|0)+','+(P.pos.z|0)+(S.paused?' PAUSED':''));};
+g.settings.gfx='high';g.applySettings();g.clearAir();S.landed=true;if(S.quest===0)S.quest=1;S.time=13;S.nextStorm=S.nextRain=1e9;
+await step('walk',async()=>{P.pos.set(0,0,60);await sl(600);const a=P.pos.clone();key('KeyW',1);await sl(1500);key('KeyW',0);return{moved:+a.distanceTo(P.pos).toFixed(1)};});
+await step('jump and roll',async()=>{await tap('Space');const y=P.pos.y;await sl(900);await tap('KeyZ');await sl(700);return{up:+y.toFixed(2)};});
+await step('shoot',async()=>{g.giveWeapon('splatter');await sl(400);g.equip('splatter');g.addAmmo('splatter',60);await sl(800);const a=g.armed(),n=g.ammoOf('splatter');const v=()=>JSON.stringify(g.ammoOf('splatter')),b=v();g.mouse.l=true;await sl(1200);g.mouse.l=false;await sl(400);const c=v();g.holster();return{armed:!!a,ammo:b+' -> '+c};});
+const ride=async(v,ms=2200)=>{P.pos.set(v.pos.x+(v.r||2)+1,0,v.pos.z);await sl(500);g.enterVehicle(v);await sl(500);const a=v.pos.clone(),on=P.vehicle===v;key('KeyW',1);await sl(ms);key('KeyW',0);await sl(300);const d=a.distanceTo(v.pos);g.exitVehicle();await sl(500);return{on,drove:+d.toFixed(1),off:!P.vehicle};};
+await step('bike',()=>ride(g.vehicles.find(v=>v.kind==='bike'&&!v.driven)));
+await step('art car',()=>ride(g.artCars.find(v=>!v.stadenco&&!v.bus)));
+await step('bus',async()=>{const v=g.artCars.find(v=>v.stadenco);if(!v)return'no bus';P.pos.set(v.pos.x+(v.r||4)+1,0,v.pos.z);await sl(900);g.interact();await sl(500);const m=document.querySelector('#modal'),q=!m.hidden,b=[...m.querySelectorAll('button')].find(b=>/just drive/i.test(b.textContent));if(b)b.click();await sl(900);const on=P.vehicle===v,a=v.pos.clone();key('KeyW',1);await sl(2500);key('KeyW',0);const d=+a.distanceTo(v.pos).toFixed(1);if(P.vehicle)g.exitVehicle();await sl(900);return{asked:q,on,drove:d,off:!P.vehicle};});
+await step('club',async()=>{S.time=22;const c=g.CLUBS._test.list[0],p=g.CLUBS._test.toWorld(c,0,0,6);P.pos.set(p.x,0,p.z);await sl(2500);return{inside:g.CLUBS.inside(c,P.pos.x,P.pos.z)};});
+await step('tent',async()=>{const t=g.HOME_TENT;P.pos.set(t.x,0,t.z);await sl(1500);return{home:g.inHomeTent()};});
+await step('far tent',async()=>{const h=4.25/12*Math.PI*2;P.pos.set(Math.sin(h)*884,0,-Math.cos(h)*884);await sl(2500);const t=g.tentAt&&g.tentAt(P.pos.x,P.pos.z);return{tent:!!t,where:document.querySelector('#where').textContent};});
+await step('fly',async()=>{P.pos.set(0,0,120);await sl(400);g.toggleFly();await sl(1500);const f=P.flying,y=P.pos.y;g.toggleFly();await sl(1200);g.clearAir();return{flew:!!f,y:+y.toFixed(1)};});
+await step('day night day',async()=>{P.pos.set(0,0,80);for(const t of[13,17.45,18.7,23,28.5,30,37]){S.time=t;await sl(700);}return{night:g.night};});
+await step('dust and rain',async()=>{S.dustTarget=1;S.stormEnd=S.time+50;await sl(2500);const d=S.dust;S.dustTarget=0;S.dust=0;S.rainTarget=1;S.rainEnd=S.time+50;await sl(2000);const r=S.rain;S.rainTarget=0;S.rain=0;return{dust:+d.toFixed(2),rain:+r.toFixed(2)};});
+await step('the Man burns',async()=>{P.pos.set(0,0,95);const t=S.time;S.time=22;g.setBurns(S.time+.02,1e9);await sl(9000);const c=g.renderer.info.render;S.time+=.5;await sl(4000);return{time:S.time.toFixed(2)};});
+await step('to the Moon',async()=>{g.setBurns(1e9,1e9);const u=g.BC.PLACES.find(q=>q.id==='ufo');P.pos.set(u.x+6,0,u.z+6);await sl(4000);const ok=g.moonTrip(u);for(let i=0;i<30&&g.MOON.S.ph!=='go'&&g.MOON.S.on;i++)await sl(500);await sl(2500);g.MOON._dbg.toMoon();for(let i=0;i<30&&g.MOON.S.ph!=='moon'&&g.MOON.S.on;i++)await sl(500);const ph=g.MOON.S.ph;key('KeyW',1);await sl(2500);key('KeyW',0);return{ok,ph};});
+await step('home again',async()=>{g.MOON._dbg.launch();for(let i=0;i<90&&g.MOON.S.on;i++)await sl(500);await sl(2500);return{on:g.MOON.S.on,where:document.querySelector('#where').textContent};});
+await step('levels',async()=>{const r=[];for(const q of['low','medium','ultra','high']){g.settings.gfx=q;g.applySettings();await sl(1500);r.push(q+' '+g.BT.stats().drawn);}return r;});
+return{steps:out,errors:bad.slice(0,12),batches:g.BT.stats(),billboards:g.VFX.stats(),walk:g.WALK.stats()};})()

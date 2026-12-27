@@ -1,0 +1,9 @@
+// Which textures live on the graphics card, how big are they, and why aren't they in the shared arrays (gfx/atlas.js)?
+(async()=>{const g=__game,r=g.renderer,S=g.state,sl=ms=>new Promise(r=>setTimeout(r,ms)),P=r.properties,out={};
+const live=t=>t&&t.isTexture&&P.has(t)&&P.get(t).__webglTexture;
+const scan=()=>{const by={},seen=new Set();let mb=0;const add=(t,who)=>{if(!live(t)||seen.has(t))return;seen.add(t);const im=t.image||{},w=im.width||0,h=im.height||0;mb+=w*h*(t.type===1015?16:t.type===1016?8:4)*(t.generateMipmaps?1.33:1)*(im.depth||1)/1048576;by[who]=by[who]||[0,0,{}];by[who][0]++;by[who][1]+=w*h*4*1.33/1048576;const k=w+'x'+h;by[who][2][k]=(by[who][2][k]||0)+1;};
+ g.scene.traverse(o=>{if(o.isSkinnedMesh)add(o.skeleton.boneTexture,'bones');const L=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of L)for(const k in m){const t=m[k];if(t&&t.isTexture){const why=o.isSprite?'sprite':o.isInstancedMesh?'instanced':o.isSkinnedMesh?'skinned':o.isPoints?'points':m.transparent?'transparent':k!=='map'&&k!=='emissiveMap'?k:o._b&&o._b.no?'refused '+(o._b.L?o._b.L.ok?'mesh':'material':'object'):o._b?'batched':'never seen';add(t,why);}}});
+ return{live:r.info.memory.textures,inScene:seen.size,mb:Math.round(mb),by:Object.fromEntries(Object.entries(by).sort((a,b)=>b[1][0]-a[1][0]).map(([k,v])=>[k,v[0]+' tex '+Math.round(v[1])+' MB '+Object.entries(v[2]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x.join(':')).join(' ')]))};};
+S.landed=true;S.nextStorm=S.nextRain=1e9;S.time=13;await sl(1500);out.start=scan();
+for(const [h,r0] of[[4.25,335],[6,300],[8,400],[10,335],[2,300],[4.25,884],[7,900]]){const a=h/12*Math.PI*2;g.P.pos.set(Math.sin(a)*r0,0,-Math.cos(a)*r0);await sl(2500);}
+g.P.pos.set(0,0,80);await sl(3000);out.afterLap=scan();out.atlas=g.BT.stats().pictures;return out;})()
