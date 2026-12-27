@@ -6,6 +6,8 @@ cd "$(dirname "$0")"; G=../..
 rm -rf dist; mkdir -p dist/mod dist/data; T=$(mktemp -d)
 cp index.html dist/
 for m in artkit.js artcars.js artcars2.js gunkit.js fortvehicles.js props.js dali.js masters.js tents.js stadium.js moon.js; do cp $G/$m dist/mod/; done
+# and whatever those import (./gfx/look.js and friends), so no model fails to load
+while :; do N=0; for q in $(cd dist/mod && grep -oE "from '\./[^'?]+\.js" *.js $(ls gfx/*.js 2>/dev/null) | sed "s/:from '\.\//|/"); do d=$(dirname "${q%%|*}"); p="${q##*|}"; [ "$d" = . ] || p="$d/$p"; if [ ! -f "dist/mod/$p" ]; then mkdir -p "dist/mod/$(dirname "$p")"; cp "$G/$p" "dist/mod/$p"; N=1; fi; done; [ $N = 1 ] || break; done
 # the bible needs two builders moon.js keeps private
 sed -i '' -e 's/^function buildSaucer(/export function buildSaucer(/' -e 's/^function buildRocket(/export function buildRocket(/' dist/mod/moon.js
 mkdir -p dist/ph

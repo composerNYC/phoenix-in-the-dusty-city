@@ -2,6 +2,7 @@
 // Every builder returns { g, update(dt, t, ctx), ...extras }. g origin = ground centre (unless noted), facing +Z, metres.
 // ctx = { night: 0..1 }. Emissive parts > 1 glow through the game's bloom at night.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { SAFE } from './gfx/look.js?v=2';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -94,6 +95,30 @@ function mergeStatic(root) {
   }
   return root;
 }
+
+// ============================================================ run-time prop pool
+// The glider, Ranger drones, blimp and helicopter are built while the game runs, again and again (every canopy, every chase).
+// Each build makes new canvas textures, materials and merged geometry, and the game only ever takes the old one out of the
+// scene, so the GPU memory would pile up. Instead each kind is kept in a small pool: a copy that is no longer in the scene
+// is handed out again, with every node's transform and visibility put back the way it was built. The game still sets the
+// position and drives update() itself, exactly as with a fresh build. New copies are only made while all are in use.
+const POOL = new Map();
+function inScene(o) { for (let p = o; p; p = p.parent) if (p.isScene) return true; return false; }
+function snapshot(g) { const s = []; g.traverse(o => s.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), o.visible, o.rotation.order])); return s; }
+function pooled(key, build) {
+  let list = POOL.get(key); if (!list) POOL.set(key, list = []);
+  for (const e of list) {
+    const g = e.b.g; if (inScene(g)) continue;
+    if (g.parent) g.parent.remove(g);
+    for (const [o, p, q, sc, vis, ord] of e.snap) { o.rotation.order = ord; o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); o.visible = vis; }
+    return e.b;
+  }
+  const b = build(); list.push({ b, snap: snapshot(b.g) }); return b;
+}
+export function buildGlider(kind = 'parachute') { return pooled('glider-' + kind, () => makeGlider(kind)); }
+export function buildRangerDrone() { return pooled('drone', makeRangerDrone); }
+export function buildRangerBlimp() { return pooled('blimp', makeRangerBlimp); }
+export function buildRangerHeli() { return pooled('heli', makeRangerHeli); }
 
 // ============================================================ shared geometry
 const G = {
@@ -411,8 +436,8 @@ export function buildArtPlane() {
     nm, sprites, strings, extras: { door, props, ramp, wingspan: 30.5, length: 27 },
     update(dt, t, ctx, night) {
       for (const p of props) if (p === disco) p.rotation.y += dt * .9; else p.rotation.z += dt * 28;
-      const on = (t * 1.3 % 1) < .08; strobe.material.opacity = on ? 1 : 0; strobeM.emissiveIntensity = on ? 6 : .3;
-      crestM.emissiveIntensity *= .85 + .3 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 3.1));
+      const on = SAFE.amount(Math.max(0, Math.sin(t * 5)) ** 6); strobe.material.opacity = on; strobeM.emissiveIntensity = .3 + 5 * on;   // a beacon that swells (0.8 a second), it does not blink
+      crestM.emissiveIntensity *= SAFE.flame(t, .15);
     },
   });
 }
@@ -613,7 +638,7 @@ function gliderParachute(g, nm, sprites) {
     },
   };
 }
-export function buildGlider(kind = 'parachute') {
+function makeGlider(kind) {
   seedFrom('glider-' + kind);
   const g = new THREE.Group(), nm = [], sprites = [];
   const fn = { phoenix: gliderPhoenix, butterfly: gliderButterfly, balloon: gliderBalloon, parachute: gliderParachute }[kind] || gliderParachute;
@@ -730,7 +755,7 @@ function rangerTextTex(text, w = 256, h = 64, bg = '#3f4a24', fg = '#f2c14e') {
   const [c, x] = cnv(w, h); x.fillStyle = bg; x.fillRect(0, 0, w, h); x.strokeStyle = fg; x.lineWidth = h * .08; x.strokeRect(h * .08, h * .08, w - h * .16, h - h * .16);
   x.fillStyle = fg; x.font = `900 ${h * .5}px "Trebuchet MS", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h * .54); return ctex(c);
 }
-export function buildRangerDrone() {
+function makeRangerDrone() {
   seedFrom('drone');
   const g = new THREE.Group(), nm = [], sprites = [];
   const hov = grp(g);
@@ -875,7 +900,7 @@ function ledTex() {
   x.fillStyle = '#0a0806'; for (let i = 0; i < W; i += 6) x.fillRect(i, 0, 2, H); for (let j = 0; j < H; j += 6) x.fillRect(0, j, W, 2);
   const t = ctex(c, true); t.wrapT = THREE.ClampToEdgeWrapping; return t;
 }
-export function buildRangerBlimp() {
+function makeRangerBlimp() {
   seedFrom('blimp');
   const g = new THREE.Group(), nm = [], sprites = [], props = [];
   const L = 11, Rm = 3.4, rAt = (z) => Rm * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z) / L, 2.2)), .5) * (z < 0 ? 1 - .12 * (-z / L) : 1);
@@ -945,7 +970,7 @@ export function buildRangerBlimp() {
 // Chunky toy chopper that ropes a squad of Rangers down. Origin = cabin centre, nose +Z, about 9 m long.
 // extras: rotor, tail (spinning groups), head + beam (searchlight, aim with head.rotation.x/y), doors (local rope tops),
 // ropes (meshes hanging from each door, unit length: set scale.y = length in metres and visible).
-export function buildRangerHeli() {
+function makeRangerHeli() {
   seedFrom('heli');
   const g = new THREE.Group(), nm = [], sprites = [];
   const olive = mat(0x5b6634, { roughness: .5, metalness: .1 }), khaki = mat(0xd2bd82, { roughness: .55 }), dark = mat(0x22261a, { roughness: .5 }), orange = mat(0xff7a1f, { roughness: .45 });

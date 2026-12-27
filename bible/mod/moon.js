@@ -10,6 +10,7 @@
 // The city is not touched while Phoenix is away: P.pos stays at the Landing Site (a save made on the Moon resumes there), and only
 // dropHome() at the very end moves Phoenix, into a skydive over the Man.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { SAFE } from './gfx/look.js?v=2';
 import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js/+esm';
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js/+esm';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js/+esm';
@@ -520,18 +521,18 @@ function updateUp(dt, t) {
   X.world(dt); prewarm(); const g = X.player.g, k = ease(clamp((t - .4) / (UP_T - .6), 0, 1)), P = keep.from;
   g.position.set(lerp(P.x, site.x, k * .8), P.y + k * 23, lerp(P.z, site.z, k * .8)); g.rotation.set(0, t * 2.2, 0); g.visible = true;
   X.play(X.player, 'Jump_Idle', .3); X.player.mixer.update(dt);
-  upBeam.material.opacity = Math.min(.4, t * .5) * (.8 + .2 * Math.sin(t * 20));
+  upBeam.material.opacity = Math.min(.4, t * .5) * (.6 + .4 * SAFE.wave(t, 2));
   if (Math.random() < dt * 40) X.emitSpark(g.position.x + (Math.random() - .5) * 4, g.position.y + Math.random() * 2, g.position.z + (Math.random() - .5) * 4, X.color(0x9dff3a), 3, 1);
   const cam = X.camera, a = Math.atan2(P.x - site.x, P.z - site.z) + .5;
   cam.position.set(site.x + Math.sin(a) * 22, 2.5 + k * 6, site.z + Math.cos(a) * 22); cam.lookAt(g.position.x, g.position.y + 1 + k * 4, g.position.z);
   caption('Beamed up!'); fade(smooth(UP_T - .5, UP_T, t));
-  if (t >= UP_T) { X.scene.remove(upBeam); upBeam.geometry.dispose(); upBeam = null; S.ph = 'go'; S.t = 0; toSpace(false); }
+  if (t >= UP_T) { X.scene.remove(upBeam); upBeam.geometry.dispose(); upBeam.material.dispose(); upBeam = null; S.ph = 'go'; S.t = 0; toSpace(false); }
 }
 function updateGo(dt, t) {
   const u = clamp(ease(clamp(t / GO_T, 0, 1)) * .55 + clamp(t / GO_T, 0, 1) * .45, 0, 1);
   const roll = Math.sin(t * .9) * .12 + (t > 8.6 && t < 13 ? Math.sin(t * 3.1) * .35 : 0);
   const p = poseFlight(saucer, u, roll);
-  saucer.userData.lights.forEach((l, i) => l.material.emissiveIntensity = 1 + 3 * (Math.sin(t * 8 - i * .7) * .5 + .5));
+  saucer.userData.lights.forEach((l, i) => l.material.emissiveIntensity = 1 + 3 * SAFE.wave(t, 1.2, -i * .7));
   const g = X.player.g; X.play(X.player, t > 8.4 && t < 12.8 ? 'Jump_Idle' : 'Cheer', .3); X.player.mixer.update(dt);
   flightCam(t, p, false);
   if (t > 8.6 && t < 13) { const s = .25 * Math.sin((t - 8.6) / 4.4 * Math.PI); X.camera.rotateZ(Math.sin(t * 17) * .01 * s * 4); }
@@ -573,10 +574,10 @@ function updateMoon(dt) {
   R.mStars.position.copy(X.camera.position); R.mSky.position.copy(X.camera.position);
   R.mSun.position.copy(M.pos).addScaledVector(R.sunDir, 300); R.mSun.target.position.copy(M.pos);
   // the base, the note
-  const t = performance.now() * .001, B = R.base; B.beacon.material.emissiveIntensity = (Math.sin(t * 4) > 0 ? 4 : .2); B.beacon2.material.emissiveIntensity = (Math.sin(t * 4 + 1.5) > 0 ? 4 : .2);
+  const t = performance.now() * .001, B = R.base; B.beacon.material.emissiveIntensity = .3 + 3.7 * SAFE.pulse(t, .64); B.beacon2.material.emissiveIntensity = .3 + 3.7 * SAFE.pulse(t + .37, .64);
   B.beams.forEach((b, i) => { b.rotation.set(.32 * Math.sin(t * .5 + i * 2.1), 0, .32 * Math.cos(t * .37 + i)); });
   const Bl = R.bill; Bl.dollar.rotation.y = t * 1.4; Bl.dollar.position.y = 4.6 + Math.sin(t * 2) * .3;
-  saucer2.rotation.y = t * .4; saucer2.position.y = 15 + Math.sin(t * .8) * .6; saucer2.userData.lights.forEach((l, i) => l.material.emissiveIntensity = 1 + 3 * (Math.sin(t * 6 - i * .7) * .5 + .5)); saucer2.userData.beam.material.opacity = .12 + .05 * Math.sin(t * 3);
+  saucer2.rotation.y = t * .4; saucer2.position.y = 15 + Math.sin(t * .8) * .6; saucer2.userData.lights.forEach((l, i) => l.material.emissiveIntensity = 1 + 3 * SAFE.wave(t, .95, -i * .7)); saucer2.userData.beam.material.opacity = .12 + .05 * Math.sin(t * 3);
   // $10,000 under the note, once a week
   const st = X.state.stats.moon, dB = Math.hypot(M.pos.x - BILL.x, M.pos.z - BILL.z);
   if (!st.cash && dB < 6 && M.pos.y < heightAt(BILL.x, BILL.z) + 2) collect();
