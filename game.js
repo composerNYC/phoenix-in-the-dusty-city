@@ -24,7 +24,8 @@ import * as VFX from './gfx/vfx.js?v=2';
 import * as WALK from './gfx/walk.js?v=1';
 import * as LOOKS from './gfx/look.js?v=2';
 import * as CL from './gfx/citylights.js?v=1';
-import { lamp, init as initLamps, update as shareLamps, stats as lampStats } from './gfx/lamps.js?v=1';
+import { lamp, init as initLamps, update as shareLamps } from './gfx/lamps.js?v=1';
+import { thin } from './gfx/thin.js?v=1';
 import * as GROUNDP from './gfx/ground.js?v=1';
 import * as SKYP from './gfx/sky.js?v=1';
 import * as AIRP from './gfx/air.js?v=1';
@@ -4329,7 +4330,7 @@ function artCarFarLOD(a){
     else{mm=m;key='m'+m.uuid;if(m.vertexColors&&src.attributes.color)geo.setAttribute('color',src.attributes.color.clone());if(src.attributes.lit)geo.setAttribute('lit',src.attributes.lit.clone());if(src.attributes.uv)geo.setAttribute('uv',src.attributes.uv.clone());else geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));}
     if(!buckets.has(key))buckets.set(key,{mm,geos:[]});buckets.get(key).geos.push(geo);});
   const far=new THREE.Group();far.name='far';far.visible=false;
-  for(const b of buckets.values()){const mg=mergeGeometries(b.geos,false);if(!mg)continue;const mesh=new THREE.Mesh(mg,b.mm);mesh.castShadow=false;mesh.receiveShadow=true;far.add(mesh);}
+  for(const b of buckets.values()){let mg=mergeGeometries(b.geos,false);if(!mg)continue;if(!LOOKS.OLD&&!b.mm.map&&!b.mm.emissiveMap)mg=thin(mg,.1);const mesh=new THREE.Mesh(mg,b.mm);mesh.castShadow=false;mesh.receiveShadow=true;far.add(mesh);}
   g.add(far);
   // shadow stand-in: the far model, switched on only while the shadow map is drawn (see shadowProxies)
   const sh=new THREE.Group();sh.name='shadowProxy';sh.visible=false;for(const m of far.children){const c=new THREE.Mesh(m.geometry,m.material);c.castShadow=true;c.receiveShadow=false;sh.add(c);}

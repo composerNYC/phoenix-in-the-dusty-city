@@ -149,6 +149,7 @@ function build() {
 // ======================================================================= the wobble
 const _d = new THREE.Vector3();
 function kick(i, x, y, z) { const v = L[i].v; v.x += x; v.y += y; v.z += z; }
+let lag = 0, rest = 0;
 function wobble(dt) {
   const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n;
   for (const s of L) { for (let k = 0; k < n; k++) { s.v.addScaledVector(s.p, -150 * h).multiplyScalar(Math.exp(-2.6 * h)); s.p.addScaledVector(s.v, h); } const m = s.p.length(); if (m > .72) { s.p.multiplyScalar(.72 / m); s.v.multiplyScalar(.7); } }
@@ -265,6 +266,6 @@ export function update(dt) {
   B.eyes.forEach((e, i) => { e.scale.y = A.blink < 0 ? .12 : 1; const q = B.pupils[i].position; if (dz) q.set(Math.sin(clock * 7 + i * 2) * .07, Math.cos(clock * 7 + i * 2) * .09, 0); else q.set(Math.sin(rel) * .07, angry ? -.03 : 0, 0); });
   B.brows.forEach((b, i) => { const s = i ? 1 : -1; b.rotation.z += (s * (angry ? .5 : -.08) - b.rotation.z) * Math.min(1, dt * 10); });
   B.stars.visible = dz > 0; B.stars.rotation.y = clock * 3; B.M.skin.emissiveIntensity = A.flash * .45;
-  if (far < 220) wobble(dt);
+  if (far < 220) { lag += dt; if (far < 45 || ++rest % 4 === 0) { wobble(Math.min(.1, lag)); lag = 0; } }   // from afar a jiggle every fourth frame is plenty: it rewrites every corner of him
 }
 export const _dbg = { A, L, get B() { return B; }, go, kick, down, bump };

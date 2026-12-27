@@ -83,7 +83,7 @@ function material(which) {
 let gap = null;
 export function hole(from, to, on) { gap = on ? { a: from, b: to } : null; }
 const _h = new THREE.Vector3(), _l = new THREE.Vector3();
-function inGap(o) { const g = o.geometry; if (!g.boundingSphere) return false; _h.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); _l.subVectors(gap.b, gap.a); const L = _l.lengthSq() || 1, t = Math.max(0, Math.min(1, _h.clone().sub(gap.a).dot(_l) / L)); return _l.multiplyScalar(t).add(gap.a).distanceToSquared(_h) < r * r; }
+function inGap(o) { const g = o.geometry; if (!g.boundingSphere) return false; _h.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); _l.subVectors(gap.b, gap.a); const L = _l.lengthSq() || 1, t = Math.max(0, Math.min(1, ((_h.x - gap.a.x) * _l.x + (_h.y - gap.a.y) * _l.y + (_h.z - gap.a.z) * _l.z) / L)); return _l.multiplyScalar(t).add(gap.a).distanceToSquared(_h) < r * r; }
 function holed(which) {
   const m = material(which & 7).clone(), base = material(which & 7).onBeforeCompile; mats[which] = m; m.userData.fxWrapped = true;
   m.onBeforeCompile = function (sh, r) { base.call(this, sh, r); sh.uniforms.lkHero = U_.lkHero; sh.uniforms.uView = view;
