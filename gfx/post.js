@@ -46,7 +46,8 @@ export function install(ctx) {
       U.tDepth.value = sceneRT.depthTexture; U.uCam.value.set(camera.near, camera.far, t, camera.aspect); U.uPx.value.set(1 / w, 1 / h); cover.uniforms.uHalf.value.set(1 / half.width, 1 / half.height);
       const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; quad.material = mats[samples] || (mats[samples] = aoMat(samples)); renderer.setRenderTarget(half); renderer.render(quad, cam); renderer.setRenderTarget(old); renderer.autoClear = ac;
       cover.uniforms.tAO.value = half.texture; cover.uniforms.uAmt.value = 1 - E.dust * .7; const s = AIR.fxShade.value, m = Math.max(s.r, s.g, s.b, 1e-4); cover.uniforms.uTint.value.setRGB(.16 + .22 * s.r / m, .14 + .2 * s.g / m, .2 + .26 * s.b / m);
-      VFX.depth(sceneRT.depthTexture, w, h, camera.near, camera.far);
+      VFX.depth(sceneRT.samples > 0 ? sceneRT.depthTexture : null, w, h, camera.near, camera.far);
+      // (without smoothed edges the picture is drawn straight into that depth, and a sprite may not read what is being written: hard edges then)
       if (tried < 3 && ++tried === 2) { const gl = renderer.getContext(); let e = gl.getError(); if (e && e !== gl.CONTEXT_LOST_WEBGL) { console.warn('post: no depth on this graphics card, contact shade off', e); broken = true; quality({ ao: 0 }); } }
     } };
   composer.passes.splice(1, 0, pass);

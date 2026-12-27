@@ -6,7 +6,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
 const SIZES = [[128, 128], [256, 256], [512, 512], [256, 512], [512, 256], [512, 128], [1024, 512], [1024, 1024]];
-const CAP = [256, 256, 128, 160, 128, 160, 48, 20], LESS = [-1, 0, 1, 1, 1, 0, 4, 2];   // most layers per array on High; the least recently seen picture makes room, and if all of them are on screen, it goes into the smaller array LESS names
+const CAP = [128, 128, 96, 64, 64, 96, 40, 12], LESS = [-1, 0, 1, 1, 1, 0, 4, 2];   // most layers per array on High; the least recently seen picture makes room, and if all of them are on screen, it goes into the smaller array LESS names
 let R = null, gl = null, div = 1, frame = 0, rFB = null, dFB = null, tmp = null;
 const classes = [], byTex = new WeakMap(), queue = new Set();
 export const uniforms = {};
@@ -15,6 +15,15 @@ for (let i = 0; i < SIZES.length; i++) uniforms['uA' + i] = { value: null };
 export function init(renderer, scale) {
   R = renderer; gl = R.getContext(); div = scale || 1; rFB = gl.createFramebuffer(); dFB = gl.createFramebuffer();
   SIZES.forEach(([w, h], i) => { const t = new THREE.DataArrayTexture(null, 1, 1, 1); t.name = 'pictures ' + w + 'x' + h; uniforms['uA' + i].value = t; classes.push({ i, w: w / div, h: h / div, n: 0, t, glT: null, slots: [], levels: 0 }); });
+}
+// the quality level changed while playing: every picture again, at half size (2) or full size (1). A short stop, behind the settings page
+export function scale(d) {
+  if (!gl || d === div) return; div = d; const S = R.state, again = [];
+  for (const C of classes) {
+    C.w = SIZES[C.i][0] / d; C.h = SIZES[C.i][1] / d; if (!C.glT) continue; for (const e of C.slots) if (e) { e.l = -1; e.v = -1; again.push(e); }
+    const old = C.glT; C.slots = []; C.n = 4; C.glT = R.properties.get(C.t).__webglTexture = storage(C, 4); gl.deleteTexture(old);
+  }
+  S.unbindTexture(); for (const e of again) if (frame - e.used < 600) queue.add(e); flush(3000);
 }
 export const GLSL = {
   pars: SIZES.map((_, i) => `uniform mediump sampler2DArray uA${i};`).join('') + `
@@ -62,7 +71,7 @@ function blit(C, src, sl, sk, dst, dl, dk) {
 }
 function slot(C) {
   for (let i = 0; i < C.n; i++) if (!C.slots[i]) return i;
-  const cap = Math.max(4, Math.round(CAP[C.i] * (div > 1 ? 1 : 1)));
+  const cap = CAP[C.i];
   if (C.n < cap) {   // a longer array, with the old layers copied over
     const n = Math.min(cap, Math.max(8, C.n * 2)), g = storage(C, n), old = C.glT; if (old) { for (let l = 0; l < C.n; l++) if (C.slots[l]) for (let k = 0; k < C.levels; k++) blit(C, old, l, k, g, l, k); gl.deleteTexture(old); }
     const p = R.properties.get(C.t); p.__webglTexture = g; p.__webglInit = true; C.glT = g; const l = C.n; C.n = n; return l;

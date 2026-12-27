@@ -148,7 +148,7 @@ const SHOCK_MAX = 950, SHOCK_K = 2.7, shockR = t => SHOCK_MAX * (1 - Math.exp(-t
 const P_VERT = `attribute vec3 color;attribute float alpha;attribute float size;uniform float uScale;varying vec3 vC;varying float vA;
 void main(){vC=color;vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*uScale/max(1.,-mv.z);gl_Position=projectionMatrix*mv;}`;
 const P_FRAG_FIRE = `varying vec3 vC;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;float a=pow(1.-d,1.6)*vA;gl_FragColor=vec4(vC*a,1.);}`;
-const P_FRAG_SMOKE = `varying vec3 vC;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;float a=smoothstep(1.,.15,d)*vA;gl_FragColor=vec4(vC,a);}`;
+const P_FRAG_SMOKE = `varying vec3 vC;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;float a=(1.-smoothstep(.15,1.,d))*vA;gl_FragColor=vec4(vC,a);}`;
 // the blast dome: only its rim shows (bright where you look along the surface), like the air itself bending
 const DOME_VERT = `varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
 const DOME_FRAG = `uniform vec3 uCol;uniform float uA;varying vec3 vN;varying vec3 vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));f=pow(f,4.);gl_FragColor=vec4(uCol*f*uA,1.);}`;

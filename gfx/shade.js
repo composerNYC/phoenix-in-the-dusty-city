@@ -8,6 +8,7 @@
 //   air      haze that takes the colour of the sky behind it, cloud shadows, and at night the pools of the light field (lightfield.js)
 // The values are uniforms in LOOKS.AIR (gfx/look.js), one set for the whole game. ?look=old leaves all of this out.
 // Families: 0 work it out from the material, 1 cloth, 2 wood, 3 gloss paint, 4 bare metal, 5 soft, 6 plaster, 7 glow.
+//   8 painted by hand (artkit.js, in a batch): as FX_NO_DUST.
 //   A mesh in a batch carries its own (gfx/batch.js); any other material: material.userData.fam (uniform fxFam).
 // Opt-outs (material.defines): FX_NO_DUST no dust and no brush work (people, art cars: painted by hand), FX_NO_RIM, FX_GROUND the playa.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
@@ -108,7 +109,7 @@ const END = `
     #ifdef FX_NO_DUST
       const float own = .14;
     #else
-      const float own = .38;
+      float own = fxFam > 7.5 ? .14 : .38;
     #endif
     vec3 fxC = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( .3, .5, .2 ) ) ), own );
     float fxW1 = dot( fxNw, fxSide.xyz ) * .5 + .5; fxW1 *= fxW1;   // while neither sun nor moon is up: the side of the afterglow is lighter and warmer

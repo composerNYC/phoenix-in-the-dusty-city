@@ -117,11 +117,23 @@ uniform vec3 fxDustCol;`;
   hook();
 }
 // every material gets the shared uniforms, and its own surface family (gfx/shade.js)
-function hook() { THREE.Material.prototype.onBeforeCompile = function fxHook(shader) { fxUniforms(shader, this); }; }
+function hook() {
+  const P = THREE.Material.prototype, base = function fxHook(shader) { fxUniforms(shader, this); };
+  if (OLD) { P.onBeforeCompile = base; return; }
+  // A material with an onBeforeCompile of its own gets the shared uniforms too, whenever it is made: fxWrapScene below only knows the ones
+  // that are in the scene when it runs, and without its shadow picture (a sampler of its own kind) a shader does not draw at all.
+  Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { return base; }, set(f) {
+    let g = f; Object.defineProperty(this, 'onBeforeCompile', { configurable: true, enumerable: true, get: () => g, set: v => { g = v; } });
+    if (this.userData && !this.userData.fxWrapped) { g = function (sh, r) { fxUniforms(sh, this); f.call(this, sh, r); }; g.toString = () => String(f); }
+  } });
+}
 
 export function fxUniforms(shader, m) {
   for (const k in FX) shader.uniforms[k] = FX[k];
-  if (!OLD) shader.uniforms.fxFam = { value: m ? famOf(m) : 0 };
+  if (OLD) return; shader.uniforms.fxFam = { value: m ? famOf(m) : 0 };
+  // light on light has no order, so both sides of a beam can be drawn at once; three.js would draw it twice and look its shader up again each time
+  // (its side is not asked: while three.js draws it twice, that says something else)
+  if (m && m.transparent && m.blending === THREE.AdditiveBlending) m.forceSinglePass = true;
 }
 
 // Materials with their own onBeforeCompile miss the prototype hook; wrap them (call before their first compile).
@@ -133,7 +145,7 @@ export function fxWrapScene(root) {
       if (seen.has(m)) continue; seen.add(m);
       if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') && !m.userData.fxWrapped) {
         const f = m.onBeforeCompile; m.userData.fxWrapped = true;
-        m.onBeforeCompile = function (sh, r) { fxUniforms(sh, this); f.call(this, sh, r); };
+        m.onBeforeCompile = function (sh, r) { fxUniforms(sh, this); f.call(this, sh, r); }; if (!OLD) m.onBeforeCompile.toString = () => String(f);   // three.js tells shaders apart by this text
         m.needsUpdate = true;
       }
     }

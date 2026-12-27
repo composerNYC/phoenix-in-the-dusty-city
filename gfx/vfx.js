@@ -7,7 +7,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
 const AT = 1024, PAD = 3;
 let X = null, root = null, off = false, ready = false, cv = null, cx = null, tex = null, dirty = false, shelfX = PAD, shelfY = PAD, shelfH = 0;
-const cells = new Map(), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const cells = new Map(), free = [], own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const VS = `attribute vec3 iPos;attribute vec4 iSize;attribute vec4 iCol,iCell;varying vec2 vUvA;varying vec4 vC;varying float vFogOn,vSoft;
 #include <common>
 #include <fog_pars_vertex>
@@ -53,12 +53,16 @@ class Batch {
   }
 }
 let add = null, alpha = null;
+// a picture that is thrown away gives its place back, for the next one of the same size (speech bubbles and signs mostly are)
+function gone(ev) { const t = ev.target, e = cells.get(t); t.removeEventListener('dispose', gone); cells.delete(t); if (e && !e.no) free.push({ x: e.x, y: e.y, w: e.w, h: e.h }); }
+function listen(t) { if (!cells.has(t)) t.addEventListener('dispose', gone); }
 // a picture's place in the shared sheet: [u, v, width, height], or null when it can't go in
 export function cell(t) {
   let e = cells.get(t); if (e && e.v === t.version) return e.uv; if (e && (e.no || e.edits > 2)) return null;
-  const im = t.image; if (!im || !im.width || im.width > 512 || im.height > 256 || t.repeat.x !== 1 || t.repeat.y !== 1 || t.offset.x || t.offset.y || t.rotation) { cells.set(t, { no: true, v: -1 }); return null; }
+  const im = t.image; if (!im || !im.width || im.width > 512 || im.height > 256 || t.repeat.x !== 1 || t.repeat.y !== 1 || t.offset.x || t.offset.y || t.rotation) { listen(t); cells.set(t, { no: true, v: -1 }); return null; }
   if (e && (e.w !== im.width || e.h !== im.height)) return null; const w = im.width, h = im.height;
-  if (!e) { if (shelfX + w + PAD > AT) { shelfX = PAD; shelfY += shelfH + PAD * 2; shelfH = 0; } if (shelfY + h + PAD > AT) { cells.set(t, { no: true, v: -1 }); return null; } e = { x: shelfX, y: shelfY, w, h, edits: 0 }; shelfX += w + PAD * 2; shelfH = Math.max(shelfH, h); cells.set(t, e); } else e.edits++;
+  if (!e) { const k = free.findIndex(q => q.w === w && q.h === h); if (k >= 0) { e = free.splice(k, 1)[0]; e.edits = 0; listen(t); cells.set(t, e); } }
+  if (!e) { if (shelfX + w + PAD > AT) { shelfX = PAD; shelfY += shelfH + PAD * 2; shelfH = 0; } if (shelfY + h + PAD > AT) { listen(t); cells.set(t, { no: true, v: -1 }); return null; } listen(t); e = { x: shelfX, y: shelfY, w, h, edits: 0 }; shelfX += w + PAD * 2; shelfH = Math.max(shelfH, h); cells.set(t, e); } else e.edits++;
   cx.clearRect(e.x, e.y, w, h); cx.drawImage(im, e.x, e.y); e.v = t.version; dirty = true; e.uv = [(e.x + .5) / AT, 1 - (e.y + h - .5) / AT, (w - 1) / AT, (h - 1) / AT]; return e.uv;
 }
 // A sprite that passed the culling test. true: three.js draws it itself. false: it is in a batch.

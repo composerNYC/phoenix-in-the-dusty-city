@@ -509,8 +509,8 @@ export function createWeaponSystem(scene, camera) {
     vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = position; vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition-w.xyz); gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform float uTime; uniform float uA; varying vec3 vN; varying vec3 vV; varying vec3 vP;
       void main(){ float f = 1. - abs(dot(normalize(vN), normalize(vV)));
-        float a = atan(vP.z, vP.x); float ticks = step(.92, fract(a/6.2831*12.)) * smoothstep(.25,.0,abs(vP.y));
-        float hand = smoothstep(.06,.0,abs(fract((a + uTime*1.2)/6.2831) - .5)) * smoothstep(.5,.0,abs(vP.y));
+        float a = atan(vP.z, vP.x); float ticks = step(.92, fract(a/6.2831*12.)) * (1.-smoothstep(.0,.25,abs(vP.y)));
+        float hand = (1.-smoothstep(.0,.06,abs(fract((a + uTime*1.2)/6.2831) - .5))) * (1.-smoothstep(.0,.5,abs(vP.y)));
         float bands = .5 + .5*sin(vP.y*18. - uTime*2.);
         vec3 gold = vec3(1.6,1.05,.35); vec3 col = gold*(pow(f,2.)*1.2 + ticks*2. + hand*1.5) + vec3(.4,.25,.9)*bands*.15;
         float al = (pow(f,2.2)*.65 + ticks*.8 + hand*.5 + .05) * uA;

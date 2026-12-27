@@ -1,0 +1,8 @@
+// Which material makes WebGL complain? Asks after every single draw call, at a few places by day and night. Slow; for finding errors only.
+(async()=>{const g=__game,S=g.state,r=g.renderer,gl=r.getContext(),sl=ms=>new Promise(q=>setTimeout(q,ms)),out=new Map();S.landed=true;if(S.quest===0)S.quest=1;S.nextStorm=S.nextRain=1e9;let where='';
+const orig=r.renderBufferDirect.bind(r);while(gl.getError());
+r.renderBufferDirect=function(cam,scene,geo,mat,obj,group){const e0=gl.getError();const x=orig(cam,scene,geo,mat,obj,group),e=gl.getError();if(e||e0){let q=obj,nm=[];while(q){nm.unshift(q.name||q.type);q=q.parent;}const p=r.properties.get(mat),k=(e0?'BEFORE '+e0+' ':'')+e+' '+mat.type+' "'+mat.name+'" wrapped '+!!mat.userData.fxWrapped+' own '+Object.prototype.hasOwnProperty.call(mat,'onBeforeCompile')+' has '+!!(p.uniforms&&p.uniforms.fxShMap)+' lights '+p.needsLights+' '+nm.slice(-4).join('/')+' '+(obj._src||'')+' '+String(Object.prototype.hasOwnProperty.call(mat,'onBeforeCompile')?mat.onBeforeCompile:'').slice(0,160);if(!out.has(k))out.set(k,where+' x');}return x;};
+const V=[['man',()=>{g.P.pos.set(0,0,80);g.cam(0,.12,9);}],['camp',()=>{const h=4.25/12*Math.PI*2;g.P.pos.set(Math.sin(h)*335,0,-Math.cos(h)*335);g.cam(.6,.14,7);}],['temple',()=>{g.P.pos.set(g.TEMPLE.x+6,0,g.TEMPLE.z+46);g.cam(0,.1,9);}],['esplanade',()=>{const h=3.5/12*Math.PI*2;g.P.pos.set(Math.sin(h)*262,0,-Math.cos(h)*262);g.cam(-1,.15,9);}]];
+g.settings.gfx='high';g.applySettings();g.fixPR(1.5);
+for(const [t,i,w] of [[13,0,8],[23,0,8],[13,1,8],[23,2,4]]){const [n,f]=V[i];where=n+' '+t;f();S.time=t;await sl(w*1000);}
+r.renderBufferDirect=orig;return [...out].map(([k,v])=>v+': '+k);})()

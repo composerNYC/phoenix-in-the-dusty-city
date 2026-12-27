@@ -205,7 +205,7 @@ void main(){
   vec2 d=vW.xz-LC;float rc=length(d),ang=atan(d.y,d.x);
   float nz=vn(vW.xz*.45+vec2(uT*.3,0.))*.6+vn(vW.xz*1.3-uT*.2)*.4;
   float foam=vFoam*smoothstep(.5,.85,nz)*.8;
-  foam+=smoothstep(8.,1.5,vE)*smoothstep(.3,.8,.5+.5*sin(vE*1.4-uT*1.8+nz*3.))*.85*step(-1.,vE);
+  foam+=(1.-smoothstep(1.5,8.,vE))*smoothstep(.3,.8,.5+.5*sin(vE*1.4-uT*1.8+nz*3.))*.85*step(-1.,vE);
   float wm=1.-smoothstep(${(RW * .7).toFixed(1)},${(RW * 1.9).toFixed(1)},rc);
   float arm=smoothstep(.62,.97,sin(3.*ang+rc*.22-2.6*uT+nz*1.4))*smoothstep(3.,10.,rc)*(.55+.45*nz);
   float sf=arm*wm;foam=max(foam,sf*.75);
@@ -608,7 +608,7 @@ function updateCourse(t) {
 
 // ================= spray and foam particles =================
 const SP_N = 900, FO_N = 1400;
-let spGeo, spPos, spVel, spLife, spCur = 0, spMesh, foGeo, foPos, foLife, foSize, foE, foCur = 0;
+let spGeo, spPos, spVel, spLife, spCur = 0, spMesh, foMesh, foGeo, foPos, foLife, foSize, foE, foCur = 0;
 function buildParticles() {
   spGeo = new THREE.BufferGeometry(); spPos = new Float32Array(SP_N * 3).fill(-1e4); spVel = new Float32Array(SP_N * 3); spLife = new Float32Array(SP_N);
   spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
@@ -627,9 +627,9 @@ void main(){vUv=uv;vA=aLife;if(aLife<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec3 p=surfP(aP.xz+o,aE);p.y+=.06;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform sampler2D uMap;uniform float uDay;varying float vA;varying vec2 vUv;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){vec2 d=vUv-.5;float r=length(d)*2.;float a=smoothstep(1.,.35,r)*vA;float n=h(floor(vUv*9.));a*=.55+.45*n;a*=smoothstep(.0,.25,r+.1);if(a<.02)discard;gl_FragColor=vec4(vec3(.95,.98,1.)*uDay,a*.8);}`,
+void main(){vec2 d=vUv-.5;float r=length(d)*2.;float a=(1.-smoothstep(.35,1.,r))*vA;float n=h(floor(vUv*9.));a*=.55+.45*n;a*=smoothstep(.0,.25,r+.1);if(a<.02)discard;gl_FragColor=vec4(vec3(.95,.98,1.)*uDay,a*.8);}`,
   });
-  const fm = new THREE.Mesh(foGeo, foamMat); fm.frustumCulled = false; fm.renderOrder = 3; X.scene.add(fm);
+  const fm = foMesh = new THREE.Mesh(foGeo, foamMat); fm.frustumCulled = false; fm.renderOrder = 3; X.scene.add(fm);
 }
 let pLive = false;   // set by spray()/foam(); updateParticles() clears it once every particle is gone (and that is uploaded)
 function spray(x, y, z, vx, vy, vz, n) {
@@ -640,7 +640,7 @@ function spray(x, y, z, vx, vy, vz, n) {
 let lakeNear = true;   // far from the lake nobody sees wakes or spray: don't pile them up to flash on return
 function foam(x, z, size, life) { if (!lakeNear) return; pLive = true; const i = foCur; foCur = (foCur + 1) % FO_N; foPos[i * 3] = x; foPos[i * 3 + 1] = Math.random() * TAU; foPos[i * 3 + 2] = z; foLife[i] = life || 1; foSize[i] = size; foE[i] = edge(x, z); }
 function updateParticles(dt) {
-  if (!pLive) return; let alive = 0;
+  spMesh.visible = foMesh.visible = pLive; if (!pLive) return; let alive = 0;
   for (let i = 0; i < SP_N; i++) { if (spLife[i] <= 0) continue; alive++; spLife[i] -= dt; spVel[i * 3 + 1] -= 14 * dt; spPos[i * 3] += spVel[i * 3] * dt; spPos[i * 3 + 1] += spVel[i * 3 + 1] * dt; spPos[i * 3 + 2] += spVel[i * 3 + 2] * dt; if (spLife[i] <= 0) spPos[i * 3 + 1] = -1e4; }
   spGeo.attributes.position.needsUpdate = true;
   const f = dt / 2.6; for (let i = 0; i < FO_N; i++) if (foLife[i] > 0) { alive++; foLife[i] = Math.max(0, foLife[i] - f); }
@@ -1173,7 +1173,7 @@ export function update(dt) {
   }
   updateRace(dt);
   if (near) boatsSeparate();
-  if (near) { updateParticles(dt); updateCourse(T); }   // nobody near the lake: nothing of it to re-send to the graphics card
+  if (near) { updateParticles(dt); updateCourse(T); } else spMesh.visible = foMesh.visible = false;   // nobody near the lake: nothing of it to re-send to the graphics card
   if (foamMat) { foamMat.uniforms.uDay.value = .35 + .65 * (1 - night); }
   if (bulbs) bulbs.material.opacity = sstep(.25, .6, night);
   if (torches) { torches.material.opacity = sstep(.3, .65, night) * (.8 + Math.sin(T * 13) * .1 + Math.sin(T * 7.3) * .1); torches.material.size = 1.2 + Math.sin(T * 9) * .15; }

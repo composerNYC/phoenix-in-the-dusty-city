@@ -28,7 +28,7 @@ const mats = [];
 export function artMat(double) {
   const i = double ? 1 : 0; if (mats[i]) return mats[i];
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1, side: double ? THREE.DoubleSide : THREE.FrontSide });
-  m.name = 'painted-dust'; m.userData.art = true; m.defines = Object.assign(m.defines || {}, { FX_NO_DUST: '' });   // brush work and dust are baked in, and must not swim as the car drives
+  m.name = 'painted-dust'; m.userData.art = true; if (!/[?&]look=old/.test(location.search)) m.userData.bt = 5;   /* gfx/batch.js draws this surface too: change the brush work there as well */ m.defines = Object.assign(m.defines || {}, { FX_NO_DUST: '' });   // brush work and dust are baked in, and must not swim as the car drives
   // the neon ramp runs from .7 (day) to 2.3 (night): night light is read off the same number
   const uNeon = { get value() { return neonRef.emissiveIntensity; }, set value(_) {} };
   m.onBeforeCompile = sh => {

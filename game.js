@@ -942,7 +942,7 @@ float gfbm(vec2 p){return gn(p)*.5+gn(p*2.1)*.3+gn(p*4.3)*.2;}`)
   // big light and dark areas across the playa: pale alkali flats, darker packed clay with a red-brown cast
   float flats=smoothstep(.48,.75,n0.b);
   diffuseColor.rgb*=.74+macro*.42+meso*.12;
-  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.97,.9),smoothstep(.55,.25,macro)*.8);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.97,.9),(1.-smoothstep(.25,.55,macro))*.8);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.13,1.12,1.1),flats*.8);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,1.0,.93),smoothstep(.45,.75,meso));
   // drifts of loose dust that bury the cracks
@@ -977,7 +977,7 @@ float gfbm(vec2 p){return gn(p)*.5+gn(p*2.1)*.3+gn(p*4.3)*.2;}`)
 
   // stars
   const sg=new THREE.BufferGeometry();const sa=[];for(let i=0;i<2200;i++){const t=rnd()*TAU,p=Math.acos(R(.04,1));sa.push(Math.sin(p)*Math.cos(t)*4000,Math.cos(p)*4000,Math.sin(p)*Math.sin(t)*4000);}sg.setAttribute('position',new THREE.Float32BufferAttribute(sa,3));
-  stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));stars.renderOrder=2;scene.add(stars);
+  stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));stars.renderOrder=2;scene.add(nap(stars));
 
   // mountains: three ranges around the basin (near, middle, far), with ridges, gullies and rock bands, lit by the sun (buildMountains)
   buildMountains();
@@ -1235,11 +1235,14 @@ function respot(pk){let p;const r=rnd();if(r<.55)p=clockPos(R(2,10),pick(STREETS
 // ================= particles =================
 // seam: FIRE.fire() gives a whole new fire {intensity, alive, update(dt)}; FIRE.points(kind, points, ctx) may swap how a particle set is drawn (its arrays keep being filled here)
 const fxPts=(k,p)=>GX.FIRE&&GX.FIRE.points&&GX.FIRE.points(k,p,{THREE,scene,camera,glowMap,VFX})||p;
+// clouds of particles with nothing alive in them, or faded out, are not drawn and their numbers not sent to the graphics card
+const clouds=[];const nap=(pts,life)=>{clouds.push([pts,life]);return pts;};
+function napTime(){for(const [p,L] of clouds){let on=false;if(L){for(let i=0;i<L.length;i++)if(L[i]>0){on=true;break;}}else on=p.material.opacity>.002;p.visible=on;}}
 function makeFire(cx,cz,radius,height,count){
   {const f=GX.FIRE&&GX.FIRE.fire&&GX.FIRE.fire({THREE,scene,camera,VFX,x:cx,z:cz,radius,height,count});if(f)return f;}
   const pos=new Float32Array(count*3),col=new Float32Array(count*3),life=new Float32Array(count),vel=new Float32Array(count);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:LOOKS.OLD?5:9,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(pts);
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:LOOKS.OLD?5:9,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(nap(pts,life));
   const light=lamp(0xff7a2a,0,0,2);light.position.set(cx,height*.35,cz);scene.add(light);
   const f={intensity:0,update(dt){
     if(f.intensity<=0&&!f.alive){light.intensity=0;return;}
@@ -1281,7 +1284,7 @@ function buildParticles(){
   manFire=makeFire(0,0,13,70,1300);templeFire=makeFire(TEMPLE.x,TEMPLE.z,15,55,1100);
   manSmoke=makeSmoke(0,0,9,30,700);templeSmoke=makeSmoke(TEMPLE.x,TEMPLE.z,10,24,600);
   fwGeo=new THREE.BufferGeometry();fwGeo.setAttribute('position',new THREE.BufferAttribute(fwPos,3));fwGeo.setAttribute('color',new THREE.BufferAttribute(fwCol,3));
-  fireworks=new THREE.Points(fwGeo,new THREE.PointsMaterial({size:2.4,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));fireworks.frustumCulled=false;scene.add(fireworks);
+  fireworks=new THREE.Points(fwGeo,new THREE.PointsMaterial({size:2.4,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));fireworks.frustumCulled=false;scene.add(nap(fireworks,fwLife));
   dustPos=new Float32Array(DUSTN*3);for(let i=0;i<DUSTN*3;i++)dustPos[i]=R(-45,45);
   dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
   dustPts=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xd8c39c,size:.6,map:glowMap,transparent:true,opacity:0,depthWrite:false}));dustPts.frustumCulled=false;scene.add(dustPts);
@@ -1726,7 +1729,7 @@ function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(set
 function applySettings(){
   if(audio.master)audio.master.gain.value=.9*settings.vol;
   if(audio.musicVol)audio.musicVol.gain.value=settings.music;
-  const q=settings.gfx,LQ=LOOKS.applyQuality(q);LOOKS.SAFE.set(settings.flash);window.__reduceFlash=settings.flash==='reduced';if(post&&post.quality)post.quality(LQ);if(!OLD_PEOPLE)PEOPLE.setQuality(q);
+  const q=settings.gfx,LQ=LOOKS.applyQuality(q);LOOKS.SAFE.set(settings.flash);window.__reduceFlash=settings.flash==='reduced';if(post&&post.quality)post.quality(LQ);if(!OLD_PEOPLE)PEOPLE.setQuality(q);BT.low(q==='low');
   sun.castShadow=q!=='low';
   const U=q==='ultra',H=q==='high'||U;
   const ms=U?4096:H?2048:1024;
@@ -1860,7 +1863,7 @@ function cycleRadio(){
 const POOF_N=1200;const poofPos=new Float32Array(POOF_N*3),poofVel=new Float32Array(POOF_N*3),poofLife=new Float32Array(POOF_N),poofCol=new Float32Array(POOF_N*3);let poofCursor=0,poofGeo,poofLight,poofFlash=0;
 function initPoofs(){
   poofGeo=new THREE.BufferGeometry();poofGeo.setAttribute('position',new THREE.BufferAttribute(poofPos,3));poofGeo.setAttribute('color',new THREE.BufferAttribute(poofCol,3));
-  const pts=new THREE.Points(poofGeo,new THREE.PointsMaterial({size:1.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(fxPts('poofs',pts));
+  const pts=new THREE.Points(poofGeo,new THREE.PointsMaterial({size:1.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(nap(fxPts('poofs',pts),poofLife));
   poofLight=lamp(0xff8a2a,0,0,2);scene.add(poofLight);
 }
 const _pp=new THREE.Vector3();
@@ -2330,7 +2333,7 @@ function initPuffs(){
   puffMat=new THREE.ShaderMaterial({uniforms:{map:{value:glowMap},col:{value:new THREE.Color(0xcdb894)},scale:{value:600}},transparent:true,depthWrite:false,
     vertexShader:'attribute float alpha;attribute float size;uniform float scale;varying float vA;void main(){vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*scale/max(.5,-mv.z);gl_Position=projectionMatrix*mv;}',
     fragmentShader:'uniform sampler2D map;uniform vec3 col;varying float vA;void main(){float a=texture2D(map,gl_PointCoord).a*vA;if(a<.01)discard;gl_FragColor=vec4(col,a);}'});
-  const pts=new THREE.Points(puffGeo,puffMat);pts.frustumCulled=false;scene.add(fxPts('puffs',pts));
+  const pts=new THREE.Points(puffGeo,puffMat);pts.frustumCulled=false;scene.add(nap(fxPts('puffs',pts),puffLife));
 }
 function emitPuff(x,z,size,alpha){const i=puffCursor;puffCursor=(puffCursor+1)%PUFF_N;puffPos[i*3]=x+R(-.3,.3);puffPos[i*3+1]=.2;puffPos[i*3+2]=z+R(-.3,.3);puffVel[i*3]=R(-.4,.4)+.6;puffVel[i*3+1]=R(.2,.6);puffVel[i*3+2]=R(-.4,.4)+.2;puffLife[i]=1;puffS[i]=size;puffA[i]=alpha;}
 function updatePuffs(dt){
@@ -3059,7 +3062,7 @@ function toggleFly(){
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,3);}
 }
 const TR_N=700;const trPos=new Float32Array(TR_N*3),trCol=new Float32Array(TR_N*3),trLife=new Float32Array(TR_N),trVel=new Float32Array(TR_N*3);let trCur=0,trGeo=null;
-function initTrail(){trGeo=new THREE.BufferGeometry();trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3));trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3));const pts=new THREE.Points(trGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.45:.13,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(fxPts('trail',pts));}
+function initTrail(){trGeo=new THREE.BufferGeometry();trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3));trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3));const pts=new THREE.Points(trGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.45:.13,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(nap(fxPts('trail',pts),trLife));}
 function emitTrail(x,y,z,k){if(!trGeo)return;const i=trCur;trCur=(trCur+1)%TR_N;trPos[i*3]=x+R(-.25,.25);trPos[i*3+1]=y+R(-.25,.25);trPos[i*3+2]=z+R(-.25,.25);trVel[i*3]=R(-.6,.6);trVel[i*3+1]=R(.2,1.4);trVel[i*3+2]=R(-.6,.6);trLife[i]=R(.5,.9)*k;}
 function updateTrail(dt){if(!trGeo)return;for(let i=0;i<TR_N;i++){if(trLife[i]<=0){trCol[i*3]=trCol[i*3+1]=trCol[i*3+2]=0;continue;}trLife[i]-=dt;const l=Math.max(0,trLife[i]);for(let j=0;j<3;j++)trPos[i*3+j]+=trVel[i*3+j]*dt;trCol[i*3]=2.2*Math.min(1,l*2);trCol[i*3+1]=1.3*l*l;trCol[i*3+2]=.3*Math.max(0,l-.5);}trGeo.attributes.position.needsUpdate=true;trGeo.attributes.color.needsUpdate=true;}
 function updateFlight(dt,inp){
@@ -3495,7 +3498,7 @@ const _wa=new THREE.Vector3(),_wb=new THREE.Vector3(),_wc=new THREE.Vector3(),_w
 function initArms(){
   if(!WP)return;W.sys=WP.createWeaponSystem(scene,camera);W.gq=new THREE.Quaternion();
   // one muzzle light, always in the scene at intensity 0 (adding or removing lights later would recompile every material)
-  if(settings.gfx!=='low'){W.ml=lamp(0xffffff,0,8,2);scene.add(W.ml);}
+  W.ml=lamp(0xffffff,0,8,2);scene.add(W.ml);
   if(!state.weapons)state.weapons=[];
   renderHotbar();
 }
@@ -4433,7 +4436,7 @@ function updateFlares(t){
 const skyFlares={list:[],t:2};
 const SF_N=1600;const sfPos=new Float32Array(SF_N*3),sfCol=new Float32Array(SF_N*3),sfLife=new Float32Array(SF_N),sfVel=new Float32Array(SF_N*3),sfBase=new Float32Array(SF_N*3);let sfCur=0,sfGeo=null;
 const FLARE_COLS=[0xff2a2a,0xff2fd6,0x39ff6a,0xffffff,0xffb020,0x46f1ff].map(c=>new THREE.Color(c));
-function initSkyFlares(){sfGeo=new THREE.BufferGeometry();sfGeo.setAttribute('position',new THREE.BufferAttribute(sfPos,3));sfGeo.setAttribute('color',new THREE.BufferAttribute(sfCol,3));const p=new THREE.Points(sfGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.9:.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(fxPts('skyFlares',p));}
+function initSkyFlares(){sfGeo=new THREE.BufferGeometry();sfGeo.setAttribute('position',new THREE.BufferAttribute(sfPos,3));sfGeo.setAttribute('color',new THREE.BufferAttribute(sfCol,3));const p=new THREE.Points(sfGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.9:.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(nap(fxPts('skyFlares',p),sfLife));}
 function emitSpark(x,y,z,c,vy,life){const i=sfCur;sfCur=(sfCur+1)%SF_N;sfPos[i*3]=x;sfPos[i*3+1]=y;sfPos[i*3+2]=z;sfVel[i*3]=R(-.8,.8);sfVel[i*3+1]=vy+R(-.5,.5);sfVel[i*3+2]=R(-.8,.8);sfLife[i]=life;sfBase[i*3]=c.r;sfBase[i*3+1]=c.g;sfBase[i*3+2]=c.b;}
 function launchFlare(){
   const f=focusPos();const a=R(0,TAU),r=R(40,320);let o=new THREE.Vector3(f.x+Math.cos(a)*r,1,f.z+Math.sin(a)*r);if(Math.hypot(o.x,o.z)>FENCE_IN-20)o=clockPos(R(2,10),R(260,440)).setY(1);
@@ -5387,10 +5390,10 @@ function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occl
   if(!OLD_PEOPLE)PEOPLE.update(dt,camera,{night,focus:P.pos||null});
   if(GD){drawTimed(dt);return;}
   // building fused props and far stand-ins a slice at a time: they take turns, so their costs never land in the same frame
-  FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}
+  FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();napTime();LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}
 // ?gfxdebug: how long each piece of per-frame work takes (test/gfx/owners.js reads __gfxT)
 function drawTimed(dt){const T=window.__gfxT||(window.__gfxT={n:0}),m=(k,f)=>{const a=performance.now();f();T[k]=(T[k]||0)+performance.now()-a;};T.n++;
-  m('fuse',()=>FU.update(camera,drawN&1));m('matrices',()=>WALK.step());m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>{if(!(drawN&1))BC.lod();});m('crowdCull',crowdCull);m('blobs',updateBlobs);m('lights',()=>{LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());});if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>{try{composer.render(dt);}finally{WALK.done();}});}
+  m('fuse',()=>FU.update(camera,drawN&1));m('matrices',()=>WALK.step());m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>{if(!(drawN&1))BC.lod();});m('crowdCull',crowdCull);m('blobs',()=>{updateBlobs();napTime();});m('lights',()=>{LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());});if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>{try{composer.render(dt);}finally{WALK.done();}});}
 // ================= the Moon (moon.js): the saucer at the Landing Site flies Phoenix there, a rocket flies Phoenix home =================
 let moonC=null,UFO_SITE=null;
 function moonCtx(){if(moonC)return moonC;

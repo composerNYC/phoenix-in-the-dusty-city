@@ -1,0 +1,9 @@
+(async()=>{const g=__game,S=g.state,r=g.renderer,sl=ms=>new Promise(q=>setTimeout(q,ms)),out={};g.settings.gfx='high';g.applySettings();g.fixPR(1.5);S.landed=true;if(S.quest===0)S.quest=1;S.nextStorm=S.nextRain=1e9;
+const orig=r.renderBufferDirect.bind(r);let O=null;
+r.renderBufferDirect=function(cam,scene,geo,mat,obj,group){if(O){const sh=mat.isMeshDepthMaterial;let q=obj,top='',nm=[];while(q&&q!==g.scene){if(q.name)nm.unshift(q.name);q=q.parent;}
+ const n=(obj._batch?0:(geo.index?geo.index.count:geo.attributes.position?geo.attributes.position.count:0)/3*(obj.isInstancedMesh?obj.count:1));
+ const why=obj._b?obj._b.why||'':'';const k=(sh?'S ':'M ')+(obj._batch?'batch':obj.isSkinnedMesh?'skinned':obj.isInstancedMesh?'inst':obj.isSprite?'sprite':obj.isPoints?'points':obj.isLine?'line':'mesh')+' '+nm.join('/').slice(0,70)+' | '+mat.type.replace('Mesh','').replace('Material','')+' '+(mat.name||mat.customProgramCacheKey&&Object.prototype.hasOwnProperty.call(mat,'customProgramCacheKey')&&String(mat.customProgramCacheKey()).slice(0,24)||'')+(mat.transparent?' T':'')+' '+why;const a=O[k]||(O[k]=[0,0]);a[0]++;a[1]+=n;}return orig(cam,scene,geo,mat,obj,group);};
+for(const [name,fn,t] of [['man day',()=>{g.P.pos.set(0,0,80);g.cam(0,.12,9);},13],['man night',()=>{},23],['camp day',()=>{const h=4.25/12*Math.PI*2;g.P.pos.set(Math.sin(h)*335,0,-Math.cos(h)*335);g.cam(.6,.14,7);},13]]){fn();S.time=t;await sl(8000);O={};const N=4;await new Promise(q=>{let n=0;const f=()=>++n>N?q():requestAnimationFrame(f);requestAnimationFrame(f);});const o=O;O=null;
+let m=0,s=0;for(const k in o)k[0]==='S'?s+=o[k][0]:m+=o[k][0];
+out[name]={main:m/N,shadow:s/N,list:Object.entries(o).sort((a,b)=>b[1][0]-a[1][0]).slice(0,45).map(([k,a])=>(a[0]/N).toFixed(1)+'  '+(a[1]/N/1000).toFixed(1)+'k  '+k)};}
+r.renderBufferDirect=orig;return out;})()

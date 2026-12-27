@@ -16,8 +16,10 @@ const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum
 // ctx: { scene, camera, sun, umw(o): update a subtree's matrices, changes(): how many matrices have changed so far, cull: {px, sh}, mover(o): 2 a person, 1 a vehicle, 0 neither }
 export function init(ctx) {
   X = ctx; const P = THREE.Object3D.prototype;
-  for (const k of ['add', 'attach']) { const f = P[k]; P[k] = function () { const r = f.apply(this, arguments); let q = this; if (q === X.scene) return r; while (q.parent && q.parent !== X.scene) q = q.parent; const w = q._w; if (w) { w.hot = frame + 30; w.still = 0; w.r = -1; w.leaf = null; w.no = 0; } return r; }; }
-  { const f = P.remove; P.remove = function () { let q = this; if (q !== X.scene) { while (q.parent && q.parent !== X.scene) q = q.parent; if (q._w) q._w.leaf = null; } return f.apply(this, arguments); }; }
+  // the scene's own list, also while the short one is in its place: a thing added or taken away during a draw must not get lost with it
+  const whole = (f, o, a) => { if (o !== X.scene || !kids || o.children === kids) return f.apply(o, a); const c = o.children; o.children = kids; try { return f.apply(o, a); } finally { o.children = c; } };
+  for (const k of ['add', 'attach']) { const f = P[k]; P[k] = function () { const r = whole(f, this, arguments); let q = this; if (q === X.scene) return r; while (q.parent && q.parent !== X.scene) q = q.parent; const w = q._w; if (w) { w.hot = frame + 30; w.still = 0; w.r = -1; w.leaf = null; w.no = 0; } return r; }; }
+  { const f = P.remove; P.remove = function () { let q = this; if (q !== X.scene) { while (q.parent && q.parent !== X.scene) q = q.parent; if (q._w) q._w.leaf = null; } return whole(f, this, arguments); }; }
 }
 // A thing with many parts (an art car, a stage) is handed over as a list of just the parts that can cover a pixel from here, not as
 // a tree to walk: every bolt, group and bone in between costs time. Parts too small now stay out until the camera has come 15 %

@@ -165,21 +165,21 @@ const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*mod
 const HEAD = 'varying vec2 vUv;uniform float uB,uP,uF,uK;uniform vec3 c0,c1,c2;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}vec3 pal(float t){t=fract(t)*3.;return t<1.?mix(c0,c1,t):t<2.?mix(c1,c2,t-1.):mix(c2,c0,t-2.);}\n';
 // uB = beats so far (a whole number at every kick), uP = 1 on the kick and fading to 0, uF = flash after a drop, uK = build-up
 const FLOOR_FS = [
-  HEAD + `void main(){vec2 g=vUv*10.,id=floor(g),f=abs(fract(g)-.5);float edge=smoothstep(.5,.44,max(f.x,f.y));
+  HEAD + `void main(){vec2 g=vUv*10.,id=floor(g),f=abs(fract(g)-.5);float edge=(1.-smoothstep(.44,.5,max(f.x,f.y)));
     float d=length(id-vec2(4.5));float w=fract(d*.16-uB*.25);float on=smoothstep(.55,1.,w);float sp=step(.86,h(id+floor(uB)));
     vec3 c=pal(d*.07+uB*.03)*(.05+on*.5+sp*.45*uP);c+=pal(uB*.1)*uF*.8;c*=1.+uK*sin(uB*6.2832)*.22;
     gl_FragColor=vec4(c*edge+c0*.16*(1.-edge),1.);}`,
-  HEAD + `void main(){vec2 g=vUv*8.,id=floor(g),f=abs(fract(g)-.5);float edge=smoothstep(.5,.43,max(f.x,f.y));
-    float t=floor(uB);float ck=mod(id.x+id.y+t,2.);vec3 c=pal(h(id+floor(t*.5))+ck*.33)*(ck>.5?.5+.22*uP:.14);c*=.75+.25*smoothstep(.5,0.,length(fract(g)-.5));
+  HEAD + `void main(){vec2 g=vUv*8.,id=floor(g),f=abs(fract(g)-.5);float edge=(1.-smoothstep(.43,.5,max(f.x,f.y)));
+    float t=floor(uB);float ck=mod(id.x+id.y+t,2.);vec3 c=pal(h(id+floor(t*.5))+ck*.33)*(ck>.5?.5+.22*uP:.14);c*=.75+.25*(1.-smoothstep(0.,.5,length(fract(g)-.5)));
     c+=c1*uF*.8;gl_FragColor=vec4(c*edge,1.);}`,
 ];
 const WALL_FS = [
   HEAD + `void main(){vec2 p=(vUv-.5)*vec2(2.6,1.);float n=floor(vUv.x*32.);float a=abs(n-15.5)/16.;
     float v=.16+.5*h(vec2(n,floor(uB*2.)))*(1.-a*.6)*(.45+.55*uP)+uK*.25;float bar=step(abs(p.y),v*.5)*step(.18,fract(vUv.x*32.))*step(.25,fract(vUv.y*28.));
-    float r=abs(p.x)+abs(p.y)*1.4;float ring=smoothstep(.06,0.,abs(fract(r*1.6-uB*.5)-.5)-.02);
+    float r=abs(p.x)+abs(p.y)*1.4;float ring=(1.-smoothstep(0.,.06,abs(fract(r*1.6-uB*.5)-.5)-.02));
     vec3 c=pal(a*.6+uB*.04)*bar*.9+pal(r*.4-uB*.1)*ring*.4+c0*.02;gl_FragColor=vec4(c*(1.+uF*1.3),1.);}`,
   HEAD + `void main(){vec2 p=(vUv-vec2(.5,.35))*vec2(2.6,1.);float a=atan(p.y,p.x),r=length(p);float ray=smoothstep(-.15,.15,sin(a*14.+uB*.39));
-    vec3 c=mix(c2*.18,mix(c0,c1,smoothstep(.1,1.2,r))*.7,ray);float q=fract(r*3.-uB*.5);c+=c1*smoothstep(.12,0.,abs(q-.5))*.35*(.4+uP);
+    vec3 c=mix(c2*.18,mix(c0,c1,smoothstep(.1,1.2,r))*.7,ray);float q=fract(r*3.-uB*.5);c+=c1*(1.-smoothstep(0.,.12,abs(q-.5)))*.35*(.4+uP);
     c=mix(c,c1*1.5,smoothstep(.2+.04*uP,.18+.04*uP,r));gl_FragColor=vec4(c*(.8+uK*.5+uF*1.2),1.);}`,
 ];
 const coneGeo = (() => { const g = new THREE.CylinderGeometry(.05, .95, 8, 18, 6, true); g.translate(0, -4, 0); const p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = Math.pow(1 + p.getY(i) / 8, 1.5); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; })();

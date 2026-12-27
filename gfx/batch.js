@@ -15,7 +15,7 @@ import { famOf } from './surface.js?v=1';
 const KEEP = /[?&]gfxkeep/.test(location.search);   // tests: keep the JavaScript copies, so bypass(true) can draw everything the old way
 export const K_MAX = 16;          // glow strengths are stored per vertex as 0..1 of this
 const ROW = 32;                   // numbers per drawn thing: 4x4 matrix, color+roughness, glow+metal, flags/array/layer/cutout, picture scale and offset
-const PAGE_V = 900000, PAGE_I = 1600000, MAX_PAGES = 40;   // 32 bytes a corner (40 with picture coordinates) + 4 per index: about 36 MB a page
+const PAGE_V = 900000, PAGE_I = 1600000, MAX_PAGES = 28;   // 32 bytes a corner (40 with picture coordinates) + 4 per index: about 36 MB a page
 let R = null, gl = null, X = null, off = false, frame = 0, ready = false, loading = false;
 export const root = new THREE.Group(); root.name = 'batches'; root.matrixAutoUpdate = false;
 export const pages = [], own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -40,6 +40,11 @@ const PARS = `
 #endif`;
 // where a point is on its own thing, in metres, and which way it faces there: the paint (gfx/shade.js) stays put when the thing moves
 const OBJ = OLD ? '' : '\n#define FX_OBJ\nvarying vec3 vBPos,vBNor;\n';
+// the brush work of artkit.js (art cars, the Man's toys): the same noise, so a car looks the same drawn here or on its own
+const BRUSH = `
+float btH( vec3 p ) { p = fract( p * .3183 + .1 ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float btN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f ); return mix( mix( mix( btH( i ), btH( i + vec3( 1, 0, 0 ) ), f.x ), mix( btH( i + vec3( 0, 1, 0 ) ), btH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( btH( i + vec3( 0, 0, 1 ) ), btH( i + vec3( 1, 0, 1 ) ), f.x ), mix( btH( i + vec3( 0, 1, 1 ) ), btH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+float btBrush( vec3 p ) { return .88 + .24 * ( btN( p * vec3( 2.1, .7, 2.1 ) ) * .6 + btN( p * vec3( 7., 2.2, 7. ) + 9. ) * .4 ); }`;
 const mats = {}, view = { value: new THREE.Vector2(1, 1) };
 // which: 0 front, 1 back, 2 both sides; +4 for cut-out pictures. Those need "discard", and a shader with it anywhere makes a Mac's
 // graphics card shade every hidden layer behind the picture too, so everything else is drawn by one without.
@@ -60,7 +65,7 @@ function material(which) {
 	  vec3 d = vec3( .8, .55, .5 ) * s; transformed += vec3( dot( d, btRow( 0 ).xyz ), dot( d, btRow( 1 ).xyz ), dot( d, btRow( 2 ).xyz ) ) / ( sc * sc );
 	}` } }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;\n' + OBJ + ATLAS.GLSL.pars)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;\n' + OBJ + ATLAS.GLSL.pars + (OLD ? '' : BRUSH))
       // one flag per thing: does it take shadows (three.js has this as one switch per draw call)
       .replace('#include <lights_pars_begin>', THREE.ShaderChunk.lights_pars_begin.replace('uniform bool receiveShadow;', '#define receiveShadow ( btBit( 0 ) )\nbool btBit( int b ) { return ( ( int( vBP.x + .5 ) >> b ) & 1 ) == 1; }').replace('fxDet, fxFam;', 'fxDet;\n#define fxFam vFam'))
       .replace('#include <map_fragment>', `vec3 btEm = vBEm.rgb;
@@ -71,7 +76,7 @@ function material(which) {
 		if ( btBit( 1 ) ) diffuseColor.rgb *= px.rgb;
 		if ( btBit( 2 ) ) btEm *= px.rgb;
 	}
-	diffuseColor.rgb *= vBCol.rgb; vec3 btFlat = diffuseColor.rgb;`)
+	diffuseColor.rgb *= vBCol.rgb;${ OLD ? '' : ' if ( vFam > 7.5 ) { float b = btBrush( vBPos ); diffuseColor.rgb *= b; btEm *= b; }' } vec3 btFlat = diffuseColor.rgb;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vBCol.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vBEm.a;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += btEm;')
       .replace('#include <opaque_fragment>', 'if ( btBit( 4 ) ) outgoingLight = btFlat;\n#include <opaque_fragment>');
@@ -133,7 +138,7 @@ const Q8 = v => v <= 0 ? 0 : v >= 1 ? 255 : Math.sqrt(v) * 255 + .5 | 0;   // co
 const N10 = (x, y, z) => (x * 511 & 1023) | (y * 511 & 1023) << 10 | (z * 511 & 1023) << 20;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 // Copy a shape into a page. kind: 0 plain, 1 painted per vertex, 2 the same and the paint also colors the glow, 3 its own glow
-// color per vertex ('emis'), 4 fuse.js format (fCol, fEm, fK)
+// color per vertex ('emis'), 4 fuse.js format (fCol, fEm, fK), 5 artkit.js paint (color, uv = finish, lit)
 function store(g, kind, flat, uv) {
   const A = g.attributes, P = A.position, ix = flat && kind !== 4 ? null : g.index, src = flat && kind !== 4 && g.index ? g.index : null, n = src ? src.count : P.count, ni = ix ? ix.count : n; if (!n || !P.array && !P.data || P.array && !P.array.length) return null;
   const s = space(n, ni, uv) || sweep() && space(n, ni, uv); if (!s) return 0; const at = src ? i => src.getX(i) : i => i;
@@ -144,6 +149,13 @@ function store(g, kind, flat, uv) {
   else for (let i = 0; i < n; i++) { const j = at(i), x = N.getX(j), y = N.getY(j), z = N.getZ(j), l = 1 / (Math.hypot(x, y, z) || 1); nor[i] = N10(x * l, y * l, z * l); }
   const col = new Uint8Array(n * 4).fill(255), em = new Uint8Array(n * 4).fill(255); let k;
   if (kind === 4) { const c = A.fCol.array, e = A.fEm.array; k = A.fK.array; for (let i = 0; i < n * 4; i++) { col[i] = Q8(c[i] / 65535); em[i] = Q8(e[i] / 65535); } }
+  else if (kind === 5) {   // glowing trim follows the neon, the lamp light baked into the paint follows the night; family 8 is painted by hand
+    k = new Uint16Array(n * 4); const C = A.color, F = A.uv, B = A.lit;
+    for (let i = 0; i < n; i++) {
+      const j = at(i), o = i * 4, r = C.getX(j), gg = C.getY(j), b = C.getZ(j), m = F.getY(j), glow = m > 1.5, dim = glow ? .25 : 1; col[o] = Q8(r * dim); col[o + 1] = Q8(gg * dim); col[o + 2] = Q8(b * dim); col[o + 3] = Q8(F.getX(j)); em[o + 3] = glow ? 0 : Q8(m);
+      const x = glow ? r : r * B.getX(j), y = glow ? gg : gg * B.getY(j), z = glow ? b : b * B.getZ(j), top = Math.max(1e-5, x, y, z); em[o] = Q8(x / top); em[o + 1] = Q8(y / top); em[o + 2] = Q8(z / top); k[o + (glow ? 1 : 2)] = U(top * (glow ? (m - 2) * .82 : 1) / K_MAX); k[o + 3] = U((glow ? 7 : 8) / 255);
+    }
+  }
   else {
     k = new Uint16Array(n * 4); const one = 65535 / K_MAX + .5 | 0; for (let i = 0; i < n; i++) k[i * 4] = one;
     const C = kind && A.color; if (C) for (let i = 0; i < n; i++) { const j = at(i); col[i * 4] = Q8(C.getX(j)); col[i * 4 + 1] = Q8(C.getY(j)); col[i * 4 + 2] = Q8(C.getZ(j)); }
@@ -174,7 +186,7 @@ function send() {
 }
 // every page is full: let go of shapes that nothing has drawn for a while and that can be taken again
 const taken = new Set(); let swept = -1e9;
-function sweep() { if (frame - swept < 120) return false; swept = frame; let n = 0; for (const r of taken) if (!r.g._gone && frame - r.used > 900) { n++; gone({ target: r.g }); } return n > 0; }
+function sweep() { if (frame - swept < 120) return false; swept = frame; let n = 0; for (const r of taken) if (!r.g._gone && frame - r.used > 600) { n++; gone({ target: r.g }); } return n > 0; }
 // one record per shape, with up to one copy per kind. _bt.no = this shape changes all the time, leave it alone
 function shapeOf(g, kind, flat, tex, hold) {
   const uv = !!tex; let G = g._bt; if (!G) { G = g._bt = { k: {}, no: false, ver: vers(g) }; g.addEventListener('dispose', gone); }
@@ -199,17 +211,17 @@ function look(m) {
   if (m.side === THREE.BackSide || m.wireframe || !m.fog || !m.depthWrite || !m.depthTest || m.polygonOffset || m.stencilWrite || !m.colorWrite || m.blending !== THREE.NormalBlending || m.alphaHash || !m.visible || m.clippingPlanes || m.batchNo) return L;
   for (const k of MAPS) if (m[k]) return L; const bt = m.userData.bt || 0; if (!bt && (own(m, 'onBeforeCompile') || own(m, 'customProgramCacheKey'))) return L;
   if (std && m.emissiveMap) { if (m.map && m.map !== m.emissiveMap) return L; L.em = true; L.tex = m.emissiveMap; } if (m.map) L.tex = m.map; if (m.alphaTest > 0 && !L.tex) return L;
-  L.kind = bt || (m.vertexColors ? 1 : 0); L.unlit = !!basic; L.flat = !!m.flatShading && std; L.fam = L.kind === 4 || L.unlit ? 0 : famOf(m); L.ok = true; return L;
+  L.kind = bt || (m.vertexColors ? 1 : 0); L.unlit = !!basic; L.flat = !!m.flatShading && std; L.fam = L.kind >= 4 || L.unlit ? 0 : famOf(m); L.ok = true; return L;
 }
 function bind(o) {
   const m = o.material, g = o.geometry, b = o._b = { m, g, v: 0, e: null, L: null, no: true, wait: 0 };
-  b.why = 'object'; if (!m || o.isSkinnedMesh || o.isInstancedMesh || o.renderOrder !== 0 || o.morphTargetInfluences || own(o, 'onBeforeRender') || own(o, 'onAfterRender') || own(o, 'onBeforeShadow') || o.customDepthMaterial || o.userData.raw3) return b;
+  b.why = 'object'; if (!m || o.isSkinnedMesh || o.isInstancedMesh || o.renderOrder !== 0 || o.morphTargetInfluences && o.morphTargetInfluences.length || own(o, 'onBeforeRender') || own(o, 'onAfterRender') || own(o, 'onBeforeShadow') || o.customDepthMaterial || o.userData.raw3) return b;
   b.why = 'geometry'; if (!g || !g.isBufferGeometry || g.isInstancedBufferGeometry || !g.attributes.position || !g.attributes.normal || g.morphAttributes.position || g.drawRange.count !== Infinity || g.attributes.position.usage === THREE.DynamicDrawUsage) return b;
   if (Array.isArray(m)) {   // a box with a picture on one side: each material's part of the shape is a row of its own
     b.why = 'materials'; b.many = []; for (const q of g.groups) { const n = m[q.materialIndex]; if (!n) continue; const L = look(n); if (!L.ok || n.transparent || n.alphaTest > 0 || L.kind || L.tex && !g.attributes.uv || q.count === Infinity) return b; b.many.push({ m: n, g, v: n.version, e: null, L, no: false, wait: 0, at: q.start, count: q.count }); }
     if (!b.many.length) return b; b.no = false; b.why = ''; return b;
   }
-  b.why = 'material'; b.v = m.version; const L = b.L = look(m); if (!L.ok || L.kind && L.kind < 4 && !g.attributes.color || L.kind === 4 && !g.attributes.fCol) return b; if (L.tex && !g.attributes.uv) return b;
+  b.why = 'material'; b.v = m.version; const L = b.L = look(m); if (!L.ok || L.kind && L.kind < 4 && !g.attributes.color || L.kind === 4 && !g.attributes.fCol || L.kind === 5 && !g.attributes.lit) return b; if (L.tex && !g.attributes.uv) return b;
   b.no = false; b.why = ''; return b;
 }
 const _z = [0, 0, 0];
@@ -243,7 +255,7 @@ function part(o, m, b, shadow, test) {
   if (shadow) return false;
   k += 16; const c = m.color; d[k] = c.r; d[k + 1] = c.g; d[k + 2] = c.b;
   if (L.unlit) { d[k + 3] = 1; d[k + 4] = d[k + 5] = d[k + 6] = d[k + 7] = 0; }
-  else { const E = m.emissive, i = m.emissiveIntensity; d[k + 3] = m.roughness; d[k + 4] = E.r * i; d[k + 5] = E.g * i; d[k + 6] = E.b * i; d[k + 7] = m.metalness; if (L.kind === 4) { d[k + 4] = d[k + 5] = d[k + 6] = 1; d[k + 3] = d[k + 7] = 1; } }
+  else { const E = m.emissive, i = m.emissiveIntensity; d[k + 3] = m.roughness; d[k + 4] = E.r * i; d[k + 5] = E.g * i; d[k + 6] = E.b * i; d[k + 7] = m.metalness; if (L.kind >= 4) { d[k + 4] = d[k + 5] = d[k + 6] = 1; d[k + 3] = d[k + 7] = 1; } }
   d[k + 8] = (o.receiveShadow ? 1 : 0) + (L.tex && m.map ? 2 : 0) + (L.em ? 4 : 0) + (T && T.wrapS !== THREE.RepeatWrapping ? 8 : 0) + (L.unlit ? 16 : 0) + L.fam * 32; d[k + 9] = cls; d[k + 10] = lay; d[k + 11] = m.alphaTest > 0 ? m.alphaTest : -1;
   if (T) { d[k + 12] = T.repeat.x; d[k + 13] = T.repeat.y; d[k + 14] = T.offset.x; d[k + 15] = T.offset.y; } else { d[k + 12] = d[k + 13] = 1; d[k + 14] = d[k + 15] = 0; }
   return false;
@@ -258,6 +270,7 @@ export function init(ctx) {
 }
 // before the first picture: take these shapes now, and let their JavaScript copies go
 export function absorb(list) { for (const o of list) { if (!o.isMesh || !o.geometry || o.geometry._gone) continue; const b = o._b || bind(o); if (b.no || b.e || b.many || o.material.transparent) continue; const once = own(o.geometry.attributes.position, 'onUploadCallback'); if (!once) continue; b.e = shapeOf(b.g, b.L.kind, b.L.flat, b.L.tex, o.material.alphaTest > 0 || flipped(o)); } }
+export function low(v) { ATLAS.scale(v ? 2 : 1); }   // Low keeps its pictures at half size
 export function start() { ready = loading = true; }
 export function loaded() { loading = false; }   // the loading screen is about to go: from here on a little at a time
 // once per frame, before the scene is drawn

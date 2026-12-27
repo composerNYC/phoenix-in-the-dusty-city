@@ -552,7 +552,7 @@ export async function prebuild(renderer, tick) {
   prep.total = Math.round(performance.now() - T0);
 }
 // A stand-in is made a slice at a time (STAND_MS a frame); the full model stays until it is ready.
-let job = null; const STAND_MS = 2;
+let job = null; const STAND_MS = 1.2;
 function standInStep() {
   const e = job.e, t0 = performance.now(); let r;
   if (!e.g.parent) { job = null; return; }
