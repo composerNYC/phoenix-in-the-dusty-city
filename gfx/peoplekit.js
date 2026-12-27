@@ -45,7 +45,7 @@ export const W = {
   leg: (x, y, z) => { const l = x > 0; if (y > .5) return two(l ? B.upperlegl : B.upperlegr, B.hips, .5 * smooth(.62, .74, y)); if (y > .26) return two(l ? B.lowerlegl : B.lowerlegr, l ? B.upperlegl : B.upperlegr, smooth(.31, .42, y)); return two(l ? B.footl : B.footr, l ? B.lowerlegl : B.lowerlegr, smooth(.13, .215, y)); },
   foot: (x, y, z) => two(x > 0 ? B.footl : B.footr, x > 0 ? B.toesl : B.toesr, smooth(.085, .15, z)),
   // cloth that hangs from the waist: follows the hips on top and both legs below, so a coat or a skirt opens when they sit or run
-  skirt: (top, k = .85) => (x, y, z) => { const d = smooth(top, top - .34, y) * k; if (d < .01) return [B.hips, 1]; const s = smooth(-.09, .09, x); return [B.hips, 1 - d, B.upperlegl, d * s, B.upperlegr, d * (1 - s)]; },
+  skirt: (top, k = .85) => (x, y, z) => { const d = smooth(top, top - .34, y) * k * lerp(.42, 1, smooth(-.14, .06, z)); if (d < .01) return [B.hips, 1]; const s = smooth(-.09, .09, x); return [B.hips, 1 - d, B.upperlegl, d * s, B.upperlegr, d * (1 - s)]; },
 };
 W.head = W.rigid(B.head); W.chest = W.rigid(B.chest); W.hips = W.rigid(B.hips);
 // a long garment: torso weights above the hips, skirt weights below
@@ -93,7 +93,7 @@ export class Sculpt {
       const k = 1 - Math.min(1, gl);
       let r = lerp(.70, 1.03, g) * lerp(.82, 1.05, up), gg = lerp(.62, 1.02, g) * lerp(.75, 1.04, up), b = lerp(.84, 1.0, g) * lerp(.92, 1.02, up);
       r *= lerp(.52, 1, ao); gg *= lerp(.42, 1, ao); b *= lerp(.62, 1, ao);
-      C[i * 3] *= lerp(1, r, k); C[i * 3 + 1] *= lerp(1, gg, k); C[i * 3 + 2] *= lerp(1, b, k);
+      C[i * 3] *= lerp(1, r, k); C[i * 3 + 1] *= lerp(1, gg, k); C[i * 3 + 2] *= lerp(1, b, k); if (y < .15 && k > .5) { const t = .42 * smooth(.15, .01, y) * (.6 + .4 * Math.sin(x * 90 + P[i * 3 + 2] * 60)); C[i * 3] = lerp(C[i * 3], .50, t); C[i * 3 + 1] = lerp(C[i * 3 + 1], .38, t); C[i * 3 + 2] = lerp(C[i * 3 + 2], .26, t); }
     }
   }
   tri(a, b, c, flip) { if (flip) this.I.push(a, c, b); else this.I.push(a, b, c); }
