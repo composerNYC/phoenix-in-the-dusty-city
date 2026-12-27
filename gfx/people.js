@@ -264,7 +264,7 @@ const COATS = {
     furRing(S, ring([0, 1.125, -.005], [.108, .128], [0, 1, .22], S.s.q ? 12 : 20), .050, t === c ? lightOf(c, .15) : t, W.torso); for (const e of [1, -1]) furRing(S, ring([e * .572, 1.088, 0], .044, [1, 0, 0], S.s.q ? 8 : 12), .034, t === c ? lightOf(c, .15) : t, W.arm);
   },
   denim(S) { const c = S.c.coat; coat(S, { y0: .72, off: .030, th: .014, gap: v => lerp(.34, .5, v), c, fin: FIN.cloth }); arm(S, .115, .585, { c, off: .022 }); cuffs(S, .58, .026, lightOf(c, .2)); collarFlaps(S, lightOf(c, .15)); hemBand(S, .735, .036, shadeOf(c, .15), .5); if (S.s.q === 0) { for (const e of [-1, 1]) patchOn(S, e * .85, .98, .045, .038, shadeOf(c, .14), .034); patchOn(S, Math.PI, .96, .085, .085, S.acc, .034, .5); patchOn(S, Math.PI, .96, .05, .05, S.c.glowC, .042, .5, FIN.soft); } },
-  vest(S) { const c = S.c.coat; coat(S, { y0: .70, off: .032, th: .018, gap: v => lerp(.36, .72, v), c, fin: S.sp.v & 1 ? FIN.leather : FIN.cloth, col: S.sp.v & 2 ? (u, v) => (Math.sin(u * 30) > .55 ? S.acc : c) : undefined }); if (S.sp.v & 1) furRing(S, ring([0, 1.118, -.005], [.098, .115], [0, 1, .25], S.s.q ? 12 : 18), .038, lightOf(S.acc, .3), W.torso); else collarFlaps(S, lightOf(c, .15)); if (S.s.q === 0) for (const e of [-1, 1]) for (let i = 0; i < 3; i++) patchOn(S, e * .95, .98 - i * .075, .013, .013, i % 2 ? S.acc : S.c.glowC, .036, .5, FIN.gloss); },
+  vest(S) { const c = S.c.coat; coat(S, { y0: S.vestY || .70, off: .032, th: .018, gap: v => lerp(.36, .72, v), c, fin: S.sp.v & 1 ? FIN.leather : FIN.cloth, col: S.sp.v & 2 ? (u, v) => (Math.sin(u * 30) > .55 ? S.acc : c) : undefined }); if (S.sp.v & 1) furRing(S, ring([0, 1.118, -.005], [.098, .115], [0, 1, .25], S.s.q ? 12 : 18), .038, lightOf(S.acc, .3), W.torso); else collarFlaps(S, lightOf(c, .15)); if (S.s.q === 0) for (const e of [-1, 1]) for (let i = 0; i < 3; i++) patchOn(S, e * .95, .98 - i * .075, .013, .013, i % 2 ? S.acc : S.c.glowC, .036, .5, FIN.gloss); },
   robe(S) { const c = S.c.coat, a = S.acc; coat(S, { y0: .26, off: .030, th: .014, gap: v => lerp(.22, .34, v), fl: .30, c, sk: .8, col: S.pat ? (u, v) => v > .93 ? a : S.pat(u * TAU, 1.1 - v * .85) : (u, v) => v > .93 ? a : mix(c, shadeOf(c, .2), .5 + .5 * Math.sin(u * 44)) }); arm(S, .115, .56, { c, off: x => .018 + .02 * smooth(.3, .56, x), droop: x => .055 * smooth(.32, .56, x), col: (th, x) => x > .53 ? a : c }); bandAround(S, .81, .040, .026, a); frontEdge(S, a, .26, [.22, .34], .034); },
   poncho(S) { const c = S.c.coat, a = S.acc; const cs = [c, a, S.c.top, c, S.c.glowC, c]; S.s.cloth((u, v) => { const A = u * TAU, r = lerp(.085, .335, v), y = 1.135 - .02 * v - .30 * v * v - (1 - Math.abs(Math.cos(A))) * .16 * v, k = 1 - .30 * (1 - Math.abs(Math.cos(A))) * smooth(.2, 1, v) + .02 * Math.sin(A * 9) * v; return [Math.cos(A) * r * k * 1.02, y, Math.sin(A) * r * k * .92 - .004]; }, 30, 10, { closed: true, th: .012, center: [0, .9, 0], col: (u, v) => cs[Math.min(5, Math.floor(v * 7.2)) % 6], fin: FIN.knit, w: (x, y, z) => { const l = smooth(.16, .30, Math.abs(x)) * .75; return [B.chest, 1 - l, x > 0 ? B.upperarml : B.upperarmr, l]; } }); },
   cape(S) { cape(S, S.c.coat, S.acc); },
@@ -504,12 +504,14 @@ export function makeMaterial(name, o = {}) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fin;varying vec4 vFin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin=fin;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFin;uniform float uPGlow;uniform float uPTime;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFin.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vFin.z;')
+      // rough things (cloth, skin, feathers) must not flash white at their edges when a lamp stands behind them
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = mix( 0.12, 1.0, max( vFin.z, smoothstep( 0.6, 0.25, vFin.y ) ) );')
       // glow: colored core, never flat white. fuzz: a soft lit edge on skin, fur and wool, taken from the surface's own color
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vColor.rgb * vFin.x * uPGlow${o.glow ? ' * ' + o.glow : ''};
         { float pNV = saturate( dot( normal, normalize( vViewPosition ) ) ); diffuseColor.rgb *= 1.0 + vFin.w * 0.55 * pow( 1.0 - pNV, 2.0 ); diffuseColor.rgb = min( diffuseColor.rgb, vec3( 1.0 ) ); }`);
   };
-  m.customProgramCacheKey = () => name + '1'; return m;
+  m.customProgramCacheKey = () => name + '2'; return m;
 }
 
 // ================= the skeleton and the old animations =================
