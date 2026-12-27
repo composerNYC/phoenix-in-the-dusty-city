@@ -9,6 +9,7 @@ const GUNS = (E.GUNS || 'splatter,starry,dots,pow,clock,glitter,bubble,neon,fire
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 1440, height: 900, show: false, webPreferences: { backgroundThrottling: false, offscreen: true } }); win.webContents.setFrameRate(60);
   const errs = []; win.webContents.on('console-message', (_e, level, msg) => { if (level >= 2 && !/Security|ERROR:/.test(msg)) errs.push(msg.replace(/\s+/g, ' ').slice(0, 700)); });
+  if (E.BLOCK) win.webContents.session.webRequest.onBeforeRequest((d, cb) => cb({ cancel: d.url.includes(E.BLOCK) })); // BLOCK=artcars0.js shows the stand-ins
   const js = s => win.webContents.executeJavaScript(s).catch(e => 'ERR ' + e.message);
   await win.loadURL(`http://127.0.0.1:${E.PORT}/index.html${E.QUERY || ''}`);
   for (let i = 0; i < 60 && !(await js('!!window.__game')); i++) await sleep(1000);
@@ -18,6 +19,7 @@ app.whenReady().then(async () => {
   for (let i = 0; i < 40; i++) { if (await js(`(()=>{if(!__game.state.started)__game.startGame(false);return __game.state.started})()`) === true) break; await sleep(1000); }
   if (await js('!!(window.__game&&__game.state.started)') !== true) { console.log('NOT LOADED', JSON.stringify(errs.slice(0, 8))); app.quit(); return; }
   await sleep(2500);
+  if (want('meshes')) console.log('MESHES', JSON.stringify(await js(`__game.artCars.slice(0,${E.N || 4}).map(v=>{let n=0,near=0;v.g.updateMatrixWorld(true);v.g.traverse(o=>{if(o.isMesh||o.isLine||o.isSprite||o.isPoints)n+=Array.isArray(o.material)?o.material.length:1;});return [v.name,n];})`)));
   if (want('hash')) console.log('HASH', JSON.stringify(await js(fs.readFileSync(path.join(__dirname, '..', 'worldhash.js'), 'utf8'))));
   await js(`(()=>{const g=__game;g.settings.gfx='${E.GFX || 'high'}';g.settings.fps=60;g.settings.fpsAsked=true;g.fpsMon.on=false;g.applySettings();g.fixPR(1);document.body.classList.add('photo');
     // a free camera: the game keeps its own, only the picture is taken from somewhere else
@@ -28,13 +30,14 @@ app.whenReady().then(async () => {
   const shot = async (name) => { const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(OUT, name + '.png'), img.resize({ width: 960 }).toPNG()); };
   for (const tod of (E.TODS || 'day,night').split(',')) {
     const T = tod === 'day' ? 13 : 23; await prep(T); await sleep(1500);
+    if (want('guns')) { await js(`(()=>{const g=__game,q=g.dali.phone.pos;g.P.pos.set(q.x+10,0,q.z+7);return 1})()`); await sleep(6000); } // let the ground around the player settle
     if (want('guns')) for (const id of GUNS) {
       await js(`(()=>{const g=__game,q=g.dali.phone.pos;g.P.pos.set(q.x+10,0,q.z+7);window.__free=null;g.cam(2.6,.02,3);if(!g.state.weapons.includes('${id}'))g.giveWeapon('${id}');g.equip('${id}',true);document.querySelectorAll('.stunt,#stunt,#toast').forEach(e=>e.style.visibility='hidden');return 1})()`); await sleep(900);
       const r = await js(`(()=>{const g=__game,W=g.W,b=W.gun&&W.gun.g;if(!b)return 'none';const v=b.getWorldPosition(b.position.clone()),y=g.player.g?g.player.g.rotation.y:g.P.heading,a=y+${E.GUNYAW || -1.05};window.__free={p:[v.x+Math.sin(a)*2.1,v.y+.3,v.z+Math.cos(a)*2.1],t:[v.x+Math.sin(y)*.22,v.y-.02,v.z+Math.cos(y)*.22]};return 1})()`); await sleep(450);
       await shot(`${tod}-gun-${id}`); if (r !== 1) console.log('gun', id, r);
     }
     await js(`__game.holster();window.__free=null`);
-    if (want('cars')) for (let i = 0; i < 24; i++) {
+    if (want('cars')) for (let i = 0; i < 24; i++) { if (E.CARS && !E.CARS.split(',').includes(String(i))) continue;
       const r = await js(`(()=>{const g=__game,all=g.artCars,seen=new Set(),L=all.filter(v=>{const k=v.type||v.name;if(seen.has(k))return false;seen.add(k);return true;}),v=L[${i}];if(!v)return 0;v.nextPoof=99;const h=v.heading||0,x=v.pos.x,z=v.pos.z;g.P.pos.set(x+Math.sin(h+.7)*16,0,z+Math.cos(h+.7)*16);window.__at(x,z,h+.7,15,5.2,2.6);return v.name+'|'+(v.type||'')})()`); if (!r) break; await sleep(E.SLOW ? 1600 : 800);
       console.log('CAR', tod, i, r, await js('__calls()')); await shot(`${tod}-car-${String(i).padStart(2, '0')}`);
     }
