@@ -31,11 +31,14 @@ app.whenReady().then(async () => {
   const shot = async name => { const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(OUT, name + '.png'), img.toPNG()); };
   const T0 = Date.now(); if (process.env.LOADER) { await sleep(+process.env.LOADER); await shot(`${w0}-loader`); }
   await js(`localStorage.clear();localStorage.setItem('phoenix-dusty-city-intro-seen','1');localStorage.setItem('phoenix.whatsnew','{"card":"2026-12-17","fly":"2026-12-17"}');${process.env.PRE || ''}`); await win.webContents.reload(); await sleep(3000);
-  for (let i = 0; i < 120; i++) { if (await js(`!!window.__game&&!document.querySelector('#start').hidden&&!document.querySelector('#go').disabled`) === true) break; await sleep(700); }
+  for (let i = 0; i < 120; i++) { if (await js(`!!window.__game&&!!document.querySelector('#first')&&!document.querySelector('#first').hidden`) === true) break; if (await js(`!!window.__game&&!document.querySelector('#start').hidden&&!document.querySelector('#go').disabled`) === true) break; await sleep(700); }
   console.log('LOADED', Date.now() - T0, 'ms', 'touch', await js(`matchMedia('(pointer: coarse)').matches+' '+navigator.maxTouchPoints`));
   await js(`__game.settings.gfx='${GFX}';__game.applySettings()`); await sleep(2200);
   const resize = async ([w, h]) => { win.setContentSize(w, h); await sleep(500); };
   const want = s => !ONLY || ONLY.includes(s.name);
+  // FIRST=1: a brand new player. Pictures of the question about flashing lights, then answers it and says what happened. (PRE='localStorage.clear()')
+  if (process.env.FIRST) { for (const sz of SIZES) { await resize(sz); await shot(`${sz[0]}-first`); }
+    console.log('FIRST', JSON.stringify(await js(`(async()=>{const q=s=>document.querySelector(s),shown=!q('#first').hidden;q('#firstCalm').click();await new Promise(r=>setTimeout(r,1500));return {shown,gone:q('#first').hidden,flash:__game.settings.flash,reduced:!!window.__reduceFlash,calm:document.body.classList.contains('calm'),intro:__game.IN&&__game.IN.S.on}})()`)), 'ERRORS', JSON.stringify([...new Set(errs)].slice(0, 6))); app.quit(); return; }
   for (const sz of SIZES) { if (SIZES.length > 1) await resize(sz); if (!ONLY || ONLY.includes('start')) { await sleep(+(process.env.START_WAIT || 0)); await shot(`${sz[0]}-start`); if (process.env.START_WAIT) console.log('time', await js(`__game.state.time.toFixed(2)+' night '+__game.night.toFixed(2)+' dust '+__game.state.dust.toFixed(2)+' cls '+document.body.className+' op '+getComputedStyle(document.querySelector('#start')).opacity`)); console.log(sz.join('x'), 'start', JSON.stringify(await js(CHECK))); } }
   if (STATES.filter(want).length && !(ONLY && ONLY.length === 1 && ONLY[0] === 'start')) {
     for (let i = 0; i < 30; i++) { if (await js(`(()=>{if(!__game.state.started)__game.startGame(false);return __game.state.started})()`) === true) break; await sleep(700); }
