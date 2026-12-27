@@ -537,7 +537,7 @@ export function context(sp, q) {
   const s = new Sculpt(q), T = TYPES[sp.type] || TYPES.slim, c = {}; s.sp = mapBody; for (const k in sp.c) c[k] = hex(sp.c[k]); c.glowC = c.glow;
   const S = { s, sp, T, fem: sp.fem || 0, tp: torsoCurve(T, sp.fem || 0), skin: hex(sp.skin), hairC: hex(sp.hair ? sp.hair.c : 0x2a1a1a), c, acc: c.acc, skirted: !!sp.skirt, under: sp.skirt === 'long' || sp.skirt === 'midi' };
   S.pat = sp.pat ? patOf(sp.pat, c.top, c.acc, c.coat) : null; S.hatOn = !!sp.hat && !['goggles', 'horns', 'ears', 'antennae', 'halo', 'flowers'].includes(sp.hat) || !!sp.hatGone; S.sleeve = sp.coat && !['vest', 'cape', 'poncho', 'rangervest', 'armor'].includes(sp.coat) || ['long', 'hoodie', 'suit'].includes(sp.top);
-  S.sleeved = ['fur', 'denim', 'robe', 'tails'].includes(sp.coat); S.hat = (d, t) => S.hatOn ? lerp(t, d[1] > .32 ? -.012 : .003, smooth(.0, .22, d[1])) : sp.mask && sp.mask[1] ? lerp(t, .006, smooth(.05, .3, d[1]) * smooth(-.2, .25, d[2])) : t; S.browC = sp.hair && ['bald', 'buzz'].includes(sp.hair.s) ? hex(sp.hair.c) : null; return S;
+  S.sleeved = ['fur', 'denim', 'robe', 'tails'].includes(sp.coat); S.hat = (d, t) => sp.hatGone ? lerp(t, .005, smooth(.0, .22, d[1])) : S.hatOn ? lerp(t, d[1] > .32 ? -.012 : .003, smooth(.0, .22, d[1])) : sp.mask && sp.mask[1] ? lerp(t, .006, smooth(.05, .3, d[1]) * smooth(-.2, .25, d[2])) : t; S.browC = sp.hair && ['bald', 'buzz'].includes(sp.hair.s) ? hex(sp.hair.c) : null; return S;
 }
 // the build comes in steps, so that a frame can stop after any of them (a full person takes a few milliseconds)
 function build(sp, q) {
