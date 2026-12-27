@@ -6,9 +6,10 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { AIR } from './look.js?v=2';
 
-export const uniforms = () => ({ farSky: { value: new THREE.Color() }, farFog: AIR.fxFogFar });
+export const uniforms = () => ({ azim: AIR.fxAzim, farSky: { value: new THREE.Color() }, farFog: AIR.fxFogFar });
 export const frag = old => old.slice(0, old.indexOf('void main(){')) + `
 uniform vec3 farSky, farFog;
+uniform vec2 azim;   // the warm side: the sun's until the colours are the night's, then the moon's
 // stars on a grid of cells laid through the dome: s cells to the radius, only the ones whose hash passes 'rare'
 vec3 starCells( vec3 d, float s, float rare, float size ) {
   vec3 p = d * s, i = floor( p ), j = vec3( h31( i + 7.1 ), h31( i + 19.7 ), h31( i + 41.3 ) ) - .5; float h = h31( i + 3.3 ); if ( h < rare ) return vec3( 0. );
@@ -18,7 +19,7 @@ vec3 starCells( vec3 d, float s, float rare, float size ) {
 }
 void main(){
   vec3 d = normalize( vDir ), sd3 = normalize( sunDir ), mn = normalize( moonDir ); float h = d.y, up = max( h, 0. ), sd = max( dot( d, sd3 ), 0. ), md = max( dot( d, mn ), 0. );
-  vec2 ah = normalize( d.xz + 1e-5 ); float az = dot( ah, normalize( mix( sd3.xz, mn.xz, step( .9, uNight ) ) + 1e-5 ) );
+  vec2 ah = normalize( d.xz + 1e-5 ); float az = dot( ah, azim );
   float side = smoothstep( -.75, .85, az );
   vec3 hor = mix( farSky, horizon, side );
   // three broad bands of paint: the horizon, a middle that keeps its colour, the top
@@ -29,13 +30,13 @@ void main(){
   c += uDusk * ( 1. - side ) * exp( - abs( h - .13 ) * 13. ) * vec3( .42, .15, .26 ) * .35;
   // the sun: disc, painted halo, wide glow
   float ang = acos( clamp( dot( d, sd3 ), -1., 1. ) );
-  c += sunCol * ( exp( - ang * 3.4 ) * .16 + exp( - ang * 13. ) * .34 + smoothstep( .118, .100, ang ) * .055 ) * sunVis;
-  c = mix( c, sunCol * 1.6 + vec3( 1.5, 1.35, 1.1 ), smoothstep( .047, .036, ang ) * sunVis * smoothstep( -.03, .0, h ) );
+  c += sunCol * ( exp( - ang * 3.4 ) * .16 + exp( - ang * 13. ) * .34 + ( 1. - smoothstep( .100, .118, ang ) ) * .055 ) * sunVis;
+  c = mix( c, sunCol * 1.6 + vec3( 1.5, 1.35, 1.1 ), ( 1. - smoothstep( .036, .047, ang ) ) * sunVis * smoothstep( -.03, .0, h ) );
   // the moon: a pale disc with soft seas, and a ring of haze
   float am = acos( clamp( dot( d, mn ), -1., 1. ) );
   if ( moonVis > 0. && am < .6 ) {
     c += vec3( .42, .52, .95 ) * ( exp( - am * 9. ) * .15 + exp( - am * 30. ) * .22 + exp( - pow( ( am - .155 ) / .02, 2. ) ) * .032 ) * moonVis;
-    float disc = smoothstep( .0345, .0318, am ); if ( disc > 0. ) c = mix( c, vec3( .93, .95, 1. ) * ( 1.18 - .42 * smoothstep( .42, .62, fbm( d * 46. + 4. ) ) ), disc * moonVis );
+    float disc = 1. - smoothstep( .0318, .0345, am ); if ( disc > 0. ) c = mix( c, vec3( .93, .95, 1. ) * ( 1.18 - .42 * smoothstep( .42, .62, fbm( d * 46. + 4. ) ) ), disc * moonVis );
   }
   if ( uNight > .01 ) {
     float on = smoothstep( .5, .95, uNight ) * ( 1. - uDust ), fade = smoothstep( .0, .22, h );
@@ -54,7 +55,7 @@ void main(){
     c += vec3( .30, .13, .26 ) * exp( - up * 8.5 ) * cg * .30 * uNight * ( 1. - uDust );
   }
   // under the horizon the haze of the ground (gfx/shade.js, FOG), so the edge of the world never shows
-  c = mix( c, mix( farFog, below, smoothstep( -.8, .7, az ) ), smoothstep( .012, -.03, h ) );
+  c = mix( c, mix( farFog, below, smoothstep( -.8, .7, az ) ), 1. - smoothstep( -.03, .012, h ) );
   if ( uTrip > .001 ) c = mix( c, starryNight( d, uTime ), uTrip * smoothstep( -.03, .06, h ) );
   gl_FragColor = vec4( c, 1. );
   #include <tonemapping_fragment>
@@ -63,14 +64,14 @@ void main(){
 
 // ranges of paint: light and shade from the script, a band of dust at their feet, and the haze of the sky behind them
 export const MOUNTAIN = {
-  uniforms: { uFar: AIR.fxFogFar, uShade: AIR.fxShade },
+  uniforms: { uFar: AIR.fxFogFar, uShade: AIR.fxShade, uAz: AIR.fxAzim },
   vertex: `attribute vec3 color;varying vec3 vC,vN,vW;varying float vT;attribute float aT;
 void main(){vC=color;vN=normalize(normal);vW=position;vT=aT;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragment: `uniform vec3 uSun,uSunCol,uAmb,uHaze,uFar,uShade;uniform float uDust,uHazeAmt;varying vec3 vC,vN,vW;varying float vT;
+  fragment: `uniform vec3 uSun,uSunCol,uAmb,uHaze,uFar,uShade;uniform vec2 uAz;uniform float uDust,uHazeAmt;varying vec3 vC,vN,vW;varying float vT;
 void main(){vec3 n=normalize(vN),s=normalize(uSun);float l=smoothstep(-.12,.62,dot(n,s));
 vec3 paint=mix(vC,vec3(dot(vC,vec3(.33)))*vec3(1.12,.92,1.22),.6);
 vec3 c=paint*mix(uShade*1.15+uAmb,uSunCol,l);
-vec2 a=normalize(vW.xz-cameraPosition.xz);vec3 hz=mix(uFar,uHaze,smoothstep(-.8,.7,dot(a,normalize(s.xz+1e-5))));
+vec2 a=normalize(vW.xz-cameraPosition.xz);vec3 hz=mix(uFar,uHaze,smoothstep(-.8,.7,dot(a,uAz)));
 hz=mix(hz,uShade*1.5+hz*.34,.42*(1.-uDust));   // distant hills are a blue of their own, deeper than the sky behind them
 float foot=exp(-max(vW.y,0.)/70.);float haze=clamp(uHazeAmt+foot*.55,0.,1.);
 c=mix(c,hz,mix(haze,1.,uDust));gl_FragColor=vec4(c,1.);

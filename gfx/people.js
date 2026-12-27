@@ -567,7 +567,7 @@ export function makeMaterial(name, o = {}) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFin;uniform float uPGlow;uniform float uPTime;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFin.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vFin.z;')
       // rough things (cloth, skin, feathers) must not flash white at their edges when a lamp stands behind them
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = mix( 0.12, 1.0, max( vFin.z, smoothstep( 0.6, 0.25, vFin.y ) ) );')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = mix( 0.12, 1.0, max( vFin.z, ( 1. - smoothstep( .25, .6, vFin.y ) ) ) );')
       // glow: colored core, never flat white. fuzz: a soft lit edge on skin, fur and wool, taken from the surface's own color
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vColor.rgb * vFin.x * uPGlow${o.glow ? ' * ' + o.glow : ''};

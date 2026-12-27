@@ -24,6 +24,7 @@ import * as VFX from './gfx/vfx.js?v=2';
 import * as WALK from './gfx/walk.js?v=1';
 import * as LOOKS from './gfx/look.js?v=2';
 import * as CL from './gfx/citylights.js?v=1';
+import { lamp, init as initLamps, update as shareLamps, stats as lampStats } from './gfx/lamps.js?v=1';
 import * as GROUNDP from './gfx/ground.js?v=1';
 import * as SKYP from './gfx/sky.js?v=1';
 import * as AIRP from './gfx/air.js?v=1';
@@ -174,7 +175,7 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:800});
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
 scene.add(sun);scene.add(sun.target);
-const headlight=new THREE.PointLight(0xffe2b8,0,45,2);scene.add(headlight);
+const headlight=lamp(0xffe2b8,0,45,2);scene.add(headlight);
 
 // ================= culling =================
 // three.js asks this for every mesh, for the picture and again for the shadows. On top of the usual on-screen test it
@@ -186,7 +187,12 @@ scene.onBeforeRender=(r,s,cam)=>{CULL.main=!scene.overrideMaterial;if(CULL.main)
 {const f=THREE.Frustum.prototype.intersectsSprite;THREE.Frustum.prototype.intersectsSprite=function(o){return f.call(this,o)&&(!CULL.main||VFX.push(o));};}
 // far shadows (see updateFarShadow) ride along with the frame's own shadow pass when they need a refresh; materials never see that light
 const FARSH={U:{uFarSh:{value:null},uFarM:{value:new THREE.Matrix4()},uFarOn:{value:0},uFarC:{value:new THREE.Vector4(0,0,80,93)},uFarTx:{value:1/2048}},light:null,pending:false,t:99,cx:1e9,cz:1e9,sd:new THREE.Vector3()};
-{const sm=renderer.shadowMap,r0=sm.render.bind(sm);sm.render=function(a,b,c){CULL.shadow=true;if(b===scene){if(FARSH.pending&&FARSH.light)WALK.restore();else if(CULL.main)WALK.use('shade',c);}try{
+// the new look reads the sun's shadow picture as a depth texture the card itself can compare (gfx/shade.js, fxSunShadow): made here for whichever scene is about to be drawn
+function sunMap(L){const s=L&&L.shadow;if(LOOKS.OLD||!s)return;
+  if(!s.map){const w=Math.min(renderer.capabilities.maxTextureSize,s.mapSize.x),d=new THREE.DepthTexture(w,w,THREE.UnsignedIntType);d.compareFunction=THREE.LessEqualCompare;d.minFilter=d.magFilter=THREE.LinearFilter;
+    s.map=new THREE.WebGLRenderTarget(w,w,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:d});s.map.texture.name=L.name+'.shadowMap';s.camera.updateProjectionMatrix();}
+  FX.fxShMap.value=s.map.depthTexture;}
+{const sm=renderer.shadowMap,r0=sm.render.bind(sm);sm.render=function(a,b,c){sunMap(a[0]);CULL.shadow=true;if(b===scene){if(FARSH.pending&&FARSH.light)WALK.restore();else if(CULL.main)WALK.use('shade',c);}try{
   if(FARSH.pending&&b===scene&&FARSH.light){FARSH.pending=false;const L=FARSH.light;r0(a.concat([L]),b,c);if(L.shadow.map){const U=FARSH.U;U.uFarSh.value=L.shadow.map.texture;U.uFarM.value.copy(L.shadow.matrix);U.uFarTx.value=1/L.shadow.mapSize.x;}}
   else r0(a,b,c);}finally{CULL.shadow=false;if(b===scene)WALK.restore();}};
   THREE.Frustum.prototype.intersectsObject=function(o){if(o._fuse&&o._fuse.on)return false; // its fused copy is showing (fuse.js)
@@ -1154,7 +1160,7 @@ function buildArtCar(type){
   g.add(M(G.box,mat(0x111111,{roughness:.5}),.9,1.4,.9,-1.6,deck+.7,seat[2]-1.4),M(G.box,mat(0x111111,{roughness:.5}),.9,1.4,.9,1.6,deck+.7,seat[2]-1.4));
   const poofers={fish:[[-1.3,6.35,-2.4],[1.3,6.35,-2.4]],galleon:[[-1.9,4.2,-4.9],[1.9,4.2,-4.9]],snail:[[-1.1,3,-4.1],[1.1,3,-4.1]],octo:[[-2.1,1.85,4.3],[2.1,1.85,4.3]]}[type];
   for(const p of poofers){g.add(M(G.cyl,chromeMat,.17,1.1,.17,p[0],p[1]+.55,p[2]),M(G.cyl,mat(0x222222),.22,.12,.22,p[0],p[1]+.06,p[2]));p[1]+=1.15;}
-  const spot=new THREE.PointLight(type==='fish'?0x46f1ff:type==='galleon'?0xff4fa8:type==='snail'?0xb4ff39:0xff6b35,0,28,2);spot.position.set(0,deck+3,0);g.add(spot);
+  const spot=lamp(type==='fish'?0x46f1ff:type==='galleon'?0xff4fa8:type==='snail'?0xb4ff39:0xff6b35,0,28,2);spot.position.set(0,deck+3,0);g.add(spot);
   shadowAll(g);
   return{g,deck,seat,dancers,spot,poofers,anims,lasers};
 }
@@ -1233,7 +1239,7 @@ function makeFire(cx,cz,radius,height,count){
   const pos=new Float32Array(count*3),col=new Float32Array(count*3),life=new Float32Array(count),vel=new Float32Array(count);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
   const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:LOOKS.OLD?5:9,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(pts);
-  const light=new THREE.PointLight(0xff7a2a,0,0,2);light.position.set(cx,height*.35,cz);scene.add(light);
+  const light=lamp(0xff7a2a,0,0,2);light.position.set(cx,height*.35,cz);scene.add(light);
   const f={intensity:0,update(dt){
     if(f.intensity<=0&&!f.alive){light.intensity=0;return;}
     let alive=0;
@@ -1854,7 +1860,7 @@ const POOF_N=1200;const poofPos=new Float32Array(POOF_N*3),poofVel=new Float32Ar
 function initPoofs(){
   poofGeo=new THREE.BufferGeometry();poofGeo.setAttribute('position',new THREE.BufferAttribute(poofPos,3));poofGeo.setAttribute('color',new THREE.BufferAttribute(poofCol,3));
   const pts=new THREE.Points(poofGeo,new THREE.PointsMaterial({size:1.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(fxPts('poofs',pts));
-  poofLight=new THREE.PointLight(0xff8a2a,0,0,2);scene.add(poofLight);
+  poofLight=lamp(0xff8a2a,0,0,2);scene.add(poofLight);
 }
 const _pp=new THREE.Vector3();
 function poof(v){
@@ -3163,7 +3169,7 @@ function buildStoneStadium(){
     onGoal(e){EC.onGoal(e);ST.onGoal(e);FR.onGoal(e);const qid=QUESTS[state.quest]&&QUESTS[state.quest].id;const near=inStadium(focusPos(),6)||/^(match|final)$/.test(qid)&&d2(focusPos(),STADIUM.pos)<160;if(near){toast(e.byPhoenix?`GOAL by PHOENIX for the ${e.team.name}! ${e.score[0]} : ${e.score[1]}`:`GOAL! ${e.scorer} scores for the ${e.team.name}. ${e.score[0]} : ${e.score[1]}`);sfx.chime();for(let i=0;i<6;i++)setTimeout(()=>sfx.tone(392+i*98,.3,'sawtooth',.06),i*90);}
       if(e.byPhoenix){addKarma(15,'stone cup goal');stuntText('GOOOAL!','Phoenix scores in the Stone Cup');}},
   });}catch(e){console.warn('stadium failed',e);return;}
-  S.root.position.set(STADIUM.pos.x,0,STADIUM.pos.z);S.root.rotation.y=STADIUM.rot;scene.add(S.root);S.root.updateMatrixWorld(true);{const l=[];S.root.traverse(o=>{if(o.isLight)l.push(o);});for(const o of l)scene.attach(o);}
+  S.root.position.set(STADIUM.pos.x,0,STADIUM.pos.z);S.root.rotation.y=STADIUM.rot;scene.add(S.root);S.root.updateMatrixWorld(true);{const l=[];S.root.traverse(o=>{if(o.isLight||o.isLamp)l.push(o);});for(const o of l)scene.attach(o);}
   const c=Math.cos(STADIUM.rot),sn=Math.sin(STADIUM.rot);
   for(const [lx,lz,r] of S.obstacles)obstacles.push({x:STADIUM.pos.x+lx*c+lz*sn,z:STADIUM.pos.z-lx*sn+lz*c,r,stadium:true});
   // players + ball push Phoenix around (they move, so they live in dynObs with a proxy object)
@@ -3488,7 +3494,7 @@ const _wa=new THREE.Vector3(),_wb=new THREE.Vector3(),_wc=new THREE.Vector3(),_w
 function initArms(){
   if(!WP)return;W.sys=WP.createWeaponSystem(scene,camera);W.gq=new THREE.Quaternion();
   // one muzzle light, always in the scene at intensity 0 (adding or removing lights later would recompile every material)
-  if(settings.gfx!=='low'){W.ml=new THREE.PointLight(0xffffff,0,8,2);scene.add(W.ml);}
+  if(settings.gfx!=='low'){W.ml=lamp(0xffffff,0,8,2);scene.add(W.ml);}
   if(!state.weapons)state.weapons=[];
   renderHotbar();
 }
@@ -4446,14 +4452,14 @@ function updateSkyFlares(dt){
 
 // a small pool of real lights follows the nearest art cars (dozens of lights would stall the GPU)
 const LP={lights:[]};const LQ_CARS=()=>LOOKS.q().level>2?3:LOOKS.q().level>0?2:1;   // the light field (gfx/lightfield.js) paints the pools of all the others
-function initLightPool(){for(let i=0;i<5;i++){const l=new THREE.PointLight(0xffffff,0,32,2);scene.add(l);LP.lights.push(l);}}
+function initLightPool(){initLamps(scene);for(let i=0;i<5;i++){const l=lamp(0xffffff,0,32,2);scene.add(l);LP.lights.push(l);}}
 let lpT=0,lpNear=[];
 function updateLightPool(){
   const f=focusPos();const T=TENTS.light>.01&&TENTS.cur,off=T?1:0;
   // which art cars carry the lights is picked five times a second (it sorted every car every frame); the lights follow them every frame
   const nowT=performance.now();if(nowT-lpT>200){lpT=nowT;lpNear=artCars.filter(v=>v.g.visible).map(v=>[d2(v.pos,f),v]).sort((a,b)=>a[0]-b[0]).slice(0,LP.lights.length-off);}
   const near=lpNear;
-  if(T){const l=LP.lights[0];l.position.set(T.x,T.wallH*.85,T.z);l.color.setHex(0xffc68a);l.distance=T.R*2.4;l.intensity=TENTS.light*(2.5+night*2);}
+  if(T){const l=LP.lights[0];l.position.set(T.x,T.wallH*.85,T.z);l.color.setHex(0xffc68a);l.distance=T.R*2.4;l.intensity=TENTS.light*(T.home&&!LOOKS.OLD?0:2.5+night*2);}   // the mansion has lanterns of its own (mansion.js)
   LP.lights.forEach((l,i)=>{if(i<off)return;const e=near[i-off];if(!e||night<.3||!LOOKS.OLD&&i-off>=LQ_CARS()){l.intensity=0;return;}const v=e[1];l.distance=32;l.position.set(v.pos.x,v.deck+3,v.pos.z);l.color.setHex(v.flareCol||0xff4fa8);l.intensity=night*(LOOKS.OLD?75:48);});
 }
 function detachCarLights(){for(const v of artCars){if(v.spot&&v.spot.parent){v.flareCol=v.spot.color.getHex();v.spot.parent.remove(v.spot);}v.spot=null;if(!v.flareCol)v.flareCol=pick(LASER_COLS);}}
@@ -4472,6 +4478,8 @@ function updateMelt(rdt){
   grade.uniforms.uDream.value=lerp(grade.uniforms.uDream.value,melt.active>0?1:0,Math.min(1,rdt*3));
 }
 // ================= environment =================
+// Phoenix's own lantern at night: low, a step and a half away on the camera's side, so it shapes face and wings and leaves only a small pool on the ground
+function lantern(f){const dx=camera.position.x-f.x,dz=camera.position.z-f.z,l=Math.hypot(dx,dz)||1,x=dx/l,z=dz/l;headlight.position.set(f.x+x*1.5+z*1.1,f.y+2.3,f.z+z*1.5-x*1.1);}
 const tmpC=new THREE.Color();
 const sunDir=new THREE.Vector3(),_hz=new THREE.Vector3();
 let night=0,lastEnvElev=99,lastEnvDust=0;
@@ -4509,8 +4517,8 @@ function envUpdate(dt){
   {const U=MOUNT.U;U.uSun.value.copy(FX.fxSunDir.value);U.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity*.5);U.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity*.42);U.uHaze.value.copy(E.haze);U.uDust.value=clamp(dust*1.3,0,1);if(!LOOKS.OLD){U.uSunCol.value.copy(E.key).multiplyScalar(E.keyK/Math.PI*1.15);U.uAmb.value.copy(E.sky).multiplyScalar(.6);}}
   if(beacon)beacon.material.opacity=E.beacon;
   if(dustPts)dustPts.material.opacity=dust*.85;
-  headlight.intensity=LOOKS.OLD?night*(P.vehicle?90:OLD_PEOPLE?25:52):night*(P.vehicle?34:15);if(!LOOKS.OLD)headlight.distance=P.vehicle?22:12;   // a lantern, not a floodlight: the city lights itself now
-  headlight.position.set(f.x,(P.vehicle?6:OLD_PEOPLE?3:4.6)+f.y,f.z);
+  headlight.intensity=LOOKS.OLD?night*(P.vehicle?90:OLD_PEOPLE?25:52):night*(P.vehicle?30:6.5);if(!LOOKS.OLD)headlight.distance=P.vehicle?20:8;   // a lantern, not a floodlight: the city lights itself now
+  headlight.position.set(f.x,(P.vehicle?6:OLD_PEOPLE?3:4.6)+f.y,f.z);if(!LOOKS.OLD&&!P.vehicle)lantern(f);
   for(const v of artCars)if(v.spot)v.spot.intensity=night*120;
   renderer.toneMappingExposure=E.exposure;Object.assign(bloom,E.bloom);
   {const g=grade.uniforms,G=E.grade;g.uWarm.value=G.warm;g.uSat.value=G.sat;g.uContrast.value=G.contrast;g.uShadowTint.value.copy(G.shadow);g.uHighTint.value.copy(G.high);g.uTime.value=(performance.now()*.001)%100;}
@@ -5368,8 +5376,8 @@ function veil(){
       was=over;}}
   BT.hole(a,b,hit||LOOKS.U.lkHero.value.w>.02);return hit;
 }
-// 0 outdoors .. 1 inside a club, a shop or a tent, where the pools of the street do not reach
-function indoors(){return clamp(TENTS.light*(TENTS.cur&&(TENTS.cur.club||TENTS.cur.shop)?1:.55),0,1);}
+// 0 outdoors .. 1 inside a club, a shop or the tent mansion, where the pools of the street do not reach (a small tent lets some of them in)
+function indoors(){return clamp(TENTS.light*(TENTS.cur&&(TENTS.cur.club||TENTS.cur.shop||TENTS.cur.home)?1:.55),0,1);}
 // The sun's shadows are redrawn every second frame (Ultra: every frame). The map and its matrix belong together, so what stands still
 // is exact; only the shadow of something that moves is a sixtieth of a second old. A jump to another place redraws at once.
 const SHD={x:1e9,z:0};
@@ -5378,10 +5386,10 @@ function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occl
   if(!OLD_PEOPLE)PEOPLE.update(dt,camera,{night,focus:P.pos||null});
   if(GD){drawTimed(dt);return;}
   // building fused props and far stand-ins a slice at a time: they take turns, so their costs never land in the same frame
-  FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}
+  FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}
 // ?gfxdebug: how long each piece of per-frame work takes (test/gfx/owners.js reads __gfxT)
 function drawTimed(dt){const T=window.__gfxT||(window.__gfxT={n:0}),m=(k,f)=>{const a=performance.now();f();T[k]=(T[k]||0)+performance.now()-a;};T.n++;
-  m('fuse',()=>FU.update(camera,drawN&1));m('matrices',()=>WALK.step());m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>{if(!(drawN&1))BC.lod();});m('crowdCull',crowdCull);m('blobs',updateBlobs);m('lights',()=>CL.update(renderer,camera,indoors()));if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>{try{composer.render(dt);}finally{WALK.done();}});}
+  m('fuse',()=>FU.update(camera,drawN&1));m('matrices',()=>WALK.step());m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>{if(!(drawN&1))BC.lod();});m('crowdCull',crowdCull);m('blobs',updateBlobs);m('lights',()=>{LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());});if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>{try{composer.render(dt);}finally{WALK.done();}});}
 // ================= the Moon (moon.js): the saucer at the Landing Site flies Phoenix there, a rocket flies Phoenix home =================
 let moonC=null,UFO_SITE=null;
 function moonCtx(){if(moonC)return moonC;
@@ -5437,7 +5445,7 @@ async function boot(data){
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
     EC.initEconomy(ecCtx());FC.initFlyCar({deepWater:LK.deepWater,P,vehicles,collide,fenceClamp,floorAt:carFloor,fenceIn:FENCE_IN,fenceMsg,jailed,toast,floatText,stuntText,sfx,emitTrail,emitPuff});SHOPS.build(shopCtx());HOME_TENT=MN.build(mnCtx());ST.initStory(stCtx());SB.initBus(sbCtx());B2B.initB2B(b2bCtx());FR.initFriday(frCtx());DJ.initDJ(djCtx());NB.initNight(nbCtx());CR.initCrude(crCtx());FT.initFort(ftCtx());HB.initHarry(Object.assign(ftCtx(),{calm:()=>FR.fighting()||isFinite(MB)||/^(man|lightman)$/.test((QUESTS[state.quest]||{}).id)}));CIN.initCinema(cinCtx());EG.initEggs(egCtx());WN.initWhatsNew(wnCtx());LK.initLake(lkCtx());buildObstacleGrid();TRIP.initTrip(tripCtx());bakeGroundAO();FR.hideDome();GPS.initGPS(gpsCtx());BC.initFar(player.g,[...dali.elephants,...dali.giraffes].map(b=>b.g));BC.initTiles(baked);fxWrapScene(scene);fxWrapScene({traverse:f=>BC.coarse().forEach(m=>f({material:m}))});{const us=new Set(unifiedMats.values());FU.initFuse({scene,baked,neonMats,glowMats,unified:us,farGlow:()=>farGlowMat,artCars,fxUniforms,night:()=>night,neon:()=>LOOKS.E.neon,soften:GX.SURF&&GX.SURF.soften,skip:()=>player&&player.g});BC.linkTiles(baked);}FT.initVehicles();
     AIRP.init({VFX,vehicles,focus:focusPos,off:()=>MOON.away()||indoors()>.5});
-    CL.init({scene,renderer,camera,artCars,vehicles,soundCamps,lamps,bulbPos,bulbCol,tents:TENTS,farTents:BC.eachTent,TEMPLE,LAKE:LK.LAKE,own:[headlight,...LP.lights],burnt:()=>state.manBurnt,focus:focusPos});
+    CL.init({scene,renderer,camera,artCars,vehicles,soundCamps,lamps,bulbPos,bulbCol,tents:TENTS,farTents:BC.eachTent,TEMPLE,LAKE:LK.LAKE,own:[headlight,W.ml,...LP.lights],burnt:()=>state.manBurnt,focus:focusPos});
     restore(data||{});
     MENU.init({world:inCtx,play,scene});
     HUD.init({state,P,settings,saveSettings,applySettings,touch,night:()=>night,frames:()=>frameNo});applySettings();pendingSave=loadSave(true);

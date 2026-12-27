@@ -2,6 +2,8 @@
 // usage: BATCH=dayA|dayB|nightA|nightB|goldA|ui OUT=shots-gfxplan electron tools/gfxplan
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path');
+// any mistake ends the run: a runner that stays up after an error keeps the lock and blocks every other test
+for (const e of ['uncaughtException', 'unhandledRejection']) process.on(e, x => { console.log('RUNNER FAILED', x && x.stack || x); app.exit(1); });
 const OUT = path.join(__dirname, '..', process.env.OUT || 'shots-gfxplan'); fs.mkdirSync(OUT, { recursive: true });
 app.setPath('userData', path.join(__dirname, 'ud'+(process.env.UD||'')));
 app.commandLine.appendSwitch('disable-http-cache'); if (app.dock) app.dock.hide();

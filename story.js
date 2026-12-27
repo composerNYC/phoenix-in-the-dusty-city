@@ -4,6 +4,7 @@
 //   chatLine() from rangerChat. Everything that must survive a reload lives in state.story (defaults()).
 // Wave 1 = Thursday: S2 Join the match, S3 the camp crew, S4 Tinker's paint range, S6 the Ember Ceremony, S7 Get away, S8 the first sleep (dream).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { lamp } from './gfx/lamps.js?v=1';
 
 let X = null;
 const TAU = Math.PI * 2;
@@ -245,7 +246,7 @@ function buildEmber(at) {
   core.position.y = 1.5; g.add(core);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowMap, color: 0xff9a2a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   halo.scale.setScalar(2.2); halo.position.y = 1.5; g.add(halo);
-  const light = new THREE.PointLight(0xff8a3a, 0, 14, 1.6); light.position.y = 1.7; g.add(light);
+  const light = lamp(0xff8a3a, 0, 14, 1.6); light.position.y = 1.7; g.add(light);
   X.scene.add(g);
   return { g, core, halo, light, pos: g.position, flare: 0, gone: false };
 }

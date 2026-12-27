@@ -21,11 +21,24 @@ uniform vec3 fxRim;
 uniform float fxRimPow;
 uniform vec2 fxDust;
 uniform vec3 fxDustCol;
-uniform vec3 fxShade, fxFloor;
-uniform float fxKeyL, fxEnvD, fxDet, fxFam;
+uniform vec3 fxShade, fxFloor, fxNearG, fxSideC;
+uniform vec4 fxSide;
+uniform float fxKeyL, fxEnvD, fxLampN, fxDet, fxFam;
+float fxWrap = 1.;   // how far light reaches round a shape: all the way for sun and moon, hardly for a lamp
 uniform vec4 fxCloud, fxLFw;
 uniform vec3 fxLFk;
 uniform sampler2D fxNoise, fxLFn, fxLFf;
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform highp sampler2DShadow fxShMap;
+// the soft edge three.js makes from 16 reads of the shadow picture (weights 1-f, 1, 1, f each way), from 4: the card itself compares and
+// blends four neighbours at a time, so a read at the right spot between two of them gives both with their weights. Same picture.
+float fxSunShadow( vec2 size, float strength, float bias, vec4 c ) {
+  c.xyz /= c.w; c.z += bias; if ( c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1. ) return 1.;
+  vec2 p = c.xy * size + .5, f = fract( p ), b = floor( p ) - .5, wa = 2. - f, wb = 1. + f, pa = ( b - 1. + 1. / wa ) / size, pb = ( b + 1. + f / wb ) / size;
+  float s = texture( fxShMap, vec3( pa, c.z ) ) * wa.x * wa.y + texture( fxShMap, vec3( pb.x, pa.y, c.z ) ) * wb.x * wa.y + texture( fxShMap, vec3( pa.x, pb.y, c.z ) ) * wa.x * wb.y + texture( fxShMap, vec3( pb, c.z ) ) * wb.x * wb.y;
+  return mix( 1., s / 9., strength );
+}
+#endif
 float fxRamp( float x ) { float w = clamp( ( x + .25 ) / 1.25, 0., 1. ); return mix( max( x, 0. ), w * w * ( 3. - 2. * w ), .6 ); }
 // the light field at a place on the playa: crisp near the camera, soft far away; two bright pools together never burn out
 vec3 fxPool( vec2 q ) {
@@ -41,7 +54,7 @@ const SURFACE = pbr => `
 if ( fxDet > 0. ) {
   vec3 fxW = cameraPosition + vFogRay; float fxD = length( vFogRay ), fam = floor( fxFam + .5 ), fxHand = 1. - smoothstep( 70., 120., fxD ), fxPatch = .5;   // brush work ends where nobody can see it: small far things are the dear ones
   ${pbr ? 'if ( fam < .5 ) fam = metalnessFactor > .5 ? 4. : roughnessFactor < .45 ? 3. : 6.; if ( fam > 4.5 && fam < 6.5 || fam < 2.5 ) metalnessFactor *= .25;   // half-metal paint mirrors the grey of the sky picture: paint is paint' : 'if ( fam < .5 ) fam = 6.;'}
-  if ( fam < 6.5 && fxHand <= 0. ) { float low = smoothstep( -.2, 3.4, fxW.y ); diffuseColor.rgb = mix( max( diffuseColor.rgb * mix( .87, 1.04, low ), vec3( .012, .011, .018 ) ), fxDustCol, ( 1. - smoothstep( 0., .72, fxW.y ) ) * fxDust.x ); }
+  if ( fam < 6.5 && fxHand <= 0. ) { float low = smoothstep( -.2, 3.4, fxW.y ); diffuseColor.rgb = mix( max( diffuseColor.rgb * mix( .87, 1.04, low ), vec3( .012, .011, .018 ) ), fxDustCol, ( 1. - smoothstep( 0., .72, fxW.y ) ) * ( 1. - clamp( inverseTransformDirection( normal, viewMatrix ).y, 0., 1. ) ) * fxDust.x ); }   // dust climbs walls; what lies flat (a pitch, a painted floor) keeps its colour
   else if ( fam < 6.5 ) {
   vec3 fxN3 = inverseTransformDirection( normal, viewMatrix );
   #ifdef FX_OBJ
@@ -59,7 +72,7 @@ if ( fxDet > 0. ) {
     float close = 1. - smoothstep( 9., 34., fxD );
     if ( fxDet > 2.5 && close > 0. ) {
       if ( fam < 1.5 ) {          // cloth: sewn from strips, sun-bleached on top, a weave up close
-        float s = abs( fract( fxU.x / 1.2 ) - .5 ) * 1.2, aa = fxD * .0012; float seam = 1. - smoothstep( .012 + aa, .03 + aa, .6 - s ), fold = smoothstep( .16, .0, .6 - s );
+        float s = abs( fract( fxU.x / 1.2 ) - .5 ) * 1.2, aa = fxD * .0012; float seam = 1. - smoothstep( .012 + aa, .03 + aa, .6 - s ), fold = 1. - smoothstep( .0, .16, .6 - s );
         float wv = 1. - smoothstep( 1.2, 3.2, fxD ); vec2 w2 = sin( fxU * 190. );
         c *= 1. + ( - seam * .26 + fold * .055 ) * close + w2.x * w2.y * .07 * wv; c = mix( c, c * 1.10 + .012, clamp( fxN3.y, 0., 1. ) * .8 );
       } else if ( fam < 2.5 ) {   // wood: boards and long strokes of grain
@@ -91,8 +104,18 @@ const END = `
   #if NUM_DIR_LIGHTS > 0
   {
     // what the key does not reach is painted in the shade colour of the hour
-    vec3 fxC = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( .3, .5, .2 ) ) ), .38 );   // and that colour wins over the thing's own, as a painter would mix it: cream in the shade is violet, not grey
-    reflectedLight.indirectDiffuse += ( fxC * fxShade * ( 1. - fxLit ) * ( .74 + .26 * fxNw.y ) + material.diffuseColor * fxFloor ) * fxAlive;
+    // and that colour wins over the thing's own, as a painter would mix it: cream in the shade is violet, not grey. People and art cars (FX_NO_DUST) keep the colour of their paint and costume
+    #ifdef FX_NO_DUST
+      const float own = .14;
+    #else
+      const float own = .38;
+    #endif
+    vec3 fxC = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( .3, .5, .2 ) ) ), own );
+    float fxW1 = dot( fxNw, fxSide.xyz ) * .5 + .5; fxW1 *= fxW1;   // while neither sun nor moon is up: the side of the afterglow is lighter and warmer
+    reflectedLight.indirectDiffuse += ( fxC * fxShade * ( ( 1. - fxLit ) * ( .74 + .26 * fxNw.y ) * mix( 1., .62 + .76 * fxW1, fxSide.w ) ) + material.diffuseColor * ( fxFloor + fxSideC * fxW1 ) ) * fxAlive;
+    #ifdef USE_FOG
+    if ( fxNearG.r > 0. ) reflectedLight.indirectDiffuse += material.diffuseColor * fxNearG * ( ( 1. - fxLit ) * ( .62 - .38 * fxNw.y ) * exp( - max( cameraPosition.y + vFogRay.y, 0. ) * .55 ) );   // the sunlit playa throws its warm light into the shade close above it
+    #endif
     reflectedLight.indirectDiffuse += fxFloor * .5 * fxAlive;
     #ifdef USE_FOG
     if ( fxFam > .5 && fxFam < 1.5 ) {   // cloth in front of the sun glows
@@ -104,7 +127,7 @@ const END = `
   #ifndef FX_NO_RIM
   {
     float fxF = pow( 1. - saturate( dot( geometryNormal, geometryViewDir ) ), fxRimPow );
-    reflectedLight.indirectDiffuse += fxRim * fxF * smoothstep( .85, .35, fxNw.y ) * ( .35 + .65 * diffuseColor.rgb ) * ( 1. - .6 * fxLit );
+    reflectedLight.indirectDiffuse += fxRim * fxF * ( 1. - smoothstep( .35, .85, fxNw.y ) ) * ( .35 + .65 * diffuseColor.rgb ) * ( 1. - .6 * fxLit );
   }
   #endif
   #if defined( USE_FOG ) && !defined( FX_GROUND )
@@ -127,6 +150,7 @@ const FOG_PARS = `
   uniform vec3 fxSunDir;
   uniform vec3 fxSunFog;
   uniform vec3 fxFogFar;
+  uniform vec2 fxAzim;
   uniform float fxFalloff;
   uniform float fxHeightAmt;
   #ifdef FOG_EXP2
@@ -155,7 +179,7 @@ const FOG = `
   #endif
   vec3 fxDir = vFogRay / max( fxDist, 1e-4 ); float fxSun = max( dot( fxDir, fxSunDir ), 0.0 );
   // the haze has the colour of the sky behind it: warm toward the sun, the far colour on the other side
-  vec3 fxFogCol = mix( fxFogFar, fogColor, smoothstep( -.8, .7, dot( normalize( vFogRay.xz + 1e-5 ), normalize( fxSunDir.xz + 1e-5 ) ) ) ) + fxSunFog * ( pow( fxSun, 5.0 ) * 0.45 + pow( fxSun, 32.0 ) * 0.6 );
+  vec3 fxFogCol = mix( fxFogFar, fogColor, smoothstep( -.8, .7, dot( normalize( vFogRay.xz + 1e-5 ), fxAzim ) ) ) + fxSunFog * ( pow( fxSun, 5.0 ) * 0.45 + pow( fxSun, 32.0 ) * 0.6 );
   #if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) ) && defined( RE_IndirectDiffuse )
   if ( fxLFk.y > 0. ) {   // light in the air: the haze over a lit street takes its colour, and a little of it shows close by too
     vec3 L = texture2D( fxLFf, ( cameraPosition.xz + vFogRay.xz * .82 ) * fxLFw.w + .5 ).rgb * exp( - max( cameraPosition.y + vFogRay.y - 2., 0. ) * .05 );
@@ -173,6 +197,9 @@ export function install(C) {
   swap(C, 'tonemapping_pars_fragment', 'const float StartCompression = 0.8 - 0.04;', 'color.g += max( color.r - .8, 0. ) * .30 * smoothstep( .02, .22, ( color.g - color.b ) / max( color.r, 1e-4 ) );\n\tconst float StartCompression = 0.8 - 0.04;');
   C.fog_pars_fragment = FOG_PARS; C.fog_fragment = FOG;
   C.lights_pars_begin = C.lights_pars_begin + PARS;
+  // lamps (gfx/lamps.js): stop at the last one in use, and light wraps round a shape much less than the sky's does
+  swap(C, 'lights_fragment_begin', 'pointLight = pointLights[ i ];', 'if ( float( UNROLLED_LOOP_INDEX ) < fxLampN ) {\n\t\tpointLight = pointLights[ i ];');
+  swap(C, 'lights_fragment_begin', /if \( directLight\.visible \) \{ (RE_Direct[^}]*)\}/, 'if ( directLight.visible ) { fxWrap = .25; $1 fxWrap = 1.; } }');
   // the key light: how much of it arrives (shadow, clouds), remembered for the shade
   C.lights_fragment_begin = 'float fxLit = 0., fxAlive = 0., fxSh = 1.;\n' + C.lights_fragment_begin;
   swap(C, 'lights_fragment_begin', /(getDirectionalLightInfo\([\s\S]*?)(RE_Direct\(\s*directLight[^;]*;)/, `$1
@@ -181,8 +208,10 @@ export function install(C) {
 		#endif
 		fxSh = dot( directLight.color, vec3( 1. ) ) / max( dot( directionalLight.color, vec3( 1. ) ), 1e-5 ); fxLit = max( fxLit, fxRamp( dot( geometryNormal, directLight.direction ) ) * fxSh ); fxAlive = min( 1., dot( directionalLight.color, vec3( 1. ) ) * fxKeyL );
 		$2`);
-  for (const k of ['physical', 'lambert', 'phong']) swap(C, `lights_${k}_pars_fragment`, 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'reflectedLight.directDiffuse += fxRamp( dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseColor );');
+  for (const k of ['physical', 'lambert', 'phong']) swap(C, `lights_${k}_pars_fragment`, 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'float fxNL = dot( geometryNormal, directLight.direction ); reflectedLight.directDiffuse += mix( max( fxNL, 0. ), fxRamp( fxNL ), fxWrap ) * directLight.color * BRDF_Lambert( material.diffuseColor );');
   swap(C, 'lights_fragment_maps', 'iblIrradiance += getIBLIrradiance( geometryNormal );', 'iblIrradiance += getIBLIrradiance( geometryNormal ) * fxEnvD;');
+  // where the surface faces away nothing of the sun arrives, shadow or not: no need to look
+  swap(C, 'lights_fragment_begin', /getShadow\( directionalShadowMap\[ i \], ([^,]+), ([^,]+), ([^,]+), [^,]+, vDirectionalShadowCoord\[ i \] \)/, '( dot( geometryNormal, directLight.direction ) > -.25 ? fxSunShadow( $1, $2, $3, vDirectionalShadowCoord[ i ] ) : 1. )');
   C.lights_fragment_end += END;
   C.lights_physical_fragment = SURFACE(true) + C.lights_physical_fragment;
   C.lights_lambert_fragment = SURFACE(false) + C.lights_lambert_fragment;

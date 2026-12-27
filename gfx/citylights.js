@@ -5,8 +5,9 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as LF from './lightfield.js?v=1';
 import { OLD, E } from './look.js?v=2';
+import { all as LAMPS } from './lamps.js?v=1';
 
-let X = null; const fires = [], _c = new THREE.Color(), _p = new THREE.Vector3(), WARM = new THREE.Color('#FFB35A');
+let X = null; const _c = new THREE.Color(), WARM = new THREE.Color('#FFB35A');
 // a list of bulbs (x, y, z ...), (r, g, b ...): one pool for every `step` neighbours on the same string
 function strings(pos, col, step, radius, power) {
   for (let i = 0; i + 2 < pos.length; i += step * 3) { if (col[i] + col[i + 1] + col[i + 2] < .05) continue; const h = Math.max(0, pos[i + 1]); if (h > 40) continue; _c.setRGB(col[i], col[i + 1], col[i + 2]); LF.add(pos[i], pos[i + 2], _c, radius + h * .5, power / (1 + h * h / 120)); }
@@ -25,12 +26,12 @@ export function init(ctx) {
   const moving = new Set([...X.artCars, ...X.vehicles].map(v => v.g)), skip = o => moving.has(o) || o.userData.char || o.userData.tile || o.isSkinnedMesh;
   const walk = o => { if (skip(o)) return; if (o.isMesh && !o.isInstancedMesh && o.matrixAutoUpdate !== false && !o.userData.baked) LF.harvest(o); for (const c of o.children) walk(c); };
   X.scene.updateMatrixWorld(true); for (const c of X.scene.children) walk(c);
-  X.scene.traverse(o => { if (o.isPointLight && !X.own.includes(o)) fires.push(o); });
   LF.move(put => {
     const f = X.focus(), on = E.night; if (!f) return; const near = (x, z, r) => (x - f.x) ** 2 + (z - f.z) ** 2 < r * r;
     for (const v of X.artCars) { if (!v.g.visible || !near(v.pos.x, v.pos.z, 150)) continue; _c.setHex(v.flareCol || 0xff4fa8); const s = Math.sin(v.heading || 0) * 3.4, c = Math.cos(v.heading || 0) * 3.4; put(v.pos.x + s, v.pos.z + c, _c.r, _c.g, _c.b, 11, .42); put(v.pos.x - s, v.pos.z - c, _c.r, _c.g * .8 + .1, _c.b * .8 + .15, 12, .36); }
     let n = 0; for (const v of X.vehicles) { if (v.kind !== 'bike' || n > 20 || !near(v.pos.x, v.pos.z, 70)) continue; n++; const i = (v.pos.x * 7 + v.pos.z * 3 | 0) % 3; put(v.pos.x, v.pos.z, i === 0 ? 1 : .2, i === 1 ? .9 : .3, i === 2 ? 1 : .55, 2.6, .16); }
-    for (const l of fires) { if (!l.visible || l.intensity < 8) continue; l.getWorldPosition(_p); if (!near(_p.x, _p.z, 260)) continue; const r = Math.min(90, 5 + Math.sqrt(l.intensity) * .9); put(_p.x, _p.z, l.color.r, l.color.g, l.color.b, r, Math.min(.9, .12 + l.intensity / 900)); }
+    // every fire and lamp that is lit now (gfx/lamps.js). One that has a real light already brightens what is round it: its pool steps back
+    for (const l of LAMPS) { if (!l.on || l.intensity < 8 || X.own.includes(l) || !near(l.at.x, l.at.z, 260)) continue; const r = Math.min(90, 5 + Math.sqrt(l.intensity) * .9); put(l.at.x, l.at.z, l.color.r, l.color.g, l.color.b, r, Math.min(.9, .12 + l.intensity / 900) * (1 - .55 * l.held)); }
     if (!X.burnt()) put(0, 0, .06, .85, 1, 62, .34 * on);
     put(f.x, f.z, 1, .52, .2, 7, .2 * on);   // Phoenix glows a little: the ember of the picture
   });

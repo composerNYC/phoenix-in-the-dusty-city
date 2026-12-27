@@ -7,6 +7,8 @@
 // Local axes: +Z is the front gate (it faces the Man), +Y up. The upper floor (F) is walkable: groundHeight() asks ground().
 // game.js calls build(ctx) once after the city is built, update(dt) every frame and late() after the player has moved.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { lamp } from './gfx/lamps.js?v=1';
+import { OLD } from './gfx/look.js?v=2';
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const HW = 15, HD = 9.5, WT = .5, F = 4.2;                    // half width, half depth, wall thickness, upper floor level
@@ -331,6 +333,8 @@ export function build(ctx) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .22, map: X.glowMap, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); dyn.add(pts); H.bulbs = pts;
     }
+    // the lanterns that really give light after dark: the two on posts by the pool, and one in the hall behind them
+    if (!OLD) H.lamps = [[-3, 2.35, 8.2], [3, 2.35, 8.2], [0, F - 1, -5.4]].map(([x, y, z]) => { const l = lamp(0xffb765, 0, 13, 2); l.position.copy(toWorld(x, y, z)); X.scene.add(l); return l; });
     X.scene.add(dyn); const root = new THREE.Group(); root.add(big, small); X.bakeStatic(root);
     // ---- the ladies ----
     ladies();
@@ -382,6 +386,7 @@ export function update(dt) {
   const f = X.focusPos(), P = X.P, d = Math.hypot(f.x - H.pos.x, f.z - H.pos.z), vis = d < 130 && !P.sky;
   H.dyn.visible = d < 260; if (H.winM) H.winM.emissiveIntensity = .15 + X.night * 1.4;
   if (H.bulbs) H.bulbs.material.opacity = .45 + X.night * .55;
+  if (H.lamps) H.lamps.forEach((l, i) => { l.intensity = X.night * (i < 2 ? 9 : 13); });
   if (H.dyn.visible) for (const fn of anim) fn(clock, dt);
   const q = d < 25 ? local(P.pos.x, P.pos.z) : null, dancing = P.dancing && d < 30;
   for (const p of people) {

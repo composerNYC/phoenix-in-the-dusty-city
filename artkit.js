@@ -13,6 +13,7 @@
 // export chassis, torches, finishCar  what every art car shares
 // export rbox, slab, puffy, hornTube, ringG, star, scallop, softDisc: chunky rounded shapes
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { lamp } from './gfx/lamps.js?v=1';
 
 const PI = Math.PI, TAU = PI * 2;
 export const HUE = { pink: 0xff4fa8, cyan: 0x46f1ff, sun: 0xffd23f, lime: 0xb4ff39, violet: 0x9b6bff, flame: 0xff6b35, mint: 0x2ee59d, lantern: 0xffb35a };
@@ -240,7 +241,7 @@ const NOCTX = { night: 0, speed: 0 };
 // the last step of every art car: flame horns, the coloured spot, one painted surface, and the shared update
 export function finishCar(type, g, o) {
   for (const e of o.nightMats || []) e[0].userData.own = true;   // these follow the night by themselves
-  const poofers = o.bareHorns ? o.poofers.map(p => [p[0], p[1] + 1.15, p[2]]) : torches(g, o.poofers), spot = new THREE.PointLight(o.spotColor, 0, 28, 2); spot.name = 'spot'; spot.position.set(0, o.deck + 3, o.spotZ || 0); g.add(spot);
+  const poofers = o.bareHorns ? o.poofers.map(p => [p[0], p[1] + 1.15, p[2]]) : torches(g, o.poofers), spot = lamp(o.spotColor, 0, 28, 2); spot.name = 'spot'; spot.position.set(0, o.deck + 3, o.spotZ || 0); g.add(spot);
   if (o.lasers) g.add(o.lasers);
   const nm = o.nightMats || [], sprites = o.sprites || [], wheels = o.wheels || [], Rw = o.Rw || .75, own = o.update, gl = o.glowM, pool = gl && gl.userData.pool; if (pool) delete gl.userData.pool;
   const update = (dt, t, ctx) => {

@@ -13,16 +13,17 @@ export const defines = { FX_NO_DUST: '', FX_NO_RIM: '', FX_GROUND: '' };
 let net = null;
 export function cracks() {
   if (net) return net; const N = 512, d = new Uint8Array(N * N * 4); let s = 90210; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-  const layer = (cells, put) => {
-    const P = []; for (let i = 0; i < cells * cells; i++) P.push([.12 + r() * .76, .12 + r() * .76, r()]);
+  // miss: how many plates have grown together with a neighbour, so no two are the same size; bend: how far the edges wander
+  const layer = (cells, miss, bend, put) => {
+    const P = []; for (let i = 0; i < cells * cells; i++) P.push([.06 + r() * .88, .06 + r() * .88, r(), r() < miss]); const T = Math.PI * 2;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const u = x / N * cells, v = y / N * cells, ci = Math.floor(u), cj = Math.floor(v); let f1 = 9, ax = 0, ay = 0, tone = 0; const L = [];
-      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = P[(cj + j + cells) % cells * cells + (ci + i + cells) % cells], px = ci + i + p[0] - u, py = cj + j + p[1] - v, q = px * px + py * py; L.push(px, py); if (q < f1) { f1 = q; ax = px; ay = py; tone = p[2]; } }
-      let e = 9; for (let k = 0; k < 18; k += 2) { const dx = L[k] - ax, dy = L[k + 1] - ay, l = Math.hypot(dx, dy); if (l > 1e-5) e = Math.min(e, ((L[k] + ax) * dx + (L[k + 1] + ay) * dy) * .5 / l); }   // true distance to the edge: every crack equally wide
+      const X = x / N * T, Y = y / N * T, u = x / N * cells + bend * ( Math.sin(Y * 3 + X) + .6 * Math.sin(Y * 7 - X * 2) + .35 * Math.sin(Y * 17 + X * 11) ), v = y / N * cells + bend * ( Math.cos(X * 3 - Y) + .6 * Math.sin(X * 8 + Y * 3) + .35 * Math.cos(X * 19 - Y * 9) ), ci = Math.floor(u), cj = Math.floor(v); let f1 = 9, ax = 0, ay = 0, tone = 0; const L = [];
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const p = P[(cj + j + cells * 2) % cells * cells + (ci + i + cells * 2) % cells]; if (p[3]) continue; const px = ci + i + p[0] - u, py = cj + j + p[1] - v, q = px * px + py * py; L.push(px, py); if (q < f1) { f1 = q; ax = px; ay = py; tone = p[2]; } }
+      let e = 9; for (let k = 0; k < L.length; k += 2) { const dx = L[k] - ax, dy = L[k + 1] - ay, l = Math.hypot(dx, dy); if (l > 1e-5) e = Math.min(e, ((L[k] + ax) * dx + (L[k + 1] + ay) * dy) * .5 / l); }   // true distance to the edge: every crack equally wide
       put((y * N + x) * 4, e, tone);
     }
   };
-  layer(11, (o, e, t) => { d[o] = Math.min(255, e * 560); d[o + 1] = t * 255; d[o + 3] = 255; }); layer(31, (o, e) => { d[o + 2] = Math.min(255, e * 520); });
+  layer(19, .34, .22, (o, e, t) => { d[o] = Math.min(255, e * 420); d[o + 1] = t * 255; d[o + 3] = 255; }); layer(43, .2, .3, (o, e) => { d[o + 2] = Math.min(255, e * 520); });
   net = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); net.wrapS = net.wrapT = THREE.RepeatWrapping; net.magFilter = THREE.LinearFilter; net.minFilter = THREE.LinearMipmapLinearFilter; net.generateMipmaps = true; net.anisotropy = 8; net.needsUpdate = true; return net;
 }
 export function paint(sh, o) {
@@ -33,17 +34,19 @@ export function paint(sh, o) {
     .replace('#include <opaque_fragment>', `{
 	vec3 gUp = ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz, patt = diffuseColor.rgb / ${v}, pos = cameraPosition + vFogRay; patt = mix( vec3( dot( patt, vec3( .333 ) ) ), patt, .8 );
 	float flat0 = dot( gUp, directionalLights[ 0 ].direction ), rel = clamp( 1. + ( dot( geometryNormal, directionalLights[ 0 ].direction ) - flat0 ) / max( flat0, .34 ) * .42, .74, 1.24 ), lit = fxSh * gFar;
-	${o.cracks ? `// clean, large plates of mud close by, half buried by drifts
-	float near = 1. - smoothstep( 14., 46., gDist ); if ( near > 0. ) { vec4 q = texture2D( gNet, pos.xz / 8. ); float open = ( 1. - drift * .92 ) * near * smoothstep( .40, .58, meso );
-	  float line = 1. - smoothstep( .02, .15, q.r );
-	  patt *= 1. + ( ( q.g - .5 ) * .11 + ( smoothstep( .10, .20, q.r ) - smoothstep( .20, .50, q.r ) ) * .07 - ( 1. - smoothstep( .04, .16, q.b ) ) * .035 ) * open; patt *= mix( vec3( 1. ), vec3( .74, .66, .78 ), line * open ); }` : ''}
+	${o.cracks ? `// dried mud close by: plates of every size, half buried by drifts, their cracks fine and here and there healed
+	float near = 1. - smoothstep( 9., 34., gDist ); if ( near > 0. ) { vec4 q = texture2D( gNet, pos.xz / 8. ); float open = ( 1. - drift * .92 ) * near * smoothstep( .40, .58, meso );
+	  float line = ( 1. - smoothstep( .01, .11, q.r ) ) * smoothstep( .30, .62, micro + ( q.g - .5 ) * .5 );
+	  patt *= 1. + ( ( q.g - .5 ) * .075 + ( smoothstep( .12, .24, q.r ) - smoothstep( .24, .60, q.r ) ) * .05 - ( 1. - smoothstep( .04, .18, q.b ) ) * .03 ) * open; patt *= mix( vec3( 1. ), vec3( .80, .74, .82 ), line * open ); }` : ''}
 	// the side of a ridge that turns away from the sun goes toward the shade colour, not toward grey
 	vec3 c = mix( fxGroundSh, fxGround, lit * clamp( 1. - ( 1. - rel ) * 1.5, .4, 1. ) ) * patt * mix( 1., max( rel, 1. ), lit );
 	#ifdef USE_AOMAP
 	c *= mix( 1., ambientOcclusion, .5 );
 	#endif
-	c += gPoint;
-	if ( fxLFk.x > 0. ) c += fxPool( pos.xz ) * fxLFk.x * ( mix( .42, .72, lit ) * patt );   // a shadow at night is a dark place in the pool, not a yellow one
+	// light at night brings the mud out instead of covering it: cracks and drifts stay in every pool, and the pool leans to the blue of the ground it lies on
+	vec3 mud = patt * mix( vec3( 1. ), patt, lkNight ), cool = mix( vec3( 1. ), vec3( .80, .84, 1.12 ), lkNight );
+	c += gPoint * mud * cool * mix( 1., .42, lkNight );
+	if ( fxLFk.x > 0. ) c += fxPool( pos.xz ) * cool * mud * ( fxLFk.x * mix( .30, .50, lit ) );   // a shadow at night is a dark place in the pool, not a yellow one
 	outgoingLight = c;
 	}
 	#include <opaque_fragment>`);

@@ -2,6 +2,7 @@
 // play soccer with a huge carved stone ball. Everything here is in the stadium's LOCAL frame:
 // x runs the length of the pitch (goals at x = ±PITCH.hx), z runs across it.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { lamp } from './gfx/lamps.js?v=1';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 export const PITCH = { hx: 32, hz: 20, goalHalf: 7, goalH: 5.2, goalDepth: 3.2 };
@@ -393,7 +394,7 @@ export function buildStadium(opts = {}) {
   const ball = { g: buildBall(), p: new THREE.Vector3(0, BALL_R, 0), v: new THREE.Vector3(), vy: 0 };
   root.add(ball.g);
 
-  const night = { light: new THREE.PointLight(0xfff0d8, 0, 120, 1.1) };
+  const night = { light: lamp(0xfff0d8, 0, 120, 1.1) };
   night.light.position.set(0, 26, 0); root.add(night.light);
 
   const S = {

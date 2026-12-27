@@ -8,6 +8,7 @@
 // Hooks in game.js: initCrude(ctx) at boot, update(dt) each frame, prompt() for the controls bar, places() for the GPS.
 // Uses Math.random only, so the seeded world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { lamp } from './gfx/lamps.js?v=1';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 let X = null;
@@ -134,7 +135,7 @@ function buildRig() {
   // the flare stack on the gin pole: three flickering flame cones and a warm light, brighter at night
   const fg = new THREE.Group(); fg.position.set(.9, HTOP + 4.4, 0); g.add(fg); C.flames = [];
   [[0xff4a10, 1.4, 5], [0xff9a2a, 1, 4], [0xffe9a0, .5, 2.6]].forEach(([c, r, h]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending })); m.geometry.translate(0, h / 2, 0); fg.add(m); C.flames.push(m); });
-  C.flareLight = new THREE.PointLight(0xff8a3a, 0, 0, 2); C.flareLight.position.set(0, 3, 0); fg.add(C.flareLight);
+  C.flareLight = lamp(0xff8a3a, 0, 140, 2); C.flareLight.position.set(0, 3, 0); fg.add(C.flareLight);
   buildBlast();
 }
 
@@ -167,7 +168,7 @@ function buildBlast() {
   };
   B.smoke = mk(B.sc, B.sa, B.ss, P_FRAG_SMOKE, THREE.NormalBlending); B.smoke.renderOrder = 3;
   B.fire = mk(B.fc, B.fa, B.fs, P_FRAG_FIRE, THREE.AdditiveBlending); B.fire.renderOrder = 4;
-  B.light = new THREE.PointLight(0xffc27a, 0, 0, 2); X.scene.add(B.light);
+  B.light = lamp(0xffc27a, 0, 0, 2); X.scene.add(B.light);
   B.flashMat = new THREE.MeshBasicMaterial({ color: 0xfff6e0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   B.flash = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), B.flashMat); B.flash.visible = false; X.scene.add(B.flash);
   B.shellMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide });
@@ -305,7 +306,7 @@ export function update(dt) {
   else if (C.blast && C.blast.t > 8 && C.shown === -2) { C.shown = -1; }
   // the pumpjack nods, the flare stack burns at night
   const t = performance.now() * .001, ph = t * 1.4; C.jack.beam.rotation.x = Math.sin(ph) * .32; C.jack.crank.rotation.x = ph;
-  { const n = clamp(X.night * 1.5, .35, 1); C.flames.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 13 + i) * .12, n * (1 + Math.sin(t * 9.7 + i * 2) * .25 + Math.random() * .12), 1 + Math.cos(t * 11 + i) * .12); m.rotation.y = t * (1 + i); }); C.flareLight.intensity = X.night * 9000 * (.85 + Math.random() * .3); }
+  { const n = clamp(X.night * 1.5, .35, 1); C.flames.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 13 + i) * .12, n * (1 + Math.sin(t * 9.7 + i * 2) * .25 + Math.random() * .12), 1 + Math.cos(t * 11 + i) * .12); m.rotation.y = t * (1 + i); }); C.flareLight.intensity = X.night * 5200 * (1 + .08 * Math.sin(t * 5.1) + .05 * Math.sin(t * 8.3 + 1)); }   // it breathes like fire; it never jumps
   C.near = d2(X.focusPos(), C.pos) < 40;
   updateBlast(dt);
 }
