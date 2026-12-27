@@ -3860,7 +3860,7 @@ function updateManhunt(dt){
     if(P.flying||P.sky)addHeat(dt*.25);
     for(const r of RG.list){if(r.st!=='chase'&&!r.fx&&d2(r.pos,f)<60&&r.st!=='search'){r.st='search';r.stT=0;r.target.copy(f);}}
   }else if(st>0){RG.seenT+=dt;const need=7+st*3;if(RG.seenT>need){RG.seenT=0;setWanted(state.wanted-1);if(wantedStars()===0){toast(pick(LOST_LINES).replace(/^/,'Ranger radio: "')+'"');floatText('You got away');addKarma(5,'clean getaway');state.stats.escapes=(state.stats.escapes||0)+1;for(const r of RG.list){if(r.st!=='patrol'){r.st='patrol';newPatrol(r);}}}}}
-  grade.uniforms.uAlert.value=lerp(grade.uniforms.uAlert.value,st>0&&RG.seenT<1.5?Math.min(1,.4+st*.15):0,Math.min(1,dt*3));
+  grade.uniforms.uAlert.value=lerp(grade.uniforms.uAlert.value,st>0&&RG.seenT<1.5?LOOKS.SAFE.amount(Math.min(1,.4+st*.15)):0,Math.min(1,dt*3));
   for(let i=RG.list.length-1;i>=0;i--){const r=RG.list[i];if(!(r.heli||r.swat)||r.rope)continue;const d=d2(r.pos,f);if((st<(r.swat?4:3)&&d>140)||(st===0&&d>80)){disposeCharacter(r.g);RG.list.splice(i,1);}}
   updateHides(dt);updateRacks(dt);
 }
@@ -4868,7 +4868,8 @@ function artFoot(v){if(v.fp!==undefined)return v.fp;v.fp=null;
   try{const g=v.g,ry=g.rotation.y;g.rotation.y=0;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),b=new THREE.Box3(),bb=new THREE.Box3(),m=new THREE.Matrix4();
     const src=v.lod&&v.lod.near?v.lod.near:g;
     src.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry)return;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(mt&&(mt.blending===THREE.AdditiveBlending||(mt.transparent&&mt.opacity<.6)))return;
-      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();m.multiplyMatrices(inv,o.matrixWorld);bb.copy(o.geometry.boundingBox).applyMatrix4(m);if(bb.min.y>4.5||bb.max.y<.05)return;b.union(bb);});
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();m.multiplyMatrices(inv,o.matrixWorld);bb.copy(o.geometry.boundingBox).applyMatrix4(m);if(bb.min.y>4.5||bb.max.y<.05)return;
+      if(bb.max.y<=4.5)b.union(bb);else{const P=o.geometry.attributes.position;for(let i=0;i<P.count;i++){_vp.fromBufferAttribute(P,i).applyMatrix4(m);if(_vp.y<4.5)b.expandByPoint(_vp);}}});   // a finished car is one big mesh: only what is low enough to bump into counts
     g.rotation.y=ry;g.updateMatrixWorld(true);
     if(!b.isEmpty()){const hw=clamp((b.max.x-b.min.x)/2,1,4.5),hl=clamp((b.max.z-b.min.z)/2,hw,14);v.fp={hw:hw*.92,hl:hl*.95,cx:(b.max.x+b.min.x)/2,cz:(b.max.z+b.min.z)/2};}}
   catch(e){console.warn('art car footprint',v.name,e);}
