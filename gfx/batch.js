@@ -29,9 +29,12 @@ const PARS = `
 	uniform int _gl_DrawID;
 	#endif
 	uniform highp sampler2D batchingTexture;
-	vec4 btRow( int k ) { int j = gl_DrawID * 8 + k; return texelFetch( batchingTexture, ivec2( j & 1023, j >> 10 ), 0 ); }
+	vec4 btRow( int k ) { int j = ( gl_DrawID + int( modelMatrix[ 3 ][ 0 ] + .5 ) ) * 8 + k; return texelFetch( batchingTexture, ivec2( j & 1023, j >> 10 ), 0 ); }
 	mat4 getBatchingMatrix( const in float i ) { return mat4( btRow( 0 ), btRow( 1 ), btRow( 2 ), btRow( 3 ) ); }
 	float getIndirectIndex( const in int i ) { return float( i ); }
+	// a page has no place of its own in the world: its matrix only carries the number of its first row in the shared list
+	#define modelMatrix mat4( 1. )
+	#define modelViewMatrix viewMatrix
 #endif`;
 const mats = {};
 // which: 0 front, 1 back, 2 both sides; +4 for cut-out pictures. Those need "discard", and a shader with it anywhere makes a Mac's
@@ -69,9 +72,13 @@ function material(which) {
 const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
 // ---------------------------------------------------------------- the big buffers
-class List { constructor() { this.n = 0; this.cap = 0; this.grow(128); }
-  grow(c) { const d = new Float32Array(Math.ceil(c * 8 / 1024) * 4096), st = new Int32Array(c), ct = new Int32Array(c); if (this.cap) { d.set(this.data); st.set(this.starts); ct.set(this.counts); this.tex.dispose(); }
-    this.data = d; this.starts = st; this.counts = ct; this.cap = c; const t = this.tex = new THREE.DataTexture(d, 1024, d.length / 4096, THREE.RGBAFormat, THREE.FloatType); t.generateMipmaps = false; } }
+class List { constructor() { this.n = 0; this.cap = 0; this.base = 0; this.grow(128); }
+  grow(c) { const d = new Float32Array(c * ROW), st = new Int32Array(c), ct = new Int32Array(c); if (this.cap) { d.set(this.data); st.set(this.starts); ct.set(this.counts); } this.data = d; this.starts = st; this.counts = ct; this.cap = c; } }
+// All rows of a pass (picture, shadows) travel to the graphics card together, in one texture
+class Rows { constructor() { this.cap = 0; this.size(1024); }
+  size(c) { if (this.tex) this.tex.dispose(); this.cap = c; const t = this.tex = new THREE.DataTexture(this.data = new Float32Array(c * ROW), 1024, c * 8 / 1024, THREE.RGBAFormat, THREE.FloatType); t.generateMipmaps = false; }
+  pack(k) { let n = 0; for (const m of all) { m[k].base = n; n += m[k].n; } let c = this.cap; while (c < n) c *= 2; if (c !== this.cap) this.size(c); for (const m of all) { const L = m[k]; if (L.n) this.data.set(L.data.subarray(0, L.n * ROW), L.base * ROW); } this.tex.needsUpdate = true; } }
+const rows = { main: null, shade: null }, all = [];   // all: every page's mesh, in the order they are asked for
 class Page {
   constructor(nv, ni, uv) {
     this.uv = uv; this.nv = nv; this.ni = ni; this.fv = [[0, nv]]; this.fi = [[0, ni]]; this.mesh = {}; const g = this.geo = new THREE.BufferGeometry(); this.buf = {};
@@ -84,9 +91,9 @@ class Page {
   on(which) {
     let m = this.mesh[which]; if (m) return m; m = this.mesh[which] = new THREE.Mesh(this.geo, material(which)); m.name = 'batch'; m.isBatchedMesh = true; m._batch = true; m.raycast = () => { }; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.customDepthMaterial = depthMat;
     m._multiDrawInstances = null; m._multiDrawCount = 0; m._colorsTexture = null; m.colorTexture = null; m._indirectTexture = null; m.main = new List(); m.shade = new List();
-    const use = L => { m._matricesTexture = L.tex; m._multiDrawStarts = L.starts; m._multiDrawCounts = L.counts; m._multiDrawCount = L.n; L.tex.needsUpdate = true; };
-    m.onBeforeRender = () => use(m.main); m.onBeforeShadow = () => use(m.shade); m.onAfterShadow = () => { S.shadow += m.shade.n; m.shade.n = 0; };
-    use(m.main); root.add(m); m.updateMatrixWorld(true); return m;
+    const use = k => { const L = m[k]; m._matricesTexture = rows[k].tex; m._multiDrawStarts = L.starts; m._multiDrawCounts = L.counts; m._multiDrawCount = L.n; m.matrixWorld.elements[12] = L.base; };
+    m.onBeforeRender = () => use('main'); m.onBeforeShadow = () => use('shade'); m.onAfterShadow = () => { S.shadow += m.shade.n; m.shade.n = 0; };
+    use('main'); all.push(m); root.add(m); m.updateMatrixWorld(true); return m;
   }
 }
 const take = (F, n) => { for (let i = 0; i < F.length; i++) { const f = F[i]; if (f[1] >= n) { const s = f[0]; f[0] += n; f[1] -= n; if (!f[1]) F.splice(i, 1); return s; } } return -1; };
@@ -143,15 +150,15 @@ function send() {
 const taken = new Set(); let swept = -1e9;
 function sweep() { if (frame - swept < 120) return false; swept = frame; let n = 0; for (const r of taken) if (!r.g._gone && frame - r.used > 900) { n++; gone({ target: r.g }); } return n > 0; }
 // one record per shape, with up to one copy per kind. _bt.no = this shape changes all the time, leave it alone
-function shapeOf(g, kind, flat, uv, hold) {
-  let G = g._bt; if (!G) { G = g._bt = { k: {}, no: false, ver: vers(g) }; g.addEventListener('dispose', gone); }
+function shapeOf(g, kind, flat, tex, hold) {
+  const uv = !!tex; let G = g._bt; if (!G) { G = g._bt = { k: {}, no: false, ver: vers(g) }; g.addEventListener('dispose', gone); }
   if (G.no) return null; const key = kind * 4 + (flat ? 1 : 0) + (uv ? 2 : 0), e = G.k[key]; if (e) return e;
   const once = g.attributes.position.onUploadCallback && own(g.attributes.position, 'onUploadCallback');   // numbers that go away once uploaded (baked tiles, fused props): take them now
   if (!once && !loading && S.addMs > 1.2) return null;   // a few a frame; behind the loading screen, all of them
   if (G.wait > frame) return undefined;
   const t = performance.now(), r = store(g, kind, flat, uv); S.addMs += performance.now() - t; if (!r) { if (r === 0) { G.wait = frame + 300; return undefined; } G.no = true; return null; }
   G.k[key] = r; r.g = g; r.used = frame; taken.add(r);
-  if (once && !KEEP && !hold && !g.userData.keep) release(g); return r;
+  if (once && !KEEP && !hold && !g.userData.keep && (!tex || ATLAS.can(tex, true))) release(g); return r;
 }
 const vers = g => { const A = g.attributes; return (A.position.version || 0) + (A.normal && A.normal.version || 0) * 1e3 + (A.color && A.color.version || 0) * 1e6; };
 // the arrays are on the graphics card now; keep only the bounds
@@ -199,9 +206,9 @@ function take1(o, shadow) {
 function part(o, m, b, shadow, test) {
   if (b.no || m.transparent) return true; const L = b.L; if (L.map !== m.map) { o._b = undefined; b.no = b.many !== undefined; return true; }
   if (shadow && m.alphaTest > 0) return true;   // a cut-out casts its own cut-out shadow
-  let e = b.e; if (!e || e.dead) { e = b.e = shapeOf(b.g, L.kind, L.flat, !!L.tex, m.alphaTest > 0 || b.at !== undefined || flipped(o)); if (!e) { if (e === undefined) { b.why = 'no room'; return true; } if (b.g._bt && b.g._bt.no) { b.no = true; b.why = 'odd shape'; return true; } b.why = 'waiting'; b.ready = false; return !L.tex || ++b.wait > 60; } b.why = ''; }
+  let e = b.e; if (!e || e.dead) { e = b.e = shapeOf(b.g, L.kind, L.flat, L.tex, m.alphaTest > 0 || b.at !== undefined || flipped(o)); if (!e) { if (e === undefined) { b.why = 'no room'; return true; } if (b.g._bt && b.g._bt.no) { b.no = true; b.why = 'odd shape'; return true; } b.why = 'waiting'; b.ready = false; return !L.tex || ++b.wait > 60; } b.why = ''; }
   if (!b.g._gone && b.g._bt.ver !== vers(b.g)) { const g = b.g; gone({ target: g }); g._bt = { k: {}, no: true }; b.e = null; b.no = true; b.why = 'shape changes'; return true; }
-  let cls = -1, lay = 0, T = null; if (L.tex && !shadow) { T = L.tex; b.ready = false; if (loading) return false; const q = ATLAS.layer(T); if (!q) { if (q === false) { b.no = true; b.why = 'picture'; return true; } return ++b.wait > 60; } /* its picture is packed within a frame or two; drawing it the old way meanwhile would upload it twice */ b.wait = 0; cls = q.c; lay = q.l; }
+  let cls = -1, lay = 0, T = null; if (L.tex && !shadow) { T = L.tex; b.ready = false; if (loading) return false; const q = ATLAS.layer(T); if (!q) { if (q === false) { if (b.g._gone && ATLAS.can(T, true)) return false; b.no = true; b.why = 'picture'; return true; } return ++b.wait > 60 && !b.g._gone; } /* its picture is packed within a frame or two; drawing it the old way meanwhile would upload it twice */ b.wait = 0; cls = q.c; lay = q.l; }
   const w = o.matrixWorld.elements; if (w[0] * (w[5] * w[10] - w[6] * w[9]) - w[4] * (w[1] * w[10] - w[2] * w[9]) + w[8] * (w[1] * w[6] - w[2] * w[5]) <= 0) { b.why = 'mirrored'; return true; }
   b.ready = true; e.used = frame; if (test) return false;
   const which = m.alphaTest > 0 ? m.side + 4 : m.side, M = e.p.mesh[which] || e.p.on(which), Q = shadow ? M.shade : M.main, n = Q.n; if (n >= Q.cap) Q.grow(Q.cap * 2);
@@ -216,20 +223,21 @@ function part(o, m, b, shadow, test) {
   return false;
 }
 // is there anything in this batch this pass? (asked by the culling test, after every other object: root is the scene's last child)
-export function any(m, shadow) { send(); if (shadow) return m.shade.n > 0; S.main += m.main.n; return m.main.n > 0; }
+export function any(m, shadow) { if (m === all[0]) { send(); rows[shadow ? 'shade' : 'main'].pack(shadow ? 'shade' : 'main'); } if (shadow) return m.shade.n > 0; S.main += m.main.n; return m.main.n > 0; }
 
 // ---------------------------------------------------------------- frame by frame
 export function init(ctx) {
+  rows.main = new Rows(); rows.shade = new Rows();
   X = ctx; R = ctx.renderer; gl = R.getContext(); THREE.ShaderChunk.batching_pars_vertex = PARS; ATLAS.init(R, ctx.low ? 2 : 1); ctx.scene.add(root);
 }
 // before the first picture: take these shapes now, and let their JavaScript copies go
-export function absorb(list) { for (const o of list) { if (!o.isMesh || !o.geometry || o.geometry._gone) continue; const b = o._b || bind(o); if (b.no || b.e || b.many || o.material.transparent) continue; const once = own(o.geometry.attributes.position, 'onUploadCallback'); if (!once) continue; b.e = shapeOf(b.g, b.L.kind, b.L.flat, !!b.L.tex, o.material.alphaTest > 0 || flipped(o)); } }
+export function absorb(list) { for (const o of list) { if (!o.isMesh || !o.geometry || o.geometry._gone) continue; const b = o._b || bind(o); if (b.no || b.e || b.many || o.material.transparent) continue; const once = own(o.geometry.attributes.position, 'onUploadCallback'); if (!once) continue; b.e = shapeOf(b.g, b.L.kind, b.L.flat, b.L.tex, o.material.alphaTest > 0 || flipped(o)); } }
 export function start() { ready = loading = true; }
 export function loaded() { loading = false; }   // the loading screen is about to go: from here on a little at a time
 // once per frame, before the scene is drawn
 export function begin(scene) {
   frame++; S.addMs = 0; S.lastMain = S.main; S.lastShadow = S.shadow; S.main = S.shadow = 0; if (!ready) return;
-  ATLAS.flush(ATLAS.pending() > 12 ? 4 : 1.5); const c = scene.children; if (c[c.length - 1] !== root) { const i = c.indexOf(root); if (i >= 0) c.splice(i, 1); c.push(root); root.parent = scene; }
+  ATLAS.flush(ATLAS.pending() > 30 ? 2.5 : 1.5); const c = scene.children; if (c[c.length - 1] !== root) { const i = c.indexOf(root); if (i >= 0) c.splice(i, 1); c.push(root); root.parent = scene; }
 }
 // at the start of every draw of the scene (a second camera, a picture for a screen): the lists are for this draw only
 export function reset() { for (const p of pages) for (const s in p.mesh) { p.mesh[s].main.n = 0; p.mesh[s].shade.n = 0; } }

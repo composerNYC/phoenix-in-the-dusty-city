@@ -1,0 +1,7 @@
+// Which top-level things cost matrix time? Parts looked at per frame (parts / how many frames until the next look), by who made them. Needs QUERY='?gfxdebug'.
+(async()=>{const g=__game,S=g.state,sl=ms=>new Promise(r=>setTimeout(r,ms));g.settings.gfx='high';g.applySettings();S.landed=true;if(S.quest===0)S.quest=1;S.nextStorm=S.nextRain=1e9;
+const V={man:()=>{g.P.pos.set(0,0,80);g.cam(0,.12,9);},street:()=>{const h=4.25/12*Math.PI*2;g.P.pos.set(Math.sin(h)*335,0,-Math.cos(h)*335);g.cam(.6,.14,7);},burners:()=>{const c=g.soundCamps[0];g.P.pos.set(c.pos.x+4,0,c.pos.z+9);g.cam(2.2,.1,4.5);}},out={},cars=new Set(g.artCars.map(v=>v.g));
+for(const v in V){V[v]();S.time=23;await sl(5000);const by={};let tot=0,n=0;for(let s=0;s<20;s++){await new Promise(r=>requestAnimationFrame(r));n++;
+ for(const c of g.scene.children){const w=c._w;if(!c.visible||!w)continue;let k=0;const walk=o=>{k++;for(const x of o.children)if(x.visible)walk(x);};walk(c);const every=Math.max(1,w.next-w.f),p=k/every,key=(cars.has(c)?'ARTCAR':c.userData.char?'CHAR':(c._src||'?'))+' m'+w.mover+(w.keep?' keep':'')+(w.dyn?' dyn':'')+(w.r===-2?' wide':'')+(w.r===-1?' unmeasured':'')+(w.leaf?' leaves':'')+(w.on?' on':' off');const b=by[key]=by[key]||[0,0,0];b[0]+=p;b[1]+=1/every;b[2]++;tot+=p;}}
+ out[v]={partsPerFrame:Math.round(tot/n),walk:g.WALK.stats(),by:Object.entries(by).sort((a,b)=>b[1][0]-a[1][0]).slice(0,24).map(([k,b])=>(b[0]/n).toFixed(1)+' parts, '+(b[1]/n).toFixed(1)+' looks of '+(b[2]/n|0)+'  '+k)};}
+return out;})()

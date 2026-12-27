@@ -34,13 +34,15 @@ function classFor(w, h) {
 const usable = t => t && t.isTexture && !t.isDataTexture && !t.isVideoTexture && !t.isRenderTargetTexture && !t.isCompressedTexture && t.image && t.image.width > 0 && (t.channel || 0) === 0 && !t.rotation && (t.colorSpace === THREE.SRGBColorSpace || !t.colorSpace) &&
   (t.magFilter === THREE.LinearFilter) && t.wrapS !== THREE.MirroredRepeatWrapping && t.wrapT !== THREE.MirroredRepeatWrapping;
 
+// can this picture be packed at all? must: promise to keep it packed however often it changes (its mesh can no longer be drawn the old way)
+export function can(t, must) { if (!usable(t) || classFor(t.image.width, t.image.height) < 0) return false; if (must) { t._pack = true; const e = byTex.get(t); if (e && e.no) byTex.delete(t); /* given up on earlier: try again */ } return true; }
 // The layer of a texture: {c: array, l: layer} once it is packed, null while it waits its turn, false if it never can be.
 export function layer(t) {
   let e = byTex.get(t);
   if (e === undefined) { const k = usable(t) ? classFor(t.image.width, t.image.height) : -1; e = k < 0 ? { no: true } : { c: k, l: -1, v: -1, edits: 0, used: frame, t }; byTex.set(t, e); if (!e.no) t.addEventListener('dispose', gone); }
   if (e.no) return false; e.used = frame;
   if (e.l < 0) { queue.add(e); return null; }
-  if (e.v !== t.version) { if (++e.edits > 3) { e.no = true; release(e); return false; } queue.add(e); }   // a picture that keeps changing (a screen) is drawn on its own
+  if (e.v !== t.version) { if (++e.edits > 3 && !t._pack) { e.no = true; release(e); return false; } queue.add(e); }   // a picture that keeps changing (a screen) is drawn on its own
   return e;
 }
 function gone(ev) { const e = byTex.get(ev.target); if (e && !e.own) { ev.target.removeEventListener('dispose', gone); release(e); byTex.delete(ev.target); } }
@@ -75,7 +77,7 @@ export function flush(ms) {
   for (const e of queue) {
     queue.delete(e); const C = classes[e.c], im = e.t.image; if (!im || !im.width) { e.no = true; continue; }
     if (e.l < 0) { const l = slot(C); if (l < 0) { if (LESS[e.c] >= 0) { e.c = LESS[e.c]; queue.add(e); } continue; } e.l = l; C.slots[l] = e; }
-    let src = im; if (im.width !== C.w || im.height !== C.h || !(im instanceof HTMLCanvasElement)) { if (!tmp) tmp = document.createElement('canvas'); tmp.width = C.w; tmp.height = C.h; const x = tmp.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, C.w, C.h); src = tmp; }
+    let src = im; if (im.width !== C.w || im.height !== C.h || !(im instanceof HTMLCanvasElement)) { if (!tmp) tmp = document.createElement('canvas'); tmp.width = C.w; tmp.height = C.h; const x = tmp.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, C.w, C.h); src = tmp; }
     // into a small texture of its own first, then copied on the card: writing straight into an array that is being drawn from makes the driver wait
     const st = gl.createTexture(); S.activeTexture(gl.TEXTURE0); S.bindTexture(gl.TEXTURE_2D, st); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.SRGB8_ALPHA8, C.w, C.h);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, e.t.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);

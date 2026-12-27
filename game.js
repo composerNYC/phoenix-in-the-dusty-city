@@ -96,8 +96,10 @@ function address(x,z){
   return 'Deep playa · '+fmtClock(h);
 }
 
-// Pictures painted while the world is built (signs, labels, cloth: about 1,500 canvases) stay in ordinary memory. On the graphics card each
-// one is kept twice, and reading one back for its colors (the far city does, bigcity.js) stops the whole game for up to 40 ms.
+// Pictures painted for the 3D world (signs, labels, cloth, screens: about 1,500 canvases) stay in ordinary memory. On the graphics card each
+// one is kept twice, reading one back for its colors (the far city does, bigcity.js) stops the whole game for up to 40 ms, and now and then
+// Chrome loses one on its way to WebGL ("invalid mailbox name"). A canvas already on the page is left alone; a big picture that is copied
+// to the page again and again asks for its context with {} (mapCanvas).
 const canvasCtx=HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext=function(t,o){return canvasCtx.call(this,t,t==='2d'&&!o&&!this.isConnected?{willReadFrequently:true}:o);};
 // ================= renderer, post-processing =================
@@ -169,7 +171,7 @@ const headlight=new THREE.PointLight(0xffe2b8,0,45,2);scene.add(headlight);
 // Only meshes in a scene: a full-screen pass quad (drawn on its own, no parent) is never culled, however far the camera is (the Moon trip).
 const CULL={px:.0011,sh:.003,shMin:.05,shadow:false,main:false};
 // What passes the test below goes to the batches (gfx/batch.js, gfx/vfx.js) instead of being drawn one by one, while the game's own scene is being drawn.
-scene.onBeforeRender=(r,s,cam)=>{CULL.main=!scene.overrideMaterial;if(CULL.main){WALK.use('main',cam);BT.reset();VFX.begin();}};scene.onAfterRender=()=>{CULL.main=false;WALK.restore();};
+scene.onBeforeRender=(r,s,cam)=>{CULL.main=!scene.overrideMaterial;if(CULL.main){WALK.use('main',cam);BT.reset();VFX.begin();WALK.feed(cam,BT.push);}};scene.onAfterRender=()=>{CULL.main=false;WALK.restore();};
 {const f=THREE.Frustum.prototype.intersectsSprite;THREE.Frustum.prototype.intersectsSprite=function(o){return f.call(this,o)&&(!CULL.main||VFX.push(o));};}
 // far shadows (see updateFarShadow) ride along with the frame's own shadow pass when they need a refresh; materials never see that light
 const FARSH={U:{uFarSh:{value:null},uFarM:{value:new THREE.Matrix4()},uFarOn:{value:0},uFarC:{value:new THREE.Vector4(0,0,80,93)},uFarTx:{value:1/2048}},light:null,pending:false,t:99,cx:1e9,cz:1e9,sd:new THREE.Vector3()};
@@ -335,10 +337,10 @@ const _nativeUMW=THREE.Object3D.prototype.updateMatrixWorld;
 // Things that have not moved since last frame keep their matrix (most of the city stands still).
 let umwN=0;
 function fastUMW(o,force){
-  if(o.matrixAutoUpdate){const p=o.position,q=o.quaternion,s=o.scale;let k=o._umw;
-    if(k===undefined)k=o._umw={px:NaN,py:0,pz:0,qx:0,qy:0,qz:0,qw:0,sx:0,sy:0,sz:0,par:null};
-    if(k.px!==p.x||k.py!==p.y||k.pz!==p.z||k.qx!==q._x||k.qy!==q._y||k.qz!==q._z||k.qw!==q._w||k.sx!==s.x||k.sy!==s.y||k.sz!==s.z||k.par!==o.parent){if(!o._moved&&k.px===k.px)FU.moved(o);
-      k.px=p.x;k.py=p.y;k.pz=p.z;k.qx=q._x;k.qy=q._y;k.qz=q._z;k.qw=q._w;k.sx=s.x;k.sy=s.y;k.sz=s.z;k.par=o.parent;o.updateMatrix();}}
+  if(o.matrixAutoUpdate){const p=o.position,q=o.quaternion,s=o.scale;let k=o._umw;   // k: the last numbers, as plain doubles side by side (an object with number fields costs a memory jump per number)
+    if(k===undefined){k=o._umw=[NaN,.5,.5,.5,.5,.5,.5,.5,.5,.5];o._ump=null;}
+    if(k[0]!==p.x||k[1]!==p.y||k[2]!==p.z||k[3]!==q._x||k[4]!==q._y||k[5]!==q._z||k[6]!==q._w||k[7]!==s.x||k[8]!==s.y||k[9]!==s.z||o._ump!==o.parent){if(!o._moved&&k[0]===k[0])FU.moved(o);
+      k[0]=p.x;k[1]=p.y;k[2]=p.z;k[3]=q._x;k[4]=q._y;k[5]=q._z;k[6]=q._w;k[7]=s.x;k[8]=s.y;k[9]=s.z;o._ump=o.parent;o.updateMatrix();}}
   if(o.matrixWorldNeedsUpdate||force){if(o.matrixWorldAutoUpdate){if(o.parent===null)o.matrixWorld.copy(o.matrix);else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);}o.matrixWorldNeedsUpdate=false;force=true;umwN++;
     const W=WALK.cur;if(W.root){const e=o.matrixWorld.elements;if(o===W.root){W.x=e[12];W.y=e[13];W.z=e[14];}else if((e[12]-W.x)**2+(e[13]-W.y)**2+(e[14]-W.z)**2>W.r2)W.out=true;}}
   const ch=o.children;
@@ -483,6 +485,10 @@ function disposeCharacter(c){
     if(x.isSkinnedMesh&&x.skeleton)x.skeleton.dispose();
     if(x.userData&&x.userData.cGeo&&x.geometry)x.geometry.dispose();if(x.userData&&x.userData.cMat&&x.material)x.material.dispose();});
 }
+// The animation writes a quaternion into every bone, and three.js answers each one by working out the Euler angles too, which hardly
+// anyone reads. For bones they are worked out only when somebody asks for .rotation.
+function lazyEuler(o){const e=o.rotation,q=o.quaternion;let stale=false;q._onChange(()=>{stale=true;});
+  Object.defineProperty(o,'rotation',{configurable:true,enumerable:true,get(){if(stale){stale=false;e.setFromQuaternion(q,undefined,false);}return e;}});}
 function makeCharacter(o){
   o=o||{};
   const kind=o.kind||pick(KINDS);const t=TEMPL[kind];
@@ -515,6 +521,7 @@ function makeCharacter(o){
   g.updateMatrixWorld(true);
   // let the renderer skip characters that are off screen: bounds from the posed skin, padded for every animation (lying down, dancing)
   if(o.cull!==false)m.traverse(x=>{if(!x.isSkinnedMesh)return;try{x.skeleton.update();x.computeBoundingSphere();const b=x.boundingSphere;if(b&&isFinite(b.radius)&&b.radius>0){b.radius=b.radius*1.6+.4;x.frustumCulled=true;}}catch(_){x.frustumCulled=false;}});
+  m.traverse(b=>{if(b.isBone)lazyEuler(b);});
   const mixer=new THREE.AnimationMixer(m);
   const c={g,model:m,mixer,actions:{},cur:null,lock:0,acc:0,kind,wings};g.userData.char=c;
   if(o.bird)attachBird(c,o);
@@ -956,7 +963,8 @@ float gfbm(vec2 p){return gn(p)*.5+gn(p*2.1)*.3+gn(p*4.3)*.2;}`)
     const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(70,70);t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;return t;})();
   const farMat=new THREE.MeshStandardMaterial({color:0xffffff,map:farTex,roughness:1});
   const far=new THREE.Mesh(new THREE.RingGeometry(WORLD/2-10,6500,64,1),farMat);far.rotation.x=-Math.PI/2;far.position.y=-.3;scene.add(far);
-  mapCanvas=document.createElement('canvas');mapCanvas.width=mapCanvas.height=2048;drawLayout(mapCanvas.getContext('2d'),2048,'map');BC.drawLayout(mapCanvas.getContext('2d'),2048/WORLD,1024,1024,'map');LK.drawLayout(mapCanvas.getContext('2d'),2048/WORLD,1024,1024);
+  mapCanvas=document.createElement('canvas');mapCanvas.width=mapCanvas.height=2048;mapCanvas.getContext('2d',{}); /* on the graphics card: the minimap copies from it all the time (see canvasCtx) */
+  drawLayout(mapCanvas.getContext('2d'),2048,'map');BC.drawLayout(mapCanvas.getContext('2d'),2048/WORLD,1024,1024,'map');LK.drawLayout(mapCanvas.getContext('2d'),2048/WORLD,1024,1024);
 
   // stars
   const sg=new THREE.BufferGeometry();const sa=[];for(let i=0;i<2200;i++){const t=rnd()*TAU,p=Math.acos(R(.04,1));sa.push(Math.sin(p)*Math.cos(t)*4000,Math.cos(p)*4000,Math.sin(p)*Math.sin(t)*4000);}sg.setAttribute('position',new THREE.Float32BufferAttribute(sa,3));
@@ -4589,7 +4597,8 @@ function update(dt,rdt){rdt=rdt||dt;
   updateRanger(dt);updateManhunt(dt);updateStruggle(dt);updateJail(rdt);updateArms(dt);
   updateArtCars(dt);bumpDriven(dt);updateKnocks(dt);updateGhosts(dt);updateRainbowTrail(dt);updateSkyRainbow(dt);updateNPCs(dt);updateCyclists(dt);updatePickups(dt);updateBurns(dt);updateFireworks(dt);updateDust(dt);updateRain(dt);updatePoofs(dt);updateJob(dt);EC.update(dt);FC.update(dt,rdt);GPS.update(dt);ST.update(dt);NB.update(dt);CR.update(dt);SB.update(dt);FT.update(dt);FR.update(dt);updateLamps();updateSoundCamps(dt);DJ.update(dt);B2B.update(dt);CLUBS.update(dt);SHOPS.update(dt);MN.update(dt);updateDevils(dt);updatePuffs(dt);updateChatter(dt);updateBusCrowd(dt);updateCrowd(dt);crowdEvents();updateDali(dt);updateStadium(dt);updateAmbientSky(dt);updatePlaneAuto(dt);updateDropPlane(dt);updateDropFx(dt);updatePads(dt);BC.update(dt);updateMotes(dt);updateTrail(dt);updateMasters(dt);{const tt=performance.now()*.001;updateLaserField(tt);updateFlares(tt);}updateSkyFlares(dt);updateTents(dt);updateLightPool();CLUBS.late(dt);SHOPS.late(dt);MN.late();updatePhoenixLook(dt);
   EG.update(dt);TRIP.update(dt);WN.update(dt);LK.update(dt);HB.update(dt);
-  CIN.update(dt);
+  // the cinema paints its film and moves its audience: from more than 110 m away that is done every sixth frame, with the time of all six
+  cinT+=dt;if(!cinPos)cinPos=CIN.places()[0];if(CIN.active()||!cinPos||d2(cinPos.pos,focusPos())<110||frameNo%6===0){CIN.update(cinT);cinT=0;}
   {if(!MOON.ready()){const u=UFO_SITE||(UFO_SITE=BC.PLACES.find(q=>q.id==='ufo'));if(u&&d2(P.pos,u)<520)MOON.preload(moonCtx());}} // build the Moon a slice at a time while Phoenix is near the saucer
   updateQuest();
   const tgt=QUESTS[state.quest]&&QUESTS[state.quest].target();
@@ -4792,14 +4801,16 @@ function updateRanger(dt){
     modal('Ranger chat',P.vehicle.kind==='car'?'A Ranger truck boxes you in. "Nice car, Phoenix. Now, about that speed. There are people walking everywhere out here." You park it and walk over for a long talk.':'A Ranger in khaki pulls alongside, calm as anything. "Hey Phoenix. Art cars roll at 5 mph out here, there are people walking everywhere in the dark. Let’s take a breather and hand the wheel back."','Fair enough',()=>{caughtLock=false;state.stats.rangers++;if(state.job&&state.job.id==='shuttle')endJob(false,'The Ranger hands the art car back to its crew. Shuttle run over.',0);if(P.vehicle)exitVehicle();state.wanted=0;RG.seenT=0;const sp=RG.outpostSpot;if(sp&&!P.vehicle){P.pos.set(sp.x,0,sp.z);}rangerStrike();});
   }
 }
-function updateArtCars(dt){
-  const f=focusPos()||spawnPt;
+let artN=0,cinT=0,cinPos=null;
+function updateArtCars(dt0){
+  const f=focusPos()||spawnPt;let turn=artN++;
   for(const v of artCars){
-    const dc=d2(v.pos,f);const near=dc<160;v.g.visible=dc<VIEW*2.6||v.driven;
+    // cars more than 160 m away drive every second frame, with the time of both; crews more than 50 m away move every second frame
+    const dc=d2(v.pos,f),odd=turn++&1;let dt=dt0;if(dc>160&&!v.driven){if(odd){v._dt=(v._dt||0)+dt0;continue;}}if(v._dt){dt=Math.min(.1,dt+v._dt);v._dt=0;}const near=dc<160;v.g.visible=dc<VIEW*2.6||v.driven;
     if(v.lod){const fr=dc>160&&!v.driven;if(v.lod.far.visible!==fr){v.lod.far.visible=fr;v.lod.near.visible=!fr;}}
     if(v.lod)v.lod.sh.userData.want=dc<90||!!v.driven; // only nearby art cars cast shadows, from the simple model
     else{const sh=dc<75||!!v.driven;if(v._sh!==sh){v._sh=sh;v.g.traverse(o=>{if(o.isMesh)o.castShadow=sh;});}}
-    for(const c of v.crew){c.g.visible=dc<190;if(near)animPerson(c,night>.35||v.party?'dance':'idle',dt,0);}
+    for(const c of v.crew){c.g.visible=dc<190;if(near){if(odd&&dc>50)c._dt=(c._dt||0)+dt;else{animPerson(c,night>.35||v.party?'dance':'idle',dt+(c._dt||0),0);c._dt=0;}}}
     if(near){const t=performance.now()*.001;for(const a of v.anims){if(a.k==='spin')a.o.rotation.y+=dt*1.6;else if(a.k==='wag')a.o.rotation.y=Math.sin(t*3+v.pos.x)*.4;else if(a.k==='shell')a.o.rotation.x=Math.sin(t*1.2)*.08;else if(a.k==='wiggle'){a.o.rotation.x=a.bx+Math.sin(t*2.2+a.ph)*.18;a.o.rotation.z=a.bz+Math.cos(t*1.7+a.ph)*.18;}}}
     if(v.lasers)updateLasers(v.lasers,performance.now()*.001,near&&(night>.45||v.forceLasers>0)&&state.dust<.5);
     if(v.modUpdate&&near)v.modUpdate(dt,performance.now()*.001,{night,speed:Math.abs(v.speed)});
@@ -4823,7 +4834,7 @@ function updateArtCars(dt){
     v.stkT=(v.stkT||0)+dt;if(v.stkT>=3){if(!(v.wait>0)&&v.stkX!==undefined&&Math.hypot(v.pos.x-v.stkX,v.pos.z-v.stkZ)<1)artAvoid(v,v.heading+Math.PI,2.5);v.stkT=0;v.stkX=v.pos.x;v.stkZ=v.pos.z;}
     v.g.rotation.y=v.heading;
   }
-  artSeparate(dt);
+  artSeparate(dt0);
 }
 function artAvoid(v,nA,t){const a1=nA+Math.PI/2,a2=nA-Math.PI/2;const tA=Math.abs(wrapA(a1-v.heading))<Math.abs(wrapA(a2-v.heading))?a1:a2;v.avoidH=lerpAngle(tA,nA,.35);v.avoid=t||1.2+Math.random()*.8;v.target=null;}
 // vehicles as solid circles. An art car (and DJ Stadenco's bus) is a row of circles along its real footprint, measured once
@@ -5411,7 +5422,7 @@ async function boot(data){
     restore(data||{});
     applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={composer,FARSH,loadMs:performance.now(),fpsMon,fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.EG=EG;window.__game.FU=FU;window.__game.BT=BT;window.__game.VFX=VFX;window.__game.WALK=WALK;window.__game.LOOKS=LOOKS;Object.assign(window.__game,{LOOK,SC,toggleLook,scoped,handleKey,setArmDist(d){armDist=d;}});window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.HB=HB;window.__game.FIND=FIND;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
@@ -5419,7 +5430,7 @@ async function boot(data){
   // build the shaders and draw every shot of the opening once, while the loading screen still covers it
   try{absorbCity();}catch(e){console.warn('batches',e);}
   try{await IN.prewarm(inCtx(),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
-  try{await BC.prebuild(primeRenderer(),f=>LS.set(.99,'Raising the far city'));}catch(e){console.warn('far city',e);}BT.loaded();HTMLCanvasElement.prototype.getContext=canvasCtx; // the city's tiles go to the graphics card now, not mid-ride (bigcity.js)
+  try{await BC.prebuild(primeRenderer(),f=>LS.set(.99,'Raising the far city'));}catch(e){console.warn('far city',e);}BT.loaded(); // the city's tiles go to the graphics card now, not mid-ride (bigcity.js)
   initAudio();
   // browsers keep the sound off until you press something; the Windows app does not
   await LS.finish(()=>{const c=audio.ctx;return !c||c.state==='running';},()=>{if(audio.ctx)audio.ctx.resume().catch(()=>{});});
