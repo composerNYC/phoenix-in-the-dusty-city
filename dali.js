@@ -4,7 +4,7 @@
 // Every builder returns { g, obs, update(dt, t, ctx) } (+ extras). g origin = ground, facing +Z. The file name, the walker type
 // ids and the export names at the bottom are old and stay: game.js and the seeded world use them.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as K from './artkit.js?v=1';
+import * as K from './artkit.js?v=2';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 let API = null;

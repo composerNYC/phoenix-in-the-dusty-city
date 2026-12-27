@@ -4,6 +4,9 @@
 //  - stylized rim light: a soft sky-colored edge on characters, cars and art, masked off flat ground
 // All values live in shared uniform objects (FX), updated once per frame by the game.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { AIR, OLD } from './gfx/look.js?v=2';
+import * as SHADE from './gfx/shade.js?v=1';
+import { famOf } from './gfx/surface.js?v=1';
 
 export const FX = {
   fxSunDir: { value: new THREE.Vector3(0, 1, 0) },   // normalized, world space
@@ -14,6 +17,7 @@ export const FX = {
   fxRimPow: { value: 3.0 },
   fxDust: { value: new THREE.Vector2(0.65, 0.12) },     // playa dust: x = splash on low walls, y = film on upward faces
   fxDustCol: { value: new THREE.Color(0.55, 0.45, 0.33) }, // linear playa color (darker when wet)
+  ...(OLD ? {} : AIR),                                     // the painted light model (gfx/shade.js, gfx/look.js)
 };
 
 let installed = false;
@@ -72,6 +76,8 @@ export function installFX() {
   // point lights: skip the full shading where a light adds nothing (switched off, or out of its range). Same picture, much less GPU work.
   C.lights_fragment_begin = C.lights_fragment_begin.replace(/(getPointLightInfo\([\s\S]*?)(RE_Direct\(\s*directLight[^;]*;)/, '$1if ( directLight.visible ) { $2 }');
 
+  if (!OLD) { SHADE.install(C); hook(); return; }   // the painted look replaces everything below
+
   // rim light, added to indirect diffuse so it is shaded by AO and tinted by albedo
   C.lights_fragment_end = C.lights_fragment_end + `
 #ifndef FX_NO_RIM
@@ -108,14 +114,14 @@ uniform vec3 fxDustCol;`;
   C.lights_lambert_fragment = DUST(false) + C.lights_lambert_fragment;
   C.lights_phong_fragment = DUST(false) + C.lights_phong_fragment;
 
-  // every material gets the shared uniforms
-  const base = THREE.Material.prototype.onBeforeCompile;
-  THREE.Material.prototype.onBeforeCompile = function fxHook(shader) { fxUniforms(shader); };
-  void base;
+  hook();
 }
+// every material gets the shared uniforms, and its own surface family (gfx/shade.js)
+function hook() { THREE.Material.prototype.onBeforeCompile = function fxHook(shader) { fxUniforms(shader, this); }; }
 
-export function fxUniforms(shader) {
+export function fxUniforms(shader, m) {
   for (const k in FX) shader.uniforms[k] = FX[k];
+  if (!OLD) shader.uniforms.fxFam = { value: m ? famOf(m) : 0 };
 }
 
 // Materials with their own onBeforeCompile miss the prototype hook; wrap them (call before their first compile).
@@ -127,7 +133,7 @@ export function fxWrapScene(root) {
       if (seen.has(m)) continue; seen.add(m);
       if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') && !m.userData.fxWrapped) {
         const f = m.onBeforeCompile; m.userData.fxWrapped = true;
-        m.onBeforeCompile = function (sh, r) { fxUniforms(sh); f.call(this, sh, r); };
+        m.onBeforeCompile = function (sh, r) { fxUniforms(sh, this); f.call(this, sh, r); };
         m.needsUpdate = true;
       }
     }
@@ -218,7 +224,7 @@ void main(){
 
 // ---------------------------------------------------------------- color grade
 export const GRADE_FRAG = `
-uniform sampler2D tDiffuse; uniform float uTime, uVig, uWarm, uSat, uDream, uContrast, uCA, uHurt, uAlert, uShimmer, uHorizon, uRays;
+uniform sampler2D tDiffuse; uniform float uTime, uVig, uWarm, uSat, uDream, uContrast, uCA, uHurt, uAlert, uShimmer, uHorizon, uRays, uGrain;
 uniform vec3 uShadowTint, uHighTint, uRayCol; uniform vec2 uSunUV, uAspect;
 uniform float uTrip, uPulse; // magic mushrooms (trip.js): how far into the trip (0..1), and the beat
 vec3 hueRot(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }
@@ -279,6 +285,6 @@ void main(){
   c += edge * uAlert * mix(vec3(.95, .52, .12), vec3(.12, .34, 1.), .5 + .5 * sin(uTime * 6.)) * .2;
   c = mix(c, c * vec3(1.2, .55, .5), uHurt * edge);
   float n = fract(sin(dot(vUv * vec2(1271., 311.) + uTime, vec2(12.9898, 78.233))) * 43758.5453);
-  c += (n - .5) * .018;
+  c += (n - .5) * uGrain;
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;

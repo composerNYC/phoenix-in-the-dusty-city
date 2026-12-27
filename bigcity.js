@@ -860,4 +860,7 @@ export function update(dt) {
 function nearAction() { const P = X.P; if (P.ride || P.vehicle || P.flying || P.sky) return null; let b = null, bd = 1e9; for (const a of actions) { const d = Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z); if (d < a.r && d < bd && Math.abs(P.pos.y - (a.y || 0)) < 3 && (!a.on || a.on())) { bd = d; b = a; } } return b; }
 export const prompt = () => { const a = X && nearAction(); return a ? a.prompt() : ''; };
 export function interact() { const a = X && nearAction(); if (!a) return false; a.act(); return true; }
+export const RINGS = STREETS.map(s => s[1]);   // radius of every ring street
+// every tent of the Giant City, for the lights of the night: fn(x, z, colour)
+export function eachTent(fn) { for (let i = 0; i < nTents; i++) fn(iX[i], iZ[i], PAL[iCol[i]]); }
 export const _test = { groups, kits, tiles, PL, at, STATIONS, actions, chests, dyn, RL, get n() { return { nTents, N, spare, tiles: tiles.size, cells: cells.size }; }, tent: i => ({ x: iX[i], z: iZ[i], T: tentOf(i) }) };

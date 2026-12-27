@@ -1,0 +1,76 @@
+// gfx/ground.js — the playa as a painted floor. Its colour comes straight from the script (gfx/look.js: ground in the light, ground in
+// the shade), broken by the drawn streets, dust drifts and cracks, with the pools of the night on top. It is not worked out from a
+// lamp and a grey material, so it can never turn to concrete.
+//   paint(sh, o)     change a MeshStandardMaterial's shader into the painted floor. o: {base: average colour of its picture, cracks, main}
+//   defines          what such a material needs (material.defines)
+//   tracks(ctx,S,o)  ruts, footpaths and soft berms, drawn into the ground picture once, with its own random numbers (seed 5150)
+//   late(ctx,S,o)    after the city stands: trodden ground at tent doors, the coloured light under every tarp
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { U } from './look.js?v=2';
+
+export const defines = { FX_NO_DUST: '', FX_NO_RIM: '', FX_GROUND: '' };
+// a tiling picture of dried mud, 8 m wide: r = how near a crack is, g = a tone for each plate, b = a second, finer net of cracks
+let net = null;
+export function cracks() {
+  if (net) return net; const N = 512, d = new Uint8Array(N * N * 4); let s = 90210; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const layer = (cells, put) => {
+    const P = []; for (let i = 0; i < cells * cells; i++) P.push([.12 + r() * .76, .12 + r() * .76, r()]);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x / N * cells, v = y / N * cells, ci = Math.floor(u), cj = Math.floor(v); let f1 = 9, ax = 0, ay = 0, tone = 0; const L = [];
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = P[(cj + j + cells) % cells * cells + (ci + i + cells) % cells], px = ci + i + p[0] - u, py = cj + j + p[1] - v, q = px * px + py * py; L.push(px, py); if (q < f1) { f1 = q; ax = px; ay = py; tone = p[2]; } }
+      let e = 9; for (let k = 0; k < 18; k += 2) { const dx = L[k] - ax, dy = L[k + 1] - ay, l = Math.hypot(dx, dy); if (l > 1e-5) e = Math.min(e, ((L[k] + ax) * dx + (L[k + 1] + ay) * dy) * .5 / l); }   // true distance to the edge: every crack equally wide
+      put((y * N + x) * 4, e, tone);
+    }
+  };
+  layer(7, (o, e, t) => { d[o] = Math.min(255, e * 640); d[o + 1] = t * 255; d[o + 3] = 255; }); layer(23, (o, e) => { d[o + 2] = Math.min(255, e * 520); });
+  net = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); net.wrapS = net.wrapT = THREE.RepeatWrapping; net.magFilter = THREE.LinearFilter; net.minFilter = THREE.LinearMipmapLinearFilter; net.generateMipmaps = true; net.anisotropy = 8; net.needsUpdate = true; return net;
+}
+export function paint(sh, o) {
+  const b = new THREE.Color(o.base), v = `vec3( ${b.r.toFixed(4)}, ${b.g.toFixed(4)}, ${b.b.toFixed(4)} )`;
+  sh.uniforms.lkNight = U.lkNight; if (o.cracks) sh.uniforms.gNet = { value: cracks() };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float lkNight;uniform vec3 fxGround, fxGroundSh;${o.cracks ? 'uniform sampler2D gNet;' : ''}\nfloat gFar = 1.;`)
+    .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('DirectionalLight directionalLight;', 'vec3 gPoint = reflectedLight.directDiffuse;\n\tDirectionalLight directionalLight;'))
+    .replace('#include <opaque_fragment>', `{
+	vec3 gUp = ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz, patt = diffuseColor.rgb / ${v}, pos = cameraPosition + vFogRay; patt = mix( vec3( dot( patt, vec3( .333 ) ) ), patt, .8 );
+	float flat0 = dot( gUp, directionalLights[ 0 ].direction ), rel = clamp( 1. + ( dot( geometryNormal, directionalLights[ 0 ].direction ) - flat0 ) / max( flat0, .26 ) * .6, .55, 1.45 ), lit = fxSh * gFar;
+	${o.cracks ? `// clean, large plates of mud close by, half buried by drifts
+	float near = 1. - smoothstep( 14., 46., gDist ); if ( near > 0. ) { vec4 q = texture2D( gNet, pos.xz / 8. ); float open = ( 1. - drift * .8 ) * near;
+	  patt *= 1. + ( ( q.g - .5 ) * .10 - ( 1. - smoothstep( .05, .13, q.r ) ) * .42 + ( smoothstep( .10, .20, q.r ) - smoothstep( .20, .42, q.r ) ) * .10 - ( 1. - smoothstep( .04, .16, q.b ) ) * .10 ) * open; }` : ''}
+	vec3 c = mix( fxGroundSh, fxGround, lit ) * patt * mix( 1., rel, .35 + .65 * lit );
+	#ifdef USE_AOMAP
+	c *= mix( 1., ambientOcclusion, .5 );
+	#endif
+	c += gPoint;
+	if ( fxLFk.x > 0. ) c += fxPool( pos.xz ) * fxLFk.x * ( .72 * patt );
+	outgoingLight = c;
+	}
+	#include <opaque_fragment>`);
+}
+
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// o: {world, rings: [radius, clock from, clock to], spokes: [clock, r from, r to]}; clock hours as in the game
+export function tracks(g, S, o) {
+  const k = S / o.world, c = S / 2, R = rng(5150), at = (h, r) => { const a = h / 12 * Math.PI * 2; return [c + Math.sin(a) * r * k, c - Math.cos(a) * r * k]; };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  const line = (P, w, col) => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
+  // along a path given by f(t) -> [x, y, normal x, normal y]: two darker ruts that wander, a pale berm of pushed-up dust on both sides
+  const road = (f, len, half) => {
+    const n = Math.max(6, Math.round(len / 7)), P = Array.from({ length: n + 1 }, (_, i) => f(i / n)), off = d => { let w = 0; return P.map(p => { w = w * .8 + (R() - .5) * .9; return [p[0] + p[2] * (d + w) * k, p[1] + p[3] * (d + w) * k]; }); };
+    for (const s of [-1, 1]) { line(off(s * half), 2.6 * k, 'rgba(255,246,226,.30)'); line(off(s * (half + 1.7)), 1.6 * k, 'rgba(96,70,92,.16)'); }
+    for (let j = 0; j < 3; j++) { const m = (R() - .5) * half * 1.1; for (const s of [-1, 1]) line(off(m + s * .85), .9 * k, `rgba(92,66,84,${(.15 + R() * .16).toFixed(2)})`); }
+  };
+  for (const [r, a, b] of o.rings) { const len = (b - a) / 12 * Math.PI * 2 * r, seg = Math.ceil(len / 260); for (let i = 0; i < seg; i++) { const h0 = a + (b - a) * i / seg, h1 = a + (b - a) * (i + 1) / seg; road(t => { const h = h0 + (h1 - h0) * t, q = h / 12 * Math.PI * 2, p = at(h, r); return [p[0], p[1], Math.sin(q), -Math.cos(q)]; }, len / seg, 4.4); } }
+  for (const [h, a, b] of o.spokes) { const q = h / 12 * Math.PI * 2; road(t => { const p = at(h, a + (b - a) * t); return [p[0], p[1], Math.cos(q), Math.sin(q)]; }, b - a, 4.2); }
+  // paths of feet across the open playa: pairs of small marks, one behind the other
+  for (let i = 0; i < 150; i++) { let x = c + (R() - .5) * 1100 * k, y = c + (R() - .5) * 1100 * k, a = R() * 6.283; g.fillStyle = `rgba(88,62,82,${(.14 + R() * .12).toFixed(2)})`; const n = 30 + R() * 60; for (let j = 0; j < n; j++) { a += (R() - .5) * .16; x += Math.cos(a) * 1.5 * k; y += Math.sin(a) * 1.5 * k; const s = j % 2 ? .3 : -.3; g.fillRect(x - Math.sin(a) * s * k - .4, y + Math.cos(a) * s * k - .4, .9, .9); } }
+  g.restore();
+}
+// o: {world, tents: [{x, z, door: {x, z}}], shades: [{x, z, w, d, rot, color}]}
+export function late(g, S, o) {
+  const k = S / o.world, c = S / 2, R = rng(5151), blot = (x, y, r, col, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  for (const T of o.tents) { const x = c + T.door.x * k, y = c + T.door.z * k, dx = T.door.x - T.x, dz = T.door.z - T.z, l = Math.hypot(dx, dz) || 1; blot(x + dx / l * 1.4 * k, y + dz / l * 1.4 * k, 3.4 * k, '104,76,88', .26); g.fillStyle = 'rgba(84,58,78,.22)'; for (let i = 0; i < 12; i++) { const u = R() * 7, w = (R() - .5) * (1 + u * .4); g.fillRect(x + (dx * u - dz * w) / l * k, y + (dz * u + dx * w) / l * k, .9, .9); } }
+  // light that comes through coloured cloth lies on the ground under it
+  const q = new THREE.Color(), hsl = {}; g.save(); for (const s of o.shades) { q.set(s.color).getHSL(hsl, THREE.SRGBColorSpace); if (hsl.s < .12) continue; q.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.max(.42, hsl.l), THREE.SRGBColorSpace);
+    g.setTransform(Math.cos(s.rot), -Math.sin(s.rot), Math.sin(s.rot), Math.cos(s.rot), c + s.x * k, c + s.z * k); const w = s.w * k, d = s.d * k; g.fillStyle = q.getStyle(); g.globalAlpha = .20; g.fillRect(-w / 2 - 1, -d / 2 - 1, w + 2, d + 2); g.globalAlpha = .26; g.fillRect(-w / 2 + .5, -d / 2 + .5, w - 1, d - 1); }
+  g.restore();
+}

@@ -139,7 +139,7 @@ const FIT = { trim: [0, .4, .05], metal: [0x747693, .36, .4], dark: [0x33303f, .
 let hardM = null;
 function hardMat() {
   if (hardM) return hardM;
-  hardM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveIntensity: .13, side: DS }); hardM.name = 'blaster-fittings';
+  hardM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveIntensity: .13, side: DS }); hardM.name = 'blaster-fittings'; hardM.defines = Object.assign(hardM.defines || {}, { FX_NO_DUST: '' });
   hardM.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFit;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFit=uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFit;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFit.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vFit.y;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=vColor.rgb;');

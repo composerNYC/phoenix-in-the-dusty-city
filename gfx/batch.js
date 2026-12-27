@@ -9,6 +9,8 @@
 // mirrored) push() says no and three.js draws it as always. bypass(true) turns it all off, to compare.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as ATLAS from './atlas.js?v=1';
+import { OLD } from './look.js?v=2';
+import { famOf } from './surface.js?v=1';
 
 const KEEP = /[?&]gfxkeep/.test(location.search);   // tests: keep the JavaScript copies, so bypass(true) can draw everything the old way
 export const K_MAX = 16;          // glow strengths are stored per vertex as 0..1 of this
@@ -36,6 +38,8 @@ const PARS = `
 	#define modelMatrix mat4( 1. )
 	#define modelViewMatrix viewMatrix
 #endif`;
+// where a point is on its own thing, in metres, and which way it faces there: the paint (gfx/shade.js) stays put when the thing moves
+const OBJ = OLD ? '' : '\n#define FX_OBJ\nvarying vec3 vBPos,vBNor;\n';
 const mats = {};
 // which: 0 front, 1 back, 2 both sides; +4 for cut-out pictures. Those need "discard", and a shader with it anywhere makes a Mac's
 // graphics card shade every hidden layer behind the picture too, so everything else is drawn by one without.
@@ -45,15 +49,15 @@ function material(which) {
   m.onBeforeCompile = sh => {
     X.fxUniforms(sh); Object.assign(sh.uniforms, ATLAS.uniforms, X.uni);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCol,aEm,aK;varying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;uniform float uNeon,uNight;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCol,aEm,aK;varying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;uniform float uNeon,uNight;' + OBJ)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 	{ vec4 r4 = btRow( 4 ), r5 = btRow( 5 ), r7 = btRow( 7 ); vBP = btRow( 6 ); vec4 c8 = aCol * aCol, e8 = aEm * aEm; vBCol = c8 * r4;
 	vBEm = vec4( e8.rgb * r5.rgb * ( ( aK.x + aK.y * uNeon + aK.z * uNight ) * ${K_MAX}.0 ), e8.a * r5.a ); vBUV = uv * r7.xy + r7.zw;
-	float fl = floor( vBP.x / 32. ); vFam = fl > 0. ? fl : floor( aK.w * 255. + .5 ); }`);
+	float fl = floor( vBP.x / 32. ); vFam = fl > 0. ? fl : floor( aK.w * 255. + .5 );${ OLD ? '' : ` vec3 sc = max( vec3( length( btRow( 0 ).xyz ), length( btRow( 1 ).xyz ), length( btRow( 2 ).xyz ) ), 1e-4 ); vBPos = position * sc; vBNor = normalize( normal / sc );` } }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;\n' + ATLAS.GLSL.pars)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBCol,vBEm;varying vec2 vBUV;varying vec4 vBP;varying float vFam;\n' + OBJ + ATLAS.GLSL.pars)
       // one flag per thing: does it take shadows (three.js has this as one switch per draw call)
-      .replace('#include <lights_pars_begin>', THREE.ShaderChunk.lights_pars_begin.replace('uniform bool receiveShadow;', '#define receiveShadow ( btBit( 0 ) )\nbool btBit( int b ) { return ( ( int( vBP.x + .5 ) >> b ) & 1 ) == 1; }'))
+      .replace('#include <lights_pars_begin>', THREE.ShaderChunk.lights_pars_begin.replace('uniform bool receiveShadow;', '#define receiveShadow ( btBit( 0 ) )\nbool btBit( int b ) { return ( ( int( vBP.x + .5 ) >> b ) & 1 ) == 1; }').replace('fxDet, fxFam;', 'fxDet;\n#define fxFam vFam'))
       .replace('#include <map_fragment>', `vec3 btEm = vBEm.rgb;
 	if ( vBP.y > -.5 ) {
 		vec2 q = vBUV; if ( btBit( 3 ) ) q = clamp( q, vec2( .004 ), vec2( .996 ) );
@@ -173,7 +177,7 @@ function look(m) {
   if (m.side === THREE.BackSide || m.wireframe || !m.fog || !m.depthWrite || !m.depthTest || m.polygonOffset || m.stencilWrite || !m.colorWrite || m.blending !== THREE.NormalBlending || m.alphaHash || !m.visible || m.clippingPlanes || m.batchNo) return L;
   for (const k of MAPS) if (m[k]) return L; const bt = m.userData.bt || 0; if (!bt && (own(m, 'onBeforeCompile') || own(m, 'customProgramCacheKey'))) return L;
   if (std && m.emissiveMap) { if (m.map && m.map !== m.emissiveMap) return L; L.em = true; L.tex = m.emissiveMap; } if (m.map) L.tex = m.map; if (m.alphaTest > 0 && !L.tex) return L;
-  L.kind = bt || (m.vertexColors ? 1 : 0); L.unlit = !!basic; L.flat = !!m.flatShading && std; L.ok = true; return L;
+  L.kind = bt || (m.vertexColors ? 1 : 0); L.unlit = !!basic; L.flat = !!m.flatShading && std; L.fam = L.kind === 4 || L.unlit ? 0 : famOf(m); L.ok = true; return L;
 }
 function bind(o) {
   const m = o.material, g = o.geometry, b = o._b = { m, g, v: 0, e: null, L: null, no: true, wait: 0 };
@@ -218,7 +222,7 @@ function part(o, m, b, shadow, test) {
   k += 16; const c = m.color; d[k] = c.r; d[k + 1] = c.g; d[k + 2] = c.b;
   if (L.unlit) { d[k + 3] = 1; d[k + 4] = d[k + 5] = d[k + 6] = d[k + 7] = 0; }
   else { const E = m.emissive, i = m.emissiveIntensity; d[k + 3] = m.roughness; d[k + 4] = E.r * i; d[k + 5] = E.g * i; d[k + 6] = E.b * i; d[k + 7] = m.metalness; if (L.kind === 4) { d[k + 4] = d[k + 5] = d[k + 6] = 1; d[k + 3] = d[k + 7] = 1; } }
-  d[k + 8] = (o.receiveShadow ? 1 : 0) + (L.tex && m.map ? 2 : 0) + (L.em ? 4 : 0) + (T && T.wrapS !== THREE.RepeatWrapping ? 8 : 0) + (L.unlit ? 16 : 0) + (m.userData.fam || 0) * 32; d[k + 9] = cls; d[k + 10] = lay; d[k + 11] = m.alphaTest > 0 ? m.alphaTest : -1;
+  d[k + 8] = (o.receiveShadow ? 1 : 0) + (L.tex && m.map ? 2 : 0) + (L.em ? 4 : 0) + (T && T.wrapS !== THREE.RepeatWrapping ? 8 : 0) + (L.unlit ? 16 : 0) + L.fam * 32; d[k + 9] = cls; d[k + 10] = lay; d[k + 11] = m.alphaTest > 0 ? m.alphaTest : -1;
   if (T) { d[k + 12] = T.repeat.x; d[k + 13] = T.repeat.y; d[k + 14] = T.offset.x; d[k + 15] = T.offset.y; } else { d[k + 12] = d[k + 13] = 1; d[k + 14] = d[k + 15] = 0; }
   return false;
 }
