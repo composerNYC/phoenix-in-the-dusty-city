@@ -1232,7 +1232,7 @@ function makeFire(cx,cz,radius,height,count){
   {const f=GX.FIRE&&GX.FIRE.fire&&GX.FIRE.fire({THREE,scene,camera,VFX,x:cx,z:cz,radius,height,count});if(f)return f;}
   const pos=new Float32Array(count*3),col=new Float32Array(count*3),life=new Float32Array(count),vel=new Float32Array(count);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(pts);
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:LOOKS.OLD?5:9,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(pts);
   const light=new THREE.PointLight(0xff7a2a,0,0,2);light.position.set(cx,height*.35,cz);scene.add(light);
   const f={intensity:0,update(dt){
     if(f.intensity<=0&&!f.alive){light.intensity=0;return;}
@@ -4488,7 +4488,7 @@ function envUpdate(dt){
   state.dust+=(state.dustTarget-state.dust)*Math.min(1,dt*.35);const dust=state.dust;
   state.rain+=(state.rainTarget-state.rain)*Math.min(1,dt*.3);
   // every colour and strength of the moment comes from the look module (gfx/look.js)
-  const E=LOOKS.script({hour:state.time,dust,rain:state.rain,goggles:state.goggles}),{day,dusk,elev}=E;night=E.night;
+  const E=LOOKS.script({hour:state.time,dust,rain:state.rain,goggles:state.goggles,burn:fireNear()}),{day,dusk,elev}=E;night=E.night;
   sunDir.copy(E.sunDir);
   SKY.sunDir.value.copy(sunDir);SKY.sunVis.value=E.sunVis;SKY.moonDir.value.copy(E.moonDir);SKY.moonVis.value=E.moonVis;SKY.sunCol.value.copy(E.sunCol);
   SKY.horizon.value.copy(E.horizon);SKY.below.value.copy(E.haze);SKY.top.value.copy(E.top);if(SKY.farSky)SKY.farSky.value.copy(E.farSky);
@@ -5040,6 +5040,8 @@ function updatePickups(dt){
   }
 }
 let fwTimer=0;
+// how much the burning Man or Temple colours the light where Phoenix is
+function fireNear(){const f=focusPos();if(!f||!manFire)return 0;const k=(F,p)=>F?Math.min(1,F.intensity)*clamp(1.25-d2(p,f)/320,0,1):0;return Math.max(k(manFire,MAN),k(templeFire,TEMPLE));}
 function updateBurns(dt){
   const t=state.time,f=focusPos();
   if(t>MB-.45&&t<MB+.05){fwTimer-=dt;if(fwTimer<=0){fwTimer=R(.12,.45);burst(R(-40,40),R(70,120),R(-40,40),pick([0xff4fa8,0x46f1ff,0xffd23f,0xb4ff39,0xffffff,0xff6b35]));}}

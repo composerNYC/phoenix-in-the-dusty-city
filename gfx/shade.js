@@ -165,6 +165,8 @@ const FOG = `
 export function install(C) {
   // Khronos' neutral tone curve keeps colours true but pulls every dark one toward black first; the night is painted in dark colours
   swap(C, 'tonemapping_pars_fragment', 'float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;', 'float offset = 0.;');
+  // very bright orange goes through yellow on its way to white, as fire does; without this it turns pink
+  swap(C, 'tonemapping_pars_fragment', 'const float StartCompression = 0.8 - 0.04;', 'color.g += max( color.r - .8, 0. ) * .30 * smoothstep( .02, .22, ( color.g - color.b ) / max( color.r, 1e-4 ) );\n\tconst float StartCompression = 0.8 - 0.04;');
   C.fog_pars_fragment = FOG_PARS; C.fog_fragment = FOG;
   C.lights_pars_begin = C.lights_pars_begin + PARS;
   // the key light: how much of it arrives (shadow, clouds), remembered for the shade

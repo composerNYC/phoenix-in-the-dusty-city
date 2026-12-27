@@ -104,7 +104,8 @@ export const E = {
   neon: 1, bulb: 0, beacon: 0, lamp: 0, exposure: 1, bloom: { strength: 0, threshold: 0, radius: 0 }, grade: { warm: 0, sat: 1, contrast: 0, shadow: C(0), high: C(0) }, low: 0,
 };
 // hour: game clock. dust, rain: 0..1. goggles: does Phoenix see through a storm
-export function script({ hour, dust = 0, rain = 0, goggles = false }) {
+// burn: 0..1, how much a great fire (the Man, the Temple) lights the scene
+export function script({ hour, dust = 0, rain = 0, goggles = false, burn = 0 }) {
   const h = hour % 24, ang = (h - 6) / 12 * Math.PI, elev = Math.sin(ang), day = clamp(elev * 3 + .35, 0, 1), night = 1 - day, dusk = clamp(1 - Math.abs(elev + .02) * 3.4, 0, 1);   // a longer golden hour and afterglow
   Object.assign(E, { hour: h, elev, day, night, dusk, dust, rain, sunUp: elev > -.05 });
   E.sunDir.set(Math.cos(ang) * .85, Math.sin(ang), .42).normalize(); E.moonDir.set(-E.sunDir.x * .6, .75, -.35).normalize(); E.keyDir.copy(E.sunUp ? E.sunDir : E.moonDir);
@@ -125,7 +126,7 @@ export function script({ hour, dust = 0, rain = 0, goggles = false }) {
   const g = E.grade, gd = day * (1 - dusk); g.warm = (lerp(.15, .5, day) + dusk * .35) * (1 - rain * .6); g.sat = lerp(1.16, 1.24, day) - rain * .35; g.contrast = lerp(.18, .26, gd);
   // split toning by time of day: cool blue shadows at noon, violet shadows and gold highlights at golden hour
   g.shadow.setRGB(lerp(.94, .9, gd), lerp(.98, .96, gd) - dusk * .07, lerp(1.06, 1.1, gd) + dusk * .04); g.high.setRGB(lerp(1.05, 1.06, gd) + dusk * .07, 1 - dusk * .02, lerp(.94, .9, gd) - dusk * .1);
-  if (!OLD) painted(E, h, elev, dust, rain, goggles);
+  E.burn = burn; if (!OLD) painted(E, h, elev, dust, rain, goggles);
   return E;
 }
 const _a = C(0), _b = C(0), WHITE = C(1, 1, 1), grey = (c, k) => { const l = c.r * .2126 + c.g * .7152 + c.b * .0722; c.r = lerp(c.r, l, k); c.g = lerp(c.g, l, k); c.b = lerp(c.b, l, k); return c; };
@@ -145,6 +146,10 @@ function painted(E, h, elev, dust, rain, goggles) {
   AIR.fxFloor.value.setRGB(.0035, .0048, .0135).multiplyScalar(night);
   pal('ground', h, E.ground0); pal('groundShade', h, E.groundSh); const gk = (1 - rain * .38) * lerp(1, .8, dust); E.ground0.multiplyScalar(gk); E.groundSh.multiplyScalar(gk); if (dust > 0) { _a.copy(storm).multiplyScalar(.8); E.ground0.lerp(_a, dust * .6); E.groundSh.lerp(_a, dust * .6); }
   AIR.fxGround.value.copy(E.ground0); AIR.fxGroundSh.value.copy(E.groundSh).lerp(E.ground0, glow * .55);
+  if (E.burn > .003) {   // fire takes the blue out of the night: ember ground, plum shade, a red sky low down
+    const b = E.burn * night; AIR.fxGround.value.lerp(_a.copy(SPECIAL.burnKey).multiplyScalar(.10), b * .8); AIR.fxGroundSh.value.lerp(_a.copy(SPECIAL.burnShade).multiplyScalar(1.1), b * .85); AIR.fxShade.value.lerp(_a.copy(SPECIAL.burnShade).multiplyScalar(1.7), b * .7);
+    E.sky.lerp(_a.copy(SPECIAL.burnShade).multiplyScalar(2.2), b * .6); E.ground.lerp(_a.copy(SPECIAL.burnKey).multiplyScalar(.12), b * .7); E.haze.lerp(_a.copy(SPECIAL.burnKey).multiplyScalar(.10), b * .55); E.horizon.lerp(_a.copy(SPECIAL.burnKey).multiplyScalar(.14), b * .55); E.farSky.lerp(_a.copy(SPECIAL.burnShade).multiplyScalar(1.6), b * .6); AIR.fxFogFar.value.lerp(E.haze, b * .6);
+  }
   E.sunCol.copy(E.key).multiplyScalar(E.sunUp ? .35 + .65 * sun : 0); E.sunFog.copy(E.key).multiplyScalar(num('inK', h) * (E.sunUp ? .4 + .6 * sun : moon) * (1 - dust * .7) * (1 - rain * .7));
   pal('rim', h, E.rim).multiplyScalar(num('rim', h) * (1 - dust * .5));
   E.falloff = lerp(.0085, .0025, dust); E.fogNear = lerp(num('near', h), .5, dust); E.fogFar = lerp(num('far', h) * (1 - rain * .55), goggles ? 80 : 28, dust);

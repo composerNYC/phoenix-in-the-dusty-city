@@ -5,6 +5,7 @@
 // ids and the export names at the bottom are old and stay: game.js and the seeded world use them.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as K from './artkit.js?v=2';
+import { soft } from './gfx/air.js?v=1';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 let API = null;
@@ -72,6 +73,7 @@ function buildLostLighthouse() {
   { const s = grp(body, .15, .26, 3.9); put(puffy(.2, .03, 1, 12, 8), white, s, 0, .2, 0).scale.z = 1.5; put(puffy(.12, 0, 1, 10, 7), white, s, 0, .42, .2); put(CONE, PT(0xffa030), s, 0, .41, .38, PI / 2).scale.set(.04, .16, .04); put(pad(curvy([[0, 0], [-.5, .06], [-.24, .16]], 10), .05, .015), CL(0x9aa8b8), s, 0, .26, -.05, 0, PI / 2); }
   // the beam goes round once every eleven seconds, day and night, just in case
   const lamp = grp(body, .22, 4.9, Z), cone = (s) => new THREE.CylinderGeometry(.35, 2.6, 17, 18, 1, true).rotateX(-PI / 2 * s).translate(0, 0, 8.6 * s), beamM = new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexColors: true });
+  soft(beamM, 'z', true);
   for (const s of [1, -1]) { const q = cone(s), p = q.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = Math.pow(1 - clamp(Math.abs(p.getZ(i)) / 17, 0, 1), 1.6); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; } q.setAttribute('color', new THREE.BufferAttribute(c, 3)); const m = quiet(put(q, beamM, lamp)); m.receiveShadow = false; m.userData.keep = true; }
   // legs: harbour timbers, rope at the joints, yellow boots
   const legs = [], tars = 1.9, L1 = 9.4, L2 = 7.9, order = { '1,1': 0, '-1,-1': .25, '-1,1': .5, '1,-1': .75 }, bound = (p, y, r) => { for (let i = 0; i < 3; i++) put(new THREE.TorusGeometry(r, .05, 5, 14).rotateX(PI / 2), rope, p, 0, y - .1 + i * .1, 0, .08); };

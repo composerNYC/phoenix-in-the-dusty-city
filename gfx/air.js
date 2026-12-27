@@ -29,10 +29,11 @@ const FADE = m => { m.onBeforeCompile = sh => {
 	#ifdef USE_INSTANCING
 	mm = mm * mat3( instanceMatrix );
 	#endif
-	vEdge = abs( dot( normalize( mm * nn + 1e-6 ), normalize( - mvPosition.xyz ) ) ); }`.replace('AXIS', m.userData.axis === 'y' ? '1., 0., 1.' : '1., 1., 0.'));
+	vEdge = abs( dot( normalize( mm * nn + 1e-6 ), normalize( - mvPosition.xyz ) ) ); ${m.userData.beamEnd ? 'vEdge *= smoothstep( 0., .6, uv.y );' : ''} }`.replace('AXIS', m.userData.axis === 'y' ? '1., 0., 1.' : '1., 1., 0.'));
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEdge;').replace('#include <opaque_fragment>', 'diffuseColor.a *= vEdge * vEdge;\n#include <opaque_fragment>');
-}; m.customProgramCacheKey = () => 'soft-beam' + (m.userData.axis || 'z'); return m; };
-export function soft(m, axis = 'z') { if (OLD) return m; m.userData.axis = axis; return FADE(m); }
+}; m.customProgramCacheKey = () => 'soft-beam' + (m.userData.axis || 'z') + (m.userData.beamEnd ? 'e' : ''); return m; };
+// end: the wide end dies away too (cylinders: uv.y = 0 there)
+export function soft(m, axis = 'z', end = false) { if (OLD) return m; m.userData.axis = axis; m.userData.beamEnd = end; return FADE(m); }
 export function wide(mesh) {
   if (OLD) return null; const g = mesh.geometry.clone(); g.scale(11, 11, 1); const m = soft(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .045, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide }));
   halo = new THREE.InstancedMesh(g, m, 1); halo.instanceMatrix = mesh.instanceMatrix; halo.instanceColor = mesh.instanceColor; halo.count = 0; halo.frustumCulled = false; halo.renderOrder = 4;

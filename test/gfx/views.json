@@ -15,5 +15,10 @@
  {"name":"lake","setup":"const L=g.LK._dbg.LAKE;const a=Math.atan2(-L.cz,-L.cx);const r=g.LK._dbg.shoreR(a)+14;g.P.pos.set(L.cx+Math.cos(a)*r,0,L.cz+Math.sin(a)*r)","cam":"0.2,.18,12"},
  {"name":"skyline","setup":"g.P.pos.set(0,0,150)","cam":"3.14,.62,40"},
  {"name":"mansion","setup":"const t=g.HOME_TENT;if(t)g.P.pos.set(t.x,0,t.z);","cam":"2.4,.22,9"},
-  { "name": "high", "setup": "g.P.pos.set(60,150,420);g.toggleFly&&!g.P.flying&&g.toggleFly()", "cam": "0.3,.30,14" }
+  { "name": "high", "setup": "g.P.pos.set(60,150,420);g.toggleFly&&!g.P.flying&&g.toggleFly()", "cam": "0.3,.30,14" },
+ {"name":"burn","only":1,"setup":"g.P.pos.set(10,0,105)","after":"(async()=>{const g=__game;g.setBurns(g.state.time-.3,1e9);await new Promise(r=>setTimeout(r,6000))})()","cam":"0,-.02,9"},
+ {"name":"stadium","only":1,"setup":"const p=g.stadWorld(0,14);g.P.pos.set(p.x,0,p.z)","cam":"1.2,.16,9"},
+ {"name":"shop","only":1,"setup":"const s=g.SHOPS._test.list[0],p=g.SHOPS._test.toWorld(s,0,0,2);g.P.pos.set(p.x,0,p.z);g.P.heading=s.rot","cam":"0,.12,5"},
+ {"name":"shop-front","only":1,"setup":"const s=g.SHOPS._test.list[0],p=g.SHOPS._test.toWorld(s,2,0,s.hd+12);g.P.pos.set(p.x,0,p.z)","cam":"1.2,.12,8"},
+ {"name":"moon","only":1,"wait":2500,"setup":"g.P.pos.set(0,0,200)","after":"(async()=>{const g=__game;g.moonTrip({x:g.P.pos.x,z:g.P.pos.z});await new Promise(r=>setTimeout(r,5000));g.MOON._dbg.toMoon();await new Promise(r=>setTimeout(r,6000))})()","cam":"0,.12,9"}
 ]

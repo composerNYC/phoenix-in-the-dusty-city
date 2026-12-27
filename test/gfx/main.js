@@ -71,7 +71,7 @@ app.whenReady().then(async () => {
     await js(`__game.openPause()`); await sleep(1000); await shot('ui-06-pause');
     console.log('ERRORS', JSON.stringify(errs.slice(0, 40))); app.quit(); return;
   }
-  const list = VIEWS.filter((v, i) => (process.env.ONLY ? process.env.ONLY.split(',').includes(v.name) : (half === 'A' ? i % 2 === 0 : i % 2 === 1)) && !(v.skip || []).includes(tod));
+  const list = VIEWS.filter((v, i) => (process.env.ONLY ? process.env.ONLY.split(',').includes(v.name) : !v.only && (half === 'A' ? i % 2 === 0 : i % 2 === 1)) && !(v.skip || []).includes(tod));
   for (const s of list) {
     const r = await js(prep(s, TIMES[tod])); console.log('ARRIVE', s.name, ((Date.now() - T0) / 1000).toFixed(1) + ' s');
     await sleep(+process.env.WAIT || s.wait || 3800); if (s.after) { await js(s.after); await sleep(1200); }
