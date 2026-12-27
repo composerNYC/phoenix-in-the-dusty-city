@@ -10,13 +10,13 @@ import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=13';
 import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=11';
-import * as EC from './economy.js?v=19';
+import * as EC from './economy.js?v=20';
 import * as ST from './story.js?v=8';
 import * as FR from './friday.js?v=7';
 import * as FC from './flycar.js?v=3';
 import * as GPS from './gps.js?v=11';
 import * as DJ from './dj.js?v=5';
-import * as CLUBS from './clubs.js?v=5';
+import * as CLUBS from './clubs.js?v=6';
 import * as SHOPS from './shops.js?v=4';
 import * as FU from './fuse.js?v=4';
 import * as BT from './gfx/batch.js?v=2';
@@ -32,7 +32,7 @@ import * as BC from './bigcity.js?v=9';
 import * as IN from './intro.js?v=2';
 import * as NB from './nightburn.js?v=4';
 import * as CR from './crude.js?v=5';
-import * as SB from './stadenco.js?v=4';
+import * as SB from './stadenco.js?v=5';
 import {playaMask} from './artkit.js?v=2';
 import * as B2B from './b2b.js?v=3';
 import * as EG from './eggs.js?v=5';
@@ -2818,7 +2818,7 @@ function danceParty(){
 let D=null;
 const dali={all:[],elephants:[],giraffes:[],eyes:[],spirits:[],walkers:[],clocks:[],lips:[],phone:null,venus:null,dyn:[]};
 const dynObs=[];
-async function loadDali(){try{D=await import('./dali.js?v=2');D.initDali({neon,mat,glowMap});}catch(e){console.warn('Mirage module failed to load',e);D=null;}}
+async function loadDali(){try{D=await import('./dali.js?v=3');D.initDali({neon,mat,glowMap});}catch(e){console.warn('Mirage module failed to load',e);D=null;}}
 const SURREAL_LINES={
   clockhead:['Shh. It’s ten past nap.','I tell the time. I never tell it to hurry.','Is it tomorrow yet? Wake me when it is.'],
   drawerman:['Nothing for you today. Tomorrow you get two nothings.','The pigeon reads the postcards first. I pretend not to know.','Do I look like a man who loses letters? Don’t answer that.'],
@@ -3475,7 +3475,7 @@ function launchUp(v){
 
 // ================= ARMED: artsy guns, limited ammo, nobody gets hurt =================
 let WP=null;
-async function loadWeapons(){try{WP=await import('./weapons.js?v=18');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
+async function loadWeapons(){try{WP=await import('./weapons.js?v=19');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
 const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,
   // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
   // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
@@ -4226,13 +4226,13 @@ function spawnDiver(pos,head){const c=makeCharacter({});c.g.position.set(pos.x+R
 let MS=null,AC0=null,AC=null,AC2=null;
 const masters={pieces:[]};
 async function loadMasters(){
-  try{MS=await import('./masters.js?v=2');if(MS.initMasters)MS.initMasters({neon,mat,glowMap});}catch(e){console.warn('masters.js failed to load',e);MS=null;}
+  try{MS=await import('./masters.js?v=3');if(MS.initMasters)MS.initMasters({neon,mat,glowMap});}catch(e){console.warn('masters.js failed to load',e);MS=null;}
   // art cars wear glossy paint: bright, non-metal colors get a clear-coat shine that picks up the sky (tires, fur and metal keep theirs)
   const paint=(c,o)=>{if(o&&(o.metalness>0||o.map||o.emissive||o.transparent))return mat(c,o);const k=new THREE.Color(c);if(k.r*.3+k.g*.59+k.b*.11<.12)return mat(c,o);
     const r=o&&o.roughness!=null?o.roughness:.85;return mat(c,Object.assign({},o,{roughness:Math.max(.28,Math.round(r*.55*20)/20)}));};
-  try{AC=await import('./artcars.js?v=3');if(AC.initArtCars)AC.initArtCars({neon,mat:paint,glowMap});}catch(e){console.warn('artcars.js failed to load',e);AC=null;}
-  try{AC0=AC&&await import('./artcars0.js?v=1');}catch(e){console.warn('artcars0.js failed to load',e);AC0=null;} // after artcars.js, which hands the shared kit its materials
-  try{AC2=await import('./artcars2.js?v=2');if(AC2.initArtCars2)AC2.initArtCars2({neon,mat:paint,glowMap});}catch(e){AC2=null;}
+  try{AC=await import('./artcars.js?v=4');if(AC.initArtCars)AC.initArtCars({neon,mat:paint,glowMap});}catch(e){console.warn('artcars.js failed to load',e);AC=null;}
+  try{AC0=AC&&await import('./artcars0.js?v=2');}catch(e){console.warn('artcars0.js failed to load',e);AC0=null;} // after artcars.js, which hands the shared kit its materials
+  try{AC2=await import('./artcars2.js?v=3');if(AC2.initArtCars2)AC2.initArtCars2({neon,mat:paint,glowMap});}catch(e){AC2=null;}
 }
 const ARTIST_NAME={monet:'Claude Monet',vangogh:'Vincent van Gogh',picasso:'the Mirror Canyon',dali:'the Clockwork Orchard'};
 const ARTIST_COL={monet:'#c9a4ff',vangogh:'#ffd23f',picasso:'#4f86c6',dali:'#ff6b35'};

@@ -4,7 +4,7 @@
 //   wrapGun(gun,id) from gunFor, onEnterHide(h), onPhoto(), onGoal(e), and the job hooks (ownsJob/startJob/updateJob/...).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { FOOT as STAD_FOOT } from './stadium.js?v=11';   // same tag as game.js: one module instance, one FOOT
-import * as CLUBS from './clubs.js?v=5';                 // same tags as game.js: these only tell deliverCar where a door is
+import * as CLUBS from './clubs.js?v=6';                 // same tags as game.js: these only tell deliverCar where a door is
 import * as SHOPS from './shops.js?v=4';
 import * as MN from './mansion.js?v=3';
 import * as IC from './gfx/icons.js?v=1';               // the shop's pictures
