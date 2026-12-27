@@ -5324,7 +5324,12 @@ function frameStep(now){
   requestAnimationFrame(frame);
 }
 function draw(dt){if(MOON.away()){FX.fxDust.value.set(0,0);MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
+  if(GD){drawTimed(dt);return;}
   FU.update(camera);fastUMW(scene,false);updateBakedLOD(false);BC.lod();crowdCull();updateBlobs();if(scene.environment)BC.warm(renderer,composer.renderTarget1);composer.render(dt);}
+// ?gfxdebug: how long each piece of per-frame work takes (test/gfx/owners.js reads __gfxT)
+const GD=/[?&]gfxdebug/.test(location.search);
+function drawTimed(dt){const T=window.__gfxT||(window.__gfxT={n:0}),m=(k,f)=>{const a=performance.now();f();T[k]=(T[k]||0)+performance.now()-a;};T.n++;
+  m('fuse',()=>FU.update(camera));m('matrices',()=>fastUMW(scene,false));m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>BC.lod());m('crowdCull',crowdCull);m('blobs',updateBlobs);if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>composer.render(dt));}
 // ================= the Moon (moon.js): the saucer at the Landing Site flies Phoenix there, a rocket flies Phoenix home =================
 let moonC=null,UFO_SITE=null;
 function moonCtx(){if(moonC)return moonC;

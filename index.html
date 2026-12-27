@@ -3,9 +3,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Phoenix in the Dusty City</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&family=Rubik:wght@400;600;800&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- three.js and the fonts come from this folder (vendor/). The modules still name the CDN address; this map points it here. -->
+<script type="importmap">
+{
+ "imports": {
+  "three": "./vendor/three-0.170.0/three.module.min.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm": "./vendor/three-0.170.0/three.module.min.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm": "./vendor/three-0.170.0/jsm/loaders/GLTFLoader.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js/+esm": "./vendor/three-0.170.0/jsm/postprocessing/EffectComposer.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js/+esm": "./vendor/three-0.170.0/jsm/postprocessing/OutputPass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js/+esm": "./vendor/three-0.170.0/jsm/postprocessing/Pass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js/+esm": "./vendor/three-0.170.0/jsm/postprocessing/RenderPass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js/+esm": "./vendor/three-0.170.0/jsm/postprocessing/ShaderPass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js/+esm": "./vendor/three-0.170.0/jsm/postprocessing/UnrealBloomPass.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm": "./vendor/three-0.170.0/jsm/utils/BufferGeometryUtils.js",
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js/+esm": "./vendor/three-0.170.0/jsm/utils/SkeletonUtils.js"
+ }
+}
+</script>
+<link rel="preload" href="vendor/fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Rubik';src:url(vendor/fonts/rubik.woff2) format('woff2');font-weight:300 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Rubik Dirt';src:url(vendor/fonts/rubik-dirt.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Martian Mono';src:url(vendor/fonts/martian-mono.woff2) format('woff2');font-weight:100 800;font-style:normal;font-display:swap}
+</style>
 <style>
 /* Layout: full-bleed WebGL playa; HUD pinned to the four corners like a dusty dashboard */
 :root{

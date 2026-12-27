@@ -1,6 +1,6 @@
 # Credits
 
-All third-party assets in this game are CC0 (public domain dedication, https://creativecommons.org/publicdomain/zero/1.0/). Attribution is not required, but the authors are credited here with thanks.
+The models, animations, skies and textures listed below are CC0 (public domain dedication, https://creativecommons.org/publicdomain/zero/1.0/). Attribution is not required, but the authors are credited here with thanks.
 
 ## Characters and animation
 
@@ -38,4 +38,9 @@ All third-party assets in this game are CC0 (public domain dedication, https://c
 
 ## Code libraries
 
-- three.js r170 (MIT), https://threejs.org, loaded from jsDelivr.
+- three.js r170 (MIT), https://threejs.org, in `vendor/three-0.170.0/`.
+
+## Fonts (SIL Open Font License 1.1, licence texts in `vendor/fonts/`)
+
+- Rubik and Rubik Dirt, https://fonts.google.com/specimen/Rubik
+- Martian Mono, https://fonts.google.com/specimen/Martian+Mono
