@@ -29,6 +29,11 @@ float fxWrap = 1.;   // how far light reaches round a shape: all the way for sun
 uniform vec4 fxCloud, fxLFw;
 uniform vec3 fxLFk;
 uniform sampler2D fxNoise, fxLFn, fxLFf;
+#ifdef FX_GROUND
+#define FX_LOOKS( d ) true
+#else
+#define FX_LOOKS( d ) ( d > -.25 )
+#endif
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 uniform highp sampler2DShadow fxShMap;
 // the soft edge three.js makes from 16 reads of the shadow picture (weights 1-f, 1, 1, f each way), from 4: the card itself compares and
@@ -211,8 +216,8 @@ export function install(C) {
 		$2`);
   for (const k of ['physical', 'lambert', 'phong']) swap(C, `lights_${k}_pars_fragment`, 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'float fxNL = dot( geometryNormal, directLight.direction ); reflectedLight.directDiffuse += mix( max( fxNL, 0. ), fxRamp( fxNL ), fxWrap ) * directLight.color * BRDF_Lambert( material.diffuseColor );');
   swap(C, 'lights_fragment_maps', 'iblIrradiance += getIBLIrradiance( geometryNormal );', 'iblIrradiance += getIBLIrradiance( geometryNormal ) * fxEnvD;');
-  // where the surface faces away nothing of the sun arrives, shadow or not: no need to look
-  swap(C, 'lights_fragment_begin', /getShadow\( directionalShadowMap\[ i \], ([^,]+), ([^,]+), ([^,]+), [^,]+, vDirectionalShadowCoord\[ i \] \)/, '( dot( geometryNormal, directLight.direction ) > -.25 ? fxSunShadow( $1, $2, $3, vDirectionalShadowCoord[ i ] ) : 1. )');
+  // where the surface faces away nothing of the sun arrives, shadow or not: no need to look. The painted ground asks for the shadow itself (fxSh), so it always looks: skipping it lit the rims of the cracks inside a shadow
+  swap(C, 'lights_fragment_begin', /getShadow\( directionalShadowMap\[ i \], ([^,]+), ([^,]+), ([^,]+), [^,]+, vDirectionalShadowCoord\[ i \] \)/, '( FX_LOOKS( dot( geometryNormal, directLight.direction ) ) ? fxSunShadow( $1, $2, $3, vDirectionalShadowCoord[ i ] ) : 1. )');
   C.lights_fragment_end += END;
   C.lights_physical_fragment = SURFACE(true) + C.lights_physical_fragment;
   C.lights_lambert_fragment = SURFACE(false) + C.lights_lambert_fragment;

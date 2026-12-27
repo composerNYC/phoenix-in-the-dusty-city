@@ -300,7 +300,7 @@ export function buildStadium(opts = {}) {
   // goals: marble posts, crossbar and a rope net
   const netTex = canvasTex(128, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 3; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 16); x.lineTo(w, i * 16); x.stroke(); } });
   netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
-  const netMat = new THREE.MeshStandardMaterial({ map: netTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 1 });
+  const netMat = new THREE.MeshStandardMaterial({ map: netTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, forceSinglePass: true, roughness: 1 });
   const marble = stoneMat(0xf1ece2, 0.5);
   for (const s of [-1, 1]) {
     const gx = s * PITCH.hx, D = PITCH.goalDepth, Hh = PITCH.goalH, W = PITCH.goalHalf;

@@ -22,11 +22,11 @@ const ROW = {            //      dawn      day       golden    dusk      night
   horizon:     ['#FFC9A8', '#CFE3F2', '#FFB36B', '#FF7A59', '#1A2456'],   // sky at the horizon, sun side
   far:         ['#BFA8F0', '#BCD5EA', '#C99AD6', '#C76BA8', '#141B4A'],   // sky, far side
   key:         ['#FFD0B0', '#FFF1D6', '#FF9A4A', '#9B8CFF', '#8FB2FF'],   // sun, sky glow or moon
-  shade:       ['#7E86C9', '#7C84BE', '#6A3D8F', '#4A3F9A', '#1B2350'],   // shadows are never grey
+  shade:       ['#7E86C9', '#7C84BE', '#704A88', '#4A3F9A', '#1B2350'],   // shadows are never grey
   bounce:      ['#F4D9C4', '#F2D9B0', '#FFC08A', '#8A6FB0', '#232B5C'],   // light coming up from the playa
   haze:        ['#E8C7C9', '#C9DCEB', '#F2A772', '#6F5A9E', '#18204A'],
   ground:      ['#EFC9B2', '#EFDCB8', '#F5BA7C', '#7D6AA6', '#323F72'],
-  groundShade: ['#A890C4', '#AE9CB2', '#8A5A9A', '#4B3F7C', '#171D43'],
+  groundShade: ['#A890C4', '#AE9CB2', '#94698C', '#4B3F7C', '#171D43'],
   rim:         ['#FFE3CF', '#DCE6FF', '#FFD9A0', '#FF9FB8', '#7C8CFF'],
 };
 const DAWN = 0, DAY = 1, GOLD = 2, DUSK = 3, NIGHT = 4;

@@ -18,7 +18,7 @@
   { "name": "high", "setup": "g.P.pos.set(60,150,420);g.toggleFly&&!g.P.flying&&g.toggleFly()", "cam": "0.3,.30,14" },
  {"name":"burn","only":1,"setup":"g.P.pos.set(10,0,105)","after":"(async()=>{const g=__game;g.setBurns(g.state.time-.3,1e9);await new Promise(r=>setTimeout(r,6000))})()","cam":"0,-.02,9"},
  {"name":"stadium","only":1,"setup":"const p=g.stadWorld(0,14);g.P.pos.set(p.x,0,p.z)","cam":"1.2,.16,9"},
- {"name":"shop","only":1,"setup":"const s=g.SHOPS._test.list[0],p=g.SHOPS._test.toWorld(s,0,0,2);g.P.pos.set(p.x,0,p.z);g.P.heading=s.rot","after":"(async()=>{const g=__game,s=g.SHOPS._test.list[0],p=g.SHOPS._test.toWorld(s,0,0,2);for(let i=0;i<20;i++){g.P.pos.set(p.x,0,p.z);g.P.vy=0;await new Promise(r=>setTimeout(r,100));}g.cam(s.rot,.12,5)})()","cam":"s.rot,.12,5"},
+ {"name":"shop","only":1,"setup":"if(g.P.flying)g.toggleFly();const s=g.SHOPS._test.list[0],p=g.SHOPS._test.toWorld(s,0,0,2);g.P.pos.set(p.x,0,p.z);g.P.heading=s.rot","after":"(async()=>{const g=__game,s=g.SHOPS._test.list[0],p=g.SHOPS._test.toWorld(s,0,0,2);for(let i=0;i<20;i++){g.P.pos.set(p.x,0,p.z);g.P.vy=0;await new Promise(r=>setTimeout(r,100));}g.cam(s.rot,.12,5)})()","cam":"s.rot,.12,5"},
  {"name":"shop-front","only":1,"setup":"const s=g.SHOPS._test.list[0],p=g.SHOPS._test.toWorld(s,2,0,s.hd+12);g.P.pos.set(p.x,0,p.z)","cam":"1.2,.12,8"},
  {"name":"moon","only":1,"wait":2500,"setup":"g.P.pos.set(0,0,200)","after":"(async()=>{const g=__game;g.moonTrip({x:g.P.pos.x,z:g.P.pos.z});await new Promise(r=>setTimeout(r,5000));g.MOON._dbg.toMoon();await new Promise(r=>setTimeout(r,6000))})()","cam":"0,.12,9"},
  {"name":"storm","only":1,"setup":"g.P.pos.set(0,0,80)","after":"(()=>{const S=__game.state;S.dust=.8;S.dustTarget=.8;S.nextStorm=S.time+50})()","cam":"0,.12,9"},
