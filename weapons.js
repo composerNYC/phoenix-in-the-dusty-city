@@ -8,8 +8,8 @@
 // export weaponSound(id, audioCtx, destination, kind)
 // export hitEffectSprite(effect) -> THREE.Sprite   (sprite.userData.update(dt, t) animates it)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { buildGun3D } from './gunkit.js?v=1';
-import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=2';
+import { buildGun3D } from './gunkit.js?v=3';
+import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=3';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 
@@ -28,7 +28,6 @@ export function initWeapons(api) { const d = defaultApi(); API = Object.assign(d
 const _mcache = {};
 function mat(c, o) { const k = c + '|' + (o ? JSON.stringify(o, (k2, v) => (v && v.isTexture) ? v.uuid : v) : ''); return _mcache[k] || (_mcache[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: 0 }, o || {}))); }
 function neon(c, k = 2, o) { const col = new THREE.Color(c); return new THREE.MeshStandardMaterial(Object.assign({ color: col.clone().multiplyScalar(.3), emissive: col, emissiveIntensity: k, roughness: .35 }, o || {})); }
-const INK = () => mat(0x0b0b10, { roughness: .6 });
 
 // ============================================================ small utils
 const R = (a, b) => a + Math.random() * (b - a);
@@ -45,203 +44,33 @@ const _s1 = new THREE.Vector3();
 
 // geometry helpers (real sizes, cylinders along +Z)
 function add(p, o, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; o.receiveShadow = true; p.add(o); return o; }
-const mesh = (geo, m) => new THREE.Mesh(geo, m);
-const boxG = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-function cylZ(r1, r2, len, seg = 20, open = false) { const g = new THREE.CylinderGeometry(r2, r1, len, seg, 1, open); g.rotateX(PI / 2); return g; } // r1 at -Z end, r2 at +Z end
-function capZ(r, len, seg = 16) { const g = new THREE.CapsuleGeometry(r, len, 6, seg); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setY(i, (p.getY(i) + len / 2 + r) / (len + 2 * r) * (len + 2 * r) / (TAU * r)); g.rotateX(PI / 2); return g; }
-const sphG = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
-function latheZ(pts, seg = 24) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); g.rotateX(PI / 2); return g; } // profile [radius, along]
-// black inverted-hull outline (comic ink), works for convex-ish shapes
-const _outlineMat = new THREE.MeshBasicMaterial({ color: 0x050508, side: THREE.BackSide });
-function outline(m, w = .007) {
-  const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox;
-  const sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
-  const o = new THREE.Mesh(g, _outlineMat);
-  o.scale.set((sx + 2 * w) / Math.max(sx, 1e-4), (sy + 2 * w) / Math.max(sy, 1e-4), (sz + 2 * w) / Math.max(sz, 1e-4));
-  bb.getCenter(_v1); o.position.set(_v1.x * (1 - o.scale.x), _v1.y * (1 - o.scale.y), _v1.z * (1 - o.scale.z));
-  m.add(o); return m;
-}
-function gripParts(g, m, opts = {}) {
-  const grip = add(g, mesh(boxG(.034, .12, .05), m), 0, -.045, -.008, -.28);
-  const tg = add(g, mesh(new THREE.TorusGeometry(.024, .0045, 6, 16, PI), opts.guard || mat(0x222228, { metalness: .6, roughness: .35 })), 0, .0, .035, 0, PI / 2, PI);
-  tg.scale.set(1, 1, 1);
-  add(g, mesh(boxG(.006, .022, .006), opts.guard || mat(0x222228, { metalness: .6, roughness: .35 })), 0, .006, .03, -.3);
-  return grip;
-}
 
 // ============================================================ painted textures
-function texPollock() {
-  return tex('pollock', () => {
-    const [c, x] = cnv(512, 512); x.fillStyle = '#d9c9a6'; x.fillRect(0, 0, 512, 512);
-    const cols = ['#111111', '#111111', '#f4efe2', '#e2a72e', '#2a8a8f', '#c4372a', '#6b4a2a', '#f4efe2'];
-    x.lineCap = 'round';
-    for (let i = 0; i < 70; i++) {
-      x.strokeStyle = pick(cols); x.lineWidth = R(1, i < 20 ? 7 : 3.5); x.beginPath();
-      let px = R(-50, 560), py = R(-50, 560); x.moveTo(px, py);
-      for (let k = 0; k < 4; k++) { const nx = px + R(-260, 260), ny = py + R(-260, 260); x.bezierCurveTo(px + R(-200, 200), py + R(-200, 200), nx + R(-200, 200), ny + R(-200, 200), nx, ny); px = nx; py = ny; }
-      x.stroke();
-    }
-    for (let i = 0; i < 500; i++) { x.fillStyle = pick(cols); x.beginPath(); x.arc(R(0, 512), R(0, 512), Math.pow(Math.random(), 3) * 7 + .5, 0, TAU); x.fill(); }
+// the shell of the POW! Launcher: a sunrise printed slightly off register, dots growing toward the bottom
+function texMisprint() {
+  return tex('misprint', () => {
+    const [c, x] = cnv(256, 256); x.fillStyle = '#ffb35a'; x.fillRect(0, 0, 256, 256);
+    for (const [col, ox, oy, k] of [['#ff4fa8', 0, 0, 1], ['#7a3fd0', 5, 4, .62]]) { x.fillStyle = col; for (let j = 0; j < 17; j++) for (let i = -1; i < 17; i++) { const y = j * 16 + oy, r = k * (1.2 + 7.4 * Math.pow(j / 16, 1.3)); x.beginPath(); x.arc(i * 16 + (j % 2) * 8 + ox, y, r, 0, TAU); x.fill(); } }
+    x.fillStyle = '#fff4c8'; x.beginPath(); x.arc(128, 84, 34, 0, TAU); x.fill(); x.lineCap = 'round'; x.strokeStyle = '#fff4c8'; x.lineWidth = 8; for (let i = 0; i < 9; i++) { const a = PI + i / 8 * PI; x.beginPath(); x.moveTo(128 + Math.cos(a) * 46, 84 + Math.sin(a) * 46); x.lineTo(128 + Math.cos(a) * 62, 84 + Math.sin(a) * 62); x.stroke(); }
     return ctex(c, true);
   });
 }
-function texStarry() {
-  return tex('starry', () => {
-    const [c, x] = cnv(512, 512); x.fillStyle = '#16307a'; x.fillRect(0, 0, 512, 512);
-    const blues = ['#1d3f9e', '#2c5ec4', '#4f86d9', '#0f2366', '#6fa6e8', '#9cc6f0', '#2648a8'];
-    x.lineCap = 'round';
-    const swirl = (cx, cy, rad, n, cols) => {
-      for (let i = 0; i < n; i++) {
-        const r = R(rad * .15, rad), a = R(0, TAU), len = R(.25, .6);
-        x.strokeStyle = pick(cols); x.lineWidth = R(3, 7); x.beginPath(); x.arc(cx, cy, r, a, a + len); x.stroke();
-      }
-    };
-    for (let i = 0; i < 1400; i++) { // dashed background brush strokes flowing
-      const px = R(0, 512), py = R(0, 512), a = Math.sin(px * .02) * .8 + Math.cos(py * .015) * .6;
-      x.strokeStyle = pick(blues); x.lineWidth = R(2.5, 5); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * 14, py + Math.sin(a) * 14); x.stroke();
-    }
-    swirl(250, 250, 150, 380, blues.concat(['#cfe3f7', '#e8f1fb']));
-    swirl(110, 120, 70, 120, ['#cfe3f7', '#8fb7ea', '#ffffff']);
-    for (let s = 0; s < 11; s++) {
-      const sx = R(20, 492), sy = R(20, 492), rr = R(16, 34);
-      for (let k = 0; k < 4; k++) { x.strokeStyle = k % 2 ? '#fff6b0' : '#f2c94c'; x.lineWidth = 4; x.beginPath(); x.arc(sx, sy, rr * (1 - k * .2), 0, TAU); x.stroke(); }
-      x.fillStyle = '#ffe56a'; x.beginPath(); x.arc(sx, sy, rr * .35, 0, TAU); x.fill();
-    }
-    x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(440, 80, 40, 0, TAU); x.fill(); x.fillStyle = '#16307a'; x.beginPath(); x.arc(458, 70, 34, 0, TAU); x.fill();
+// the orb of the Drowsy Hour Cannon: a small round afternoon with a low sun, long shadows and its eyes shut
+function texAfternoon() {
+  return tex('afternoon', () => {
+    const [c, x] = cnv(512, 256), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#ff9a5a'); g.addColorStop(.45, '#ffd98a'); g.addColorStop(.55, '#e8a24a'); g.addColorStop(1, '#a8482f'); x.fillStyle = g; x.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 7; i++) { x.fillStyle = 'rgba(255,244,210,.5)'; x.beginPath(); x.ellipse((i * 83) % 512, 34 + (i * 37) % 70, 34, 8, 0, 0, TAU); x.fill(); }
+    for (const cx of [128, 384]) { x.strokeStyle = '#5a2434'; x.lineWidth = 8; x.lineCap = 'round'; for (const s of [-1, 1]) { x.beginPath(); x.arc(cx + s * 32, 116, 15, .25, PI - .25); x.stroke(); } x.beginPath(); x.arc(cx, 150, 9, 0, TAU); x.stroke(); x.fillStyle = 'rgba(255,110,110,.6)'; for (const s of [-1, 1]) { x.beginPath(); x.arc(cx + s * 56, 140, 12, 0, TAU); x.fill(); } }
+    x.fillStyle = 'rgba(90,36,52,.35)'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(i * 108, 180); x.lineTo(i * 108 + 16, 180); x.lineTo(i * 108 + 90, 256); x.lineTo(i * 108 + 44, 256); x.fill(); }
     return ctex(c, true);
   });
 }
-function texCypress() {
-  return tex('cypress', () => {
-    const [c, x] = cnv(256, 256); x.fillStyle = '#10301d'; x.fillRect(0, 0, 256, 256);
-    x.lineCap = 'round';
-    for (let i = 0; i < 500; i++) { const px = R(0, 256), py = R(0, 256); x.strokeStyle = pick(['#1c4a2b', '#2f6b35', '#0a1f14', '#3c7d3a', '#5a8f3a', '#26402a']); x.lineWidth = R(3, 6); x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + R(-10, 10), py - 10, px + R(-6, 6), py - R(16, 30)); x.stroke(); }
-    return ctex(c, true);
-  });
-}
-function texDots(bg, dot, n = 90, rmin = 5, rmax = 18, key) {
-  return tex('dots' + (key || bg + dot), () => {
-    const [c, x] = cnv(256, 256); x.fillStyle = bg; x.fillRect(0, 0, 256, 256); x.fillStyle = dot;
-    const placed = [];
-    for (let i = 0; i < n * 6 && placed.length < n; i++) {
-      const r = R(rmin, rmax), px = R(0, 256), py = R(0, 256);
-      if (placed.some(p => Math.hypot(p[0] - px, p[1] - py) < p[2] + r + 3)) continue;
-      placed.push([px, py, r]);
-      for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { x.beginPath(); x.arc(px + ox, py + oy, r, 0, TAU); x.fill(); }
-    }
-    return ctex(c, true);
-  });
-}
-function texHalftone(bg, dot, key, step = 14) {
-  return tex('ht' + key, () => {
-    const [c, x] = cnv(256, 256); x.fillStyle = bg; x.fillRect(0, 0, 256, 256); x.fillStyle = dot;
-    for (let j = 0, y = 0; y < 270; y += step * .87, j++) for (let i = 0; i < 22; i++) { x.beginPath(); x.arc(i * step + (j % 2) * step / 2, y, step * .3, 0, TAU); x.fill(); }
-    return ctex(c, true);
-  });
-}
-function texClock(melt) {
-  return tex('clock' + (melt ? 'm' : ''), () => {
-    const [c, x] = cnv(256, 256); x.clearRect(0, 0, 256, 256);
-    x.fillStyle = '#c99a3b'; x.beginPath(); x.arc(128, 128, 126, 0, TAU); x.fill();
-    x.fillStyle = '#f6edd2'; x.beginPath(); x.arc(128, 128, 112, 0, TAU); x.fill();
-    x.fillStyle = '#1a1a1a'; x.font = 'bold 26px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const rn = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - PI / 2; x.save(); x.translate(128 + Math.cos(a) * 88, 128 + Math.sin(a) * 88); x.rotate(a + PI / 2); x.fillText(rn[i], 0, 0); x.restore(); }
-    for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; x.fillRect(128 + Math.cos(a) * 106 - 1, 128 + Math.sin(a) * 106 - 1, 2, 2); }
-    if (!melt) { x.strokeStyle = '#1a1a1a'; x.lineCap = 'round'; x.lineWidth = 7; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + 40, 128 - 34); x.stroke(); x.lineWidth = 4; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 - 12, 128 - 82); x.stroke(); }
-    x.fillStyle = '#1a1a1a'; x.beginPath(); x.arc(128, 128, 7, 0, TAU); x.fill();
-    return ctex(c);
-  });
-}
-function texGlitter(base) {
-  return tex('glit' + base, () => {
-    const [c, x] = cnv(256, 256); x.fillStyle = base; x.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 2600; i++) { x.fillStyle = pick(['#ffffff', '#ffd6f5', '#ffe98a', '#a8f0ff', '#ff7ad9', '#c58bff']); x.globalAlpha = R(.3, 1); const s = R(1, 3.2); x.fillRect(R(0, 256), R(0, 256), s, s); }
-    x.globalAlpha = 1; return ctex(c, true);
-  });
-}
-function texSky() {
-  return tex('sky', () => {
-    const [c, x] = cnv(512, 256); const gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#3f86d6'); gr.addColorStop(1, '#a6d3f5');
-    x.fillStyle = gr; x.fillRect(0, 0, 512, 256);
-    for (let k = 0; k < 9; k++) {
-      const cx = R(0, 512), cy = R(30, 226), w = R(50, 100);
-      for (let i = 0; i < 9; i++) { const px = cx + R(-w, w) * .8, py = cy + R(-12, 10), r = R(14, 30); const g2 = x.createRadialGradient(px, py - r * .3, r * .1, px, py, r); g2.addColorStop(0, '#ffffff'); g2.addColorStop(.75, '#f2f6fb'); g2.addColorStop(1, 'rgba(225,235,248,0)'); x.fillStyle = g2; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill(); }
-    }
-    return ctex(c, true);
-  });
-}
-function texPlaque() {
-  return tex('plaque', () => {
-    const [c, x] = cnv(512, 96); x.fillStyle = '#efe6cf'; x.fillRect(0, 0, 512, 96);
-    x.fillStyle = '#1b1b1b'; x.font = 'italic 46px "Brush Script MT", "Snell Roundhand", cursive'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText("Ceci n'est pas une pipe.", 256, 50); return ctex(c);
-  });
-}
-function texHaring() {
-  return tex('haring', () => {
-    const [c, x] = cnv(512, 256); x.fillStyle = '#fbfbf4'; x.fillRect(0, 0, 512, 256);
-    x.lineCap = 'round'; x.lineJoin = 'round';
-    const fig = (cx, cy, s, col, pose) => {
-      const P = [[0, -38], [0, 8]], arms = pose ? [[-26, -40], [26, -40]] : [[-30, -4], [28, -34]], legs = pose ? [[-24, 44], [22, 40]] : [[-14, 46], [26, 34]];
-      const segs = [[P[0], P[1]], [[0, -24], arms[0]], [[0, -24], arms[1]], [P[1], legs[0]], [P[1], legs[1]]];
-      for (const pass of [0, 1]) {
-        x.strokeStyle = pass ? col : '#111'; x.lineWidth = (pass ? 13 : 23) * s; x.fillStyle = pass ? col : '#111';
-        for (const [a, b] of segs) { x.beginPath(); x.moveTo(cx + a[0] * s, cy + a[1] * s); x.lineTo(cx + b[0] * s, cy + b[1] * s); x.stroke(); }
-        x.beginPath(); x.arc(cx, cy - 54 * s, (pass ? 13 : 18) * s, 0, TAU); x.fill();
-      }
-      x.strokeStyle = '#111'; x.lineWidth = 4 * s; // motion lines
-      for (let k = 0; k < 3; k++) { const a = -PI / 2 + (k - 1) * .5; x.beginPath(); x.moveTo(cx + Math.cos(a) * 26 * s, cy - 54 * s + Math.sin(a) * 26 * s); x.lineTo(cx + Math.cos(a) * 38 * s, cy - 54 * s + Math.sin(a) * 38 * s); x.stroke(); }
-    };
-    const cols = ['#ff2a2a', '#1f6bff', '#ffd400', '#13c95a', '#ff4fb4'];
-    for (let i = 0; i < 6; i++) fig(45 + i * 85, 140 + (i % 2) * 8, .95, cols[i % 5], i % 2);
-    return ctex(c, true);
-  });
-}
-function texKandinsky() {
-  return tex('kand', () => {
-    const [c, x] = cnv(512, 256); const cs = 128;
-    const bgs = ['#e8c547', '#2d4f9e', '#c43b3b', '#3b8a5a', '#f08a3c', '#6b3fa0', '#1c1c2a', '#e86fa8'];
-    const rings = ['#ffdf3a', '#e52e2e', '#2a5bd7', '#111', '#f7f3e8', '#3fbf6a', '#ff8a2a', '#9b59d0'];
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
-      x.fillStyle = bgs[(i + j * 4) % 8]; x.fillRect(i * cs, j * cs, cs, cs);
-      let r = 56; let k = i * 3 + j;
-      while (r > 6) { x.fillStyle = rings[k++ % 8]; x.beginPath(); x.arc(i * cs + 64 + R(-4, 4), j * cs + 64 + R(-4, 4), r, 0, TAU); x.fill(); r -= R(8, 14); }
-    }
-    return ctex(c, true);
-  });
-}
-function texFirework() {
-  return tex('fwpaper', () => {
-    const [c, x] = cnv(256, 256); x.fillStyle = '#d4202c'; x.fillRect(0, 0, 256, 256);
-    x.fillStyle = '#ffcc33'; for (let i = 0; i < 4; i++) x.fillRect(0, i * 64 + 6, 256, 7);
-    x.fillStyle = '#ffe9a0'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center';
-    const star = (cx, cy, r) => { x.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU - PI / 2, rr = k % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fill(); };
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) star(i * 64 + 32 + (j % 2) * 16, j * 64 + 40, 11);
-    return ctex(c, true);
-  });
-}
-function texRainbow() {
-  return tex('rainbow', () => {
-    const [c, x] = cnv(256, 64); const cols = ['#ff3b5c', '#ff9f1c', '#ffe03b', '#3ddc84', '#29b6ff', '#8f5bff', '#ff5bd1'];
-    for (let i = 0; i < 14; i++) { x.fillStyle = cols[i % 7]; x.beginPath(); x.moveTo(i * 22 - 30, 64); x.lineTo(i * 22 - 8, 64); x.lineTo(i * 22 + 30, 0); x.lineTo(i * 22 + 8, 0); x.fill(); }
-    return ctex(c, true);
-  });
-}
-function comicTex(word, bg, fg) {
+function comicTex(word, bg, fg, edge = '#3a1f4a') {
   return tex('comic' + word + bg, () => {
-    const [c, x] = cnv(512, 512);
-    // jagged burst
-    x.beginPath(); const n = 22;
-    for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU, r = i % 2 ? R(150, 180) : R(225, 250); x.lineTo(256 + Math.cos(a) * r, 256 + Math.sin(a) * r * .82); }
-    x.closePath(); x.fillStyle = '#111'; x.fill(); x.save(); x.translate(256, 256); x.scale(.93, .93); x.translate(-256, -256); x.fillStyle = bg; x.fill(); x.restore();
-    // halftone in burst
-    x.save(); x.clip(); x.fillStyle = 'rgba(255,255,255,.35)'; for (let yy = 0; yy < 512; yy += 18) for (let xx = (yy / 18 % 2) * 9; xx < 512; xx += 18) { x.beginPath(); x.arc(xx, yy, 4, 0, TAU); x.fill(); } x.restore();
-    x.font = 'italic 900 ' + (word.length > 4 ? 120 : 150) + 'px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.save(); x.translate(256, 262); x.rotate(-.12);
-    x.lineJoin = 'round'; x.lineWidth = 26; x.strokeStyle = '#111'; x.strokeText(word, 6, 8); x.fillStyle = '#111'; x.fillText(word, 10, 12);
-    x.lineWidth = 16; x.strokeText(word, 0, 0); x.fillStyle = fg; x.fillText(word, 0, 0);
-    x.restore();
+    const [c, x] = cnv(512, 512), lobe = (k) => { x.beginPath(); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, r = i % 2 ? 176 : 156; x.moveTo(256 + Math.cos(a) * r, 256 + Math.sin(a) * r * .72); x.arc(256 + Math.cos(a) * r, 256 + Math.sin(a) * r * .72, (i % 2 ? 62 : 74) * k, 0, TAU); } x.ellipse(256, 256, 190, 140, 0, 0, TAU); };
+    lobe(1.12); x.fillStyle = edge; x.fill(); lobe(.96); x.fillStyle = bg; x.fill(); x.save(); lobe(.96); x.clip(); x.fillStyle = 'rgba(255,255,255,.5)'; for (let j = 0; j < 20; j++) for (let i = 0; i < 24; i++) { const r = Math.max(0, 8.5 - j * .6); if (r < .6) continue; x.beginPath(); x.arc(i * 22 + (j % 2) * 11, 60 + j * 19, r, 0, TAU); x.fill(); } x.restore();
+    x.strokeStyle = fg; x.lineWidth = 12; x.lineCap = 'round'; for (const a of [-2.5, -2.2, -.9, -.6, .5, 2.6]) { x.beginPath(); x.moveTo(256 + Math.cos(a) * 178, 256 + Math.sin(a) * 134); x.lineTo(256 + Math.cos(a) * 214, 256 + Math.sin(a) * 164); x.stroke(); }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; const L = [...word], size = L.length > 4 ? 108 : 138, W = size * .74; L.forEach((ch, i) => { const u = i - (L.length - 1) / 2; x.save(); x.translate(256 + u * W * .92, 262 + Math.sin(i * 2.1) * 13 - Math.abs(u) * -4); x.rotate(u * .07 + (i % 2 ? .06 : -.06)); x.font = '900 ' + size + 'px Rubik, "Arial Black", sans-serif'; x.lineWidth = 30; x.strokeStyle = edge; x.strokeText(ch, 0, 0); x.fillStyle = fg; x.fillText(ch, 0, 0); x.restore(); });
     return ctex(c);
   });
 }
@@ -251,20 +80,20 @@ export const START_WEAPON = 'voidkey';
 export const WEAPONS = [
   // the starter: given on the first landing, never sold (story: true keeps it out of the shop)
   { id: 'voidkey', name: 'Void Key', artist: 'Phoenix', blurb: 'A sniper: half golden key, half bottomless black hole. Hold the click to look through the scope, press Z to shoot.', color: 0x9a3cff, auto: false, rate: 1.5, spread: 0, pellets: 1, speed: 260, gravity: 0, range: 320, heatPerShot: 0, coolRate: 1, recoil: .05, shake: .4, zoom: .6, scope: true, side: .2, effect: 'stun', effectDur: 6, aoe: 0, hold: 'rifle', proj: 'key', story: true },
-  { id: 'splatter', name: 'Splatter Blaster', artist: 'Jackson Pollock', blurb: 'Action painting, now with extra action — drip, flick and splat Rangers into a happy daze.', color: 0xffb627, auto: true, rate: 9, spread: .04, pellets: 1, speed: 44, gravity: 7, range: 40, heatPerShot: 0, coolRate: 1, recoil: .012, shake: .07, zoom: .8, effect: 'stun', effectDur: 1.4, aoe: 0, hold: 'pistol', proj: 'blob' },
+  { id: 'splatter', name: 'Splatter Blaster', artist: 'Splatterwork', blurb: 'Loaded with every colour left over from the art tents. Rangers come out of it dazed, smiling and slightly mauve.', color: 0xffb627, auto: true, rate: 9, spread: .04, pellets: 1, speed: 44, gravity: 7, range: 40, heatPerShot: 0, coolRate: 1, recoil: .012, shake: .07, zoom: .8, effect: 'stun', effectDur: 1.4, aoe: 0, hold: 'pistol', proj: 'blob' },
   { id: 'starry', name: 'Starry Night Rifle', artist: 'Vincent van Gogh', blurb: 'Fires swirling stars so dreamy the target has to sit down and think about the sky for a while.', color: 0xffd84a, auto: false, rate: 1.3, spread: 0, pellets: 1, speed: 95, gravity: 0, range: 130, heatPerShot: 0, coolRate: 1, recoil: .055, shake: .35, zoom: .45, effect: 'stun', effectDur: 6, aoe: 0, hold: 'rifle', proj: 'star' },
-  { id: 'dots', name: 'Dot Repeater', artist: 'Yayoi Kusama', blurb: 'Infinity polka dots per second. Rangers lose track of which way is the porta-potty.', color: 0xff2d55, auto: true, rate: 16, spread: .055, pellets: 1, speed: 56, gravity: 2, range: 45, heatPerShot: .05, coolRate: .45, recoil: .006, shake: .05, zoom: .8, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'pistol', proj: 'dot' },
-  { id: 'pow', name: 'POW! Launcher', artist: 'Roy Lichtenstein', blurb: 'Lobs a Ben-Day shell that goes POW! in four colors and blows everyone back a panel.', color: 0xffe600, auto: false, rate: .9, spread: .01, pellets: 1, speed: 26, gravity: 14, range: 60, heatPerShot: 0, coolRate: 1, recoil: .09, shake: .6, zoom: .75, effect: 'knockback', effectDur: 1.6, aoe: 4.5, hold: 'rifle', proj: 'shell' },
-  { id: 'clock', name: 'Melting Clock Cannon', artist: 'Salvador Dalí', blurb: 'The persistence of memory, weaponised: a golden orb that makes time go all droopy.', color: 0xe6b84a, auto: false, rate: .6, spread: 0, pellets: 1, speed: 12, gravity: 0, range: 45, heatPerShot: 0, coolRate: 1, recoil: .06, shake: .4, zoom: .75, effect: 'slow', effectDur: 6, aoe: 5, hold: 'rifle', proj: 'orb' },
-  { id: 'glitter', name: 'Glitter Shotgun', artist: 'Studio 54 Disco Ball', blurb: 'A fabulous cone of glitter. They will be finding it in their boots until next year.', color: 0xff6ad5, auto: false, rate: 1.6, spread: .13, pellets: 12, speed: 48, gravity: 4, range: 22, heatPerShot: 0, coolRate: 1, recoil: .07, shake: .45, zoom: .8, effect: 'blind', effectDur: 3.5, aoe: 0, hold: 'rifle', proj: 'glitter' },
-  { id: 'bubble', name: 'Bubble Gun', artist: 'René Magritte', blurb: "Ceci n'est pas une prison: a bubble that floats a Ranger gently into the clouds.", color: 0x8fd0ff, auto: false, rate: 2, spread: .02, pellets: 1, speed: 13, gravity: -.6, range: 35, heatPerShot: 0, coolRate: 1, recoil: .02, shake: .1, zoom: .8, effect: 'trap', effectDur: 4.5, aoe: 0, hold: 'pistol', proj: 'bubble' },
-  { id: 'neon', name: 'Neon Beam', artist: 'Keith Haring × Wassily Kandinsky', blurb: 'A dancing ribbon of pure neon line-art. Hold to paint, watch the heat.', color: 0x39ff88, auto: true, rate: 12, spread: 0, pellets: 1, speed: Infinity, gravity: 0, range: 35, heatPerShot: .048, coolRate: .35, recoil: .002, shake: .06, zoom: .7, effect: 'stun', effectDur: .9, aoe: 0, hold: 'rifle', proj: 'beam', beam: true },
-  { id: 'firework', name: 'Firework Launcher', artist: 'Cai Guo-Qiang', blurb: 'Heat-seeking celebration rockets. Every hit is a finale.', color: 0xff4422, auto: false, rate: 1.2, spread: .02, pellets: 1, speed: 18, gravity: 0, range: 70, heatPerShot: .6, coolRate: .4, recoil: .05, shake: .35, zoom: .75, effect: 'stun', effectDur: 3, aoe: 3.5, hold: 'rifle', proj: 'rocket' },
+  { id: 'dots', name: 'Dot Repeater', artist: 'Confetti Dots', blurb: 'Hole-punch confetti at party speed. Rangers lose track of which way is the porta-potty.', color: 0xff2d55, auto: true, rate: 16, spread: .055, pellets: 1, speed: 56, gravity: 2, range: 45, heatPerShot: .05, coolRate: .45, recoil: .006, shake: .05, zoom: .8, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'pistol', proj: 'dot' },
+  { id: 'pow', name: 'POW! Launcher', artist: 'Halftone', blurb: 'Lobs a misprinted sunrise that goes POW! and tips everyone gently off the page.', color: 0xffe600, auto: false, rate: .9, spread: .01, pellets: 1, speed: 26, gravity: 14, range: 60, heatPerShot: 0, coolRate: 1, recoil: .09, shake: .6, zoom: .75, effect: 'knockback', effectDur: 1.6, aoe: 4.5, hold: 'rifle', proj: 'shell' },
+  { id: 'clock', name: 'Drowsy Hour Cannon', artist: 'Mirage', blurb: 'Rolls out a small golden afternoon. Anyone near it feels three o’clock coming on and has to slow right down.', color: 0xe6b84a, auto: false, rate: .6, spread: 0, pellets: 1, speed: 12, gravity: 0, range: 45, heatPerShot: 0, coolRate: 1, recoil: .06, shake: .4, zoom: .75, effect: 'slow', effectDur: 6, aoe: 5, hold: 'rifle', proj: 'orb' },
+  { id: 'glitter', name: 'Glitter Shotgun', artist: 'The Mirrorball Union', blurb: 'A fabulous cone of glitter. They will be finding it in their boots until next year.', color: 0xff6ad5, auto: false, rate: 1.6, spread: .13, pellets: 12, speed: 48, gravity: 4, range: 22, heatPerShot: 0, coolRate: 1, recoil: .07, shake: .45, zoom: .8, effect: 'blind', effectDur: 3.5, aoe: 0, hold: 'rifle', proj: 'glitter' },
+  { id: 'bubble', name: 'Bubble Gun', artist: 'Daydream', blurb: 'Blows one big daydream. The Ranger floats off inside it, nightcap included, and comes back rested.', color: 0x8fd0ff, auto: false, rate: 2, spread: .02, pellets: 1, speed: 13, gravity: -.6, range: 35, heatPerShot: 0, coolRate: 1, recoil: .02, shake: .1, zoom: .8, effect: 'trap', effectDur: 4.5, aoe: 0, hold: 'pistol', proj: 'bubble' },
+  { id: 'neon', name: 'Neon Beam', artist: 'Doodle', blurb: 'The margin of every schoolbook, turned up to full brightness. Hold to scribble, watch the heat.', color: 0x39ff88, auto: true, rate: 12, spread: 0, pellets: 1, speed: Infinity, gravity: 0, range: 35, heatPerShot: .048, coolRate: .35, recoil: .002, shake: .06, zoom: .7, effect: 'stun', effectDur: .9, aoe: 0, hold: 'rifle', proj: 'beam', beam: true },
+  { id: 'firework', name: 'Firework Launcher', artist: 'The Midnight Committee', blurb: 'Heat-seeking celebration rockets. Every hit is a finale.', color: 0xff4422, auto: false, rate: 1.2, spread: .02, pellets: 1, speed: 18, gravity: 0, range: 70, heatPerShot: .6, coolRate: .4, recoil: .05, shake: .35, zoom: .75, effect: 'stun', effectDur: 3, aoe: 3.5, hold: 'rifle', proj: 'rocket' },
   { id: 'confetti', name: 'Confetti Minigun', artist: 'Party Maximalism', blurb: 'Six spinning barrels of birthday. Wind it up and make it rain.', color: 0x22e0ff, auto: true, rate: 22, spread: .08, pellets: 1, speed: 38, gravity: 5, range: 30, heatPerShot: .025, coolRate: .3, recoil: .004, shake: .12, zoom: .8, effect: 'stun', effectDur: .7, aoe: 0, hold: 'rifle', proj: 'flake', spinup: .45 },
   // story blasters (story.js) are won in missions, never sold in the shop
   { id: 'kazoo', name: 'Kazoo Derringer', artist: 'Festival brass bands', blurb: 'Two barrels, two kazoos. Anyone you hit can’t help doing a little dance.', color: 0xd9b44a, auto: false, rate: 3.2, spread: .035, pellets: 2, speed: 50, gravity: 4, range: 38, heatPerShot: 0, coolRate: 1, recoil: .03, shake: .14, zoom: .8, effect: 'confuse', effectDur: 2.6, aoe: 0, hold: 'pistol', proj: 'dot', story: true },
   { id: 'lily', name: 'Water Lily Marksman', artist: 'Claude Monet', blurb: 'A soft-focus bolt from far away. Everything the Ranger sees goes impressionist for a while.', color: 0x7fbf96, auto: false, rate: 1, spread: 0, pellets: 1, speed: 90, gravity: 0, range: 110, heatPerShot: 0, coolRate: 1, recoil: .05, shake: .3, zoom: .45, effect: 'blind', effectDur: 4, aoe: 0, hold: 'rifle', proj: 'blob', story: true },
-  { id: 'cubist', name: 'Cubist Scattergun', artist: 'Pablo Picasso', blurb: 'Eight angular shards. Rangers see you from every side at once and run toward the wrong one.', color: 0xb4774a, auto: false, rate: 1.2, spread: .12, pellets: 8, speed: 46, gravity: 4, range: 20, heatPerShot: 0, coolRate: 1, recoil: .08, shake: .5, zoom: .8, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'rifle', proj: 'glitter', story: true },
+  { id: 'cubist', name: 'Facets Scattergun', artist: 'Facets', blurb: 'Eight slivers of cut glass, eight tiny reflections of you. Rangers chase the wrong seven.', color: 0xb4774a, auto: false, rate: 1.2, spread: .12, pellets: 8, speed: 46, gravity: 4, range: 20, heatPerShot: 0, coolRate: 1, recoil: .08, shake: .5, zoom: .8, effect: 'confuse', effectDur: 3, aoe: 0, hold: 'rifle', proj: 'glitter', story: true },
   { id: 'subwoofer', name: 'Bass Drop Subwoofer', artist: 'Sound camps', blurb: 'One fat pulse of bass a second. Everyone near the drop gets knocked off the beat.', color: 0x8a7dff, auto: true, rate: 1, spread: 0, pellets: 1, speed: 24, gravity: 0, range: 18, heatPerShot: 0, coolRate: 1, recoil: .09, shake: .7, zoom: .8, effect: 'knockback', effectDur: 2, aoe: 5, hold: 'rifle', proj: 'blob', story: true },
   { id: 'foam', name: 'Foam Party Cannon', artist: 'Foam parties', blurb: 'Fat blobs of party foam. Everyone in it wades around in slow motion, giggling.', color: 0xf7a8d8, auto: true, rate: 3, spread: .03, pellets: 1, speed: 24, gravity: 9, range: 34, heatPerShot: 0, coolRate: 1, recoil: .03, shake: .2, zoom: .8, effect: 'slow', effectDur: 4, aoe: 3, hold: 'rifle', proj: 'blob', story: true },
   { id: 'hammock', name: 'Hammock Net Launcher', artist: 'Ranger kit', blurb: 'Ranger issue, for calming people down. Wraps them in a hammock and lifts them off their feet.', color: 0x4fb8a0, auto: false, rate: 1.2, spread: 0, pellets: 1, speed: 34, gravity: 5, range: 45, heatPerShot: 0, coolRate: 1, recoil: .06, shake: .35, zoom: .7, effect: 'trap', effectDur: 5, aoe: 2.5, hold: 'rifle', proj: 'blob', story: true },
@@ -327,12 +156,12 @@ const TINT = {
   flare: [0x39ffb0, 0xb4ff39, 0x46f1ff],
 };
 const PAL = {
-  pollock: [0x111111, 0xf3eee0, 0xe8a92c, 0x2a9196, 0xc8332a, 0x111111],
-  kusama: [0xff1f3d, 0xffffff, 0xffd400, 0xff1f3d, 0xff4fa3],
+  splat: [0xff6b35, 0xffd23f, 0x2ee59d, 0x9b6bff, 0xff4fa8, 0x46c8f1],
+  punch: [0xff4fa8, 0xfff4e0, 0xffd23f, 0x46f1ff, 0x9b6bff],
   glitter: [0xff5fd2, 0xffd84a, 0xd8f4ff, 0x9a6bff, 0x5ff3ff, 0xffffff],
   firework: [0xff3344, 0xffd23a, 0x3cff9a, 0x3aa8ff, 0xff5ff0, 0xffffff, 0xff8a1f],
   confetti: [0xff3b5c, 0xff9f1c, 0xffe03b, 0x3ddc84, 0x29b6ff, 0x8f5bff, 0xff5bd1, 0xffffff],
-  pop: [0xff2a2a, 0xffe600, 0x1f6bff],
+  pop: [0xff6b8a, 0xffb03a, 0x35c8b8, 0xfff0d0],
 };
 
 // ============================================================ gun models
@@ -340,370 +169,7 @@ const BUILD = {};
 
 BUILD.voidkey = (g, an, st) => { const k = buildVoidKey(); g.add(k.g); an.push(k.update); st.kick = k.kick; return k.muzzle; };
 
-BUILD.splatter = (g, an) => {
-  const pt = texPollock();
-  const body = mat(0xffffff, { map: pt, roughness: .45 });
-  const grip = gripParts(g, mat(0xffffff, { map: pt, roughness: .7 }));
-  add(g, mesh(capZ(.045, .2), body), 0, .07, .08);
-  add(g, mesh(cylZ(.05, .05, .02, 24), mat(0x111111, { roughness: .3 })), 0, .07, .2); // collar
-  add(g, mesh(cylZ(.022, .036, .14, 24), mat(0x161616, { roughness: .25 })), 0, .07, .28);
-  add(g, mesh(new THREE.TorusGeometry(.036, .007, 8, 24), mat(0xe8a92c, { roughness: .3 })), 0, .07, .35);
-  // paint can magazine
-  const can = add(g, new THREE.Group(), 0, .15, .03);
-  add(can, mesh(new THREE.CylinderGeometry(.042, .042, .075, 24), mat(0xc9ccd2, { metalness: .8, roughness: .3 })));
-  add(can, mesh(new THREE.CylinderGeometry(.043, .043, .045, 24, 1, true), mat(0xffffff, { map: tex('canlabel', () => { const [c, x] = cnv(256, 64); x.fillStyle = '#2a9196'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#f3eee0'; x.font = 'bold 30px sans-serif'; x.fillText('ENAMEL', 60, 44); x.fillStyle = '#e8a92c'; x.fillRect(0, 0, 256, 8); return ctex(c); }), side: THREE.DoubleSide })), 0, -.005);
-  add(can, mesh(new THREE.TorusGeometry(.034, .004, 6, 20, PI), mat(0x888888, { metalness: .9, roughness: .3 })), 0, .04, 0, 0, 0, 0);
-  // paint overflowing the rim
-  const drip = mat(0x111111, { roughness: .15 });
-  add(can, mesh(new THREE.CylinderGeometry(.044, .044, .01, 24), drip), 0, .04);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, l = R(.02, .05); const d = add(can, mesh(capZ(.0055, l, 6), i % 2 ? drip : mat(0xf3eee0, { roughness: .15 })), Math.cos(a) * .044, .036 - l / 2, Math.sin(a) * .044, PI / 2); }
-  // hose
-  add(g, mesh(new THREE.TorusGeometry(.07, .008, 8, 20, PI * .7), mat(0xe8a92c, { roughness: .4 })), 0, .13, .14, 0, PI / 2, PI * .15);
-  // splats stuck on body
-  const cols = PAL.pollock;
-  for (let i = 0; i < 16; i++) {
-    const a = R(-PI * .9, PI * .9), z = R(-.03, .2), m = mat(pick(cols), { roughness: .15 });
-    const s = add(g, mesh(sphG(.012, 8, 6), m), Math.sin(a) * .046, .07 + Math.cos(a) * .046, z); s.scale.set(R(.6, 1.6), R(.6, 1.4), R(.4, .7)); s.lookAt(0, .07, z); s.scale.z = .35;
-  }
-  // animated nozzle drip
-  const dm = mat(0xc8332a, { roughness: .1 });
-  const dr = add(g, mesh(sphG(.011, 10, 8), dm), 0, .045, .335);
-  an.push((dt, t, firing) => { const u = (t * .7) % 1; dr.position.y = .05 - u * u * .08; dr.scale.set(1 - u * .3, 1 + u * 1.4, 1 - u * .3); dr.visible = u < .92; can.rotation.z = Math.sin(t * 9) * (firing ? .05 : .01); });
-  return [.36, .07];
-};
-
-BUILD.starry = (g, an) => {
-  const st = texStarry();
-  const sky = mat(0xffffff, { map: st, roughness: .5 });
-  gripParts(g, mat(0x1d2f6e, { roughness: .6 }));
-  // receiver
-  const rec = add(g, mesh(boxG(.062, .085, .3), sky), 0, .065, .06);
-  add(g, mesh(boxG(.064, .012, .3), mat(0xf2c94c, { metalness: .6, roughness: .3 })), 0, .108, .06);
-  // cypress stock: flame shaped, pointing back
-  const cy = latheZ([[0, 0], [.035, .03], [.05, .1], [.045, .2], [.03, .28], [.012, .33], [0, .36]], 16);
-  const stock = add(g, mesh(cy, mat(0xffffff, { map: texCypress(), roughness: .8 })), 0, .045, -.06, 0, PI, 0); stock.scale.set(1, 1.25, 1);
-  // barrel with swirl rings
-  add(g, mesh(cylZ(.02, .016, .5, 18), mat(0x1a2f78, { metalness: .5, roughness: .35 })), 0, .07, .45);
-  const rings = new THREE.Group(); add(g, rings, 0, .07, 0);
-  const ringM = neon(0xffd23f, 2.2), ringW = neon(0xbfe0ff, 1.6);
-  for (let i = 0; i < 6; i++) { const r = add(rings, mesh(new THREE.TorusGeometry(.028 - i * .0012, .0045, 6, 24), i % 2 ? ringW : ringM), 0, 0, .3 + i * .07, R(-.3, .3), R(-.3, .3)); r.userData.sp = (i % 2 ? -1 : 1) * R(2, 4); }
-  // spiral swirl tube near the muzzle
-  const pts = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU * 2.5, r = .045 - i / 60 * .02; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, .55 + i / 60 * .14)); }
-  const sw = add(g, mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, .004, 5), neon(0xfff2a8, 2.6)), 0, .07, 0);
-  // muzzle star
-  const star = add(g, mesh(new THREE.IcosahedronGeometry(.022, 1), neon(0xffe066, 3.2)), 0, .07, .72);
-  const halo = add(g, mesh(new THREE.TorusGeometry(.04, .004, 6, 28), neon(0xfff6b0, 2)), 0, .07, .72);
-  // scope
-  add(g, mesh(cylZ(.022, .022, .22, 20), mat(0x0f2366, { metalness: .5, roughness: .3 })), 0, .14, .07);
-  add(g, mesh(cylZ(.028, .022, .04, 20), mat(0xf2c94c, { metalness: .7, roughness: .3 })), 0, .14, .19);
-  add(g, mesh(new THREE.CircleGeometry(.024, 20), neon(0xffe680, 1.8)), 0, .14, .211);
-  add(g, mesh(boxG(.012, .03, .02), mat(0x0f2366)), 0, .118, .03); add(g, mesh(boxG(.012, .03, .02), mat(0x0f2366)), 0, .118, .12);
-  // crescent moon ornament on scope
-  const moon = add(g, mesh(new THREE.TorusGeometry(.028, .007, 8, 24, PI * 1.25), neon(0xffcc33, 2.4)), 0, .19, .07, 0, PI / 2, -.4);
-  // orbiting little star
-  const orb = add(g, mesh(new THREE.OctahedronGeometry(.012), neon(0xffffff, 3)), 0, .07, .5);
-  an.push((dt, t, firing) => {
-    rings.children.forEach(r => r.rotation.z += r.userData.sp * dt * (firing ? 4 : 1));
-    sw.rotation.z = t * 3; star.rotation.set(t, t * 1.3, 0); halo.scale.setScalar(1 + Math.sin(t * 4) * .15);
-    orb.position.set(Math.cos(t * 3) * .07, .07 + Math.sin(t * 3) * .07, .5 + Math.sin(t * 1.5) * .08); orb.rotation.y = t * 5;
-  });
-  return [.74, .07];
-};
-
-BUILD.dots = (g, an) => {
-  const red = mat(0xffffff, { map: texDots('#e8142f', '#ffffff', 60, 6, 16, 'kred'), roughness: .35 });
-  const white = mat(0xffffff, { map: texDots('#ffffff', '#e8142f', 70, 4, 10, 'kwhite'), roughness: .35 });
-  const yel = mat(0xffffff, { map: texDots('#ffcf1a', '#111111', 70, 5, 13, 'kyel'), roughness: .45 });
-  gripParts(g, white);
-  add(g, mesh(capZ(.048, .14), red), 0, .075, .06);
-  add(g, mesh(cylZ(.024, .026, .16, 20), white), 0, .075, .2);
-  for (let i = 0; i < 3; i++) add(g, mesh(sphG(.032, 18, 12), red), 0, .075, .17 + i * .06).scale.set(1, 1, .55);
-  // muzzle flower of dots
-  const flower = add(g, new THREE.Group(), 0, .075, .335);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; add(flower, mesh(sphG(.012, 10, 8), i % 2 ? mat(0xffffff, { roughness: .3 }) : mat(0xe8142f, { roughness: .3 })), Math.cos(a) * .034, Math.sin(a) * .034, 0); }
-  add(flower, mesh(sphG(.016, 12, 10), neon(0xff4f7a, 2.2)));
-  // Kusama pumpkin hopper (ribbed, yellow with black dots)
-  const pg = sphG(.06, 32, 20); const p = pg.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = Math.atan2(z, x); const k = 1 - .1 * Math.pow(Math.abs(Math.sin(a * 4)), .6); p.setXYZ(i, x * k, y * .78, z * k); }
-  pg.computeVertexNormals();
-  const pump = add(g, new THREE.Group(), 0, .16, .05);
-  add(pump, mesh(pg, yel));
-  add(pump, mesh(new THREE.CylinderGeometry(.008, .012, .035, 8), mat(0x2f6b1f, { roughness: .7 })), 0, .055, 0, 0, 0, .25);
-  // glowing infinity dots dotted on the body
-  const glowDots = [];
-  for (let i = 0; i < 14; i++) {
-    const a = R(-PI, PI), z = R(-.04, .14); const m = neon(pick([0xff4fa3, 0xffd400, 0xffffff, 0x4fc3ff]), 1.5);
-    const d = add(g, mesh(sphG(.007, 8, 6), m), Math.sin(a) * .05, .075 + Math.cos(a) * .05, z); glowDots.push(d);
-  }
-  an.push((dt, t, firing) => {
-    pump.rotation.y += dt * (firing ? 9 : .6);
-    glowDots.forEach((d, i) => d.material.emissiveIntensity = 1 + Math.max(0, Math.sin(t * 5 + i * 1.7)) * 2.5);
-    flower.rotation.z = t * (firing ? 10 : 1);
-  });
-  return [.35, .075];
-};
-
-BUILD.pow = (g, an) => {
-  const yel = mat(0xffffff, { map: texHalftone('#ffe600', '#ff3b2f', 'yr'), roughness: .5 });
-  const blu = mat(0xffffff, { map: texHalftone('#2a6bff', '#9fd0ff', 'bb', 12), roughness: .5 });
-  const red = mat(0xff2a2a, { roughness: .45 }), ink = INK(), wht = mat(0xffffff, { roughness: .5 });
-  outline(gripParts(g, blu), .006);
-  outline(add(g, mesh(boxG(.034, .1, .045), blu), 0, .01, .3, -.2), .006); // foregrip
-  const tube = outline(add(g, mesh(cylZ(.066, .066, .56, 28), yel), 0, .1, .2), .008);
-  outline(add(g, mesh(cylZ(.072, .072, .05, 28), red), 0, .1, -.06), .007);
-  outline(add(g, mesh(cylZ(.072, .095, .09, 28, false), red), 0, .1, .51), .008);
-  add(g, mesh(new THREE.CircleGeometry(.075, 28), ink), 0, .1, .556);
-  for (const z of [.1, .3]) outline(add(g, mesh(cylZ(.07, .07, .025, 28), wht), 0, .1, z), .006);
-  // shoulder rest
-  outline(add(g, mesh(boxG(.05, .1, .14), blu), 0, .05, -.15), .007);
-  // comic POW sign fin on top
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(.22, .22), new THREE.MeshStandardMaterial({ map: comicTex('POW!', '#ffe600', '#ff2a2a'), transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .6, emissive: 0xffffff, emissiveMap: comicTex('POW!', '#ffe600', '#ff2a2a'), emissiveIntensity: .25 }));
-  sign.material.side = THREE.FrontSide; add(g, sign, .001, .23, .18, 0, PI / 2, 0); const sign2 = sign.clone(); add(g, sign2, -.001, .23, .18, 0, -PI / 2, 0);
-  // ! sight
-  outline(add(g, mesh(boxG(.014, .04, .014), red), 0, .19, .42), .005); outline(add(g, mesh(sphG(.009, 10, 8), red), 0, .16, .42), .004);
-  // speed-line bands
-  for (let i = 0; i < 3; i++) add(g, mesh(boxG(.004, .012, .16), ink), .067, .1 + (i - 1) * .025, .26);
-  an.push((dt, t, firing) => { for (const s of [sign, sign2]) { s.rotation.z = Math.sin(t * 3) * .06; s.scale.setScalar(1 + Math.max(0, Math.sin(t * 6)) * .05); } });
-  return [.57, .1];
-};
-
-BUILD.clock = (g, an) => {
-  const gold = mat(0xe0a83a, { metalness: .9, roughness: .28 });
-  const dgold = mat(0xa8741c, { metalness: .9, roughness: .4 });
-  const wood = mat(0x7a4a26, { roughness: .7 });
-  gripParts(g, wood);
-  // bulbous body
-  add(g, mesh(latheZ([[0, -.14], [.045, -.12], [.065, -.04], [.06, .06], [.04, .12], [.034, .16]], 28), gold), 0, .08, 0);
-  // bell barrel
-  add(g, mesh(latheZ([[.03, .14], [.032, .4], [.045, .5], [.075, .58], [.07, .585], [.04, .5], [.026, .4], [.026, .14]], 28), gold), 0, .08, 0);
-  add(g, mesh(new THREE.TorusGeometry(.073, .006, 8, 28), neon(0xffc94a, 1.8)), 0, .08, .584);
-  add(g, mesh(new THREE.CircleGeometry(.045, 24), neon(0xffb43a, 1.4)), 0, .08, .5);
-  // the melting clock draped over the barrel
-  const Rb = .036, pg = new THREE.PlaneGeometry(.2, .2, 28, 28), P = pg.attributes.position;
-  for (let i = 0; i < P.count; i++) {
-    const u = P.getX(i), v = P.getY(i); const th = u / Rb; let x, y;
-    const lean = 1 + .5 * clamp((-v + .1) / .2, 0, 1);
-    if (Math.abs(th) < PI / 2) { x = Math.sin(th) * Rb; y = Math.cos(th) * Rb; }
-    else { const s = Math.sign(th), over = (Math.abs(th) - PI / 2) * Rb; x = s * (Rb + over * .12); y = -over * 1.5 * lean; }
-    P.setXYZ(i, x, y, -v + Math.sin(u * 30) * .004);
-  }
-  pg.computeVertexNormals();
-  const clockM = new THREE.MeshStandardMaterial({ map: texClock(true), transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .5 });
-  const drape = add(g, mesh(pg, clockM), 0, .08 + .004, .32); drape.scale.set(1.03, 1, 1);
-  // crutch supporting the drape
-  add(g, mesh(new THREE.CylinderGeometry(.005, .005, .14, 6), wood), .05, .0, .36, 0, 0, .15);
-  add(g, mesh(new THREE.TorusGeometry(.016, .004, 6, 12, PI), wood), .039, .072, .36, 0, PI / 2, PI);
-  // pocket watch drum on the side (ticking hands)
-  const pw = add(g, new THREE.Group(), 0, .19, -.04, 0, PI / 2, 0);
-  add(pw, mesh(new THREE.CylinderGeometry(.05, .05, .018, 28), dgold), 0, 0, 0, PI / 2);
-  add(pw, mesh(new THREE.CylinderGeometry(.008, .012, .04, 8), dgold), 0, -.06, 0);
-  const hands = [];
-  for (const s of [1, -1]) {
-    const f = add(pw, new THREE.Group(), 0, 0, s * .0095, 0, s > 0 ? 0 : PI, 0);
-    add(f, mesh(new THREE.CircleGeometry(.045, 28), new THREE.MeshStandardMaterial({ map: texClock(true), roughness: .4 })));
-    const h1 = add(f, mesh(boxG(.004, .036, .002), INK()), 0, 0, .002), h2 = add(f, mesh(boxG(.003, .026, .002), INK()), 0, 0, .002);
-    h1.geometry.translate(0, .016, 0); h2.geometry.translate(0, .011, 0); hands.push(h1, h2);
-  }
-  const hand1 = { rotation: { set z(v) { hands[0].rotation.z = v; hands[2].rotation.z = -v; } } }, hand2 = { rotation: { set z(v) { hands[1].rotation.z = v; hands[3].rotation.z = -v; } } };
-  add(pw, mesh(new THREE.TorusGeometry(.012, .003, 6, 12), gold), 0, .058, 0, 0, PI / 2, 0);
-  // ants (Dalí's favourite)
-  for (let i = 0; i < 3; i++) { const a = add(g, new THREE.Group(), R(-.015, .015), .08 + Rb + .002, .27 + i * .025, 0, R(0, TAU)); add(a, mesh(sphG(.0035, 6, 4), INK()), 0, 0, .004); add(a, mesh(sphG(.0028, 6, 4), INK()), 0, 0, -.002); }
-  // stock: long gold teardrop with elephant-leg spindles
-  add(g, mesh(latheZ([[0, 0], [.04, .04], [.035, .2], [.012, .26], [0, .27]], 20), dgold), 0, .06, -.1, 0, PI, 0);
-  for (const s of [-1, 1]) add(g, mesh(new THREE.CylinderGeometry(.003, .004, .2, 6), INK()), s * .02, -.05, -.22, .4);
-  an.push((dt, t, firing) => { hand1.rotation.z = -t * (firing ? 14 : .8); hand2.rotation.z = -t * (firing ? 1.4 : .07); drape.scale.y = 1 + Math.sin(t * 1.3) * .06; });
-  return [.59, .08];
-};
-
-BUILD.glitter = (g, an) => {
-  const gt = texGlitter('#c2187f');
-  const pink = new THREE.MeshStandardMaterial({ color: 0xffffff, map: gt, metalness: .75, roughness: .28, emissive: 0xffffff, emissiveMap: gt, emissiveIntensity: .35 });
-  const purp = new THREE.MeshStandardMaterial({ color: 0xffffff, map: texGlitter('#5b22b0'), metalness: .75, roughness: .3, emissive: 0xffffff, emissiveMap: texGlitter('#5b22b0'), emissiveIntensity: .3 });
-  const chrome = mat(0xf0f0ff, { metalness: 1, roughness: .12 });
-  gripParts(g, purp, { guard: chrome });
-  add(g, mesh(boxG(.06, .07, .22), pink), 0, .07, .04);
-  for (const s of [-1, 1]) add(g, mesh(cylZ(.021, .021, .44, 18), chrome), s * .021, .085, .36);
-  for (const s of [-1, 1]) add(g, mesh(new THREE.TorusGeometry(.022, .004, 6, 18), neon(0xff7ad9, 2)), s * .021, .085, .58);
-  add(g, mesh(boxG(.07, .045, .15), purp), 0, .045, .32); // pump
-  for (const z of [.26, .38]) add(g, mesh(boxG(.074, .05, .012), mat(0xffd84a, { metalness: 1, roughness: .2 })), 0, .045, z);
-  // stock
-  const sg = latheZ([[.0, 0], [.035, .02], [.04, .2], [.05, .24], [0, .25]], 4); const stock = add(g, mesh(sg, pink), 0, .05, -.06, 0, PI, PI / 4); stock.scale.set(.8, 1.3, 1);
-  // disco ball
-  const disco = new THREE.MeshStandardMaterial({ color: 0xdfe6ff, metalness: 1, roughness: .08, flatShading: true, emissive: 0x6655aa, emissiveIntensity: .25 });
-  const ball = add(g, mesh(new THREE.IcosahedronGeometry(.05, 2), disco), 0, .15, .06);
-  add(g, mesh(new THREE.CylinderGeometry(.004, .004, .03, 6), chrome), 0, .11, .06);
-  // sparkle stars
-  const sp = []; const starG = (() => { const s = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = i % 2 ? .004 : .016; s.lineTo(Math.cos(a) * r, Math.sin(a) * r); } return new THREE.ShapeGeometry(s); })();
-  for (let i = 0; i < 6; i++) { const m = neon(0xffffff, 3, { side: THREE.DoubleSide }); const s = add(g, mesh(starG, m), R(-.06, .06), R(.05, .2), R(-.05, .55)); s.userData.ph = R(0, TAU); sp.push(s); }
-  an.push((dt, t, firing) => {
-    ball.rotation.y += dt * (firing ? 8 : 1.2);
-    pink.emissiveIntensity = .3 + Math.max(0, Math.sin(t * 13)) * .25;
-    sp.forEach(s => { const k = Math.max(0, Math.sin(t * 4 + s.userData.ph)); s.scale.setScalar(.2 + k * 1.1); s.rotation.z = t * 2 + s.userData.ph; });
-  });
-  return [.6, .085];
-};
-
-// shared iridescent bubble material (works for Mesh and InstancedMesh)
-let _bubbleMat = null;
-function bubbleMat() {
-  if (_bubbleMat) return _bubbleMat;
-  _bubbleMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } }, transparent: true, depthWrite: false,
-    vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
-      void main(){ vec4 p = vec4(position,1.);
-        #ifdef USE_INSTANCING
-        p = instanceMatrix * p; vec3 n = mat3(instanceMatrix) * normal;
-        #else
-        vec3 n = normal;
-        #endif
-        vec4 w = modelMatrix * p; vP = position; vN = normalize(mat3(modelMatrix) * n); vV = normalize(cameraPosition - w.xyz);
-        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uTime; varying vec3 vN; varying vec3 vV; varying vec3 vP;
-      void main(){ vec3 n = normalize(vN); float f = 1. - abs(dot(n, normalize(vV)));
-        float ph = f*6. + vP.y*3. + uTime*.8;
-        vec3 ir = .5 + .5*cos(6.2831*(vec3(0.,.33,.67) + ph));
-        float spec = pow(max(dot(n, normalize(vec3(.4,.8,.3))),0.), 60.);
-        float a = .14 + pow(f, 1.8)*.85 + spec;
-        vec3 col = mix(vec3(.85,.95,1.), ir, .9) * (.7 + f*1.3) + spec*3.;
-        gl_FragColor = vec4(col, clamp(a,0.,1.));
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
-  return _bubbleMat;
-}
-
-BUILD.bubble = (g, an) => {
-  const sky = mat(0xffffff, { map: texSky(), roughness: .6 });
-  const ink = mat(0x141416, { roughness: .45 }), briar = mat(0x5a2e16, { roughness: .35, metalness: .1 });
-  gripParts(g, mat(0x2a2a30, { roughness: .5 }));
-  add(g, mesh(capZ(.05, .12), sky), 0, .072, .04);
-  // the pipe: black stem forward, upright briar bowl at the front (bubbles come out of the bowl)
-  add(g, mesh(cylZ(.011, .015, .16, 14), ink), 0, .072, .19);
-  add(g, mesh(new THREE.TorusGeometry(.016, .004, 6, 16), mat(0xd9b45a, { metalness: .9, roughness: .3 })), 0, .072, .27);
-  add(g, mesh(cylZ(.015, .019, .04, 14), briar), 0, .07, .29);
-  const bowlG = new THREE.LatheGeometry([[0, -.045], [.026, -.045], [.036, -.03], [.04, .0], [.039, .035], [.035, .04], [.029, .04], [.029, -.032], [0, -.032]].map(p => new THREE.Vector2(p[0], p[1])), 24);
-  add(g, mesh(bowlG, briar), 0, .085, .325, -.12);
-  add(g, mesh(new THREE.CircleGeometry(.029, 20), mat(0x1a0d06, { roughness: .9 })), 0, .118, .329, -PI / 2 - .12);
-  // bubble film forming on the bowl
-  const bub = add(g, mesh(sphG(1, 24, 16), bubbleMat()), 0, .13, .33); bub.castShadow = false;
-  // red tie on the grip (the man in the bowler hat)
-  const tie = new THREE.Shape(); tie.moveTo(0, 0); tie.lineTo(.008, -.008); tie.lineTo(.012, -.05); tie.lineTo(0, -.062); tie.lineTo(-.012, -.05); tie.lineTo(-.008, -.008); tie.closePath();
-  add(g, mesh(new THREE.ExtrudeGeometry(tie, { depth: .004, bevelEnabled: false }), mat(0xc81e2a, { roughness: .5 })), 0, -.005, .018, -.28);
-  // bowler hat
-  const hat = add(g, new THREE.Group(), 0, .122, .0);
-  const brim = new THREE.LatheGeometry([[.03, .004], [.068, .006], [.074, .012], [.07, .0], [.03, -.002]].map(p => new THREE.Vector2(p[0], p[1])), 28);
-  add(hat, mesh(brim, ink));
-  const crown = add(hat, mesh(new THREE.SphereGeometry(.046, 24, 14, 0, TAU, 0, PI / 2), ink)); crown.scale.y = 1.3;
-  add(hat, mesh(new THREE.CylinderGeometry(.047, .047, .014, 24, 1, true), mat(0x3a1c10, { roughness: .6 })), 0, .008);
-  // green apple pommel + leaf
-  const apple = add(g, mesh(sphG(.03, 18, 14), mat(0x6fc23a, { roughness: .35 })), 0, -.12, -.04); apple.scale.y = .9;
-  add(g, mesh(new THREE.CylinderGeometry(.002, .002, .02, 5), mat(0x4a2c14)), 0, -.15, -.04, PI);
-  const leaf = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), mat(0x2e8a2a, { roughness: .5 })); leaf.scale.set(1.6, .2, .7); add(g, leaf, .012, -.148, -.035, 0, 0, .4);
-  // plaque
-  for (const s of [-1, 1]) add(g, mesh(new THREE.PlaneGeometry(.13, .024), mat(0xffffff, { map: texPlaque(), roughness: .7 })), s * .0475, .062, .07, 0, s * PI / 2, 0);
-  // little cloud puffs drifting on top
-  for (let i = 0; i < 5; i++) add(g, mesh(sphG(.016 + (i % 2) * .006, 10, 8), mat(0xffffff, { roughness: .9 })), (i % 2 ? 1 : -1) * .012, .115 + (i % 2) * .008, .1 + i * .016);
-  an.push((dt, t, firing) => { const u = (t * .6) % 1; bub.scale.setScalar(.01 + u * .04); bub.position.y = .13 + u * .04; bub.position.z = .33 + u * .03; hat.rotation.y = Math.sin(t * 1.5) * .2; hat.position.y = .122 + Math.max(0, Math.sin(t * 2)) * .004; });
-  return [.36, .125];
-};
-
-BUILD.neon = (g, an) => {
-  const har = mat(0xffffff, { map: texHaring(), roughness: .5 });
-  const kan = mat(0xffffff, { map: texKandinsky(), roughness: .55 });
-  const yel = mat(0xffd400, { roughness: .45 }), red = mat(0xff2a2a, { roughness: .45 }), blu = mat(0x1f5bff, { roughness: .45 });
-  outline(gripParts(g, red), .005);
-  outline(add(g, mesh(boxG(.07, .1, .3), mat(0xfbfbf4, { roughness: .5 })), 0, .075, .07), .007);
-  for (const s of [-1, 1]) add(g, mesh(new THREE.PlaneGeometry(.29, .095), har), s * .0362, .075, .07, 0, s * PI / 2, 0);
-  add(g, mesh(new THREE.PlaneGeometry(.06, .2), kan), 0, .1255, .02, -PI / 2, 0, 0);
-  // stock: open yellow frame
-  outline(add(g, mesh(boxG(.03, .025, .2), yel), 0, .1, -.15), .005); outline(add(g, mesh(boxG(.03, .022, .2), yel), 0, .02, -.15, .25), .005); outline(add(g, mesh(boxG(.034, .11, .03), blu), 0, .055, -.26), .005);
-  // coils (heat glow)
-  const coilM = neon(0xff3a8a, 1); const coils = [];
-  for (let i = 0; i < 4; i++) coils.push(add(g, mesh(new THREE.TorusGeometry(.03, .007, 8, 24), coilM), 0, .075, .25 + i * .03));
-  add(g, mesh(cylZ(.016, .016, .2, 12), mat(0x222, { metalness: .7, roughness: .3 })), 0, .075, .3);
-  // Kandinsky concentric emitter discs
-  const disc = add(g, new THREE.Group(), 0, .075, .42);
-  const kc = [0x1f5bff, 0xffd400, 0xff2a2a, 0x111111, 0x2ecf6a, 0xffffff];
-  kc.forEach((c, i) => { const m = c === 0xffffff ? neon(0xffffff, 2.5) : mat(c, { roughness: .4 }); outline(add(disc, mesh(cylZ(.075 - i * .012, .075 - i * .012, .02, 32), m), 0, 0, i * .012), .003); });
-  const lens = add(disc, mesh(sphG(.014, 14, 10), neon(0x39ff88, 3)), 0, 0, .08);
-  // Haring radiant lines around emitter
-  const rad = add(g, new THREE.Group(), 0, .075, .44);
-  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; const d = add(rad, mesh(boxG(.007, .03, .007), INK()), Math.cos(a) * .1, Math.sin(a) * .1, 0, 0, 0, a - PI / 2); }
-  // top handle
-  outline(add(g, mesh(boxG(.02, .02, .16), blu), 0, .155, .07), .005); outline(add(g, mesh(boxG(.02, .04, .02), blu), 0, .135, .0), .004); outline(add(g, mesh(boxG(.02, .04, .02), blu), 0, .135, .14), .004);
-  const hc = new THREE.Color();
-  an.push((dt, t, firing, heat) => {
-    hc.setHSL((t * .25) % 1, 1, .55); lens.material.emissive.copy(hc); lens.material.emissiveIntensity = firing ? 5 : 2.5;
-    coilM.emissive.setRGB(1, .2 + heat * .7, .5 - heat * .3); coilM.emissiveIntensity = .6 + heat * 4 + (firing ? 1 : 0);
-    disc.rotation.z += dt * (firing ? 6 : .5); rad.rotation.z = Math.sin(t * 2) * .2; rad.scale.setScalar(1 + (firing ? Math.sin(t * 30) * .08 : 0));
-  });
-  return [.51, .075];
-};
-
-BUILD.firework = (g, an) => {
-  const paper = mat(0xffffff, { map: texFirework(), roughness: .7 });
-  const gold = mat(0xffc93a, { metalness: .9, roughness: .3 });
-  gripParts(g, mat(0x2a2a2e, { roughness: .5 }));
-  add(g, mesh(boxG(.034, .1, .045), mat(0x2a2a2e)), 0, .0, .3, -.2);
-  const cl = add(g, new THREE.Group(), 0, .13, .16);
-  const noseCols = [0x3aa8ff, 0x3cff9a, 0xffd23a, 0xff5ff0];
-  for (let i = 0; i < 4; i++) {
-    const a = i / 4 * TAU + PI / 4, x = Math.cos(a) * .042, y = Math.sin(a) * .042;
-    add(cl, mesh(cylZ(.034, .034, .56, 18, true), mat(0xffffff, { map: texFirework(), roughness: .7, side: THREE.DoubleSide })), x, y, .1);
-    add(cl, mesh(new THREE.TorusGeometry(.034, .004, 6, 18), gold), x, y, .38);
-    const nose = add(cl, mesh(new THREE.ConeGeometry(.024, .06, 14), mat(noseCols[i], { roughness: .3, emissive: noseCols[i], emissiveIntensity: .25 })), x, y, .35, PI / 2);
-    add(cl, mesh(cylZ(.024, .024, .05, 12), mat(0xf5f0e0)), x, y, .3);
-    add(cl, mesh(cylZ(.02, .036, .05, 18, true), mat(0x1a1a1a, { roughness: .9, side: THREE.DoubleSide })), x, y, -.2);
-  }
-  for (const z of [-.08, .16]) add(cl, mesh(cylZ(.085, .085, .03, 28), gold), 0, 0, z);
-  add(cl, mesh(cylZ(.03, .03, .5, 12), mat(0x1a1a1a)), 0, 0, .08);
-  // fuse with spark
-  const fp = []; for (let i = 0; i <= 12; i++) fp.push(new THREE.Vector3(Math.sin(i * .9) * .012, .09 + i * .007, -.15 - i * .006));
-  add(g, mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 24, .003, 5), mat(0xd9c38f, { roughness: .9 })), 0, .13, 0);
-  const spark = add(g, mesh(new THREE.IcosahedronGeometry(.008, 0), neon(0xffb43a, 4)), 0, .13 + .09 + .084, -.15 - .072);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: A().glowMap, color: 0xffa23a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); glow.scale.setScalar(.07); spark.add(glow);
-  // shoulder pad
-  add(g, mesh(boxG(.06, .08, .1), mat(0xd4202c, { roughness: .6 })), 0, .07, -.12);
-  an.push((dt, t, firing) => { cl.rotation.z += dt * (firing ? 10 : .4); const f = .6 + Math.random() * .8; spark.scale.setScalar(f); glow.scale.setScalar(.05 + Math.random() * .06); });
-  return [.54, .13];
-};
-
-BUILD.confetti = (g, an, st) => {
-  const stripes = mat(0xffffff, { map: texRainbow(), roughness: .4 });
-  const gold = mat(0xffd23a, { metalness: .9, roughness: .25 });
-  const dark = mat(0x23233a, { roughness: .4, metalness: .3 });
-  gripParts(g, dark);
-  add(g, mesh(boxG(.034, .1, .045), dark), 0, -.0, .32, -.25);
-  add(g, mesh(boxG(.09, .1, .22), stripes), 0, .075, .03);
-  add(g, mesh(cylZ(.05, .05, .08, 24), dark), 0, .075, .17);
-  const motorM = neon(0xff4fd8, 1); add(g, mesh(new THREE.TorusGeometry(.05, .008, 8, 24), motorM), 0, .075, .14);
-  const bar = add(g, new THREE.Group(), 0, .075, .2);
-  PAL.confetti.slice(0, 6).forEach((c, i) => { const a = i / 6 * TAU; add(bar, mesh(cylZ(.012, .012, .5, 10), mat(c, { roughness: .3, emissive: c, emissiveIntensity: .3 })), Math.cos(a) * .03, Math.sin(a) * .03, .27); });
-  for (const z of [.12, .32, .5]) add(bar, mesh(new THREE.TorusGeometry(.044, .007, 8, 24), gold), 0, 0, z);
-  add(bar, mesh(cylZ(.015, .015, .5, 10), dark), 0, 0, .27);
-  // clear hopper full of confetti
-  const hop = add(g, new THREE.Group(), 0, .17, -.01);
-  const glass = new THREE.MeshStandardMaterial({ color: 0xd8f6ff, transparent: true, opacity: .28, roughness: .05, metalness: .1, depthWrite: false });
-  add(hop, mesh(boxG(.1, .09, .14), glass)).castShadow = false;
-  const fl = new THREE.InstancedMesh(new THREE.PlaneGeometry(.014, .009), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .5 }), 70);
-  for (let i = 0; i < 70; i++) { _m1.compose(_v1.set(R(-.045, .045), R(-.04, .02), R(-.065, .065)), _q1.setFromEuler(_e1.set(R(0, TAU), R(0, TAU), 0)), _ONE); fl.setMatrixAt(i, _m1); fl.setColorAt(i, _c1.set(pick(PAL.confetti))); }
-  hop.add(fl);
-  add(hop, mesh(boxG(.104, .01, .144), gold), 0, .048);
-  // carry handle
-  add(g, mesh(new THREE.TorusGeometry(.05, .007, 8, 16, PI), dark), 0, .24, .03, 0, PI / 2, 0);
-  st.spin = 0;
-  an.push((dt, t, firing, heat) => {
-    st.spin += ((firing ? 1 : 0) - st.spin) * Math.min(1, dt * (firing ? 2.4 : 1.2));
-    bar.rotation.z += dt * (st.spin * 40 + .3);
-    motorM.emissiveIntensity = .5 + heat * 4 + st.spin * 1.5;
-    if (firing) { fl.position.set(R(-.003, .003), R(-.003, .003), 0); hop.rotation.z = Math.sin(t * 40) * .02; }
-  });
-  return [.76, .075];
-};
-
 // The stylized 3D models from gunkit.js (the armory page's kit). family, index inside the family, rarity, mode.
-// Add ?oldguns to the URL to see the old hand-built models instead.
 const KIT = {
   splatter: ['S', 0, 'C', 'Auto'], bubble: ['S', 1, 'R', 'Semi'], starry: ['R', 0, 'E', 'Semi'], dots: ['P', 0, 'R', 'Auto'],
   glitter: ['G', 0, 'R', 'Semi'], pow: ['L', 0, 'E', 'Lob'], firework: ['L', 1, 'E', 'Homing'], neon: ['B', 0, 'E', 'Beam'],
@@ -713,7 +179,6 @@ const KIT = {
   hose: ['B', 2, 'R', 'Auto'], crown: ['P', 1, 'R', 'Auto'], prism: ['B', 4, 'E', 'Semi'], feather: ['S', 6, 'L', 'Auto'], wave: ['R', 1, 'E', 'Semi'], scream: ['S', 3, 'R', 'Semi'], crane: ['H', 4, 'E', 'Auto'], devil: ['P', 4, 'E', 'Auto'], flare: ['S', 5, 'R', 'Semi'],
 };
 const KIT_SCALE = { S: .08, R: .055, P: .07, G: .065, L: .08, B: .07, H: .08, T: .07 };
-const OLD_GUNS = typeof location !== 'undefined' && /[?&]oldguns\b/.test(location.search);
 function buildKitGun(def, g, an) {
   const [c, j, r, m] = KIT[def.id];
   const k = buildGun3D({ n: def.name, c, j, r, m, col: '#' + def.color.toString(16).padStart(6, '0') }, { game: true, scale: KIT_SCALE[c] });
@@ -725,10 +190,10 @@ export function buildGun(id) {
   A(); const def = DEF[id] || DEF[START_WEAPON];
   const g = new THREE.Group(); g.name = 'gun_' + def.id;
   const an = [], st = {};
-  const [mz, my] = (KIT[def.id] && (!OLD_GUNS || !BUILD[def.id])) ? buildKitGun(def, g, an) : BUILD[def.id](g, an, st);
+  const [mz, my] = KIT[def.id] ? buildKitGun(def, g, an) : BUILD[def.id](g, an, st);
   const muzzle = new THREE.Object3D(); muzzle.name = 'muzzle'; muzzle.position.set(0, my, mz);
   g.add(muzzle);
-  g.traverse(o => { if (o.isMesh) { o.castShadow = o.material !== _outlineMat && !o.material.transparent; o.receiveShadow = true; } });
+  g.traverse(o => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
   return {
     g, muzzle, def, state: st,
     update(dt, t, firing = false, heat = 0) { for (let i = 0; i < an.length; i++) an[i](dt, t, firing, heat); },
@@ -799,7 +264,7 @@ class Pts {
       const u = age / L;
       this.size[i] = this.s0[i] + (this.s1[i] - this.s0[i]) * u;
       let a = this.a0[i] * (u < .7 ? 1 : 1 - (u - .7) / .3);
-      if (this.flick[i]) a *= Math.random() < .35 ? .15 : 1;
+      if (this.flick[i]) a *= .74 + .26 * Math.sin(this.age[i] * 15 + i * 2.4);   // a shimmer, not a flicker
       this.alpha[i] = a;
     }
     this.n = any;
@@ -833,7 +298,7 @@ class Halo {
 function decalAtlas() {
   return tex('decalAtlas', () => {
     const [c, x] = cnv(512, 512); x.fillStyle = '#fff'; x.strokeStyle = '#fff';
-    // 0: Pollock splatter (white mask)
+    // 0: paint splat (white mask)
     x.save(); x.beginPath(); x.rect(0, 0, 256, 256); x.clip();
     x.beginPath(); x.arc(128, 128, 46, 0, TAU); x.fill();
     for (let i = 0; i < 26; i++) { const a = R(0, TAU), r = R(40, 110); x.lineCap = 'round'; x.lineWidth = R(3, 10); x.beginPath(); x.moveTo(128, 128); x.quadraticCurveTo(128 + Math.cos(a + R(-.4, .4)) * r * .6, 128 + Math.sin(a + R(-.4, .4)) * r * .6, 128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.stroke(); x.beginPath(); x.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, R(3, 9), 0, TAU); x.fill(); }
@@ -848,18 +313,14 @@ function decalAtlas() {
     x.save(); x.translate(0, 256);
     for (let i = 0; i < 900; i++) { const a = R(0, TAU), r = Math.pow(Math.random(), .7) * 118; x.globalAlpha = R(.4, 1); const s = R(1.5, 4); x.fillRect(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, s, s); }
     x.globalAlpha = 1; x.restore();
-    // 3: melted clock puddle
+    // 3: a sun lying down for a minute
     x.save(); x.translate(256, 256);
-    x.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * TAU, r = 92 + Math.sin(a * 3) * 10 + (Math.sin(a) > .3 ? Math.pow(Math.sin(a), 6) * 30 : 0); x.lineTo(128 + Math.cos(a) * r * 1.15, 128 + Math.sin(a) * r * .85); } x.fill();
-    x.globalCompositeOperation = 'destination-out'; x.lineWidth = 5;
-    x.beginPath(); x.ellipse(128, 128, 84, 64, 0, 0, TAU); x.stroke();
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; x.fillRect(128 + Math.cos(a) * 66 * 1.12 - 3, 128 + Math.sin(a) * 50 - 5, 6, 10); }
-    x.lineWidth = 6; x.beginPath(); x.moveTo(128, 128); x.lineTo(160, 96); x.moveTo(128, 128); x.lineTo(118, 80); x.stroke();
-    x.restore();
+    x.beginPath(); x.arc(128, 128, 62, 0, TAU); x.fill(); x.lineWidth = 15; x.lineCap = 'round'; for (let i = 0; i < 13; i++) { const a = i / 13 * TAU, w = .12 * Math.sin(i * 2.3); x.beginPath(); x.moveTo(128 + Math.cos(a) * 80, 128 + Math.sin(a) * 80); x.quadraticCurveTo(128 + Math.cos(a + w) * 96, 128 + Math.sin(a + w) * 96, 128 + Math.cos(a + w * 2) * (106 + 10 * (i % 2)), 128 + Math.sin(a + w * 2) * (106 + 10 * (i % 2))); x.stroke(); }
+    x.globalCompositeOperation = 'destination-out'; x.lineWidth = 7; for (const s of [-1, 1]) { x.beginPath(); x.arc(128 + s * 24, 116, 13, .2, PI - .2); x.stroke(); } x.beginPath(); x.arc(128, 150, 8, 0, TAU); x.stroke(); x.restore();
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   });
 }
-const DECAL_STYLE = { paint: 0, dots: 1, glitter: 2, clock: 3 };
+const DECAL_STYLE = { paint: 0, dots: 1, glitter: 2, sun: 3 };
 
 // ============================================================ comic & effect sprites
 function effectTex(effect) {
@@ -870,9 +331,9 @@ function effectTex(effect) {
     if (effect === 'stun') { x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.ellipse(128, 128, 100, 38, 0, 0, TAU); x.stroke(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; star(128 + Math.cos(a) * 100, 128 + Math.sin(a) * 38, i % 2 ? 26 : 32, i % 2 ? '#fff27a' : '#ffcf1a'); } }
     else if (effect === 'confuse') { x.lineWidth = 10; x.strokeStyle = '#ff4fd8'; x.beginPath(); for (let k = 0; k < 60; k++) { const a = k / 60 * TAU * 2.2, r = 10 + k * 1.6; x.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r * .5 + 30); } x.stroke(); txt('?', 92, 92, 120, '#ff3b5c'); txt('?', 175, 110, 80, '#3fd0ff'); }
     else if (effect === 'blind') { for (let i = 0; i < 9; i++) { const px = R(30, 226), py = R(30, 226), r = R(12, 30); x.fillStyle = pick(['#fff', '#ffe98a', '#ff9ae8', '#a8f0ff']); x.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, rr = k % 2 ? r * .2 : r; x.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } x.fill(); } x.fillStyle = '#111'; x.fillRect(48, 112, 160, 10); x.beginPath(); x.ellipse(88, 128, 36, 24, 0, 0, TAU); x.ellipse(168, 128, 36, 24, 0, 0, TAU); x.fill(); x.fillStyle = '#ff5fd2'; x.beginPath(); x.ellipse(80, 122, 10, 6, 0, 0, TAU); x.ellipse(160, 122, 10, 6, 0, 0, TAU); x.fill(); }
-    else if (effect === 'slow') { x.fillStyle = '#f6edd2'; x.strokeStyle = '#111'; x.lineWidth = 7; x.beginPath(); x.moveTo(60, 70); x.bezierCurveTo(60, 20, 190, 20, 190, 80); x.bezierCurveTo(190, 120, 170, 150, 175, 210); x.bezierCurveTo(176, 230, 150, 230, 150, 205); x.bezierCurveTo(148, 160, 110, 170, 80, 150); x.bezierCurveTo(56, 135, 60, 110, 60, 70); x.fill(); x.stroke(); x.lineWidth = 6; x.beginPath(); x.moveTo(124, 80); x.lineTo(124, 46); x.moveTo(124, 80); x.lineTo(150, 96); x.stroke(); txt('z', 210, 60, 50, '#8fd0ff'); txt('Z', 226, 26, 40, '#8fd0ff'); }
+    else if (effect === 'slow') { x.fillStyle = '#ffd98a'; x.strokeStyle = '#3a1f4a'; x.lineWidth = 8; x.beginPath(); x.moveTo(30, 196); x.quadraticCurveTo(120, 176, 176, 190); x.quadraticCurveTo(196, 160, 192, 128); x.arc(208, 122, 20, PI, TAU * .98); x.quadraticCurveTo(232, 190, 196, 216); x.lineTo(44, 216); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#ff8a5a'; x.beginPath(); x.arc(108, 140, 58, 0, TAU); x.fill(); x.stroke(); x.lineWidth = 9; x.beginPath(); for (let k = 0; k <= 50; k++) { const a = k / 50 * TAU * 1.8 + 1, r = 42 * (1 - k / 56); x.lineTo(108 + Math.cos(a) * r, 140 + Math.sin(a) * r); } x.stroke(); x.lineWidth = 6; x.beginPath(); x.arc(212, 124, 6, .2, PI - .2); x.stroke(); txt('z', 196, 72, 50, '#c8b4ff'); txt('Z', 226, 34, 42, '#c8b4ff'); }
     else if (effect === 'knockback') { x.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, r = k % 2 ? 70 : 115; x.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } x.closePath(); x.fillStyle = '#ffe600'; x.fill(); x.lineWidth = 8; x.strokeStyle = '#111'; x.stroke(); txt('!', 128, 134, 130, '#ff2a2a'); }
-    else if (effect === 'trap') { const g = x.createRadialGradient(108, 100, 10, 128, 128, 110); g.addColorStop(0, 'rgba(255,255,255,.1)'); g.addColorStop(.8, 'rgba(160,220,255,.35)'); g.addColorStop(1, 'rgba(255,190,255,.9)'); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 110, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(90, 82, 26, 14, -.6, 0, TAU); x.fill(); x.fillStyle = '#141416'; x.beginPath(); x.ellipse(128, 150, 50, 10, 0, 0, TAU); x.fill(); x.beginPath(); x.ellipse(128, 132, 32, 34, 0, PI, TAU); x.fill(); }
+    else if (effect === 'trap') { const g = x.createRadialGradient(108, 100, 10, 128, 128, 110); g.addColorStop(0, 'rgba(255,255,255,.1)'); g.addColorStop(.8, 'rgba(160,220,255,.35)'); g.addColorStop(1, 'rgba(255,190,255,.9)'); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 110, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(90, 82, 26, 14, -.6, 0, TAU); x.fill(); x.fillStyle = '#5a6ac8'; x.beginPath(); x.moveTo(84, 158); x.quadraticCurveTo(100, 84, 156, 84); x.quadraticCurveTo(196, 90, 190, 138); x.quadraticCurveTo(172, 112, 160, 158); x.fill(); x.fillStyle = '#fff4e0'; x.beginPath(); x.roundRect(76, 150, 94, 20, 10); x.fill(); x.beginPath(); x.arc(190, 142, 13, 0, TAU); x.fill(); }
     else txt('!', 128, 128, 120, '#fff');
     return ctex(c);
   });
@@ -933,8 +394,8 @@ export function createWeaponSystem(scene, camera) {
   mkKind('blob', new THREE.IcosahedronGeometry(1, 2), glowInst(new THREE.MeshStandardMaterial({ roughness: .18, metalness: 0 }), .25), 220, { halo: 0, scale: .1 });
   mkKind('star', starGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff }), 40, { halo: .7, haloCol: [1.1, .75, .08], scale: .24 });
   mkKind('dot', new THREE.SphereGeometry(1, 14, 10), glowInst(new THREE.MeshStandardMaterial({ roughness: .3 }), .55), 300, { halo: .22, scale: .085 });
-  mkKind('shell', new THREE.SphereGeometry(1, 20, 14), new THREE.MeshStandardMaterial({ map: texHalftone('#ffe600', '#ff3b2f', 'yr'), roughness: .4, emissive: 0xffffff, emissiveMap: texHalftone('#ffe600', '#ff3b2f', 'yr'), emissiveIntensity: .35 }), 24, { halo: .9, haloCol: [1, .7, .1], scale: .14 });
-  mkKind('orb', new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ map: texClock(false), metalness: .3, roughness: .35, emissive: 0xffdd88, emissiveMap: texClock(false), emissiveIntensity: .9 }), 20, { halo: .8, haloCol: [1.1, .7, .2], scale: .2 });
+  mkKind('shell', new THREE.SphereGeometry(1, 20, 14), new THREE.MeshStandardMaterial({ map: texMisprint(), roughness: .4, emissive: 0xffffff, emissiveMap: texMisprint(), emissiveIntensity: .35 }), 24, { halo: .9, haloCol: [1, .7, .1], scale: .14 });
+  mkKind('orb', new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ map: texAfternoon(), metalness: .1, roughness: .4, emissive: 0xffffff, emissiveMap: texAfternoon(), emissiveIntensity: .9 }), 20, { halo: .8, haloCol: [1.1, .7, .2], scale: .2 });
   mkKind('glitter', new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xffffff }), 320, { halo: .35, scale: .045, haloShape: 1 });
   mkKind('bubble', new THREE.SphereGeometry(1, 24, 16), bubbleMat(), 40, { halo: 0, scale: .28 });
   mkKind('rocket', rocketGeo(), glowInst(new THREE.MeshStandardMaterial({ roughness: .35, metalness: .2 }), .3), 40, { halo: .9, haloCol: [2.4, 1.3, .4], scale: 1 });
@@ -1005,14 +466,14 @@ export function createWeaponSystem(scene, camera) {
   }
 
   // ---- POW sprites
-  const powTex = [comicTex('POW!', '#ffe600', '#ff2a2a'), comicTex('BAM!', '#ff3b8a', '#ffe600'), comicTex('WHAM!', '#2ab0ff', '#ffe600'), comicTex('ZAP!', '#ffe600', '#1f6bff')];
+  const powTex = [comicTex('POW!', '#ff6b35', '#fff4d8'), comicTex('BOING', '#9b6bff', '#ffd23f'), comicTex('WHEE!', '#2ec8c0', '#fff4d8', '#1f3a5a'), comicTex('TADA!', '#ff4fa8', '#ffe98a')];
   const pows = Array.from({ length: 6 }, () => { const m = new THREE.SpriteMaterial({ map: powTex[0], transparent: true, depthWrite: false }); const s = new THREE.Sprite(m); s.visible = false; s.renderOrder = 6; root.add(s); return { s, m, life: 0, age: 0, size: 3 }; });
   let powCur = 0;
   // ---- shockwave rings (flat)
   const rings = Array.from({ length: 8 }, () => { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }); const o = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 48).rotateX(-PI / 2), m); o.visible = false; o.renderOrder = 3; root.add(o); return { o, m, life: 0, age: 0, r: 1, col: new THREE.Color() }; });
   let ringCur = 0;
   const spawnRing = (p, r, color, life = .45, bright = 2) => { const k = rings[ringCur]; ringCur = (ringCur + 1) % rings.length; k.o.position.copy(p); k.o.position.y += .08; k.r = r; k.life = life; k.age = 0; k.col.set(color).multiplyScalar(Math.min(bright, 1.3)); k.o.visible = true; };
-  // ---- slowed-time bubbles (Dalí)
+  // ---- slowed-time bubbles (the Mirage)
   const timeMat = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = position; vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition-w.xyz); gl_Position = projectionMatrix*viewMatrix*w; }`,
@@ -1030,12 +491,12 @@ export function createWeaponSystem(scene, camera) {
   });
   const tbs = Array.from({ length: 4 }, () => { const m = timeMat.clone(); const o = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), m); o.visible = false; o.renderOrder = 4; root.add(o); return { o, m, life: 0, age: 0, r: 4, p: new THREE.Vector3() }; });
   let tbCur = 0;
-  // ---- trap bubbles (Magritte) — follow target.pos by reference
-  const hatMat = mat(0x141416, { roughness: .45 });
+  // ---- trap bubbles (Daydream) — follow target.pos by reference
+  const hatMat = mat(0x5a6ac8, { roughness: .8 }), capG = (() => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [0, .16, 0], [.08, .34, 0], [.3, .36, 0], [.42, .2, 0]].map(p => new THREE.Vector3(...p))), 18, 1, 12), p = g.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3(); for (let i = 0; i <= 18; i++) { g.parameters.path.getPointAt(i / 18, c); const k = .22 * (1 - .86 * i / 18); for (let j = 0; j <= 12; j++) { const n = i * 13 + j; v.fromBufferAttribute(p, n).sub(c).multiplyScalar(k).add(c); p.setXYZ(n, v.x, v.y, v.z); } } g.computeVertexNormals(); return g; })();
   const traps = Array.from({ length: 8 }, () => {
     const g = new THREE.Group(); g.visible = false; root.add(g);
     const b = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), bubbleMat()); b.renderOrder = 5; g.add(b);
-    const hat = new THREE.Group(); hat.add(new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .03, 24), hatMat)); const cr = new THREE.Mesh(new THREE.SphereGeometry(.19, 20, 12, 0, TAU, 0, PI / 2), hatMat); cr.scale.y = 1.25; hat.add(cr); g.add(hat);
+    const hat = new THREE.Group(); hat.add(new THREE.Mesh(capG, hatMat)); g.add(hat);   // the nightcap everybody gets
     return { g, b, hat, life: 0, age: 0, ref: null, pos: null, h: 1.8, r: .5, fixed: new THREE.Vector3() };
   });
   let trapCur = 0;
@@ -1121,12 +582,12 @@ export function createWeaponSystem(scene, camera) {
       pr.target = (opts && opts.homingTarget) || null;
       switch (def.id) {
         case 'voidkey': { pr.col.setRGB(1.9, 1.25, .12); const k = trc[trcCur]; trcCur = (trcCur + 1) % TRC; k.life = 1; k.age = 0; k.pr = pr; k.seed = pr.seed; k.end = null; k.a.copy(origin); k.b.copy(origin); k.d.copy(_v1); pr.trc = k; break; }
-        case 'splatter': pr.col.set(pick(PAL.pollock)); pr.size = R(.8, 1.3); break;
+        case 'splatter': pr.col.set(pick(PAL.splat)); pr.size = R(.8, 1.3); break;
         case 'starry': pr.col.setRGB(1.7, 1.15, .12); break;
-        case 'dots': pr.col.set(pick(PAL.kusama)); pr.size = R(.8, 1.25); break;
+        case 'dots': pr.col.set(pick(PAL.punch)); pr.size = R(.8, 1.25); break;
         case 'kazoo': pr.col.set(pick([0xffd23f, 0xff4fa8, 0x46f1ff, 0xd9b44a])); pr.size = R(1, 1.35); break;
         case 'lily': pr.col.set(pick([0xff9ccc, 0x8fd9a8, 0xb9a0ff])); pr.size = 1.2; break;
-        case 'cubist': pr.col.set(pick([0xd9803a, 0x2f7f9e, 0xe8c86a, 0x7a3b2a])); pr.size = R(1.8, 2.6); break;
+        case 'cubist': pr.col.set(pick([0x9ff0ff, 0xd8b8ff, 0xfff4d8, 0x7ab8ff])); pr.size = R(1.8, 2.6); break;
         case 'subwoofer': pr.col.set(0x8a7dff); pr.size = 3.4; break;
         case 'foam': pr.col.set(pick([0xffffff, 0xffe3f3, 0xe3f6ff])); pr.size = R(2.2, 3); break;
         case 'hammock': pr.col.set(0x4fb8a0); pr.size = 2.4; break;
@@ -1158,20 +619,22 @@ export function createWeaponSystem(scene, camera) {
   function muzzleFlash(mz, id) {
     const def = DEF[id] || DEF[START_WEAPON];
     mz.updateWorldMatrix(true, false); mz.getWorldPosition(_v1); _v2.set(0, 0, 1).transformDirection(mz.matrixWorld);
-    const f = flashes[flashCur]; flashCur = (flashCur + 1) % flashes.length;
-    f.s.position.copy(_v1); f.life = def.id === 'pow' || def.id === 'firework' ? .12 : .07; f.age = 0; f.size = { voidkey: .42, splatter: .25, starry: .5, dots: .18, pow: .6, clock: .45, glitter: .45, bubble: .2, neon: .3, firework: .5, confetti: .2, kazoo: .22 }[def.id] || .25;
+    // a fast gun keeps one steady glow at the muzzle instead of a flicker with every shot
+    const fast = def.auto && def.rate > 3, held = fast && flashes.find(q => q.life > 0 && q.fast === def.id); if (held) flashCur = flashes.indexOf(held);
+    const f = flashes[flashCur]; flashCur = (flashCur + 1) % flashes.length; if (!held) f.level = 0; f.fast = fast ? def.id : null; f.hold = 1.6 / def.rate;
+    f.s.position.copy(_v1); f.life = def.id === 'pow' || def.id === 'firework' ? .2 : .13; f.age = 0; f.size = { voidkey: .42, splatter: .25, starry: .5, dots: .18, pow: .6, clock: .45, glitter: .45, bubble: .2, neon: .3, firework: .5, confetti: .2, kazoo: .22 }[def.id] || .25;
     f.m.color.set(def.color).multiplyScalar(def.id === 'bubble' ? .6 : 1.4); f.s.visible = true; f.m.rotation = Math.random() * TAU;
     const x = _v1.x, y = _v1.y, z = _v1.z, dx = _v2.x, dy = _v2.y, dz = _v2.z;
     const cone = (n, spd, sp, cb) => { for (let i = 0; i < n; i++) { randCone(_v2, sp, _v3); const s = spd * R(.5, 1); cb(_v3.x * s, _v3.y * s, _v3.z * s); } };
     switch (def.id) {
       case 'voidkey': cone(6, 5, .5, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, pick([0x9a3cff, 0xffc93a, 0xd9a8ff]), R(.05, .11), R(.15, .3), 1, 0, 3, .4, 2.6)); fxAdd.spawn(x, y, z, dx * 2, dy * 2, dz * 2, 0x9a3cff, .12, .22, 3, 0, 0, 4.5, 2.2); break;
-      case 'splatter': cone(4, 4, .5, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.pollock), R(.02, .045), R(.25, .4), 2, 9, 1)); break;
+      case 'splatter': cone(4, 4, .5, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.splat), R(.02, .045), R(.25, .4), 2, 9, 1)); break;
       case 'starry': cone(10, 5, .7, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, pick([0xffe066, 0xffffff, 0x8fc0ff]), R(.05, .12), R(.2, .4), 1, 0, 3, .4, 3)); break;
       case 'lily': cone(8, 4, .6, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick([0xff9ccc, 0x8fd9a8, 0xb9a0ff]), R(.08, .16), R(.4, .7), 5, 0, 3, 1.8, 1, .8)); break;
-      case 'cubist': cone(10, 8, .5, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick([0xd9803a, 0x2f7f9e, 0xe8c86a, 0x7a3b2a]), R(.06, .12), R(.2, .4), 7, 2, 3)); break;
+      case 'cubist': cone(10, 8, .5, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick([0x9ff0ff, 0xd8b8ff, 0xfff4d8, 0x7ab8ff]), R(.06, .12), R(.2, .4), 7, 2, 3)); break;
       case 'subwoofer': fxAdd.spawn(x, y, z, 0, 0, 0, 0x8a7dff, .4, .3, 3, 0, 0, 5, 2); break;
       case 'kazoo':
-      case 'dots': cone(2, 3, .6, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.kusama), R(.02, .035), .2, 2, 0, 3)); break;
+      case 'dots': cone(2, 3, .6, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.punch), R(.02, .035), .2, 2, 0, 3)); break;
       case 'pow': cone(8, 3, .9, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, 0xffffff, R(.12, .25), R(.4, .7), 5, -1, 3, 2.5, 1, .8)); fxAdd.spawn(x, y, z, 0, 0, 0, 0xffe600, .5, .12, 4, 0, 0, 1.5, 3); break;
       case 'clock': cone(8, 2, 1, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, 0xffc94a, R(.05, .1), R(.3, .6), 6, 0, 2, 1, 2.5)); break;
       case 'glitter': cone(14, 9, .35, (a, b, c) => fxAdd.spawn(x, y, z, a, b, c, pick(PAL.glitter), R(.05, .1), R(.2, .45), 1, 2, 3, 1, 2, 1, 1)); cone(30, 7, .3, (a, b, c) => fxNorm.spawn(x, y, z, a, b, c, pick(PAL.glitter), R(.05, .1), R(.6, 1.2), 7, 1.5, 3, .8, 1, 1, 1)); break;
@@ -1207,9 +670,9 @@ export function createWeaponSystem(scene, camera) {
         if (!target && Math.random() < .5) { _v1.set(x, gh(x, z), z); if (y - _v1.y < 1) splat(_v1, true, pick([0x7a1fff, 0x2a0a55, 0xffc93a]), 'paint', R(.35, .6)); } break;
       }
       case 'splatter': {
-        for (let i = 0; i < 14; i++) fxNorm.spawn(x, y, z, R(-3, 3), R(1, 5), R(-3, 3), pick(PAL.pollock), R(.06, .13), R(.4, .8), 2, 12, .5);
+        for (let i = 0; i < 14; i++) fxNorm.spawn(x, y, z, R(-3, 3), R(1, 5), R(-3, 3), pick(PAL.splat), R(.06, .13), R(.4, .8), 2, 12, .5);
         const gx = target ? target.pos.x + R(-.6, .6) : x, gz = target ? target.pos.z + R(-.6, .6) : z;
-        _v1.set(gx, gh(gx, gz), gz); splat(_v1, true, pick(PAL.pollock), 'paint', R(.6, 1.1)); splat(_v1, true, pick(PAL.pollock), 'paint', R(.35, .7));
+        _v1.set(gx, gh(gx, gz), gz); splat(_v1, true, pick(PAL.splat), 'paint', R(.6, 1.1)); splat(_v1, true, pick(PAL.splat), 'paint', R(.35, .7));
         break;
       }
       case 'starry':
@@ -1223,8 +686,8 @@ export function createWeaponSystem(scene, camera) {
         break;
       }
       case 'cubist': {
-        for (let i = 0; i < 4; i++) fxNorm.spawn(x, y, z, R(-3, 3), R(.5, 4), R(-3, 3), pick([0xd9803a, 0x2f7f9e, 0xe8c86a, 0x7a3b2a]), R(.1, .2), R(.4, .8), 7, 9, 1, 1, 1, 1);
-        if (Math.random() < .4) { _v1.set(x + R(-.4, .4), 0, z + R(-.4, .4)); _v1.y = gh(_v1.x, _v1.z); splat(_v1, true, pick([0xd9803a, 0x2f7f9e, 0xe8c86a]), 'paint', R(.4, .8)); }
+        for (let i = 0; i < 4; i++) fxNorm.spawn(x, y, z, R(-3, 3), R(.5, 4), R(-3, 3), pick([0x9ff0ff, 0xd8b8ff, 0xfff4d8, 0x7ab8ff]), R(.1, .2), R(.4, .8), 7, 9, 1, 1, 1, 1);
+        if (Math.random() < .4) { _v1.set(x + R(-.4, .4), 0, z + R(-.4, .4)); _v1.y = gh(_v1.x, _v1.z); splat(_v1, true, pick([0x9ff0ff, 0xd8b8ff, 0x7ab8ff]), 'paint', R(.4, .8)); }
         break;
       }
       case 'foam': {
@@ -1250,22 +713,22 @@ export function createWeaponSystem(scene, camera) {
       }
       case 'kazoo':
       case 'dots': {
-        for (let i = 0; i < 8; i++) fxNorm.spawn(x, y, z, R(-2.5, 2.5), R(.5, 3.5), R(-2.5, 2.5), pick(PAL.kusama), R(.07, .13), R(.4, .7), 2, 9, .5);
-        if (Math.random() < .5) { const gx = target ? target.pos.x + R(-.5, .5) : x, gz = target ? target.pos.z + R(-.5, .5) : z; _v1.set(gx, gh(gx, gz), gz); splat(_v1, true, pick([0xff1f3d, 0xffffff, 0xffd400]), 'dots', R(.35, .7)); }
+        for (let i = 0; i < 8; i++) fxNorm.spawn(x, y, z, R(-2.5, 2.5), R(.5, 3.5), R(-2.5, 2.5), pick(PAL.punch), R(.07, .13), R(.4, .7), 2, 9, .5);
+        if (Math.random() < .5) { const gx = target ? target.pos.x + R(-.5, .5) : x, gz = target ? target.pos.z + R(-.5, .5) : z; _v1.set(gx, gh(gx, gz), gz); splat(_v1, true, pick(PAL.punch), 'dots', R(.35, .7)); }
         break;
       }
       case 'pow': {
         const pw = pows[powCur]; powCur = (powCur + 1) % pows.length; pw.m.map = pick(powTex); pw.s.position.set(x, Math.max(y, gh(x, z) + 1.4) + .6, z); pw.life = 1.3; pw.age = 0; pw.size = 3.4; pw.s.visible = true; pw.m.rotation = R(-.25, .25);
         for (let i = 0; i < 26; i++) { const a = R(0, TAU), s = R(3, 9); fxNorm.spawn(x, y + .3, z, Math.cos(a) * s, R(1, 6), Math.sin(a) * s, pick(PAL.pop), R(.12, .3), R(.5, .9), 2, 9, 2); }
         for (let i = 0; i < 10; i++) { const a = R(0, TAU), s = R(1, 3); fxNorm.spawn(x, y + .3, z, Math.cos(a) * s, R(.5, 2), Math.sin(a) * s, 0xffffff, R(.6, 1.1), R(.8, 1.3), 5, -.4, 2, 2.2, 1, .75); }
-        fxAdd.spawn(x, y + .3, z, 0, 0, 0, 0xffe600, 4, .18, 0, 0, 0, 1.5, 2.5);
-        _v1.set(x, gh(x, z), z); spawnRing(_v1, def.aoe, 0xffe600, .4, 2); splat(_v1, true, 0xff2a2a, 'dots', def.aoe * .55);
+        fxAdd.spawn(x, y + .3, z, 0, 0, 0, 0xffb03a, 3.2, .3, 0, 0, 0, 1.5, 2.5);
+        _v1.set(x, gh(x, z), z); spawnRing(_v1, def.aoe, 0xffb03a, .45, 2); splat(_v1, true, 0xff6b8a, 'dots', def.aoe * .55);
         break;
       }
       case 'clock': {
         const tb = tbs[tbCur]; tbCur = (tbCur + 1) % tbs.length; tb.p.set(x, Math.max(y, gh(x, z) + .5), z); tb.life = 3.6; tb.age = 0; tb.r = def.aoe; tb.o.visible = true;
         for (let i = 0; i < 30; i++) { const a = R(0, TAU), s = R(1, 4); fxAdd.spawn(x, y, z, Math.cos(a) * s, R(-1, 2), Math.sin(a) * s, pick([0xffc94a, 0xffe9a0, 0xb07bff]), R(.06, .14), R(.6, 1.2), pick([1, 6]), 0, 1.5, .5, 2.5); }
-        _v1.set(x, gh(x, z), z); splat(_v1, true, 0xf1d27a, 'clock', R(1.4, 1.9)); spawnRing(_v1, def.aoe, 0xffc94a, .5, 1.5);
+        _v1.set(x, gh(x, z), z); splat(_v1, true, 0xf1d27a, 'sun', R(1.4, 1.9)); spawnRing(_v1, def.aoe, 0xffc94a, .5, 1.5);
         break;
       }
       case 'glitter': {
@@ -1483,7 +946,7 @@ export function createWeaponSystem(scene, camera) {
       k.g.position.set(pos.x, pos.y + k.h * .5, pos.z); k.b.scale.set(k.r * grow * (1 + w), k.r * grow * (1 - w), k.r * grow * (1 + w));
       k.hat.position.set(Math.sin(k.age * 1.3) * .1, k.r * grow + .12 + Math.sin(k.age * 2) * .05, 0); k.hat.rotation.set(Math.sin(k.age * 1.7) * .2, k.age * .8, Math.cos(k.age * 1.5) * .15); k.hat.scale.setScalar(grow);
     }
-    for (const f of flashes) if (f.life > 0) { f.age += dt; if (f.age >= f.life) { f.life = 0; f.s.visible = false; continue; } const u = f.age / f.life; f.s.scale.setScalar(f.size * (1 + u)); f.m.opacity = 1 - u; }
+    for (const f of flashes) if (f.life > 0) { f.age += dt; if (f.fast) { f.hold -= dt; f.age = 0; f.level += ((f.hold > 0 ? 1 : 0) - f.level) * (1 - Math.exp(-dt * 11)); if (f.hold < 0 && f.level < .03) { f.life = 0; f.s.visible = false; continue; } f.s.scale.setScalar(f.size * (.8 + .5 * f.level)); f.m.opacity = .75 * f.level; continue; } if (f.age >= f.life) { f.life = 0; f.s.visible = false; continue; } const u = f.age / f.life; f.s.scale.setScalar(f.size * (1 + u)); f.m.opacity = 1 - u; }
     return hits;
   }
 
