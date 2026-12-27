@@ -2,7 +2,7 @@
 // Every builder returns { g, update(dt, t, ctx), ...extras }. g origin = ground centre (unless noted), facing +Z, metres.
 // ctx = { night: 0..1 }. Emissive parts > 1 glow through the game's bloom at night.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=2';
+import { SAFE } from './gfx/look.js';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;
