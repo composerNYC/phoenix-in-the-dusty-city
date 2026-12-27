@@ -73,7 +73,7 @@ const ch=x.userData&&x.userData.char;if(ch&&ch.dusty){PEOPLE.dispose(ch);return;
 
 ## 5. `game.js`
 
-Phoenix moves his own crest, wings and tail (`tick` in `gfx/phoenix.js`); the game only says what he is doing. Embers stay as they are.
+Phoenix moves his own crest, wings and tail (`tick` in `gfx/phoenix.js`); the game only says what he is doing. 
 
 Find:
 ```js
@@ -214,7 +214,7 @@ Find:
 ```
 Replace with:
 ```js
-  if(c.dusty){const v=new THREE.Group();for(const f of[1,-1]){const s=swatSign(.30,.098);s.position.set(0,1.02,f>0?.232:-.232);if(f<0)s.rotation.y=Math.PI;v.add(s);}c.g.add(v);c.g.updateMatrixWorld(true);if(chest)chest.attach(v);return c;}
+  if(c.dusty){const v=new THREE.Group();for(const f of[1,-1]){const s=swatSign(.30,.098);s.position.set(0,1.26,f>0?.212:-.207);if(f<0)s.rotation.y=Math.PI;v.add(s);}c.g.add(v);c.g.updateMatrixWorld(true);if(chest)chest.attach(v);return c;}
   const v=new THREE.Group(),dark=mat(0x14181f,{roughness:.6});v.add(
 ```
 
@@ -260,7 +260,20 @@ Replace with:
 headlight.intensity=night*(P.vehicle?90:OLD_PEOPLE?25:52);headlight.position.set(f.x,(P.vehicle?6:OLD_PEOPLE?3:4.6)+f.y,f.z);
 ```
 
-## 19. `mansion.js`
+## 19. `game.js`
+
+The embers that drift off Phoenix came out at head height and covered the back of the head and the crest. They leave from the two wing tips now, at chest height. (The puff at the old place is kept for `?look=old`.)
+
+Find:
+```js
+emitTrail(f.x-Math.sin(P.heading)*.3,f.y+1.9,f.z-Math.cos(P.heading)*.3,.55)
+```
+Replace with:
+```js
+if(OLD_PEOPLE)emitTrail(f.x-Math.sin(P.heading)*.3,f.y+1.9,f.z-Math.cos(P.heading)*.3,.55);else{const s=c.emberS=-(c.emberS||1);emitTrail(f.x-Math.sin(P.heading)*.5+Math.cos(P.heading)*s*.62,f.y+.95,f.z-Math.cos(P.heading)*.5-Math.sin(P.heading)*s*.62,.55);}
+```
+
+## 20. `mansion.js`
 
 The mansion ladies wear the new flower crown, made for the new hair, instead of the ring of balls.
 
@@ -273,7 +286,7 @@ Replace with:
 mask: false, flat: true, wear: { hat: 'flowers' }, body: DRESS[i % DRESS.length]
 ```
 
-## 20. `mansion.js`
+## 21. `mansion.js`
 
 The mansion ladies wear the new flower crown, made for the new hair, instead of the ring of balls. (same reason, another place)
 
@@ -286,12 +299,30 @@ Replace with:
     if (head && !c.dusty) { g.updateMatrixWorld(true); const b = new THREE.Box3()
 ```
 
+## 22. `saturday.js`
+
+Ranger Mesa's pink fur collar sat at the old neck, which is the chest of the new figure. It now lies on the shoulders.
+
+Find:
+```js
+c.g.add(K.mesh(new THREE.SphereGeometry(.17, 8, 6), m, Math.cos(a) * .4, 1.22, Math.sin(a) * .34)); }
+```
+Replace with:
+```js
+const n = c.dusty; c.g.add(K.mesh(new THREE.SphereGeometry(n ? .075 : .17, 8, 6), m, Math.cos(a) * (n ? .19 : .4), n ? 1.42 : 1.22, Math.sin(a) * (n ? .15 : .34))); }
+```
+
 ## Notes for the integrator
 
 - **The seeded world.** The new branch in `makeCharacter` makes the same draws in the same order as the old one. Everything new (hair, faces, costume parts, idle choice) comes from a generator seeded by those picks. `worldhash.js` must not change.
 - **The light (G9, G12).** All figures use one material from `makeMaterial()` in `gfx/people.js`. That function is the only place to change when the shared light model arrives. The night glow follows `night` through the uniform `uPGlow`.
 - **Kept handles.** `c.g`, `c.model`, `c.mixer`, `c.actions`, `c.cur`, the bone names, `handslot.r` / `handslot.l`, and stand-ins for `Head_box` and `Hat_part`. `c.wings` is an empty group that `tick()` reads: turning it round x beats the wings, scaling it opens them, `visible=false` folds them away.
+- **Proportions.** Adults are about 6.5 heads tall. Standing height (1.76 m before the personal size) and the game's collision sizes are as before. The skeleton (`J` in `gfx/peoplekit.js`, metres): knee .49, hip .90, shoulder 1.37, chin 1.48, top of the skull 1.73. Anything hung on a figure by hand needs these heights, not the KayKit ones: entries 15 and 22 are the two places that did.
+- **Story hats.** `Head_box` is sized so that hats built "one head wide" and placed at its top (`friday.js`, `saturday.js`, `sunday.js`, `stadenco.js`) rest just above the forehead. Setting `visible=false` on `Hat_part` rebuilds the figure without its own hat, with the hair lying flat. No change is needed in those files.
+- **Phoenix is a person in costume.** A human face, a golden beak mask with a strap, a crest headdress, and a harness with wings and tail. `PIVOT` in `gfx/phoenix.js` holds the points the wings and the tail turn about; the harness and the vertex shader both read it.
+- **For G20.** Clothes, hair and hats are written on one pattern and laid on the body by `mapBody`, `mapArm`, `mapHead` and `mapFoot` in `gfx/peoplekit.js`. Crowd geometry made with the same `Sculpt` and maps gets the same proportions.
+- **Flying embers.** `emitTrail` in flight (`updateFlight`) draws large round discs behind Phoenix. They are the game's old effect and belong to the effects track; not changed here.
 - **Distance levels.** `PEOPLE.update` picks them. The first frames after a crowd appears build a few bodies per frame, within a time budget.
 - **Multiplayer.** `PEOPLE.spec()` and `PHX.spec()` return plain JSON. The same spec always gives the same figure.
 - **Not done here.** `buildCrowd` / `crowdGeometry` (the far instanced crowd) is G20 and still shows the old figures.
-- **Cache tags.** `mansion.js` changes, so raise `mansion.js?v=2` to `?v=3` in both importers (`game.js`, `economy.js`), and raise `game.js?v=` in `index.html`.
+- **Cache tags.** `mansion.js` changes: raise `mansion.js?v=2` to `?v=3` in both importers (`game.js`, `economy.js`). `saturday.js` changes: raise `saturday.js?v=4` to `?v=5` in all four (`friday.js`, `raid.js`, `sides.js`, `sunday.js`), and then the tags of those four files in their own importers. Raise `game.js?v=` in `index.html`.

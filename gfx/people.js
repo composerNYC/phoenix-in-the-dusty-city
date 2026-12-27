@@ -129,7 +129,7 @@ function buildMouth(S) {
   const { s, sp } = S, H = S.F, F = sp.f, y0 = CHIN + .0520 * H.L, W2 = .0232 * F.mouth.w, sm = F.mouth.s, n = s.seg(12, 5), k = s.q, dark = [.075, .012, .018], teeth = [.86, .82, .74], tongue = [.55, .12, .12], sp0 = s.sp; if (k === 2) return; s.sp = null;
   const prof = t => Math.pow(Math.max(0, 1 - t * t), .55), line = t => y0 + sm * .0068 * (t * t - .35) + (F.mouth.t || 0) * t * .0028, jw = p => p > .002 ? [B.head, 1 - p, B.mouth, p] : [B.head, 1];
   // the inside, folded flat behind the lips until the mouth bone drops
-  const rows = [[0, dark, 0], [.04, teeth, .1], [.30, teeth, .15], [.32, dark, .2], [.72, mix(dark, tongue, .45), .6], [.74, tongue, .65], [1, tongue, 1]];
+  const rows = [[0, dark, -.3], [0, dark, .45], [.04, teeth, .5], [.30, teeth, .55], [.32, dark, .6], [.72, mix(dark, tongue, .45), .62], [.74, tongue, .65], [1, tongue, 1]];
   if (!k) s.patch(rows.map(r => { const a = []; for (let i = 0; i <= n; i++) { const t = i / n * 2 - 1; a.push(H.at(t * W2 * .93, line(t * .93) - r[2] * .0016 * prof(t), .0010 * prof(t) - .0004)); } return a; }), { c: dark, col: i => rows[i][1], fin: FIN.ink, wt: (i, j) => jw(rows[i][0] * prof(j / n * 2 - 1)) });
   const base = F.lip ? hex(F.lip) : mul(mix(S.skin, hex(0xb8402e), S.fem > .5 ? .38 : .26), .88), fin = F.lip ? FIN.gloss : [0, .45, 0, .2], th = F.mouth.lip, sh = t => Math.pow(Math.max(0, 1 - t * t), .62), T2 = u => clamp(u, 0, 1) * 2 - 1;
   const lip = (yo, lo, c, w, m) => s.cloth((u, v) => { const t = T2(u), h = sh(t) * th; return H.at(t * W2 * 1.02, line(t) + yo(t, h) * (1 - v), -.0004 + lo * Math.sin(lerp(.0, 2.3, v)) * (.25 + .75 * sh(t))); }, 11, k ? 1 : m, { th: 0, c, fin, w, center: [0, y0, -1], minu: 4, minv: 1 });
