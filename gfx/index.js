@@ -4,5 +4,5 @@
 export * as SURF from './surface.js?v=1';   // prep(mesh, tier), soften(root), famOf(material)
 export const KIT = null;      // campkit.js   make(kind, params)
 export const LM = null;       // landmarks.js man(ctx), temple(ctx), centerCamp(ctx), camp(ctx)
-export const POST = null;     // post.js      install(ctx)
+export * as POST from './post.js?v=1';      // install(ctx)
 export const FIRE = null;     // fire.js      fire(options), smoke(options), poofs(ctx), puffs(ctx), flares(ctx), skyFlares(ctx), trail(ctx), motes(ctx)

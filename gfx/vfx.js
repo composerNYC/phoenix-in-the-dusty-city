@@ -8,26 +8,33 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 const AT = 1024, PAD = 3;
 let X = null, root = null, off = false, ready = false, cv = null, cx = null, tex = null, dirty = false, shelfX = PAD, shelfY = PAD, shelfH = 0;
 const cells = new Map(), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const VS = `attribute vec3 iPos;attribute vec4 iSize;attribute vec4 iCol,iCell;varying vec2 vUvA;varying vec4 vC;varying float vFogOn;
+const VS = `attribute vec3 iPos;attribute vec4 iSize;attribute vec4 iCol,iCell;varying vec2 vUvA;varying vec4 vC;varying float vFogOn,vSoft;
 #include <common>
 #include <fog_pars_vertex>
 void main(){vec4 mvPosition=viewMatrix*vec4(iPos,1.);vec2 a=position.xy*iSize.xy;float c=cos(iSize.z),s=sin(iSize.z);mvPosition.xy+=vec2(c*a.x-s*a.y,s*a.x+c*a.y);
-gl_Position=projectionMatrix*mvPosition;vUvA=iCell.xy+uv*iCell.zw;vC=iCol;vFogOn=iSize.w;
+gl_Position=projectionMatrix*mvPosition;vUvA=iCell.xy+uv*iCell.zw;vC=iCol;vFogOn=iSize.w;vSoft=min(.7,min(iSize.x,iSize.y)*.3);
 #include <fog_vertex>
 }`;
-const FS = `uniform sampler2D map;varying vec2 vUvA;varying vec4 vC;varying float vFogOn;
+const FS = `uniform sampler2D map,tDepth;uniform vec4 uDep;varying vec2 vUvA;varying vec4 vC;varying float vFogOn,vSoft;
+float zOf(float d){return uDep.z*uDep.w/(uDep.w-d*(uDep.w-uDep.z));}
 #include <common>
 #include <fog_pars_fragment>
-void main(){gl_FragColor=texture2D(map,vUvA)*vC;vec3 raw=gl_FragColor.rgb;
+void main(){gl_FragColor=texture2D(map,vUvA)*vC;
+// fades where it meets a surface instead of being cut by it (the depth of the picture before this one, gfx/post.js)
+if(uDep.x>0.)gl_FragColor.a*=clamp((zOf(texture2D(tDepth,gl_FragCoord.xy*uDep.xy).x)-zOf(gl_FragCoord.z))/vSoft+.15,0.,1.);
+vec3 raw=gl_FragColor.rgb;
 #include <fog_fragment>
 gl_FragColor.rgb=mix(raw,gl_FragColor.rgb,vFogOn);}`;
+const DEP = { tDepth: { value: null }, uDep: { value: new THREE.Vector4(0, 0, 1, 2) } };
+// t: the depth texture of the picture, w x h pixels; null = hard edges
+export function depth(t, w, h, near, far) { DEP.tDepth.value = t; if (t) DEP.uDep.value.set(1 / w, 1 / h, near, far); else DEP.uDep.value.set(0, 0, 1, 2); }
 class Batch {
   constructor(blending, order) {
     this.n = 0; this.cap = 0; this.sort = blending === THREE.NormalBlending; this.items = [];
     const g = this.geo = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9); this.grow(256);
     const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null } }]), vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending, fog: true });
-    m.onBeforeCompile = sh => X.fxUniforms(sh); m.userData.fxWrapped = true; m.uniforms.map.value = tex;
+    m.onBeforeCompile = sh => { X.fxUniforms(sh); Object.assign(sh.uniforms, DEP); }; m.userData.fxWrapped = true; m.uniforms.map.value = tex;
     this.mesh = new THREE.Mesh(g, m); this.mesh._vfx = this; this.mesh.name = 'billboards'; this.mesh.renderOrder = order; this.mesh.raycast = () => { }; this.mesh.matrixAutoUpdate = false; root.add(this.mesh); this.mesh.updateMatrixWorld(true);
   }
   grow(c) { const old = this.at; this.at = {}; for (const [k, n] of [['iPos', 3], ['iSize', 4], ['iCol', 4], ['iCell', 4]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * n), n); a.setUsage(THREE.DynamicDrawUsage); if (old) a.array.set(old[k].array); this.at[k] = a; this.geo.setAttribute(k, a); } this.cap = c; this.geo._maxInstanceCount = undefined; if (old) this.geo.dispose(); }
