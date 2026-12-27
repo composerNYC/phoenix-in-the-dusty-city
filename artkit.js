@@ -20,6 +20,7 @@ export const HUE = { pink: 0xff4fa8, cyan: 0x46f1ff, sun: 0xffd23f, lime: 0xb4ff
 let neonRef = { emissiveIntensity: 1 }, API = null;
 export function initKit(api) { API = api; if (api && api.neon) neonRef = api.neon(0xffffff, 1); }
 export const kitReady = () => !!API;
+export const artNeon = (c, k = 1) => API.neon(c, k);
 
 // ============================================================ the surface
 const mats = [];
@@ -42,7 +43,7 @@ float akGlow=step(1.5,vFin.y)*(vFin.y-2.);
 if(vFin.y<1.5){float b=akN(vObj*vec3(2.1,.7,2.1))*.6+akN(vObj*vec3(7.,2.2,7.)+9.)*.4;diffuseColor.rgb*=.88+.24*b;}else diffuseColor.rgb*=.25;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFin.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vFin.y<1.5?vFin.y:0.;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vFin.y>1.5)totalEmissiveRadiance+=vColor.rgb*(akGlow*uNeon);else totalEmissiveRadiance+=diffuseColor.rgb*vLit*clamp((uNeon-.7)/1.6,0.,1.);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vFin.y>1.5)totalEmissiveRadiance+=vColor.rgb*(akGlow*uNeon*.82);else totalEmissiveRadiance+=diffuseColor.rgb*vLit*clamp((uNeon-.7)/1.6,0.,1.);');
   };
   m.customProgramCacheKey = () => 'painted-dust';
   return (mats[i] = m);
@@ -106,7 +107,8 @@ export function bake(b, o = {}) {
       col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b; uv[i * 2] = cl(f.rough + (w ? .15 : ss(1.6, 0, _p.y) * .3), .1, 1); uv[i * 2 + 1] = f.metal;
       let r = 0, gg = 0, bl = 0;
       for (const L of lamps) { const dx = L[0] - _p.x, dy = L[1] - _p.y, dz = L[2] - _p.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 60) continue; const d = Math.sqrt(d2) + 1e-4, e = (.22 + .78 * Math.max(0, (dx * _n.x + dy * _n.y + dz * _n.z) / d)) / (.35 + d2); r += L[3] * e; gg += L[4] * e; bl += L[5] * e; }
-      const mx = Math.max(r, gg, bl), sq = mx > .8 ? (.8 + (mx - .8) * .35) / mx * (mx > 3 ? 3 / mx : 1) : 1, gain = 1.9 * (o.lit ?? 1); lit[i * 3] = r * sq * gain; lit[i * 3 + 1] = gg * sq * gain; lit[i * 3 + 2] = bl * sq * gain;
+      const mx = Math.max(r, gg, bl), sq = mx > .8 ? (.8 + (mx - .8) * .35) / mx * (mx > 3 ? 3 / mx : 1) : 1, gain = 1.25 * (o.lit ?? 1), wh = (r + gg + bl) / 3 * .3;   // a third of the lamp light is plain, so paint keeps its own colour at night
+      lit[i * 3] = (r * .7 + wh) * sq * gain; lit[i * 3 + 1] = (gg * .7 + wh) * sq * gain; lit[i * 3 + 2] = (bl * .7 + wh) * sq * gain;
     }
     if (!self) { _m.copy(anc.matrixWorld).invert().multiply(q.matrixWorld); geo.applyMatrix4(_m); if (_m.determinant() < 0) flip(geo, col, uv, lit); }
     const out = { p: geo.attributes.position.array, n: geo.attributes.normal.array, c: col, u: uv, l: lit, cast: q.castShadow }, dbl = q.material.side === THREE.DoubleSide;

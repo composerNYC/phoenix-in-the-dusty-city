@@ -716,7 +716,7 @@ function buildStickerBus() {
   const sect = v => { const n = Math.pow(Math.max(0, v - .86) / .14, 2) * .3; return { y: 1.72 - n * .3, w: 1.68 - n * .55, h: .72 - n * .25, k: .5 }; }; put(skin(barrelFn(sect, -5.9, 5.5), 28, 14), teal, g); put(rbox(3.44, .2, 10.9, .09), cream, g, 0, deck - .1, -.25);
   for (const s of [-1, 1]) { put(rbox(.08, .1, 10.9, .03), chrome, g, s * 1.72, 1.95, -.3); }
   // face: two lamps and a grille that has heard every fruit joke
-  for (const s of [-1, 1]) { put(new THREE.CylinderGeometry(.42, .46, .3, 20).rotateX(PI / 2), cream, g, s * .95, 1.85, 5.48); lampBall(g, 0xfff0c0, .33, s * .95, 1.85, 5.6, 1.1).scale.z *= .4; } put(hornTube([[-.6, 1.55, 5.58], [0, 1.38, 5.62], [.6, 1.55, 5.58]], .07, 10, 7), chrome, g); put(puffy(.18, 0, 1, 12, 9), PT(0xff8f2a), g, 0, 1.82, 5.6);
+  for (const s of [-1, 1]) { put(new THREE.CylinderGeometry(.42, .46, .3, 20).rotateX(PI / 2), cream, g, s * .95, 1.85, 5.48); lampBall(g, 0xfff0c0, .33, s * .95, 1.85, 5.6, .5).scale.z *= .4; } put(hornTube([[-.6, 1.55, 5.58], [0, 1.38, 5.62], [.6, 1.55, 5.58]], .07, 10, 7), chrome, g); put(puffy(.18, 0, 1, 12, 9), PT(0xff8f2a), g, 0, 1.82, 5.6);
   for (const s of [-1, 1]) for (let k = 0; k < 9; k++) { const z = -4.9 + k * 1.18, big = k % 2, w = big ? 1.5 : 1.3; sticker([0, 4, 2, 7, 1, 5, 3, 6, 8][(k + (s > 0 ? 0 : 4)) % 9], w, w, mtx(s * (1.70 + (big ? .02 : 0)), 1.68 + (big ? .1 : -.06), z, 0, s * PI / 2, R(-.14, .14))); }
   // deck boards
   for (let i = 0; i < 10; i++) put(rbox(3.2, .05, .44, .02), wood[i % 3], g, 0, deck - .01, 5.0 - i * .36);
@@ -822,7 +822,7 @@ function buildGourd() {
   const swarms = [0, 1, 2].map(k => { const s = grp(g, 0, deck + 2.6, GZ + (k === 2 ? 4.6 : 0)); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + k, q = k === 2 ? 1.2 + (i % 3) * .3 : 2.35 + (i % 3) * .35; lampBall(s, i % 3 ? 0xc8ff5a : 0xffe07a, .055 + .02 * (i % 2), Math.sin(a) * q, -1.4 + ((i * 7 + k * 3) % 9) * .45, Math.cos(a) * q, 2); } return s; });
   return finishCar('kusama', g, {
     deck, seat: [0, deck, 4.2], dancers: [[-.55, deck, 2.4], [.6, deck, 2.0], [-.4, deck, .5], [.45, deck, .1]],
-    poofers: [[-.55, deck, -5.6], [.55, deck, -5.6]], spotColor: 0xffc060, nightMats: nm, wheels, Rw, glowM, len: 11.2, height: 7.6, lit: .7, lights: [[0, deck + 1.4, .3, 0xffb35a, 3], [2.7, 1.4, .5, 0xb4ff5a, 2], [-2.7, 1.4, .5, 0xb4ff5a, 2]],
+    poofers: [[-.55, deck, -5.6], [.55, deck, -5.6]], spotColor: 0xffc060, nightMats: nm, wheels, Rw, glowM, len: 11.2, height: 7.6, lit: .58, lights: [[0, deck + 1.4, .3, 0xffb35a, 2.2], [2.7, 1.4, .5, 0xb4ff5a, 2], [-2.7, 1.4, .5, 0xb4ff5a, 2]],
     update(dt, t) { swarms.forEach((s, k) => { s.rotation.y = t * [.23, -.17, .31][k]; s.position.y = deck + 2.6 + .3 * Math.sin(t * .8 + k * 2); s.rotation.z = .08 * Math.sin(t * .5 + k); }); snail.position.z = 3.4 + .5 * Math.sin(t * .05); snail.scale.z = 1 + .08 * Math.sin(t * 1.4); },
   });
 }
@@ -855,7 +855,7 @@ function buildCloudCommuter() {
   const _a = V(), rain = 90, rg = new THREE.BufferGeometry(), rp = new Float32Array(rain * 3), rc = new Float32Array(rain * 3), rr = srnd(4), seedR = []; for (let i = 0; i < rain; i++) { seedR.push([rr() * 2.6 - 1.3, rr(), rr() * 5.6 - 3.8, .16 + rr() * .2]); const c = new THREE.Color([0x9ae8ff, 0xffd0f0, 0xffe9a0, 0xd0c0ff][i % 4]); rc.set([c.r, c.g, c.b], i * 3); } rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('color', new THREE.BufferAttribute(rc, 3)); const rm = new THREE.PointsMaterial({ size: .17, map: A().glowMap, vertexColors: true, transparent: true, depthWrite: false, opacity: .8 }), rpts = new THREE.Points(rg, rm); rg.boundingSphere = new THREE.Sphere(V(0, 4.5, -1), 5); g.add(rpts);
   return finishCar('magritte', g, {
     deck, seat: [0, deck, 4.2], dancers: [[-.6, deck, 2.3], [.65, deck, 1.6], [-.55, deck, -.1], [.6, deck, .1]],
-    poofers: [[-1.3, deck, -5.6], [1.3, deck, -5.6]], spotColor: 0xa8d8ff, nightMats: nm, sprites, wheels, Rw, glowM, len: 11.2, height: 8.6, lit: .75, lights: [[0, 4.6, -1, 0x9ad8ff, 4], [0, 4.4, 6.4, 0xffc878, 3], [2.8, 1.5, -2, 0x7ac8ff, 2], [-2.8, 1.5, -2, 0x7ac8ff, 2]],
+    poofers: [[-1.3, deck, -5.6], [1.3, deck, -5.6]], spotColor: 0xa8d8ff, nightMats: nm, sprites, wheels, Rw, glowM, len: 11.2, height: 8.6, lit: .6, lights: [[0, 4.6, -1, 0x9ad8ff, 2.6], [0, 4.4, 6.4, 0xffc878, 2.4], [2.8, 1.5, -2, 0x7ac8ff, 2], [-2.8, 1.5, -2, 0x7ac8ff, 2]],
     update(dt, t, ctx, night) { cloud.position.set(.18 * Math.sin(t * .5), 7.0 + .16 * Math.sin(t * .9), -1.1); cloud.rotation.z = .035 * Math.sin(t * .7); cloud.scale.set(1 + .015 * Math.sin(t * 1.1), 1 - .015 * Math.sin(t * 1.1), 1);
       for (const o of ropes) { _a.copy(o.userData.b).add(cloud.position); placeSegK(o, o.userData.a, _a, .03); }
       for (let i = 0; i < rain; i++) { const [x, p, z, v] = seedR[i], u = (t * v + p) % 1; rp[i * 3] = x + .12 * Math.sin(t * 1.5 + i); rp[i * 3 + 1] = 6.2 - u * 3.6; rp[i * 3 + 2] = z; } rg.attributes.position.needsUpdate = true; rm.opacity = .55 + night * .45; },
