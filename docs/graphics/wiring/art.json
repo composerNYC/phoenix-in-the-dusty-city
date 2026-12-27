@@ -1,0 +1,2492 @@
+[
+ {
+  "file": "STORY.md",
+  "find": "Lobster Phone** | Dalí piece",
+  "replace": "Oracle Radio** | the Mirage",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "moustache; bends time |\n",
+  "replace": "moustache; stretches time |\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "a dream a lobster with a moustache",
+  "replace": "a dream an old radio with a moustache",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "Picasso: the scattered faces** | The wind blew the Picasso piece apart. Find 5 cubist",
+  "replace": "The Mirror Canyon: the scattered mirror** | The wind blew the big nodding mirror apart. Find 5",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "the face back together. | Cubist",
+  "replace": "it back together. | Facets",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "lobster is calling** | The Lobster Phone rings at the Dalí piece: \"The thief bent time to get away. Bend it back.\" Gather the 7 melting clocks (the Dream, as today). | Melting Clock Cannon + melt",
+  "replace": "Oracle Radio** | The Oracle Radio hums your name in the Mirage: \"The thief stretched a minute to get away. Let it snap back.\" Gather the 7 sleepy sundials (the Dream, as today). | Drowsy Hour Cannon + stretch",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "S44 | **Kusama's lost dots",
+  "replace": "S44 | **The lost dots",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "Cubist Scattergun, Starry Night Rifle, Melting Clock",
+  "replace": "Facets Scattergun, Starry Night Rifle, Drowsy Hour",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "another (the Lobster Phone's voice",
+  "replace": "another (the Oracle Radio's voice",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "STORY.md",
+  "find": "Water Lily Marksman, Cubist Scattergun, Bass",
+  "replace": "Water Lily Marksman, Facets Scattergun, Bass",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "bigcity.js",
+  "find": "giant elephants and giraffes",
+  "replace": "lost lighthouses and tea camels",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "clubs.js",
+  "find": "flash = .4 + .6 * k; confetti(c, k); };",
+  "replace": "want = (window.__reduceFlash === true ? .25 : 1) * (.35 + .45 * k); confetti(c, k); };   // the drop swells in over a quarter of a second",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "clubs.js",
+  "find": "uK*sin(uB*25.)*.3;\n    gl",
+  "replace": "uK*sin(uB*6.2832)*.22;\n    gl",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "clubs.js",
+  "find": "vis;\n    c.flash ",
+  "replace": "vis;\n    if (c.want) { c.flash = Math.min(c.want, c.flash + dt * 3.4); if (c.flash >= c.want) c.want = 0; } else c.flash ",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "crude.js",
+  "find": "if (dd < 900 && X.flash) X.flash();",
+  "replace": "// no photo flash over the whole picture here: the fireball and the grade carry the moment",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "crude.js",
+  "find": " Math.exp(-t * 1.4);",
+  "replace": " Math.min(1, t / .28) * Math.exp(-t * 1.4);   // the light swells over a quarter of a second, it never snaps on",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "crude.js",
+  "find": "flashMat.opacity = Math.max(0, 1 - t",
+  "replace": "flashMat.opacity = (window.__reduceFlash === true ? .3 : .7) * Math.min(1, t / .28) * Math.max(0, 1 - t",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "dj.js",
+  "find": ".5s steps(2)",
+  "replace": "1s ease-in-out",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "dj.js",
+  "find": "border-color:transparent}}\n#dj .djm",
+  "replace": "border-color:rgba(255,210,63,.25)}}\n#dj .djm",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Jackson Pollock",
+  "replace": "Splatterwork",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Action painting, now with extra action: drip, flick and splat Rangers into a happy daze",
+  "replace": "Loaded with every colour left over from the art tents. Rangers come out of it dazed, smiling and slightly mauve",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "René Magritte",
+  "replace": "Daydream",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Ceci n’est pas une prison: a bubble that floats a Ranger gently into the clouds",
+  "replace": "Blows one big daydream. The Ranger floats off inside it, nightcap included, and comes back rested",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Pop Soup Snapper','S','Andy Warhol",
+  "replace": "Noodle Cup Snapper','S','The Night Market",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Thirty-two flavors of soup can, each popping into a sticky puddle. Fifteen minutes of fame",
+  "replace": "Instant noodles, fired hot. Three minutes to cook",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Grid Rifle','R','Piet Mondrian",
+  "replace": "Patchwork Rifle','R','The Night Stitchers",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "red, yellow and blue. Land all three and the Ranger is boxed into a painting",
+  "replace": "quilt square. Land all three and the Ranger is tucked in for the night",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Repeater','R','Frida Kahlo','R','Lever",
+  "replace": "Repeater','R','Moonbeam','R','Lever",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Yayoi Kusama",
+  "replace": "Confetti Dots",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Infinity polka dots per second",
+  "replace": "Hole-punch confetti at party speed",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Cut-Out Sprayer','P','Henri Matisse",
+  "replace": "Paper Scrap Sprayer','P','Two Pairs of Scissors",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Studio 54 disco ball",
+  "replace": "The Mirrorball Union",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Cubist Scattergun','G','Pablo Picasso",
+  "replace": "Facets Scattergun','G','Facets",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "angular shards','Rangers see you from every side at once and run toward the wrong one",
+  "replace": "glass slivers','Eight slivers of cut glass, eight tiny reflections of you. Rangers chase the wrong seven",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Georgia O’Keeffe",
+  "replace": "The Altar Gardeners",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Roy Lichtenstein",
+  "replace": "Halftone",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Ben-Day shell that goes POW! in four colors and blows everyone back a panel",
+  "replace": "misprinted sunrise that goes POW! and tips everyone gently off the page",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Cai Guo-Qiang",
+  "replace": "The Midnight Committee",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Composition Bouncer','L','Wassily Kandinsky",
+  "replace": "Toy Box Bouncer','L','Shapes",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Circles, triangles and squiggles that ricochet off the ground three times",
+  "replace": "Everything from the bottom of the toy box, bouncing three times on its way out",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Keith Haring × Wassily Kandinsky",
+  "replace": "Doodle",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "A dancing ribbon of pure neon line-art. Hold to paint",
+  "replace": "The margin of every schoolbook, turned up to full brightness. Hold to scribble",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Melting Clock Cannon','H','Salvador Dalí",
+  "replace": "Drowsy Hour Cannon','H','Mirage",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "The persistence of memory, weaponised: a golden orb that makes time go all droopy",
+  "replace": "Rolls out a small golden afternoon. Anyone near it feels three o’clock coming on and has to slow right down",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "Fifteen-Minutes Stand-In','T','Andy Warhol",
+  "replace": "Cardboard Stand-In','T','Halftone",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/armory.html",
+  "find": "silkscreened cardboard Phoenix",
+  "replace": "cardboard Phoenix, slightly misprinted",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/SCHEMA.md",
+  "find": "Infinity Pumpkin",
+  "replace": "Lantern Gourd",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/SCHEMA.md",
+  "find": "After Yayoi Kusama\",              ",
+  "replace": "By The Firefly Hotel\",             ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/SCHEMA.md",
+  "find": "artcars2.js · buildKusama()\",    ",
+  "replace": "artcars2.js · buildGourd()\",    ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/SCHEMA.md",
+  "find": "Guernica, Guitar",
+  "replace": "screens",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/build.sh",
+  "find": "for m in artcars",
+  "replace": "for m in artkit.js artcars",
+  "why": "the bible needs the new shared module"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "after four famous painters stand on the playa: Monet, Van Gogh, Picasso and Dalí",
+  "replace": "stand on the playa in four gardens: Monet, Van Gogh, the Mirror Canyon and the Clockwork Orchard",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "plays and a card pops up with the title, the artist and a fun fact.\",\n          \"steps\": [\n            \"Walk",
+  "replace": "plays and a card pops up with the title, the garden it belongs to and something worth knowing.\",\n          \"steps\": [\n            \"Walk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "different pieces from all 4 artists (Monet, Van Gogh, Picasso, Dalí).\",\n            \"You become",
+  "replace": "different pieces from all 4 gardens (Monet, Van Gogh, the Mirror Canyon, the Clockwork Orchard).\",\n            \"You become",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "the Starry Night Wizard and the Rose Period Harlequin.\"\n          ],\n          \"does\"",
+  "replace": "the Starry Night Wizard and the Quick-Change Artist.\"\n          ],\n          \"does\"",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "square in its artist's colour: Monet lilac, Van Gogh yellow, Picasso blue, Dalí orange.",
+  "replace": "square in its garden's colour: Monet lilac, Van Gogh yellow, the Mirror Canyon blue, the Clockwork Orchard orange.",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "100–214 m. Picasso: 11:51–1:51, 274–382 m. Dalí: 10:39–12:18, 307–440 m. Picasso and Dalí stand on",
+  "replace": "100–214 m. The Mirror Canyon: 11:51–1:51, 274–382 m. The Clockwork Orchard: 10:39–12:18, 307–440 m. The last two stand on",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "offscreen boots the later Van Gogh, Picasso and Dalí pieces landed elsewhere (buildMasters",
+  "replace": "offscreen boots the later Van Gogh, Mirror Canyon and Orchard pieces landed elsewhere (buildMasters",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"art-pic-masks\",\n          \"name\": \"Totem of Masks\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n            \"Picasso\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A tall totem of stacked masks with noses sticking out front and back, angled cubist ears and a crown of coloured blades on top.\",\n",
+  "replace": "id\": \"art-pic-masks\",\n          \"name\": \"Seven Weathers\",\n          \"sub\": \"The Mirror Canyon\",\n          \"chips\": [\n            \"Mirror Canyon\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A tall, leaning stack of round mirrors. Each one keeps its own weather: sun, rain, snow, wind, a small thunderstorm.\",\n          \"does\": [\n            \"On its card: take a coat for the fourth one.\"\n          ],\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 360 m\",\n          \"dev\": \"masters.js · buildMaskTotem() · id pic_masks\",\n          \"model\": {",
+  "replace": " 360 m\",\n          \"dev\": \"masters.js · buildSevenWeathers() · id pic_masks\",\n          \"model\": {",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"art-pic-head\",\n          \"name\": \"Cubist Head\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n            \"Picasso\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A head seen from two sides at once: a front face and a side face with a long nose, eyes at different heights, blocks of colour for hair, plus wings and rods like the big Chicago Picasso.\",\n",
+  "replace": "id\": \"art-pic-head\",\n          \"name\": \"The Second Opinion\",\n          \"sub\": \"The Mirror Canyon\",\n          \"chips\": [\n            \"Mirror Canyon\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A giant hand mirror stuck handle-first in the sand, with a comb and a brush the size of canoes. Ask it how you look and it nods.\",\n          \"does\": [\n            \"It nods at everybody.\"\n          ],\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 304 m\",\n          \"dev\": \"masters.js · buildCubistHead() · id pic_head\",\n          \"model\": {\n",
+  "replace": " 304 m\",\n          \"dev\": \"masters.js · buildSecondOpinion() · id pic_head\",\n          \"model\": {\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"art-pic-guitar\",\n          \"name\": \"Guitar (Cubist)\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n            \"Picasso\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A giant guitar whose figure-8 body is split into two halves that slide past each other",
+  "replace": "id\": \"art-pic-guitar\",\n          \"name\": \"Echo Chimes\",\n          \"sub\": \"The Mirror Canyon\",\n          \"chips\": [\n            \"Mirror Canyon\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"Long mirrors hanging in a sandstone gate like wind chimes. They swing more when you come near",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 382 m\",\n          \"dev\": \"masters.js · buildCubistGuitar() · id pic_guitar\",\n          \"model\": ",
+  "replace": " 382 m\",\n          \"dev\": \"masters.js · buildEchoChimes() · id pic_guitar\",\n          \"model\": ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-pic-bull\",\n          \"name\": \"Guernica: Bull & Horse\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n            \"Picasso\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A grey bull with a white face and crescent horns, a rearing horse with a newspaper-striped body, and an electric eye-sun hanging above them",
+  "replace": "art-pic-bull\",\n          \"name\": \"The Whale Is Passing\",\n          \"sub\": \"The Mirror Canyon\",\n          \"chips\": [\n            \"Mirror Canyon\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A folding screen of tall mirrors. A whale in a striped jumper is crossing from one panel to the next, very slowly",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "Fun fact on its card: Guernica (1937) protested the bombing of a Basque town; the bull and horse are its central figures",
+  "replace": "On its card: it should reach the last panel in about three years",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 274 m\",\n          \"dev\": \"masters.js · buildGuernica() · id pic_bull\",\n          \"model\": {\n",
+  "replace": " 274 m\",\n          \"dev\": \"masters.js · buildWhalePassing() · id pic_bull\",\n          \"model\": {\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "pic-harlequin\",\n          \"name\": \"Harlequin (Rose Period)\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n            \"Picasso\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A thoughtful harlequin almost 10 m tall sitting on a drum, one hand on his knee and the other on his chin",
+  "replace": "pic-harlequin\",\n          \"name\": \"The Quick Change\",\n          \"sub\": \"The Mirror Canyon\",\n          \"chips\": [\n            \"Mirror Canyon\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A revolving three-way dressing mirror with hat stands, scarves and a costume for every hour",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "Fun fact on its card: in his Rose Period Picasso painted circus performers and harlequins in warm pinks",
+  "replace": "On its card: the record is eleven costumes in one minute, held by a retired dentist",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 380 m\",\n          \"dev\": \"masters.js · buildHarlequin() · id pic_harlequin\",\n          \"model",
+  "replace": " 380 m\",\n          \"dev\": \"masters.js · buildQuickChange() · id pic_harlequin\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-pic-weeping\",\n          \"name\": \"The Weeping Woman\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n            \"Picasso\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A big painted face with a flowered hat, boat-shaped eyes at different heights crying tears, a broken handkerchief, clenched teeth and green fingers that pop out of the canvas",
+  "replace": "art-pic-weeping\",\n          \"name\": \"The Standing Puddle\",\n          \"sub\": \"The Mirror Canyon\",\n          \"chips\": [\n            \"Mirror Canyon\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A puddle that somebody stood up. The town reflected in it is sideways, and so are a duck and a paper boat",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " [\n            \"Fun fact on its card: it uses fractured, acidic colours to show grief (1937).\"\n          ],\n",
+  "replace": " [\n            \"On its card: the town was on the way to the seaside, and still is.\"\n          ],\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 282 m\",\n          \"dev\": \"masters.js · buildWeepingWoman() · id pic_weeping\",\n          \"model\":",
+  "replace": " 282 m\",\n          \"dev\": \"masters.js · buildStandingPuddle() · id pic_weeping\",\n          \"model\":",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "\"art-pic-mask-wall\",\n          \"name\": \"Wall of Masks\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n            \"Picasso\",\n            \"+4 good vibes\",\n            \"Selfie",
+  "replace": "\"art-pic-mask-wall\",\n          \"name\": \"Canyon Gate\",\n          \"sub\": \"The Mirror Canyon\",\n          \"chips\": [\n            \"Mirror Canyon\",\n            \"+4 good vibes\",\n            \"Selfie",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "about\": \"An arch covered in cubist masks with a glowing neon outline on both sides. Made for",
+  "replace": "about\": \"A gate of leaning mirrors you can walk through, with a glowing outline and a goat standing on top who has no idea how it got there. Made for",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 340 m\",\n          \"dev\": \"masters.js · buildMaskWall() · id pic_mask_wall\",\n          \"model",
+  "replace": " 340 m\",\n          \"dev\": \"masters.js · buildCanyonGate() · id pic_mask_wall\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "dali-rhino\",\n          \"name\": \"Rhinocerontic Bust\",\n          \"sub\": \"After Salvador Dalí\",\n          \"chips\": [\n            \"Dalí\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A head and shoulders built entirely out of rhinoceros horns.\",\n          \"where",
+  "replace": "dali-rhino\",\n          \"name\": \"The Ticking Pear\",\n          \"sub\": \"The Clockwork Orchard\",\n          \"chips\": [\n            \"Clockwork Orchard\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A brass pear bigger than a van. A slice is cut out so you can see the wheels turning inside.\",\n          \"where",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 406 m\",\n          \"dev\": \"masters.js · buildRhinoBust() · id dali_rhino\",\n          \"model\": ",
+  "replace": " 406 m\",\n          \"dev\": \"masters.js · buildTickingPear() · id dali_rhino\",\n          \"model\": ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "dali-hand-egg\",\n          \"name\": \"Metamorphosis of Narcissus\",\n          \"sub\": \"After Salvador Dalí\",\n          \"chips\": [\n            \"Dalí\",\n            \"+4 good vibes\",\n            \"Ants!\"\n          ],\n          \"about\": \"A stone hand holding an egg with a glowing crack and a narcissus flower growing out of it, beside a little pool with ants",
+  "replace": "dali-hand-egg\",\n          \"name\": \"The Grandmother Tree\",\n          \"sub\": \"The Clockwork Orchard\",\n          \"chips\": [\n            \"Clockwork Orchard\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"An old tree with a long-case clock grown into its trunk and slow brass pendulums for fruit",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "Fun fact on its card: the painting (1937) pairs a kneeling figure with a hand holding an egg that sprouts a flower",
+  "replace": "On its card: she has kept the same hour since 1911 and gives a little of it to every sapling",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 397 m\",\n          \"dev\": \"masters.js · buildHandEgg() · id dali_hand_egg\",\n          \"model",
+  "replace": " 397 m\",\n          \"dev\": \"masters.js · buildGrandmotherTree() · id dali_hand_egg\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "horse\",\n          \"name\": \"Spindly Horse (Temptation of St Anthony)\",\n          \"sub\": \"After Salvador Dalí\",\n          \"chips\": [\n            \"Dalí\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A horse on impossibly long, thin legs with a flaming mane and tail, a saddle cloth and a golden plume",
+  "replace": "horse\",\n          \"name\": \"The Fruit Picker\",\n          \"sub\": \"The Clockwork Orchard\",\n          \"chips\": [\n            \"Clockwork Orchard\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A clockwork ladder on tall legs with a basket, reaching for the ripest minutes at the top",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "Fun fact on its card: in The Temptation of St Anthony (1946) animals walk on impossibly long, thin legs",
+  "replace": "On its card: somebody has to go up there",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 359 m\",\n          \"dev\": \"masters.js · buildSpindlyHorse() · id dali_spindly_horse\",\n          \"model",
+  "replace": " 359 m\",\n          \"dev\": \"masters.js · buildFruitPicker() · id dali_spindly_horse\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "ants-clock\",\n          \"name\": \"Ants on a Pocket Watch\",\n          \"sub\": \"After Salvador Dalí\",\n          \"chips\": [\n            \"Dalí\",\n            \"+4 good vibes\",\n            \"Ants!\"\n          ],\n          \"about\": \"A giant pocket watch crawling with ants, its chain arcing over the sand.\",\n",
+  "replace": "ants-clock\",\n          \"name\": \"Half an Hour\",\n          \"sub\": \"The Clockwork Orchard\",\n          \"chips\": [\n            \"Clockwork Orchard\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"Half an apple lying in the sand with a clock face where the core should be. The second hand is a caterpillar.\",\n          \"does\": [\n            \"On its card: the caterpillar eats one second every second, so it comes out right.\"\n          ],\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 338 m\",\n          \"dev\": \"masters.js · buildAntsWatch() · id dali_ants_clock\",\n          \"model",
+  "replace": " 338 m\",\n          \"dev\": \"masters.js · buildHalfAnHour() · id dali_ants_clock\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "cabinet\",\n          \"name\": \"The Anthropomorphic Cabinet\",\n          \"sub\": \"After Salvador Dalí\",\n          \"chips\": [\n            \"Dalí\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A reclining figure propped on one arm, with a drooping head of long hair and drawers opening out of its chest, belly and thigh",
+  "replace": "cabinet\",\n          \"name\": \"The Sorting Machine\",\n          \"sub\": \"The Clockwork Orchard\",\n          \"chips\": [\n            \"Clockwork Orchard\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A rattling machine with a conveyor belt that sorts minutes into three crates: EARLY, LATE and JUST RIGHT",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 307 m\",\n          \"dev\": \"masters.js · buildAnthroCabinet() · id dali_cabinet\",\n          \"model\"",
+  "replace": " 307 m\",\n          \"dev\": \"masters.js · buildSortingMachine() · id dali_cabinet\",\n          \"model\"",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "telephone-tree\",\n          \"name\": \"The Telephone Tree\",\n          \"sub\": \"After Salvador Dalí\",\n          \"chips\": [\n            \"Dalí\",\n            \"+4 good vibes\"\n          ],\n          \"about\": \"A tree that grows telephones, with a few receivers fallen in the sand underneath.\",\n    ",
+  "replace": "telephone-tree\",\n          \"name\": \"The Early Birds\",\n          \"sub\": \"The Clockwork Orchard\",\n          \"chips\": [\n            \"Clockwork Orchard\",\n            \"+4 good vibes\",\n            \"They wake up\"\n          ],\n          \"about\": \"A tree full of roosting alarm clocks with wings. Come close and they wake up.\",\n    ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 440 m\",\n          \"dev\": \"masters.js · buildTelephoneTree() · id dali_telephone_tree\",\n          ",
+  "replace": " 440 m\",\n          \"dev\": \"masters.js · buildEarlyBirds() · id dali_telephone_tree\",\n          ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"dali\",\n      \"title\": \"The Dream: Dalí’s playa\",\n      \"intro\": \"Melting clocks, giant elephants on stilt legs, flying mustaches, lips sofas and more",
+  "replace": "id\": \"dali\",\n      \"title\": \"The Mirage\",\n      \"intro\": \"A dream that got out: a lighthouse looking for the sea, sundials that fell asleep, a radio with a moustache, doors with nobody behind them, and more",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-space-elephant\",\n          \"name\": \"Space Elephant\",\n          \"sub\": \"Giant walking sculpture",
+  "replace": "art-space-elephant\",\n          \"name\": \"The Lost Lighthouse\",\n          \"sub\": \"Giant walking sculpture",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "them\",\n            \"Walks\",\n            \"Body ~20 m up\"\n          ],\n          \"about",
+  "replace": "them\",\n            \"Walks\",\n            \"House ~20 m up\"\n          ],\n          \"about",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "An elephant on super long, thin legs, its body nearly 20 m in the air, with tusks, a swinging trunk, a patterned saddle blanket and cargo on its back",
+  "replace": "A striped lighthouse with a keeper’s cottage, walking on four tall legs of harbour timber in yellow rubber boots. It is looking for the sea. At night its lamp turns slowly",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " \"Three elephants stride in big circles around the Man, forever. Their feet are solid",
+  "replace": " \"Three lighthouses stride in big circles around the Man, forever. Their boots are solid",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "out\",\n          \"dev\": \"dali.js · buildSpaceElephant({}) · game.js buildDali() dali.elephants",
+  "replace": "out\",\n          \"dev\": \"dali.js · buildLostLighthouse({}) · game.js buildDali() dali.elephants",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-burning-giraffe\",\n          \"name\": \"Burning Giraffe\",\n          \"sub\": \"Wandering sculpture",
+  "replace": "art-burning-giraffe\",\n          \"name\": \"The Tea Camel\",\n          \"sub\": \"Wandering sculpture",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "them\",\n            \"Walks\",\n            \"On fire\"\n          ],\n          \"about\": \"A giraffe with flames running along its neck and back, and drawers in its side and chest",
+  "replace": "them\",\n            \"Walks\",\n            \"Always hot\"\n          ],\n          \"about\": \"A long-necked camel whose hump is a teapot, steaming gently, with a fez and a rug full of cups",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "\",\n          \"does\": [\n            \"Two giraffes wander slowly around the far side of the",
+  "replace": "\",\n          \"does\": [\n            \"Two camels wander slowly around the far side of the",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "220–540 m\",\n          \"dev\": \"dali.js · buildBurningGiraffe() · game.js dali.giraffes\",\n          \"model",
+  "replace": "220–540 m\",\n          \"dev\": \"dali.js · buildTeaCamel() · game.js dali.giraffes\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "lobster-phone\",\n          \"name\": \"Lobster Telephone\",\n          \"sub\": \"Starts the Dream",
+  "replace": "lobster-phone\",\n          \"name\": \"The Oracle Radio\",\n          \"sub\": \"Starts the Dream",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "         \"+60 good vibes\",\n            \"Time melt power\",\n            \"Rings!\"\n          ],\n          \"about\": \"A big black telephone with a lobster for a handset and a coiled cord. It shows ring waves when it is ringing",
+  "replace": "         \"+60 good vibes\",\n            \"Stretch time\",\n            \"It hums your name\"\n          ],\n          \"about\": \"A big velvet-voiced valve radio with an enormous moustache of antenna wire. When it has something to say the valves glow and rings of light come off the top",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "        \"Get close: the phone rings. Press E to answer the lobster.\",\n            \"A voice with an enormous mustache asks you to gather the seven melting clocks. They show",
+  "replace": "        \"Get close: the radio tunes itself in. Press E to listen.\",\n            \"A voice from under the moustache asks you to bring home the seven sleepy sundials. They show",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "marks on your map.\",\n            \"Collect all 7 soft clocks (+5 good vibes each).\",\n            \"Go back: the phone rings again. Answer it.\",\n            \"You can now melt time: press X for slow motion. Great for",
+  "replace": "marks on your map.\",\n            \"Pick up all 7 sundials (+5 good vibes each).\",\n            \"Go back: the radio is humming your name. Listen again.\",\n            \"You can now stretch time: press X for slow motion. Great for",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " 330 m\",\n          \"reward\": \"+5 good vibes per clock · +60 good vibes · press X for slow motion\",\n          \"dev\": \"dali.js · buildLobsterPhone() · game.js answerPhone(), collectClock",
+  "replace": " 330 m\",\n          \"reward\": \"+5 good vibes per sundial · +60 good vibes · press X for slow motion\",\n          \"dev\": \"dali.js · buildOracleRadio() · game.js answerPhone(), collectClock",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"art-clock-tree\",\n          \"name\": \"Clock Tree\",\n          \"sub\": \"Soft clock stand\",\n          \"chips\": [\n            \"4 of 7 clocks\",\n            \"E to take\"\n          ],\n          \"about\": \"A bare twisty tree on a wooden box with a soft clock melting over its branch.\",\n    ",
+  "replace": "id\": \"art-clock-tree\",\n          \"name\": \"Drowsy Stalk\",\n          \"sub\": \"Sleepy sundial\",\n          \"chips\": [\n            \"4 of 7 sundials\",\n            \"E to pick up\"\n          ],\n          \"about\": \"A sundial that grew too tall for its own neck, drooping in a flower pot in a nightcap.\",\n    ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "During the Dream quest, press E next to it to take the soft clock.\"\n          ],\n          \"where\": \"1:06",
+  "replace": "During the Dream quest, press E next to it to pick up the sundial.\"\n          ],\n          \"where\": \"1:06",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "30 & 360 m\",\n          \"dev\": \"dali.js · buildClockTree() · game.js CLOCK_SPOTS\",\n          \"model",
+  "replace": "30 & 360 m\",\n          \"dev\": \"dali.js · buildDrowsyStalk() · game.js CLOCK_SPOTS\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " \"art-clock-plinth\",\n          \"name\": \"Clock Plinth\",\n          \"sub\": \"Soft clock stand\",\n          \"chips\": [\n            \"3 of 7 clocks\",\n            \"E to take\",\n            \"Ants!\"\n        ",
+  "replace": " \"art-clock-plinth\",\n          \"name\": \"Sundial in Bed\",\n          \"sub\": \"Sleepy sundial\",\n          \"chips\": [\n            \"3 of 7 sundials\",\n            \"E to pick up\"\n        ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "wooden block with a soft clock dripping down its front and a closed orange pocket watch covered in ants on top",
+  "replace": "sundial that went properly to bed: patchwork quilt, slippers, candle, and small Zs going up",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "During the Dream quest, press E next to it to take the soft clock.\"\n          ],\n          \"where\": \"10:36",
+  "replace": "During the Dream quest, press E next to it to pick up the sundial.\"\n          ],\n          \"where\": \"10:36",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "54 & 205 m\",\n          \"dev\": \"dali.js · buildClockPlinth() · game.js CLOCK_SPOTS\",\n          \"model",
+  "replace": "54 & 205 m\",\n          \"dev\": \"dali.js · buildDialInBed() · game.js CLOCK_SPOTS\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "\"art-melting-clock\",\n          \"name\": \"Melting Clock\",\n          \"sub\": \"The soft watch on its own\",\n          \"chips\": [\n     ",
+  "replace": "\"art-melting-clock\",\n          \"name\": \"Loose Sundial\",\n          \"sub\": \"The sleepy sundial on its own\",\n          \"chips\": [\n     ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "      \"about\": \"Dalí's famous soft pocket watch, draped over a dead branch.\",\n          \"dev",
+  "replace": "      \"about\": \"One round, sunny, sound-asleep face with a pointer for a nose.\",\n          \"dev",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "buildMeltingClock() · not placed in the world by itself; the clock trees, plinths and clockheads use the same soft clock",
+  "replace": "buildLooseDial() · not placed in the world by itself; the stalks, the beds and the sundial walkers use the same face",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"art-lips-sofa\",\n          \"name\": \"Lips Sofa\",\n          \"sub\": \"After Dalí's Mae West sofa · bounce pad\",\n          \"chips",
+  "replace": "id\": \"art-lips-sofa\",\n          \"name\": \"Sir Boing\",\n          \"sub\": \"A sausage-dog sofa · bounce pad\",\n          \"chips",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "    \"about\": \"A big pair of red lips you can sit on, with a neon smile line.\",\n          \"does\": [\n            \"Walk onto it and you bounce high into the air. Boing!\",\n            \"Ride a bike onto it for a 'Lip launch' trick.\"\n          ],",
+  "replace": "    \"about\": \"A very long sofa that is also a very good dog. Buttons down his back, a neon line along his tummy, a tail that wags.\",\n          \"does\": [\n            \"Walk onto him and you bounce high into the air. Boing!\",\n            \"Ride a bike onto him for a 'Lip launch' trick.\"\n          ],",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "12 & 150 m\",\n          \"dev\": \"dali.js · buildLipsSofa() · game.js dali.lips, updateDali()\",\n ",
+  "replace": "12 & 150 m\",\n          \"dev\": \"dali.js · buildSirBoing() · game.js dali.lips, updateDali()\",\n ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "drawer-venus\",\n          \"name\": \"Venus with Drawers\",\n          \"sub\": \"Free gift once",
+  "replace": "drawer-venus\",\n          \"name\": \"The Lost Property Owl\",\n          \"sub\": \"Free gift once",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "marble Venus statue on a glowing plinth, with little drawers in her body that have fluffy pom-pom knobs",
+  "replace": "tall wooden owl in a railway cap with twelve little labelled doors in her front, a lost glove behind most of them",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "open a drawer and find a gift to give away: a soft pocket watch, tiny crutch, single ant (friendly), drawer knob, dream sticker, melted crayon or mustache wax.\",\n            \"Then the drawers are empty until one game hour later.\"\n     ",
+  "replace": "ask her for something: a left sock, brass whistle, very small umbrella, key to somewhere else, dream sticker, half a crayon or single glove (friendly).\",\n            \"Then every little door is empty until one game hour later.\"\n     ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "48 & 175 m\",\n          \"dev\": \"dali.js · buildDrawerVenus() · game.js interactDali()\",\n          ",
+  "replace": "48 & 175 m\",\n          \"dev\": \"dali.js · buildLostPropertyOwl() · game.js interactDali()\",\n          ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"art-soft-face\",\n          \"name\": \"Soft Face\",\n          \"sub\": \"After Dalí's 'Sleep'\",\n          \"chips\": [\n            \"Sculpture",
+  "replace": "id\": \"art-soft-face\",\n          \"name\": \"The Staircase of Doors\",\n          \"sub\": \"Floating sculpture\",\n          \"chips\": [\n            \"Sculpture",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "A huge sleeping face that melts toward the ground on one side, with a Dalí mustache, propped up on crutches",
+  "replace": "Four doors on a floating staircase over a low cloud. Each one opens onto a different colour, and nothing else",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "54 & 300 m\",\n          \"dev\": \"dali.js · buildSoftFace()\",\n          \"model\": {\n            \"mod",
+  "replace": "54 & 300 m\",\n          \"dev\": \"dali.js · buildDoorStair()\",\n          \"model\": {\n            \"mod",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-swan-pool\",\n          \"name\": \"Swans Reflecting Elephants\",\n          \"sub\": \"Pool sculpture\",\n          \"chips\": [\n            \"Sculpture\"\n          ],\n          \"about\": ",
+  "replace": "art-swan-pool\",\n          \"name\": \"The Oasis That Isn’t\",\n          \"sub\": \"Pool sculpture\",\n          \"chips\": [\n            \"Sculpture\",\n            \"Three hippos\"\n          ],\n          \"about\": ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "stone pool with a neon rim and three white swans. Under the water hangs an upside-down elephant, like the swans' reflection",
+  "replace": "pool with two palm trees and three hippos in bathing caps. The sign says it is not there",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "36 & 165 m\",\n          \"dev\": \"dali.js · buildSwanPool()\",\n          \"model\": {\n            \"mod",
+  "replace": "36 & 165 m\",\n          \"dev\": \"dali.js · buildOasis()\",\n          \"model\": {\n            \"mod",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"art-ant-swarm\",\n          \"name\": \"Ant Swarm\",\n          \"sub\": \"Crawling ants\",\n          \"chips\": [\n            \"3 swarms\",\n            \"90 ants each\"\n          ],\n          \"about\": \"A crowd of ants running around in loops on the sand.\",\n          \"where\": \"11",
+  "replace": "id\": \"art-ant-swarm\",\n          \"name\": \"The Lamplighters\",\n          \"sub\": \"Tiny parade\",\n          \"chips\": [\n            \"3 parades\",\n            \"90 beetles each\"\n          ],\n          \"about\": \"A crowd of beetles carrying little lamps in loops across the sand, on important business.\",\n          \"where\": \"11",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "36 & 120 m\",\n          \"dev\": \"dali.js · buildAntSwarm(90, 2.5)\",\n          \"model\": {\n       ",
+  "replace": "36 & 120 m\",\n          \"dev\": \"dali.js · buildLamplighters(90, 2.5)\",\n          \"model\": {\n       ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-fried-egg-tree\",\n          \"name\": \"Fried Egg Tree\",\n          \"sub\": \"Bonus Dalí sculpture\",\n          \"chips\": [\n            \"Sculpture",
+  "replace": "art-fried-egg-tree\",\n          \"name\": \"The Sock Tree\",\n          \"sub\": \"Bonus sculpture\",\n          \"chips\": [\n            \"Sculpture",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "bare tree with fried eggs hanging from strings, swinging in the breeze, and two more eggs on the ground",
+  "replace": "tree that grows odd socks, swinging in the breeze. The sign says ODD ONLY",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "06 & 200 m\",\n          \"dev\": \"dali.js · buildFriedEggTree()\",\n          \"model\": {\n            \"mod",
+  "replace": "06 & 200 m\",\n          \"dev\": \"dali.js · buildSockTree()\",\n          \"model\": {\n            \"mod",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"art-bread-head\",\n          \"name\": \"Bread Head\",\n          \"sub\": \"Bonus Dalí sculpture\",\n          \"chips\": [\n            \"Sculpture\",\n            \"Ants!\"\n          ],\n          \"about\": \"A white bust with a baguette balanced on its head, a tiny inkwell with two little figures on the bread, ants on the loaf and a corn-cob necklace",
+  "replace": "id\": \"art-bread-head\",\n          \"name\": \"The Slowest Taxi\",\n          \"sub\": \"Bonus sculpture\",\n          \"chips\": [\n            \"Sculpture\",\n            \"For hire\"\n          ],\n          \"about\": \"A tortoise in a driver’s cap with a taxi light on its shell. The meter has been running since Tuesday",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "18 & 180 m\",\n          \"dev\": \"dali.js · buildBreadHead()\",\n          \"model\": {\n            \"mod",
+  "replace": "18 & 180 m\",\n          \"dev\": \"dali.js · buildSlowTaxi()\",\n          \"model\": {\n            \"mod",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " \"art-floating-eye\",\n          \"name\": \"Floating Eye\",\n          \"sub\": \"It watches you\",\n  ",
+  "replace": " \"art-floating-eye\",\n          \"name\": \"Peeping Door\",\n          \"sub\": \"It watches you\",\n  ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "about\": \"A giant eyeball floating about 4.5 m up, bobbing gently and glowing at night.\",\n          \"does\": [\n            \"Its eye turns to look at you.\",\n            \"After you finish the Dream quest, every eye grows a little bigger.\"\n          ],\n  ",
+  "replace": "about\": \"A little door floating at the top of its own steps. It opens a crack, and two eyes in the dark look out at you.\",\n          \"does\": [\n            \"It turns to look at you.\",\n            \"After you finish the Dream quest, every door grows a little bigger.\"\n          ],\n  ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "250–450 m\",\n          \"dev\": \"dali.js · buildFloatingEye() · game.js dali.eyes\",\n          \"model",
+  "replace": "250–450 m\",\n          \"dev\": \"dali.js · buildPeepingDoor() · game.js dali.eyes\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-mustache-spirit\",\n          \"name\": \"Mustache Spirit\",\n          \"sub\": \"Flies over the city",
+  "replace": "art-mustache-spirit\",\n          \"name\": \"The Carpet That Left\",\n          \"sub\": \"Flies over the city",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "    \"about\": \"A huge flying Dalí mustache with neon tips, two eyes and eyebrows.\",\n          \"does",
+  "replace": "    \"about\": \"A flying carpet that went out for a walk without its owner, with a cushion and a pot of mint tea still on board.\",\n          \"does",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "from the Man\",\n          \"dev\": \"dali.js · buildMustacheSpirit() · game.js dali.spirits\",\n          \"model",
+  "replace": "from the Man\",\n          \"dev\": \"dali.js · buildRunawayCarpet() · game.js dali.spirits\",\n          \"model",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "id\": \"surreal-walkers\",\n      \"title\": \"Surreal walkers\",\n      \"intro\": \"26 dream people walk the",
+  "replace": "id\": \"surreal-walkers\",\n      \"title\": \"The dream folk\",\n      \"intro\": \"26 dream people walk the",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-walker-clockhead\",\n          \"name\": \"Clockhead\",\n          \"sub\": \"Surreal walker\",\n          \"chips\": [\n            \"Talk",
+  "replace": "art-walker-clockhead\",\n          \"name\": \"Sundial in Pyjamas\",\n          \"sub\": \"Dream folk\",\n          \"chips\": [\n            \"Talk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "about\": \"A person in a navy suit and red bow tie with a melting clock for a head.\",\n          \"does",
+  "replace": "about\": \"A person in blue pyjamas with a sleeping sundial for a head and a red nightcap.\",\n          \"does",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "Press E to chat. Says things like \\\"What time is it? Soft o'clock.\\\"\"\n          ],\n          \"where",
+  "replace": "Press E to chat. Says things like \\\"Shh. It’s ten past nap.\\\"\"\n          ],\n          \"where",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-walker-drawerman\",\n          \"name\": \"Drawer Man\",\n          \"sub\": \"Surreal walker\",\n          \"chips\": [\n            \"Talk",
+  "replace": "art-walker-drawerman\",\n          \"name\": \"Letterbox Man\",\n          \"sub\": \"Dream folk\",\n          \"chips\": [\n            \"Talk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "person whose body is a chest of drawers with pom-pom knobs, with one more little drawer in his head",
+  "replace": "walking red letterbox with a pigeon in a postman’s cap where the head should be",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "chat. Says things like \\\"I keep my feelings in the bottom drawer.\\\"\"\n          ],\n      ",
+  "replace": "chat. Says things like \\\"The pigeon reads the postcards first. I pretend not to know.\\\"\"\n          ],\n      ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "walker-lobsterhead\",\n          \"name\": \"Lobster-head\",\n          \"sub\": \"Surreal walker\",\n          \"chips\": [\n            \"Talk",
+  "replace": "walker-lobsterhead\",\n          \"name\": \"Teapot-head\",\n          \"sub\": \"Dream folk\",\n          \"chips\": [\n            \"Talk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "about\": \"A person in a cream suit with a whole lobster for a head.\",\n          \"does\": [\n            \"Press E to chat. Says things like \\\"Lobsters are the telephones of the sea.\\\"\"\n          ],\n          \"where",
+  "replace": "about\": \"A person in a cream suit with a pink teapot for a head, always nearly boiling.\",\n          \"does\": [\n            \"Press E to chat. Says things like \\\"Everything looks better after four minutes.\\\"\"\n          ],\n          \"where",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-walker-eyehead\",\n          \"name\": \"Eye-head\",\n          \"sub\": \"Surreal walker\",\n          \"chips\": [\n            \"Talk",
+  "replace": "art-walker-eyehead\",\n          \"name\": \"Lantern-head\",\n          \"sub\": \"Dream folk\",\n          \"chips\": [\n            \"Talk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "black suit and red tie with one giant blue eyeball for a head. It looks right at you",
+  "replace": "blue coat with a round paper lantern for a head and a smaller one on a stick",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "E to chat. Says things like \\\"I see you. I see everything.\\\"\"\n          ],\n          \"where",
+  "replace": "E to chat. Says things like \\\"I was a very good idea once. Then somebody hung me on a stick.\\\"\"\n          ],\n          \"where",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-walker-mustache\",\n          \"name\": \"Mustache\",\n          \"sub\": \"Surreal walker\",\n          \"chips\": [\n            \"Talk",
+  "replace": "art-walker-mustache\",\n          \"name\": \"Cactus-head\",\n          \"sub\": \"Dream folk\",\n          \"chips\": [\n            \"Talk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "whose head is just a giant wiggling mustache with two eyes, wearing a floating black hat",
+  "replace": "with a flowering cactus for a head, still in its pot",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "Says things like \\\"I am not a man. I am a mustache with a man attached.\\\"\"\n          ]",
+  "replace": "Says things like \\\"I’m not prickly. I’m well defended.\\\"\"\n          ]",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "name\": \"Stilt Walker\",\n          \"sub\": \"Surreal walker\",\n          \"chips\": [\n            \"Talk",
+  "replace": "name\": \"Stilt Walker\",\n          \"sub\": \"Dream folk\",\n          \"chips\": [\n            \"Talk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "long stilt legs, about 5 m high, with a little mustache and a top hat with a glowing band",
+  "replace": "striped stilts, about 5 m high, with a birdhouse for a head. Somebody lives in it",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "than the others. Press E to chat: \\\"The elephants taught me everything.\\\"\"\n          ],\n          \"where",
+  "replace": "than the others. Press E to chat: \\\"There’s a robin upstairs. We share the rent.\\\"\"\n          ],\n          \"where",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "art-walker-fishhead\",\n          \"name\": \"Fish-head\",\n          \"sub\": \"Surreal walker\",\n          \"chips\": [\n            \"Talk",
+  "replace": "art-walker-fishhead\",\n          \"name\": \"Goldfish\",\n          \"sub\": \"Dream folk\",\n          \"chips\": [\n            \"Talk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "about\": \"A person in a green suit with a shiny blue fish for a head. Its tail flaps.\",\n    ",
+  "replace": "about\": \"A yellow raincoat with a goldfish bowl on top. The goldfish is in charge.\",\n    ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "Press E to chat. Says things like \\\"Glub. That means hello.\\\"\"\n          ],\n          \"where",
+  "replace": "Press E to chat. Says things like \\\"He drives. I just hold the bowl.\\\"\"\n          ],\n          \"where",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "walker-burningcoat\",\n          \"name\": \"Burning Coat\",\n          \"sub\": \"Surreal walker\",\n          \"chips\": [\n            \"Talk",
+  "replace": "walker-burningcoat\",\n          \"name\": \"Candle-head\",\n          \"sub\": \"Dream folk\",\n          \"chips\": [\n            \"Talk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": " \"A person in a long red coat with gold buttons and flames on the shoulders.\",\n          \"does",
+  "replace": " \"A person in a purple coat with a candle for a head, a little shorter than at lunch.\",\n          \"does",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "E to chat. Says things like \\\"I am not on fire. I am on inspiration.\\\"\"\n          ],\n          \"where",
+  "replace": "E to chat. Says things like \\\"I only have the one evening, so let’s make it a long one.\\\"\"\n          ],\n          \"where",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/art.json",
+  "find": "with a neon ball on top, posts carrying cubist masks and wooden lamp posts. Walk-in Camping",
+  "replace": "with a neon ball on top, posts carrying painted festival masks and wooden lamp posts. Walk-in Camping",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Jackson Pollock",
+  "replace": "Splatterwork",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Action painting, now with extra action — drip, flick and splat Rangers into a happy daze",
+  "replace": "Loaded with every colour left over from the art tents. Rangers come out of it dazed, smiling and slightly mauve",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Yayoi Kusama",
+  "replace": "Confetti Dots",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Infinity polka dots per second",
+  "replace": "Hole-punch confetti at party speed",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "mission “Kusama’s lost dots",
+  "replace": "mission “The lost dots",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "sides.js (“Kusama’s lost dots",
+  "replace": "sides.js (“The lost dots",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Studio 54 Disco Ball",
+  "replace": "The Mirrorball Union",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "René Magritte",
+  "replace": "Daydream",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Ceci n'est pas une prison: a bubble that floats a Ranger gently into the clouds",
+  "replace": "Blows one big daydream. The Ranger floats off inside it, nightcap included, and comes back rested",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Keith Haring × Wassily Kandinsky",
+  "replace": "Doodle",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "A dancing ribbon of pure neon line-art. Hold to paint",
+  "replace": "The margin of every schoolbook, turned up to full brightness. Hold to scribble",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "dancing figures” (Side story",
+  "replace": "dancing hares” (Side story",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "dancing figures”)\",\n   ",
+  "replace": "dancing hares”)\",\n   ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Roy Lichtenstein",
+  "replace": "Halftone",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Ben-Day shell that goes POW! in four colors and blows everyone back a panel",
+  "replace": "misprinted sunrise that goes POW! and tips everyone gently off the page",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "name\": \"Melting Clock Cannon\"",
+  "replace": "name\": \"Drowsy Hour Cannon\"",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Salvador Dalí",
+  "replace": "Mirage",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "The persistence of memory, weaponised: a golden orb that makes time go all droopy",
+  "replace": "Rolls out a small golden afternoon. Anyone near it feels three o’clock coming on and has to slow right down",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Answer the lobster” (Friday, +20 good vibes, and you get the melt power",
+  "replace": "The Oracle Radio” (Friday, +20 good vibes, and you learn to stretch time",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "friday.js (“Answer the lobster”)\",\n   ",
+  "replace": "friday.js (“The Oracle Radio”)\",\n   ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "  \"n\": \"Melting Clock Cannon\"",
+  "replace": "  \"n\": \"Drowsy Hour Cannon\"",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Cai Guo-Qiang",
+  "replace": "The Midnight Committee",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "name\": \"Cubist Scattergun",
+  "replace": "name\": \"Facets Scattergun",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "Pablo Picasso",
+  "replace": "Facets",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "angular shards. Rangers see you from every side at once and run toward the wrong one",
+  "replace": "slivers of cut glass, eight tiny reflections of you. Rangers chase the wrong seven",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "face back together” (Friday). Fix the Picasso face",
+  "replace": "mirror back together” (Friday). Mend the big nodding mirror",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "friday.js (“Put the face back together”)",
+  "replace": "friday.js (“Put the mirror back together”)",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/blasters.json",
+  "find": "  \"n\": \"Cubist Scattergun",
+  "replace": "  \"n\": \"Facets Scattergun",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/howto.json",
+  "find": "melt time, once the Lobster Phone",
+  "replace": "stretch time, once the Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/howto.json",
+  "find": "Melting Clock",
+  "replace": "Drowsy Hour",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "dancing figures, the screaming",
+  "replace": "dancing hares, the screaming",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "a lobster in a tiny top hat",
+  "replace": "an old radio with a very fine moustache",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "masterpieces by Monet, Van Gogh, Picasso and Dalí",
+  "replace": "masterpieces: Monet, Van Gogh, the Mirror Canyon and the Clockwork Orchard",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Put the face back together",
+  "replace": "Put the mirror back together",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Friday · Picasso\",\n     ",
+  "replace": "Friday · the Mirror Canyon\",\n     ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "       \"Cubist Scattergun",
+  "replace": "       \"Facets Scattergun",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "wind blew Picasso's Cubist Head apart. Biscuit",
+  "replace": "wind blew the big nodding mirror apart. Biscuit",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Cubist Head, four of them farther from the Man than the Head",
+  "replace": "mirror, four of them farther from the Man than the mirror",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Cubist Head and press E to put the face",
+  "replace": "Second Opinion, the big hand mirror, and press E to put it",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "where\": \"Picasso's Cubist Head\",\n     ",
+  "replace": "where\": \"The Second Opinion, in the Mirror Canyon\",\n     ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "vibes · Cubist Scattergun",
+  "replace": "vibes · Facets Scattergun",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "label\": \"Cubist Head\"\n      ",
+  "replace": "label\": \"The Second Opinion\"\n      ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "label\": \"Cubist Scattergun",
+  "replace": "label\": \"Facets Scattergun",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Answer the lobster",
+  "replace": "The Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Lobster Phone (Dalí)",
+  "replace": "Mirage",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "       \"Melting Clock Cannon\"",
+  "replace": "       \"Drowsy Hour Cannon\"",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "       \"Melt time (X",
+  "replace": "       \"Stretch time (X",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Lobster Phone is ringing. The thief bent time to get away, and it wants you to bend it",
+  "replace": "Oracle Radio is humming your name. The thief stretched a minute to get away, and it wants to let it snap",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Lobster Phone and press E to answer",
+  "replace": "Oracle Radio and press E to listen",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "melting clocks",
+  "replace": "sleepy sundials",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "back to the Lobster Phone.\",\n    ",
+  "replace": "back to the Oracle Radio.\",\n    ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "where\": \"The Lobster Phone, out past",
+  "replace": "where\": \"The Oracle Radio, out past",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Melting Clock Cannon · melt-time power",
+  "replace": "Drowsy Hour Cannon · the power to stretch time",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "Lobster Telephone",
+  "replace": "The Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "label\": \"Melting Clock Cannon\"",
+  "replace": "label\": \"Drowsy Hour Cannon\"",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "name\": \"Kusama’s lost dots",
+  "replace": "name\": \"The lost dots",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "story · Kusama’s dot camp",
+  "replace": "story · the dot camp",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/missions.json",
+  "find": "dancing figures\",\n     ",
+  "replace": "dancing hares\",\n     ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "art by Monet, Van Gogh, Picasso and Dalí",
+  "replace": "the art of the four gardens (Monet, Van Gogh, the Mirror Canyon, the Clockwork Orchard)",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "Rose Period Harlequin",
+  "replace": "Quick-Change Artist",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "like Picasso’s harlequins",
+  "replace": "for people who like to be somebody else by lunchtime",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "Lobster Phone",
+  "replace": "Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "Dalí sculpture that talks",
+  "replace": "radio that knows your name",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "       \"Melt time (X",
+  "replace": "       \"Stretch time (X",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "telephone with a lobster for a handset. In your dream it is a lobster in a tiny top hat with a very fine moustache who",
+  "replace": "velvet-voiced old valve radio with an enormous moustache of antenna wire. In your dream it trots past on four brass legs and",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "Lobster Telephone",
+  "replace": "Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "Answer the lobster",
+  "replace": "The Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/people.json",
+  "find": "sometimes a cubist mask. They",
+  "replace": "sometimes a painted festival mask. They",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "name\": \"Cubist Bull\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n",
+  "replace": "name\": \"Scrapyard Stag\",\n          \"sub\": \"By The Weld County Fair\",\n          \"chips\": [\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "bull made of flat, broken-up cubist shapes: angular legs, wonky glowing almond eyes, huge glowing horns, neon outlines",
+  "replace": "stag welded together from road signs and car bonnets, with rebar antlers that carry lanterns",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "artcars.js · buildCubist() · game",
+  "replace": "artcars.js · buildStag() · game",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "name\": \"Harlequin Carousel\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n",
+  "replace": "name\": \"Patchwork Carousel\",\n          \"sub\": \"By The Night Stitchers\",\n          \"chips\": [\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "spinning harlequin-pattern carousel with a little front cab, light bulbs round the rim, masks on the valance and acrobats' balls on poles that rise and fall",
+  "replace": "quilted hare, tortoise and heron going round under a stitched canopy, with a button for a finial and a cushion for every rider",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "buildHarlequin",
+  "replace": "buildPatchwork",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Dalí’s Mustache Mobile\",\n          \"sub\": \"After Salvador Dalí\",\n          \"chips\": [\n",
+  "replace": "Captain Whiskers\",\n          \"sub\": \"By The Dry Dock Crew\",\n          \"chips\": [\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Gold car with a giant curly mustache for a bumper, eyes on stalks, a canopy held up by crutches, a melting clock draped over the roof and ants marching along both sides",
+  "replace": "A walrus who is also a submarine, on wheels: brass portholes, a periscope that looks around, tusks, and very fine whiskers",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "buildMustache",
+  "replace": "buildWhiskers",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Space Elephant Walker\",\n          \"sub\": \"After Salvador Dalí\",\n          \"chips\": [\n",
+  "replace": "The Stilt Heron\",\n          \"sub\": \"By Reed & Lantern\",\n          \"chips\": [\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Dalí's elephant with a blanket, tusks and trunk, standing on super-thin stepping legs (the real wheels hide under a pedestal), with a saddle deck and an obelisk on top",
+  "replace": "A long-legged heron stepping along with a lantern pagoda on its back (the real wheels hide in the reeds underneath)",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "buildElephant",
+  "replace": "buildHeron",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Mask Parade Float\",\n          \"sub\": \"After Pablo Picasso\",\n          \"chips\": [\n",
+  "replace": "Faces of the Playa\",\n          \"sub\": \"By The Paper Heads\",\n          \"chips\": [\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "a rainbow neon rim, a wall of Picasso masks, a giant front mask with a neon sunburst and more masks on posts",
+  "replace": "five papier-mâché faces: sun, moon, fox, owl and wind. The flames come out of their mouths",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "artcars.js · buildMask() · game",
+  "replace": "artcars.js · buildFaces() · game",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "name\": \"Frida’s Garden\"",
+  "replace": "name\": \"Marigold Garden\"",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "After Frida Kahlo",
+  "replace": "By The Altar Gardeners",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Casa Azul blue garden float: a Frida portrait cut-out with a 3D flower crown, giant flowers, a monkey on a tile pedestal, a parrot on a perch and papel picado flags",
+  "replace": "flower altar on wheels: banks of marigolds, candles, strings of cut-paper bunting and hummingbirds that hover",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "artcars2.js · buildKahlo() · game",
+  "replace": "artcars2.js · buildMarigold() · game",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "name\": \"Boogie Woogie\",\n     ",
+  "replace": "name\": \"Pixel Quilt\",\n     ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "After Piet Mondrian",
+  "replace": "By Step Sixteen",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "White car with a Broadway Boogie Woogie deck: red, yellow and blue squares that travel along the side rails",
+  "replace": "A patchwork car whose rounded cells light up in turn like a step sequencer, playing a pattern of its own",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "buildMondrian",
+  "replace": "buildPixelQuilt",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Composition VIII",
+  "replace": "The Score",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "After Wassily Kandinsky",
+  "replace": "By The Sleeping Quartet",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Kandinsky's shapes come alive: a big haloed circle, a neon-edged triangle, a checkerboard grid, straight lines, floating dots and a mast with shapes orbiting it",
+  "replace": "A five-line staff that curls into a car. The notes are the seats, the clef is asleep, and a rest is having a rest",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "buildKandinsky",
+  "replace": "buildScore",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Soup Can Cruiser",
+  "replace": "Sticker Bomb Bus",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "After Andy Warhol",
+  "replace": "By Slow Mango & Sons",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "shiny silver car carrying a giant soup can (its label glows at night), a 2x2 pop-art portrait grid that changes colours, and a banana hood ornament",
+  "replace": "bus plastered in huge fruit-crate stickers, peeling at the corners: Slow Mango, Moon Cheese and a great many more",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "artcars2.js · buildWarhol() · game",
+  "replace": "artcars2.js · buildStickerBus() · game",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "name\": \"Radiant Baby\",\n     ",
+  "replace": "name\": \"Chalk Dragon\",\n     ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "After Keith Haring",
+  "replace": "By Detention Club",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "red Keith Haring car with his Radiant Baby up front shooting neon rays, and a big heart on a pole over the dance floor",
+  "replace": "dragon with blackboard skin that a whole school has chalked on. The chalk glows after dark",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "artcars2.js · buildHaring() · game",
+  "replace": "artcars2.js · buildChalkDragon() · game",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Infinity Pumpkin",
+  "replace": "Lantern Gourd",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "After Yayoi Kusama",
+  "replace": "By The Firefly Hotel",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "red car covered in white polka dots, carrying a giant yellow pumpkin with black dots, polka-dot tentacles, dotted balls on rods and glowing dot orbs",
+  "replace": "giant paper gourd with star-shaped windows, a leaf for a roof and a swarm of fireflies that live inside",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "artcars2.js · buildKusama() · game",
+  "replace": "artcars2.js · buildGourd() · game",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Son of Man Express",
+  "replace": "Cloud Commuter",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "After René Magritte",
+  "replace": "By The 8:15 Society",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "The man in the bowler hat with a floating green apple, a sky wall behind him, drifting clouds, a smoking pipe on the nose and plaques that say \\\"Ceci n'est pas une voiture.\\\" (This is not a car.)",
+  "replace": "A little locomotive whose smoke is a cloud on a string. It rains glitter. The station clock has stopped at 8:15.",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "buildMagritte",
+  "replace": "buildCloudCommuter",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Cut-Out Dancer",
+  "replace": "Paper Reef",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "After Henri Matisse",
+  "replace": "By Two Pairs of Scissors",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "big blue paper-cut dancer surrounded by fronds, leaves and coral shapes, an Icarus hood ornament and floating stars",
+  "replace": "reef of layered paper coral with paper fish that sway in a current nobody else can feel",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "buildMatisse",
+  "replace": "buildPaperReef",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "Lips Sofas (4",
+  "replace": "Sir Boing the sofa (4 of him",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/rides.json",
+  "find": "label\": \"Lips Sofa\"\n      ",
+  "replace": "label\": \"Sir Boing\"\n      ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/style.json",
+  "find": "       \"Melting time turns",
+  "replace": "       \"Stretching time turns",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/style.json",
+  "find": "cubist masks",
+  "replace": "papier-mâché masks: sun, moon, fox, owl, cloud, cat, flower and wave",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/data/style.json",
+  "find": "each inspired by one artist: Van Gogh, Monet, Picasso, Dalí, Hokusai, Kahlo, Klimt, Mondrian, Kandinsky, Warhol, Haring, Kusama, Munch, Magritte, Matisse and Seurat",
+  "replace": "seven after old masters (Van Gogh, Monet, Hokusai, Klimt, Munch and Seurat) and thirteen dreamed up by the camps, from the Scrapyard Stag to the Paper Reef",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/index.html",
+  "find": "Infinity Pumpkin",
+  "replace": "Lantern Gourd",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/sample.html",
+  "find": "Infinity Pumpkin art car at sunset on the playa: a red polka-dot float with a giant dotted pumpkin and candy-striped tentacles",
+  "replace": "Lantern Gourd art car at sunset on the playa: a giant paper gourd with star-shaped windows",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/sample.html",
+  "find": "Infinity Pumpkin', who: 'After Yayoi Kusama",
+  "replace": "Lantern Gourd', who: 'By The Firefly Hotel",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/sample.html",
+  "find": "artcars2.js', 'buildKusama()'] },\n",
+  "replace": "artcars2.js', 'buildGourd()'] },\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/sample.html",
+  "find": "Radiant Baby', who: 'After Keith Haring",
+  "replace": "Chalk Dragon', who: 'By Detention Club",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/sample.html",
+  "find": "yellow float drawn all over with Haring’s dancing people, with a glowing heart held up on a pole",
+  "replace": "dragon with blackboard skin that a whole school has chalked on. The chalk glows after dark",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/sample.html",
+  "find": "artcars2.js', 'buildHaring()'] },\n",
+  "replace": "artcars2.js', 'buildChalkDragon()'] },\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "docs/bible/sample.html",
+  "find": "After Jackson Pollock",
+  "replace": "Splatterwork",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "economy.js",
+  "find": "Melting Clock",
+  "replace": "Drowsy Hour",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "pieces of the cubist face\nfunction",
+  "replace": "pieces of the big nodding mirror\nfunction",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": " ownMat(0x161616);\n  const",
+  "replace": " ownMat(0xdff4ff, { flatShading: true, emissive: 0x9ad8ff, emissiveIntensity: .5 });\n  const",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "SphereGeometry(.18, 10, 8), ownMat(0xffffff), -.15, .12, .5), mesh(new THREE.SphereGeometry(.09, 8, 6), k, -.15, .12, .66",
+  "replace": "OctahedronGeometry(.34), k, -.3, .4, .35",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "with the Picasso",
+  "replace": "in the Mirror Canyon",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "title: 'Put the face back together',",
+  "replace": "title: 'Put the mirror back together',",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "Piece of the face ${F().got",
+  "replace": "Piece of mirror ${F().got",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "Picasso face",
+  "replace": "big nodding mirror",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "Cubist Head and press E to put the face back",
+  "replace": "Second Opinion, the big hand mirror, and press E to put it back together",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "r + 4 ? 'Put the face back together' ",
+  "replace": "r + 4 ? 'Put the mirror back together' ",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "nose is on the side and both eyes are on the left. Perfect",
+  "replace": "big mirror looks you up and down, and nods. It says the scarf was the right choice",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "a telephone is ringing. It sounds like a lobster",
+  "replace": "an old radio has switched itself on. It is asking for you by name",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "Answer the lobster",
+  "replace": "The Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "Lobster Phone is ringing. Go to it and press E to answer.' : st === 1 ? (n < 7 ? `Find the 7 melting clocks and press E to take each one. Found: ${n} of 7.` : 'You have all 7 clocks! Go back to the Lobster Phone and press E.') : 'You already know how to bend time. Go to the Lobster Phone",
+  "replace": "Oracle Radio is humming your name. Go to it and press E to listen.' : st === 1 ? (n < 7 ? `Find the 7 sleepy sundials and press E to pick each one up. Found: ${n} of 7.` : 'You have all 7 sundials! Go back to the Oracle Radio and press E.') : 'You already know how to stretch time. Go to the Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "lobster clears its throat. \"The thief bent time",
+  "replace": "moustache crackles. \"The thief stretched a minute",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "friday.js",
+  "find": "bent it back.\"\\n\\nIt clicks a claw",
+  "replace": "let it snap back.\"\\n\\nA valve blinks",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "fx.js",
+  "find": "03 * sin(uTime * 60",
+  "replace": "015 * sin(uTime * 24",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "fx.js",
+  "find": "edge pulse (red/blue ranger lights)",
+  "replace": "edge: the ranger lights roll from amber to blue and back, once a second, never a hard switch",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "fx.js",
+  "find": "9, .1, .15), vec3(.1, .3, 1.), step(0., sin(uTime * 9.))) * .22",
+  "replace": "95, .52, .12), vec3(.12, .34, 1.), .5 + .5 * sin(uTime * 6.)) * .2",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "game.js",
+  "find": "stadenco.js?v=3';\nimport * as B2B from",
+  "replace": "stadenco.js?v=3';\nimport {playaMask} from './artkit.js?v=1';\nimport * as B2B from",
+  "why": "the eight Cubist masks become eight original festival masks (painted in artkit.js)"
+ },
+ {
+  "file": "game.js",
+  "find": "Picasso masks",
+  "replace": "festival masks: eight papier-mâché faces, painted in artkit.js",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "function drawCubistMask(g,ox,oy,S,seed){\n  const r=mulberry32(seed*7919+13);const RR=(a,b)=>a+(b-a)*r();const pk=a=>a[Math.floor(r()*a.length)];\n  const PAL=['#f2c14e','#e4572e','#29335c','#f3a712','#8fbf6a','#4f86c6','#f4efe6','#d7263d','#2e294e','#ffb5c2','#2ec4b6','#ff9f1c'];\n  const X=v=>ox+v*S,Y=v=>oy+v*S;g.save();g.lineJoin='round';g.lineCap='round';\n  // face outline: a lopsided oval\n  g.beginPath();const pts=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const rx=.4+RR(-.04,.05),ry=.46+RR(-.04,.04);pts.push([.5+Math.cos(a)*rx*(Math.cos(a)>0?RR(.9,1.1):1),.5+Math.sin(a)*ry]);}\n  pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.closePath();g.save();g.clip();\n  const c1=pk(PAL),c2=pk(PAL),c3=pk(PAL);g.fillStyle=c1;g.fillRect(X(0),Y(0),S,S);\n  const sx=RR(.38,.6);g.fillStyle=c2;g.beginPath();g.moveTo(X(sx+RR(-.15,.15)),Y(0));g.lineTo(X(1),Y(0));g.lineTo(X(1),Y(1));g.lineTo(X(sx+RR(-.15,.15)),Y(1));g.fill();\n  g.fillStyle=c3;g.globalAlpha=.85;g.beginPath();g.moveTo(X(RR(0,.3)),Y(RR(.55,.75)));g.lineTo(X(RR(.4,.7)),Y(RR(.6,.8)));g.lineTo(X(RR(.2,.5)),Y(1));g.lineTo(X(0),Y(1));g.fill();g.globalAlpha=1;\n  g.restore();g.strokeStyle='#111';g.lineWidth=S*.045;g.stroke();\n  // eyes: one frontal almond, one profile shape, at different heights\n  const eye=(cx,cy,w,h,kind)=>{g.beginPath();if(kind===0){g.moveTo(X(cx-w),Y(cy));g.quadraticCurveTo(X(cx),Y(cy-h*1.6),X(cx+w),Y(cy));g.quadraticCurveTo(X(cx),Y(cy+h*1.6),X(cx-w),Y(cy));}else if(kind===1){g.ellipse(X(cx),Y(cy),w*S,h*S,RR(-.5,.5),0,Math.PI*2);}else{g.moveTo(X(cx-w),Y(cy+h));g.lineTo(X(cx+w),Y(cy));g.lineTo(X(cx-w*.6),Y(cy-h));g.closePath();}\n    g.fillStyle='#ffffff';g.fill();g.lineWidth=S*.03;g.stroke();g.beginPath();g.arc(X(cx+RR(-w*.3,w*.3)),Y(cy),S*h*.6,0,Math.PI*2);g.fillStyle=pk(['#111','#1d3557','#3a0ca3']);g.fill();};\n  eye(RR(.28,.36),RR(.36,.44),RR(.08,.11),RR(.045,.06),0);eye(RR(.62,.72),RR(.3,.5),RR(.07,.1),RR(.05,.08),Math.floor(r()*3));\n  // long profile nose\n  g.beginPath();const nx=RR(.45,.55);g.moveTo(X(nx),Y(.3));g.lineTo(X(nx+RR(.08,.16)),Y(.62));g.lineTo(X(nx-RR(0,.05)),Y(.66));g.fillStyle=pk(PAL);g.fill();g.lineWidth=S*.03;g.stroke();\n  // mouth and brows\n  g.beginPath();const my=RR(.74,.8),mx=RR(.42,.56);g.moveTo(X(mx-.12),Y(my));g.quadraticCurveTo(X(mx),Y(my+RR(-.06,.06)),X(mx+.12),Y(my-RR(0,.04)));g.lineWidth=S*.035;g.stroke();\n  g.beginPath();g.moveTo(X(.2),Y(RR(.26,.3)));g.lineTo(X(.42),Y(RR(.22,.3)));g.moveTo(X(.58),Y(RR(.2,.32)));g.lineTo(X(.82),Y(RR(.24,.34)));g.lineWidth=S*.03;g.stroke();\n  g.restore();\n}\nconst maskAtlas=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');for(let i=0;i<MASK_N;i++)drawCubistMask(g,(i%4)*256,Math.floor(i/4)*256,256,i+1);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})();\nconst",
+  "replace": "const maskAtlas=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');for(let i=0;i<MASK_N;i++)playaMask(g,(i%4)*256,Math.floor(i/4)*256,256,i);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})();\nconst",
+  "why": "the eight Cubist masks become eight original festival masks (painted in artkit.js)"
+ },
+ {
+  "file": "game.js",
+  "find": "drawCubistMask(c.getContext('2d'),0,0,256,i+1",
+  "replace": "playaMask(c.getContext('2d'),0,0,256,i",
+  "why": "the eight Cubist masks become eight original festival masks (painted in artkit.js)"
+ },
+ {
+  "file": "game.js",
+  "find": "Melting the clocks",
+  "replace": "Waking the Mirage",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "buildArtCar(type){\n  const g",
+  "replace": "buildArtCar(type){\n  // the four first cars are built in artcars0.js; the shapes below only stand in when that file did not load\n  if(AC0)try{let ls=null;if(type==='fish'){ls=makeLasers(4,[0x46f1ff,0xff4fa8],90);ls.position.set(0,8,-.6);}const a=AC0.buildFirstCar(type,{lasers:ls});if(a)return a;}catch(e){console.warn('first car',type,e);}\n  const g",
+  "why": "the four first cars now come from artcars0.js"
+ },
+ {
+  "file": "game.js",
+  "find": "R(4,12),lod};\n  for",
+  "replace": "R(4,12),modUpdate:a.update||null,lod};\n  for",
+  "why": "the four first cars now come from artcars0.js"
+ },
+ {
+  "file": "game.js",
+  "find": "Rose Period Harlequin",
+  "replace": "Quick-Change Artist",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "6*Math.min(1,l*1.8);poofCol[i*3+1]=.85",
+  "replace": "15*Math.min(1,l*1.8);poofCol[i*3+1]=.6",
+  "why": "flashing (G38): the flame cannon lights the ground with a swell, not a hard flash"
+ },
+ {
+  "file": "game.js",
+  "find": "3);poofLight.intensity=poofFlash*1800;",
+  "replace": "2.4);poofLight.intensity+=(poofFlash*1100-poofLight.intensity)*Math.min(1,dt*9); // the glow swells with the flame, it does not snap on",
+  "why": "flashing (G38): the flame cannon lights the ground with a swell, not a hard flash"
+ },
+ {
+  "file": "game.js",
+  "find": "art by Monet, Van Gogh, Picasso and Dalí",
+  "replace": "the art of the four gardens (Monet, Van Gogh, the Mirror Canyon and the Clockwork Orchard)",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "artists} of 4 artists. Finishing",
+  "replace": "artists} of 4 gardens. Finishing",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Surreal conversations',st.surreal||0],['Soft clocks",
+  "replace": "Chats with dream folk',st.surreal||0],['Sleepy sundials",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "eyeball, 11 melting clock, 12 fish, 13 lobster",
+  "replace": "lantern, 11 sundial, 12 fish, 13 teapot",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "5,0,1.5,0,0,0,0,.36,.36,.36);add(cyl,10,6,0,1.52,.33,Math.PI/2,0,0,.15,.03,.15);add(cyl,10,3,0,1.52,.355,Math.PI/2,0,0,.075,.02,.075",
+  "replace": "8,0,1.52,0,0,0,0,.34,.36,.34);add(cyl,10,3,0,1.87,0,0,0,0,.15,.06,.15);add(cyl,10,3,0,1.19,0,0,0,0,.13,.05,.13);for(const s of[-1,1])add(sph,10,3,s*.12,1.56,.31,0,0,0,.035,.05,.03",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "box,11,3,0,1.6,.08,0,0,0,.03,.2,.02);add(box,11,3,.07,1.52,.08,0,0,.9,.03,.15,.02);",
+  "replace": "cone,11,7,0,1.52,.16,Math.PI/2,0,0,.05,.18,.05);for(let i=0;i<8;i++){const a=i/8*TAU;add(cone,11,8,Math.sin(a)*.45,1.52+Math.cos(a)*.45,0,0,0,-a,.08,.16,.05);}",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "5,.04,0,0,0,.26,.3,.44);for(const s of[-1,1]){add(cyl,13,9,s*.1,1.85,.15,-.5,0,s*.3,.012,.6,.012);add(cone,13,9,s*.45,1.2,.25,Math.PI/2,0,s*.4,.12,.32,.08);}",
+  "replace": "48,0,0,0,0,.36,.32,.36);add(cone,13,9,.44,1.56,0,0,0,-.75,.09,.34,.09);add(tor,13,9,-.4,1.5,0,0,0,0,.14,.17,.14);add(sph,13,8,0,1.84,0,0,0,0,.07,.07,.07);for(const s of[-1,1])add(sph,13,3,s*.12,1.54,.33,0,0,0,.035,.05,.03);",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Dalí mustache",
+  "replace": "walrus moustache",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "cone,15,3,s*.17,1.42,.3,0,0,-s*1.25,.035,.32,.035);add(cone,15,3,s*.33,1.56,.3,0,0,-s*.2,.02,.2,.02",
+  "replace": "sph,15,3,s*.09,1.41,.3,0,0,-s*.35,.11,.055,.05);add(sph,15,3,s*.19,1.37,.27,0,0,-s*.8,.07,.04,.04",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "y-=d*d*1.6;z+=d*.15;} // melt the clock face downward",
+  "replace": "z+=d*.12;} // the sundial nods forward: it is asleep",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Dalí's playa",
+  "replace": "the Mirage (dali.js)",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "console.warn('Dali module failed",
+  "replace": "console.warn('Mirage module failed",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "I am running late. Or melting. Same thing.','What time is it? Soft o’clock.','Never wind me before noon",
+  "replace": "Shh. It’s ten past nap.','I tell the time. I never tell it to hurry.','Is it tomorrow yet? Wake me when it is",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Check my second drawer. No, the other one.','I keep my feelings in the bottom drawer.','Want a drawer? I have plenty",
+  "replace": "Nothing for you today. Tomorrow you get two nothings.','The pigeon reads the postcards first. I pretend not to know.','Do I look like a man who loses letters? Don’t answer that",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Hello? Is it me you’re calling?','Lobsters are the telephones of the sea.','Pinch me, I’m dreaming",
+  "replace": "I’m a little early. So is the milk.','Everything looks better after four minutes.','Careful, I’m full of opinions and nearly boiling",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "I see you. I see everything.','Don’t blink. I never do.','Your aura is very orange today",
+  "replace": "Follow me. I have no idea where I’m going, but it will be well lit.','I was a very good idea once. Then somebody hung me on a stick.','Moths. Lovely people. No sense of personal space",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "My mustache is an antenna to the dream.','Wax on. Wax forever.','I am not a man. I am a mustache with a man attached",
+  "replace": "Go on. Everybody wants a hug until they read the label.','I had a drink in April. I’m fine.','I’m not prickly. I’m well defended",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "The view is better from up here, darling.','The elephants taught me everything.','Mind my ankles",
+  "replace": "There’s a robin upstairs. We share the rent.','I can see your camp from here. You left a sock out.','Going down is the hard part. I’ve been up since Tuesday",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "I am not lost. The ocean is.','Glub. That means hello.','Have you seen my bicycle? It swims",
+  "replace": "He drives. I just hold the bowl.','We came for the sea. There has been a mix-up.','Blub. He says hello. He says everything is hello",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "am not on fire. I am on inspiration.','Warm, isn’t it?','Sit by me, I’m cozy",
+  "replace": "only have the one evening, so let’s make it a long one.','Lovely party. Please nobody sing Happy Birthday.','I’m shorter than I was at lunch",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "giant elephants striding over the city",
+  "replace": "lost lighthouses striding over the city, looking for the sea",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "the seven soft clocks\n  CLOCK",
+  "replace": "the seven sleepy sundials\n  CLOCK",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": ");\n  // lobster telephone, out past",
+  "replace": ");\n  // the Oracle Radio, out past",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "lips sofas double as bounce pads",
+  "replace": "Sir Boing the sausage-dog sofa doubles as a bounce pad",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "floating eyes watch",
+  "replace": "doors that peep at",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "surreal walkers",
+  "replace": "the dream folk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "lobster phone rings",
+  "replace": "the Oracle Radio tunes itself in",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "lips bounce pads",
+  "replace": "Sir Boing",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "drawer Venus refills its drawers",
+  "replace": "the Lost Property Owl finds something new",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "The drawers are empty. Venus is restocking",
+  "replace": "Every little door is empty. The Lost Property Owl is out looking for more",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "soft pocket watch','tiny crutch','single ant (friendly)','drawer knob','dream sticker','melted crayon','mustache wax",
+  "replace": "left sock','brass whistle','very small umbrella','key to somewhere else','dream sticker','half a crayon','single glove (friendly)",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "You open one of Venus’s drawers and find a ${item}",
+  "replace": "The Lost Property Owl opens a little door and hands you a ${item}. Nobody has claimed it in years",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "surreal chat",
+  "replace": "chat with the dream folk",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "kbd>E</kbd>Answer the lobster';\n  if(dali",
+  "replace": "kbd>E</kbd>Listen to the Oracle Radio';\n  if(dali",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Open a drawer",
+  "replace": "Ask the Lost Property Owl",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Take the soft clock",
+  "replace": "Pick up the sleepy sundial",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "clockhead',drawerman:'drawer man',lobsterhead:'lobster-head',eyehead:'eye-head',mustache:'mustache',stilts:'stilt walker',fishhead:'fish-head',burningcoat:'burning coat",
+  "replace": "sundial in pyjamas',drawerman:'letterbox man',lobsterhead:'teapot-head',eyehead:'lantern-head',mustache:'cactus-head',stilts:'stilt walker',fishhead:'goldfish',burningcoat:'candle-head",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "lobster is calling','You lift the lobster to your ear. A velvet voice with an enormous mustache purrs: \"Phoenix. Time on this playa has gone soft. Seven clocks are melting across the city. Gather them before they drip away, and I will teach you to bend the hours.\"','Collect the clocks",
+  "replace": "Oracle Radio','The valves glow, the dial spins to a number that isn’t on it, and a velvet voice purrs from under an enormous moustache of antenna wire: \"Phoenix. Seven sundials have nodded off around the city, and it has been a quarter past three for days. Carry them home to me before the whole playa sleeps in, and I will teach you to stretch a minute.\"','Collect the sundials",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "melting clocks. They show as purple marks on your map.');},'Hang up",
+  "replace": "sleepy sundials. They show as purple marks on your map.');},'Switch it off",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Magnificent. Hold the hours loosely, and they will stretch for you.\" Warmth pours through the lobster and into your hands. You can now melt",
+  "replace": "Seven yawns, safe and sound. Listen closely: a minute is only a rubber band that nobody has pulled.\" The valves hum, and the hum settles in your fingers. You can now stretch",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "stunts.','Melt it',()=",
+  "replace": "stunts.','Stretch it',()=",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "bender','Press X to melt",
+  "replace": "stretcher','Press X to stretch",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "clocks still melting",
+  "replace": "sundials still snoring",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Sweet dreams, Phoenix.\" The lobster clicks its claws and hangs up",
+  "replace": "This is the Oracle Radio, closing down for the night. Mind the stairs.\" The moustache twitches and the valves go dark",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "clocks gathered. The lobster telephone is ringing out past the Temple.');else floatText(`Soft clock",
+  "replace": "sundials gathered. The Oracle Radio is humming your name out past the Temple.');else floatText(`Sleepy sundial",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "addKarma(5,'soft clock');\n}\nfunction",
+  "replace": "addKarma(5,'sleepy sundial');\n}\nfunction",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "clocks found. Answer the lobster telephone out past the Temple at 11:30.':`Find the melting clocks",
+  "replace": "sundials found. Take them to the Oracle Radio out past the Temple at 11:30.':`Find the sleepy sundials",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "m.material.emissiveIntensity=(Math.sin(t*16)>0)===!!i?6:.3;});",
+  "replace": "const k=.5+.5*Math.sin(t*(SB.reduceFlash()?5:9)+i*Math.PI);m.material.emissiveIntensity=.5+(SB.reduceFlash()?1.6:3.5)*k*k;}); // the two lamps swell in turn, 1.4 times a second, never a hard switch",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "game.js",
+  "find": "Picasso, Dalí",
+  "replace": "the Mirror Canyon, the Clockwork Orchard",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "=\nlet MS=null,AC",
+  "replace": "=\nlet MS=null,AC0=null,AC",
+  "why": "the four first cars now come from artcars0.js"
+ },
+ {
+  "file": "game.js",
+  "find": "AC=null;}\n  try{AC2",
+  "replace": "AC=null;}\n  try{AC0=AC&&await import('./artcars0.js?v=1');}catch(e){console.warn('artcars0.js failed to load',e);AC0=null;} // after artcars.js, which hands the shared kit its materials\n  try{AC2",
+  "why": "the four first cars now come from artcars0.js"
+ },
+ {
+  "file": "game.js",
+  "find": "Pablo Picasso',dali:'Salvador Dalí",
+  "replace": "the Mirror Canyon',dali:'the Clockwork Orchard",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Picasso co-invented Cubism, showing a face from several angles at once. African and Iberian masks shaped his breakthrough, and he moved through Blue, Rose and Cubist periods",
+  "replace": "The Mirror Canyon was built by eleven burners who could not agree on what a mirror is for. Nothing in it shows you quite what is there. Several people have proposed to themselves here",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Dalí called his soft watches \"the camembert of time\". He painted dreams with photographic precision so the impossible would feel real",
+  "replace": "In the Clockwork Orchard, time grows on trees and has to be picked by hand before it goes off. The gardeners come at five to nine. They have always come at five to nine",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "  pic_bull:'Picasso’s \"Guernica\" (1937) protested the bombing of a Basque town. The bull and horse are its central figures.',\n  pic_weeping:'\"The Weeping Woman\" (1937) uses fractured, acidic colors to show grief.',\n  pic_harlequin:'In his Rose Period Picasso painted circus performers and harlequins in warm pinks.',\n  dali_hand_egg:'\"Metamorphosis of Narcissus\" (1937) pairs a kneeling figure with a hand holding an egg that sprouts a flower.',\n  dali_spindly_horse:'In \"The Temptation of St Anthony\" (1946), animals walk on impossibly long, thin legs.',\n",
+  "replace": "  pic_masks:'Every mirror in the stack keeps its own weather. Take a coat for the fourth one.',\n  pic_head:'Ask it how you look. It always nods. It nods at everybody, but do not spoil it for the others.',\n  pic_bull:'The whale has been crossing this screen since the gate opened. It should reach the last panel in about three years.',\n  pic_weeping:'Somebody stood a puddle up to look behind it. The town in it was on the way to the seaside, and still is.',\n  pic_harlequin:'Three mirrors, four hats, no curtain. The record is eleven costumes in one minute, held by a retired dentist.',\n  dali_hand_egg:'She has kept the same hour since 1911 and gives a little of it to every sapling.',\n  dali_spindly_horse:'The highest minutes are the ripest. Somebody has to go up there.',\n  dali_ants_clock:'Half an hour, cut fresh this morning. The caterpillar eats one second every second, so it comes out right.',\n",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Untitled'}`,`After ${ARTIST",
+  "replace": "Untitled'}`,`${/^the /.test(ARTIST_NAME[m.def.artist])?'In':'After'} ${ARTIST",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "admired the masters",
+  "replace": "walked all four gardens",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "artists} of 4 artists`);\n}\n//",
+  "replace": "artists} of 4 gardens`);\n}\n//",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "attributes.color.clone()",
+  "replace": "attributes.color.clone());if(src.attributes.lit)geo.setAttribute('lit',src.attributes.lit.clone()",
+  "why": "the far version of a car must keep the baked night light, or cars go dark at distance"
+ },
+ {
+  "file": "game.js",
+  "find": "======= melting time (bullet",
+  "replace": "======= stretching time (bullet",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "in a dream might teach you to bend",
+  "replace": "on the radio might teach you to stretch",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "re-solidifying",
+  "replace": "springing back",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "stuntText('Time melts','The world",
+  "replace": "stuntText('Time stretches','The world",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "meltPower&&['X','Melt time'],",
+  "replace": "meltPower&&['X','Stretch time'],",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Math.sin(performance.now()*.012)>0?'#ff3b2e':'#3b7bff'",
+  "replace": "`hsl(${35+175*(.5+.5*Math.sin(performance.now()*.006))},95%,62%)`",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "Math.sin(now*.014)>0,r=(big?16:10)+Math.sin(now*.007)*3;",
+  "replace": ".5+.5*Math.sin(now*.009),r=(big?16:10)+Math.sin(now*.007)*3; // swells about once and a half a second, never a hard blink",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "game.js",
+  "find": "stroke();\n    if(on){mctx.fillStyle",
+  "replace": "stroke();\n    {mctx.fillStyle",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "game.js",
+  "find": "big?8:5.5)/k,0,TAU",
+  "replace": "big?8:5.5)*(.55+.45*on)/k,0,TAU",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "index.html",
+  "find": "animation:flash .3s steps(2) infinite",
+  "replace": "animation:flash .7s ease-in-out infinite",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "index.html",
+  "find": "animation:flash .5s steps(2) infinite",
+  "replace": "animation:flash .8s ease-in-out infinite",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "index.html",
+  "find": "animation:flash .6s steps(2) infinite",
+  "replace": "animation:flash .8s ease-in-out infinite",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "index.html",
+  "find": ".9s steps(2)",
+  "replace": "1.1s ease-in-out",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "index.html",
+  "find": "hurtFlash{0%{opacity:1}100%{opacity:0}",
+  "replace": "hurtFlash{0%{opacity:0}25%{opacity:.8}100%{opacity:0}",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "index.html",
+  "find": "ecFlash .45s ease-out}\n@keyframes",
+  "replace": "ecFlash .7s ease-in-out}\n@keyframes",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "index.html",
+  "find": "opacity:.85}100%{opacity",
+  "replace": "opacity:0}40%{opacity:.5}100%{opacity",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "index.html",
+  "find": "Persistence of Memory",
+  "replace": "Seven Sleepy Sundials",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "index.html",
+  "find": "Melt time, once the Dream",
+  "replace": "Stretch time, once the Oracle Radio",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "props.js",
+  "find": "(t * 1.3 % 1) < .08; strobe.material.opacity = on ? 1 : 0; strobeM.emissiveIntensity = on ? 6 : .3;",
+  "replace": "Math.max(0, Math.sin(t * 5)) ** 6; strobe.material.opacity = on; strobeM.emissiveIntensity = .3 + 5 * on;   // a beacon that swells (0.8 a second), it does not blink",
+  "why": "flashing (G38): eased, slower, never a hard switch"
+ },
+ {
+  "file": "sides.js",
+  "find": "== S44: Kusama's lost dots",
+  "replace": "== S44: the lost dots",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "glowing line figure, one arm",
+  "replace": "glowing chalk hare, one arm",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": " 0, 3.6, 0)); L(0",
+  "replace": " 0, 3.6, 0)); for (const s of [-1, 1]) L(s * .16, 3.9, s * (.3 + pose * .12), 4.85 - (s > 0 ? pose * .3 : 0)); L(0",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "n < 7 ? `Figure ${n + 1",
+  "replace": "n < 7 ? `Hare ${n + 1",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "the Dalí lips bounce pad",
+  "replace": "Sir Boing, the bounce sofa,",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "title: 'Kusama’s lost dots",
+  "replace": "title: 'The lost dots",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "glowing figures dancing",
+  "replace": "glowing hares dancing",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "dancing figures', setup",
+  "replace": "dancing hares', setup",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "glowing chalk figures dance around",
+  "replace": "glowing chalk hares dance around",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "figure is dancing near 4:45. Go and say hello.' : `Each figure",
+  "replace": "hare is dancing near 4:45. Go and say hello.' : `Each hare",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "sides.js",
+  "find": "figures', 'neon'); later(() => X().toast('The last figure",
+  "replace": "hares', 'neon'); later(() => X().toast('The last hare",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "story.js",
+  "find": "Math.random() < .5 ? .1 : 1.2;",
+  "replace": ".62 + .38 * Math.sin(seq.t * 13);   // it gutters twice a second, it does not strobe",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "story.js",
+  "find": "A lobster in a tiny top hat, with a very fine moustache, clicks one claw at you",
+  "replace": "An old radio with a very fine moustache of wire trots past on four brass legs, turns its own dial",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ },
+ {
+  "file": "trip.js",
+  "find": "flat circle. Or a soft clock",
+  "replace": "rubber band. Somebody is pulling it",
+  "why": "G28: original work and name in place of an imitation of a named artist"
+ }
+]
