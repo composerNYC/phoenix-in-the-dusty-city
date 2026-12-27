@@ -92,6 +92,8 @@ app.whenReady().then(async () => {
       for (const e of X) { while (st.length && st[st.length - 1].ts + st[st.length - 1].dur <= e.ts) st.pop(); if (st.length) own[st[st.length - 1].name] -= e.dur; own[e.name] = (own[e.name] || 0) + e.dur; if (!st.some(q => q.name === e.name)) tot[e.name] = (tot[e.name] || 0) + e.dur; st.push(e); }
       const show = O => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, 28).map(([k, v]) => (v / 1000 / n).toFixed(2) + ' ' + k).join('\n'); console.log('TRACE frames ' + n + '\nTOTAL\n' + show(tot) + '\nOWN\n' + show(own)); fs.unlinkSync(file);
     }
+    // how fast is this Mac right now? The same sum in the page, best of 6: about 17 on a rested M2. A hot, busy or battery-saving Mac shows more, and every ms above grows with it.
+    m.probe = await js(`(()=>{let b=1e9;for(let k=0;k<6;k++){const t=performance.now();let a=k;for(let i=0;i<1.2e7;i++)a=Math.imul(a^i,16777619)+i|0;b=Math.min(b,performance.now()-t);window.__pr=a;}return +b.toFixed(1);})()`);
     if (process.env.PROFILE) {   // where the main thread's time goes: self and total ms per frame by function
       const D = win.webContents.debugger; if (!D.isAttached()) D.attach(); await D.sendCommand('Profiler.enable'); await D.sendCommand('Profiler.setSamplingInterval', { interval: 200 });
       await D.sendCommand('Profiler.start'); const f0 = await js('__game.renderer.info.render.frame'); await sleep(3000); const f1 = await js('__game.renderer.info.render.frame'); const { profile: P } = await D.sendCommand('Profiler.stop');

@@ -1,4 +1,4 @@
-// Every light, fog and grade value the environment code sets, at many hours and weathers. Run on two builds and diff the output (G3).
+// Every light, fog and grade value the environment code sets, at many hours and weathers. Run on two builds and diff the output (G3). uRays depends on where the camera happens to look, so it may differ between two runs of the same build.
 (async()=>{const g=__game,S=g.state,out={};S.landed=true;S.nextStorm=S.nextRain=1e9;const f=v=>typeof v==='number'?+v.toFixed(5):v.isColor?[v.r,v.g,v.b].map(x=>+x.toFixed(5)):v.isVector2?[f(v.x),f(v.y)]:v.isVector3?[f(v.x),f(v.y),f(v.z)]:null;
 const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;await new Promise(r=>setTimeout(r,200));g.P.pos.set(0,0,80);
 for(const [d,r] of[[0,0],[.6,0],[0,.7]])for(const h of[0,3,4.6,5.5,6,6.4,7.5,9,13,16.2,17.4,17.9,18.3,19,20,22.5]){S.time=h;S.dust=S.dustTarget=d;S.rain=S.rainTarget=r;g.step(1,1e-6);const o=out[h+' dust'+d+' rain'+r]={};
