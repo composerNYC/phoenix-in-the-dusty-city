@@ -12,3 +12,15 @@ Read `docs/graphics/PLAN.md` sections 2, 4 (rules + your items), 5, 6.2 and appe
 - New geometry is merged and shares materials. Draw calls are what this game runs out of.
 - No commercial music or images. Everything is made in code unless the plan says otherwise.
 - Commit messages end with: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`
+
+## Learned in Phase 0 (2026-12-27)
+
+- **No `flat` varyings in any shader** (one took 57 GB of graphics memory and 500 ms frames on this Mac). **No `discard` in shared opaque shaders**: cut-outs have their own batch material in `gfx/batch.js`.
+- Plain MeshStandard/MeshBasic materials with a normal colour map join the shared batches for free. `onBeforeCompile`, other maps, transparency, skinning or a mirrored scale cost one call each.
+- Hooks: a new module is plugged in by changing its `null` line in `gfx/index.js` (SURF, KIT, LM, POST, FIRE); raise its `?v` in `game.js`. PEOPLE, PHX, HUD and MENU are wired directly in `game.js`. The light and look API is at the top of `gfx/look.js`; sprites go through `VFX.glow` / `VFX.quad`; sign pictures through `ATLAS.add`.
+- Everything that blinks goes through `LOOKS.SAFE` (`window.__reduceFlash` mirrors it for older modules). At most 3 a second, 1 with Reduce flashing.
+- A canvas copied to the page again and again needs `getContext('2d', {})`.
+- `test/gfx/check.sh` after every edit: syntax of every module and cache tags. `artCarTypes` in `worldhash.js` is now **e43d0fb9** (new names); the other values are unchanged.
+- **Timing is only worth reading when `probe` in the ROW line is about 16.4** (a hot, busy or empty Mac gives slow numbers). Limits on High at 2160x1350 (`PR=1.5`), art cars pinned: 22 ms median and 900 calls now, 20 ms and 700 at the end. The Man has almost no room: about 21 ms.
+- **Battery:** check `pmset -g batt` before a test run. Under 25% and discharging: keep coding and commit often, but do not start Electron.
+- The owner decided (2026-12-27): Phoenix is a person with a golden beak mask, burners have natural proportions.
