@@ -317,7 +317,7 @@ function buildStarry() {
   const len = 12.6;
   return finishCar('starry', g, {
     deck, seat: [0, deck, 4.2], dancers: [[-.7, deck, 1.9], [.8, deck, .3], [-.6, deck, -1.6], [.7, deck, -3.0]],
-    poofers: [[-1.1, deck, -4.5], [1.1, deck, -4.5]], spotColor: 0x7fb0ff, nightMats: nm, sprites, wheels, Rw, len, height: 12.4,
+    poofers: [[-1.1, deck, -4.5], [1.1, deck, -4.5]], spotColor: 0x7fb0ff, nightMats: nm, sprites, wheels, Rw, glowM, len, height: 12.4,
     update(dt, t) {
       for (const s of spin) { s.r1.rotation.set(t * 1.1 + s.ph, PI / 2 + .5 * Math.sin(t * .7 + s.ph), 0); s.r2.rotation.set(.6, t * .8 + s.ph, 0); s.st.position.y = s.by + .12 * Math.sin(t * 1.3 + s.ph); }
       mh.rotation.x = t * .6; swirl.rotation.x = -t * .9;
@@ -651,7 +651,7 @@ function buildFaces() {
   for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const p = grp(g, s * 2.42, deck - .3, -5.35 + i * .97); p.rotation.y = s * PI / 2; put(slab(curvy([[-.5, .18], [.5, .18], [.46, -.35], [.1, -.7], [-.3, -.5], [-.5, -.3]], 22), .1, .035), CL([0xffb03a, 0xe8583a, 0x7fc8d8, 0xf4e2b8][i % 4]), p, 0, 0, .06); lampBall(p, i % 2 ? 0xffc06a : 0x8fd0ff, .1, .48, .2, .1, 1.1); }
   // strips of paper over a ball: the way every one of these heads was made, by hand, in Center Camp
   const mache = (p, r, sx, sy, sz, cols, seed, nu = 13, nv = 9) => { const L = paper(cols), rr = srnd(seed); put(new THREE.SphereGeometry(r * .985, 14, 10), L[2], p).scale.set(sx, sy, sz); for (const [geo] of tiles(ballFn(r * sx, r * sy, r * sz, 0, 0, 0, .03, .97), nu, nv, { gap: -.03, lift: .018 * r, puff: .012 * r, seg: 2, stagger: true })) put(geo, L[(rr() * 4) | 0], p); };
-  const eye = (p, x, y, z, r, iris, lid, open = .7, ry = 0) => { const e = grp(p, x, y, z); e.rotation.y = ry; put(new THREE.SphereGeometry(r, 16, 12), white, e).scale.set(1.15, 1, .5); lampBall(e, iris, r * .55, 0, 0, r * .3, 1).scale.z *= .5; put(new THREE.SphereGeometry(r * .26, 10, 8), ink, e, 0, 0, r * .58).scale.set(1, 1.2, .5); const l = put(new THREE.SphereGeometry(r * 1.12, 16, 8, 0, TAU, 0, PI * .5), lid, e, 0, 0, 0, .2 + open * -.9); l.scale.set(1.15, 1, .62); return l; };
+  const eye = (p, x, y, z, r, iris, lid, open = .7, ry = 0) => { const e = grp(p, x, y, z); e.rotation.y = ry; put(new THREE.SphereGeometry(r, 16, 12), white, e).scale.set(1.15, 1, .5); lampBall(e, iris, r * .55, 0, 0, r * .3, 1).scale.z *= .5; put(new THREE.SphereGeometry(r * .26, 10, 8), ink, e, 0, 0, r * .58).scale.set(1, 1.2, .5); const l = put(new THREE.SphereGeometry(r * 1.12, 16, 8, 0, TAU, 0, PI * .5), lid, e, 0, 0, 0, .2 + open * -.9); l.scale.set(1.15, 1, .62); l.userData.r = l.rotation.x; return l; };
   const lids = [];
   // SUN and MOON, heads thrown back at the stern, singing the same note: the flames come out of their mouths
   const singer = (s, sun) => {
@@ -680,12 +680,12 @@ function buildFaces() {
   const lasers = makeLasers(4, [0xffb35a, 0x46f1ff], 90); lasers.position.set(0, deck + 4.7, -5.45);
   return finishCar('mask', g, {
     deck, seat: [0, deck, 3.6], dancers: [[-1.2, deck, .6], [1.1, deck, -1.0], [-.9, deck, -2.7], [1.0, deck, -3.8]], bareHorns: true,
-    poofers: [[-1.95, deck + 4.6, -5.45], [1.95, deck + 4.6, -5.45]], spotColor: 0xffa860, nightMats: nm, wheels, Rw, glowM, lasers, len: 12.0, height: 9.0,
+    poofers: [[-1.95, deck + 4.6, -5.45], [1.95, deck + 4.6, -5.45]], spotColor: 0xffa860, nightMats: nm, anchors: lids, wheels, Rw, glowM, lasers, len: 12.0, height: 9.0,
     lights: [[-1.95, deck + 2.2, -2.8, 0xffa040, 7], [1.95, deck + 2.2, -2.8, 0x7ab0ff, 7], [0, .5, 8.2, 0xffa860, 5], [-.6, deck + 1.6, 3.6, 0xc890ff, 2], [2.4, deck + 1.8, 3.2, 0x6af0e0, 2]],
     update(dt, t) {
       sun.rotation.z = .06 * Math.sin(t * 1.6); moon.rotation.z = -.06 * Math.sin(t * 1.6 + .4); sun.rotation.x = -.42 - .05 * Math.max(0, Math.sin(t * 3.2)); moon.rotation.x = -.42 - .05 * Math.max(0, Math.sin(t * 3.2 + 1.5)); fox.rotation.y = .09 * Math.sin(t * .7); fox.rotation.x = .04 * Math.sin(t * 1.3); owl.rotation.y = 1.1 * smooth(Math.min(1, Math.max(0, .5 + 1.2 * Math.sin(t * .4)))) - .3; wind.rotation.x = -.05 + .05 * Math.sin(t * 2);
       gust.forEach((q, i) => { const u = (t * .5 + i / 3) % 1; q.scale.set(.6 + u * .6, .6 + u * .6, .35 + u); q.rotation.z = 0; });
-      for (let i = 0; i < lids.length; i++) lids[i].rotation.x = Math.sin(t * .8 + i * .37) > .985 ? .75 : lids[i].userData.r ?? (lids[i].userData.r = lids[i].rotation.x);
+      for (let i = 0; i < lids.length; i++) { const r = lids[i].userData.r, b = Math.max(0, (Math.sin(t * .8 + (i >> 1) * .74) - .985) / .015); lids[i].rotation.x = r + (.75 - r) * Math.sin(Math.min(1, b * 2.2) * PI / 2); }   // each face blinks with both eyes, and slowly
     },
   });
 }

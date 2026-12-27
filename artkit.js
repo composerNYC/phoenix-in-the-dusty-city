@@ -253,7 +253,7 @@ export function finishCar(type, g, o) {
   };
   update(0, 0, NOCTX); g.userData.artType = type;
   const car = { g, deck: o.deck, seat: o.seat, dancers: o.dancers, spot, poofers, anims: [], lasers: o.lasers || null, update, length: o.len, height: o.height };
-  bake(car, { keep: [spot, o.lasers], height: Math.min(o.height, 8), lights: o.lights, lit: o.lit }); update(0, 0, NOCTX); return car;
+  bake(car, { keep: [spot, o.lasers], anchors: o.anchors, height: Math.min(o.height, 8), lights: o.lights, lit: o.lit }); update(0, 0, NOCTX); return car;
 }
 
 // ============================================================ surfaces made of many small handmade pieces
