@@ -22,7 +22,7 @@ export function cracks() {
       put((y * N + x) * 4, e, tone);
     }
   };
-  layer(7, (o, e, t) => { d[o] = Math.min(255, e * 640); d[o + 1] = t * 255; d[o + 3] = 255; }); layer(23, (o, e) => { d[o + 2] = Math.min(255, e * 520); });
+  layer(11, (o, e, t) => { d[o] = Math.min(255, e * 560); d[o + 1] = t * 255; d[o + 3] = 255; }); layer(31, (o, e) => { d[o + 2] = Math.min(255, e * 520); });
   net = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); net.wrapS = net.wrapT = THREE.RepeatWrapping; net.magFilter = THREE.LinearFilter; net.minFilter = THREE.LinearMipmapLinearFilter; net.generateMipmaps = true; net.anisotropy = 8; net.needsUpdate = true; return net;
 }
 export function paint(sh, o) {
@@ -32,11 +32,13 @@ export function paint(sh, o) {
     .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('DirectionalLight directionalLight;', 'vec3 gPoint = reflectedLight.directDiffuse;\n\tDirectionalLight directionalLight;'))
     .replace('#include <opaque_fragment>', `{
 	vec3 gUp = ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz, patt = diffuseColor.rgb / ${v}, pos = cameraPosition + vFogRay; patt = mix( vec3( dot( patt, vec3( .333 ) ) ), patt, .8 );
-	float flat0 = dot( gUp, directionalLights[ 0 ].direction ), rel = clamp( 1. + ( dot( geometryNormal, directionalLights[ 0 ].direction ) - flat0 ) / max( flat0, .26 ) * .6, .55, 1.45 ), lit = fxSh * gFar;
+	float flat0 = dot( gUp, directionalLights[ 0 ].direction ), rel = clamp( 1. + ( dot( geometryNormal, directionalLights[ 0 ].direction ) - flat0 ) / max( flat0, .34 ) * .42, .74, 1.24 ), lit = fxSh * gFar;
 	${o.cracks ? `// clean, large plates of mud close by, half buried by drifts
-	float near = 1. - smoothstep( 14., 46., gDist ); if ( near > 0. ) { vec4 q = texture2D( gNet, pos.xz / 8. ); float open = ( 1. - drift * .8 ) * near;
-	  patt *= 1. + ( ( q.g - .5 ) * .10 - ( 1. - smoothstep( .05, .13, q.r ) ) * .42 + ( smoothstep( .10, .20, q.r ) - smoothstep( .20, .42, q.r ) ) * .10 - ( 1. - smoothstep( .04, .16, q.b ) ) * .10 ) * open; }` : ''}
-	vec3 c = mix( fxGroundSh, fxGround, lit ) * patt * mix( 1., rel, .35 + .65 * lit );
+	float near = 1. - smoothstep( 14., 46., gDist ); if ( near > 0. ) { vec4 q = texture2D( gNet, pos.xz / 8. ); float open = ( 1. - drift * .92 ) * near * smoothstep( .42, .60, texture2D( uNoise, pos.xz * .013 ).r );
+	  float line = 1. - smoothstep( .02, .15, q.r );
+	  patt *= 1. + ( ( q.g - .5 ) * .11 + ( smoothstep( .10, .20, q.r ) - smoothstep( .20, .50, q.r ) ) * .07 - ( 1. - smoothstep( .04, .16, q.b ) ) * .035 ) * open; patt *= mix( vec3( 1. ), vec3( .74, .66, .78 ), line * open ); }` : ''}
+	// the side of a ridge that turns away from the sun goes toward the shade colour, not toward grey
+	vec3 c = mix( fxGroundSh, fxGround, lit * clamp( 1. - ( 1. - rel ) * 1.5, .4, 1. ) ) * patt * mix( 1., max( rel, 1. ), lit );
 	#ifdef USE_AOMAP
 	c *= mix( 1., ambientOcclusion, .5 );
 	#endif

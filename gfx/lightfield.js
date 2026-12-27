@@ -55,7 +55,7 @@ function paint(target, x, z, size, least) {
 // strength: 0 by day .. 1 at night
 export function update(renderer, camera, strength, now) {
   if (OLD) return; const Q = q(), k = AIR.fxLFk.value, on = strength * muted; if (on <= .003 || !Q.light) { k.set(0, 0, 0); return; } if (!R) init(renderer);
-  k.set(on, Q.fogReads ? .85 * strength : 0, Q.fogReads ? .16 * strength : 0);
+  k.set(on, Q.fogReads ? .85 * strength : 0, Q.fogReads ? .11 * strength : 0);
   if (dirty && now - farAt > 4000) { farAt = now; dirty = false; n = 0; for (const o of S) put(o.x, o.z, o.r, o.g, o.b, o.rad * 1.25, o.p * .8); paint(far, 0, 0, WORLD, 5.5); }
   if (Q.light < 2) { AIR.fxLFw.value.set(1e6, 1e6, 1 / WIN, 1 / WORLD); return; }
   const size = Q.light > 2 ? 1024 : 512; if (!near || near.width !== size) { if (near) near.dispose(); near = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); near.texture.name = 'light field, near'; AIR.fxLFn.value = near.texture; wx = 1e9; }

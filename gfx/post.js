@@ -13,16 +13,17 @@ const U = { tDepth: { value: null }, uCam: { value: new THREE.Vector4(.3, 9000, 
 const aoMat = n => new THREE.ShaderMaterial({
   uniforms: U, vertexShader: VS, depthTest: false, depthWrite: false, fog: false, toneMapped: false,
   fragmentShader: `varying vec2 vUv;uniform vec2 uPx;${Z}
-vec3 at(vec2 u){float z=zAt(u);return vec3((u*2.-1.)*vec2(uCam.z*uCam.w,uCam.z)*z,-z);}
+vec2 mid(vec2 u){return(floor(u/uPx+.01)+.5)*uPx;}   // the middle of a point of the depth picture: read between two of them and flat ground turns to stripes
+vec3 at(vec2 u){u=mid(u);float z=zAt(u);return vec3((u*2.-1.)*vec2(uCam.z*uCam.w,uCam.z)*z,-z);}
 void main(){
-  float z=zAt(vUv);if(z>260.){gl_FragColor=vec4(1.,1.,0.,1.);return;}
-  vec3 P=vec3((vUv*2.-1.)*vec2(uCam.z*uCam.w,uCam.z)*z,-z),l=at(vUv-vec2(uPx.x,0.)),r=at(vUv+vec2(uPx.x,0.)),d=at(vUv-vec2(0.,uPx.y)),t=at(vUv+vec2(0.,uPx.y));
+  vec2 vU=mid(vUv);float z=zAt(vU);if(z>260.){gl_FragColor=vec4(1.,1.,0.,1.);return;}
+  vec3 P=vec3((vU*2.-1.)*vec2(uCam.z*uCam.w,uCam.z)*z,-z),l=at(vU-vec2(uPx.x,0.)),r=at(vU+vec2(uPx.x,0.)),d=at(vU-vec2(0.,uPx.y)),t=at(vU+vec2(0.,uPx.y));
   vec3 dx=abs(l.z-P.z)<abs(r.z-P.z)?P-l:r-P,dy=abs(d.z-P.z)<abs(t.z-P.z)?P-d:t-P,N=normalize(cross(dx,dy));
   float R=min(.75+z*.022,3.),rad=min(R/(z*uCam.z*2.),.11),a0=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.2832,o=0.;
-  for(int i=0;i<${n};i++){float f=(float(i)+.5)/${n}.,a=a0+float(i)*2.39996;vec3 v=at(vUv+vec2(cos(a)/uCam.w,sin(a))*rad*f)-P;float vv=dot(v,v),w=max(1.-vv/(R*R),0.);o+=w*w*max(dot(v,N)-.015-z*.0022,0.)/(sqrt(vv)+.05);}
+  for(int i=0;i<${n};i++){float f=(float(i)+.5)/${n}.,a=a0+float(i)*2.39996;vec3 v=at(vU+vec2(cos(a)/uCam.w,sin(a))*rad*f)-P;float vv=dot(v,v),w=max(1.-vv/(R*R),0.);o+=w*w*max(dot(v,N)-.015-z*.0022,0.)/(sqrt(vv)+.05);}
   float ao=clamp(1.-o*${(2.3 / n).toFixed(4)},0.,1.);ao=mix(ao,1.,smoothstep(70.,190.,z));
   // 1/depth runs straight over any flat surface, however slanted: where it bends upward, something nearer stands next to this point
-  vec2 s=uPx*2.2;float w0=1./z,bend=max(1./zAt(vUv-vec2(s.x,0.))+1./zAt(vUv+vec2(s.x,0.)),1./zAt(vUv-vec2(0.,s.y))+1./zAt(vUv+vec2(0.,s.y)))-2.*w0;
+  vec2 s=uPx*2.;float w0=1./z,bend=max(1./zAt(vU-vec2(s.x,0.))+1./zAt(vU+vec2(s.x,0.)),1./zAt(vU-vec2(0.,s.y))+1./zAt(vU+vec2(0.,s.y)))-2.*w0;
   float edge=smoothstep(.05,.5,bend/w0)*(1.-smoothstep(60.,240.,z));
   gl_FragColor=vec4(ao,min(z/260.,1.),edge,1.);}` });
 const coverMat = () => new THREE.ShaderMaterial({

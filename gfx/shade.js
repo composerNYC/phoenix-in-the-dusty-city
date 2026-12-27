@@ -31,7 +31,8 @@ float fxRamp( float x ) { float w = clamp( ( x + .25 ) / 1.25, 0., 1. ); return 
 vec3 fxPool( vec2 q ) {
   vec2 nu = ( q - fxLFw.xy ) * fxLFw.z, e = abs( nu ); float far = smoothstep( .42, .5, max( e.x, e.y ) );
   vec3 L = vec3( 0. ); if ( far < 1. ) L = texture2D( fxLFn, nu + .5 ).rgb * ( 1. - far ); if ( far > 0. ) L += texture2D( fxLFf, q * fxLFw.w + .5 ).rgb * far;
-  return L / ( 1. + .55 * max( L.r, max( L.g, L.b ) ) );
+  float m = max( L.r, max( L.g, L.b ) ), g = dot( L, vec3( .30, .50, .20 ) ); L = max( mix( vec3( g ), L, 1.55 ), 0. );   // where pools overlap the colours stay colours instead of adding up to white
+  return L / ( 1. + .75 * m );
 }`;
 
 // painted detail. pbr: the material has roughness and metalness
@@ -39,7 +40,7 @@ const SURFACE = pbr => `
 #if defined( USE_FOG ) && !defined( FX_NO_DUST )
 if ( fxDet > 0. ) {
   vec3 fxW = cameraPosition + vFogRay, fxN3 = inverseTransformDirection( normal, viewMatrix ); float fxD = length( vFogRay ), fam = floor( fxFam + .5 );
-  ${pbr ? 'if ( fam < .5 ) fam = metalnessFactor > .5 ? 4. : roughnessFactor < .45 ? 3. : 6.;' : 'if ( fam < .5 ) fam = 6.;'}
+  ${pbr ? 'if ( fam < .5 ) fam = metalnessFactor > .5 ? 4. : roughnessFactor < .45 ? 3. : 6.; if ( fam > 4.5 && fam < 6.5 || fam < 2.5 ) metalnessFactor *= .25;   // half-metal paint mirrors the grey of the sky picture: paint is paint' : 'if ( fam < .5 ) fam = 6.;'}
   bool fxGlow = fam > 6.5;
   #ifdef FX_OBJ
     vec3 fxP = vBPos, fxQ = abs( vBNor );   // stays on the thing when it moves
@@ -56,7 +57,7 @@ if ( fxDet > 0. ) {
     if ( fxDet > 2.5 && close > 0. ) {
       if ( fam < 1.5 ) {          // cloth: sewn from strips, sun-bleached on top, a weave up close
         float s = abs( fract( fxU.x / 1.2 ) - .5 ) * 1.2, aa = fxD * .0012; float seam = 1. - smoothstep( .012 + aa, .03 + aa, .6 - s ), fold = smoothstep( .16, .0, .6 - s );
-        float wv = 1. - smoothstep( 2.5, 8., fxD ); vec2 w2 = sin( fxU * 210. );
+        float wv = 1. - smoothstep( 1.2, 3.2, fxD ); vec2 w2 = sin( fxU * 190. );
         c *= 1. + ( - seam * .26 + fold * .055 ) * close + w2.x * w2.y * .07 * wv; c = mix( c, c * 1.10 + .012, clamp( fxN3.y, 0., 1. ) * .8 );
       } else if ( fam < 2.5 ) {   // wood: boards and long strokes of grain
         vec2 g = fxTop ? fxU.yx : fxU; fine = texture2D( fxNoise, g * vec2( .46, .045 ) ).g - .5; float b = fract( g.x / .24 + floor( g.x / .24 ) * .0 ), aa = fxD * .006;
@@ -65,7 +66,7 @@ if ( fxDet > 0. ) {
         fine = texture2D( fxNoise, fxU * .21 ).g - .5; ${pbr ? 'roughnessFactor = clamp( roughnessFactor + fine * .22 * close, .08, 1. );' : ''}
       } else if ( fam < 4.5 ) {   // bare metal: brushed
         fine = texture2D( fxNoise, fxU * vec2( .02, .9 ) ).g - .5; ${pbr ? 'roughnessFactor = clamp( roughnessFactor + fine * .35 * close, .06, 1. );' : ''} c *= 1. + fine * .22 * close;
-      } else { fine = texture2D( fxNoise, fxU * .19 ).g - .5; c *= 1. + fine * .20 * close; }
+      } else { fine = texture2D( fxNoise, fxU * .19 ).g - .5; c *= 1. + fine * .10 * close; }
     }
     diffuseColor.rgb = max( c, vec3( .012, .011, .018 ) );
     // the playa's dust: a ragged band low on everything that stands on it, a film on top
@@ -86,11 +87,12 @@ const END = `
   #if NUM_DIR_LIGHTS > 0
   {
     // what the key does not reach is painted in the shade colour of the hour
-    reflectedLight.indirectDiffuse += material.diffuseColor * ( fxShade * ( 1. - fxLit ) * ( .74 + .26 * fxNw.y ) + fxFloor ) * fxAlive;
+    vec3 fxC = mix( material.diffuseColor, vec3( dot( material.diffuseColor, vec3( .3, .5, .2 ) ) ), .38 );   // and that colour wins over the thing's own, as a painter would mix it: cream in the shade is violet, not grey
+    reflectedLight.indirectDiffuse += ( fxC * fxShade * ( 1. - fxLit ) * ( .74 + .26 * fxNw.y ) + material.diffuseColor * fxFloor ) * fxAlive;
     reflectedLight.indirectDiffuse += fxFloor * .5 * fxAlive;
     #ifdef USE_FOG
     if ( fxFam > .5 && fxFam < 1.5 ) {   // cloth in front of the sun glows
-      float t = max( - dot( geometryNormal, directionalLights[ 0 ].direction ), 0. ); reflectedLight.indirectDiffuse += material.diffuseColor * material.diffuseColor * directionalLights[ 0 ].color * ( t * sqrt( t ) * .17 );
+      float t = max( - dot( geometryNormal, directionalLights[ 0 ].direction ), 0. ); vec3 k = directionalLights[ 0 ].color; reflectedLight.indirectDiffuse += material.diffuseColor * material.diffuseColor * k * ( t * sqrt( t ) * .045 * ( 1. + 3. * ( 1. - k.b / max( k.r, 1e-4 ) ) ) );
     }
     #endif
   }

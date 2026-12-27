@@ -214,7 +214,7 @@ const strutMat=new THREE.LineBasicMaterial({color:0x6d6458});
 const mirrorMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.04,metalness:1,flatShading:true});
 const chromeMat=new THREE.MeshStandardMaterial({color:0xdddddd,roughness:.15,metalness:1});
 const aluMat=new THREE.MeshStandardMaterial({color:0xc9ccd0,roughness:.35,metalness:.85,side:THREE.DoubleSide});
-const glowMap=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+const glowMap=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);if(LOOKS.OLD){gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.75)');}else for(let i=0;i<=16;i++){const r=i/16;gr.addColorStop(r,`rgba(255,255,255,${(Math.exp(-r*r*7)*(1-r*r)*.9+Math.max(0,1-r*7)*.1).toFixed(3)})`);}gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 
 // ================= geometry =================
 const G={
@@ -626,7 +626,7 @@ function animArmed(dt,spd){
 // ================= structures =================
 // seam: kit(kind, sizes) gives the parts of a new camp shape, or null for the old one. Random draws, obstacles and roofs stay here.
 const kit=(k,o)=>{const g=GX.KIT&&GX.KIT.make(k,o);return g?[g]:null;};
-function hexayurt(){const g=new THREE.Group();const r=R(2.4,3.4);g.add(...kit('hexayurt',{r})||[M(G.hex,mat(0xe4e7ea,{roughness:.45,metalness:.3}),r,2.4,r,0,1.2,0),M(G.cone6,mat(0xd3d8dc,{roughness:.5,metalness:.3}),r,1.3,r,0,3.05,0)]);return{g,obs:[[0,0,r]],roofs:[{t:'hex',r:r+.1}]};}
+function hexayurt(){const g=new THREE.Group();const r=R(2.4,3.4);g.add(...kit('hexayurt',{r})||[M(G.hex,mat(LOOKS.OLD?0xe4e7ea:0xf6ead2,{roughness:LOOKS.OLD?.45:.6,metalness:LOOKS.OLD?.3:0}),r,2.4,r,0,1.2,0),M(G.cone6,mat(LOOKS.OLD?0xd3d8dc:0xf0dfc4,{roughness:LOOKS.OLD?.5:.6,metalness:LOOKS.OLD?.3:0}),r,1.3,r,0,3.05,0)]);return{g,obs:[[0,0,r]],roofs:[{t:'hex',r:r+.1}]};}
 function tent(){const g=new THREE.Group();const c=pick(FABRIC);const n=kit('tent',{color:c});if(n)g.add(...n);else{const t=M(G.cone4,mat(c,{roughness:.9}),2,2.2,2.6,0,1.1,0);t.rotation.y=Math.PI/4;g.add(t);}return{g,obs:[[0,0,1.9]]};}
 function dome(r){const g=new THREE.Group();r=r||R(3.5,6);const n=kit('dome',{r});if(n)g.add(...n);else{g.add(M(G.hemi,domeMat,r,r,r));const e=new THREE.LineSegments(G.hemiEdges,strutMat);e.scale.set(r*1.005,r*1.005,r*1.005);g.add(e);}return{g,obs:[[0,0,r*.92]],roofs:[{t:'dome',r:r+.05}]};}
 function shade(w,d){const g=new THREE.Group();w=w||R(6,10);d=d||R(5,8);const n=kit('shade',{w,d});if(n)g.add(...n);else{const pm=mat(0x8c9095,{metalness:.8,roughness:.4});for(const sx of[-1,1])for(const sz of[-1,1])g.add(M(G.cyl,pm,.07,2.7,.07,sx*w/2,1.35,sz*d/2));const top=M(new THREE.PlaneGeometry(1,1,6,6),aluMat,w+.6,d+.6,1,0,2.7,0);top.rotation.x=-Math.PI/2;const p=top.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,-(1-4*x*x)*(1-4*y*y)*.06);}top.geometry.computeVertexNormals();g.add(top);}return{g,obs:[[w/2,d/2,.3],[-w/2,d/2,.3],[w/2,-d/2,.3],[-w/2,-d/2,.3]],roofs:[{t:'rect',hw:w/2+.3,hd:d/2+.3,y:2.7}]};}
@@ -944,7 +944,7 @@ float gfbm(vec2 p){return gn(p)*.5+gn(p*2.1)*.3+gn(p*4.3)*.2;}`)
   diffuseColor.rgb*=1.-(1.-smoothstep(.0,.25,micro))*.05*(1.-smoothstep(10.,60.,gDist));
   // the crack photo, sampled twice at different sizes and angles and blended by noise, so it never repeats like wallpaper
   float tw=smoothstep(.35,.65,n0.g);vec2 ruv=mat2(.8,-.6,.6,.8)*vGW/7.9+.37;
-  {vec3 md=mix(texture2D(uMud,vGW/5.5).rgb,texture2D(uMud,ruv).rgb,tw);float ml=dot(md,vec3(.3,.59,.11))/.36;diffuseColor.rgb*=mix(1.,clamp(ml,.45,1.35),${LOOKS.OLD?'.85':'.42'}*(1.-drift*.75)*(1.-smoothstep(25.,160.,gDist)));}`)
+  {vec3 md=mix(texture2D(uMud,vGW/5.5).rgb,texture2D(uMud,ruv).rgb,tw);float ml=dot(md,vec3(.3,.59,.11))/.36;diffuseColor.rgb*=mix(1.,clamp(ml,.45,1.35),${LOOKS.OLD?'.85':'.10'}*(1.-drift*.75)*(1.-smoothstep(25.,160.,gDist)));}`)
     .replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;','vec3 mapN = mix( texture2D( normalMap, vNormalMapUv ).xyz, texture2D( normalMap, ruv ).xyz, tw ) * 2.0 - 1.0;').replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*mix(1.,.12,smoothstep(12.,140.,gDist))*(.75+meso*.5)*(1.-drift*.7)'+(LOOKS.OLD?'':'*mix(.8,.32,lkNight)')+';'))
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   if(uFarOn>0.){float fw=uFarOn*smoothstep(uFarC.z,uFarC.w,length(vGW-uFarC.xy));

@@ -25,8 +25,8 @@ const ROW = {            //      dawn      day       golden    dusk      night
   shade:       ['#7E86C9', '#6E78C8', '#6A3D8F', '#4A3F9A', '#1B2350'],   // shadows are never grey
   bounce:      ['#F4D9C4', '#F2D9B0', '#FFC08A', '#8A6FB0', '#232B5C'],   // light coming up from the playa
   haze:        ['#E8C7C9', '#C9DCEB', '#F2A772', '#6F5A9E', '#18204A'],
-  ground:      ['#F1D5C2', '#E9D7B4', '#F6C48A', '#7D6AA6', '#3A4674'],
-  groundShade: ['#B9A6C6', '#B7A6C4', '#8A5A9A', '#4B3F7C', '#1C2247'],
+  ground:      ['#EFC9B2', '#E0BE8B', '#F5BA7C', '#7D6AA6', '#323F72'],
+  groundShade: ['#A890C4', '#9F88C8', '#8A5A9A', '#4B3F7C', '#171D43'],
   rim:         ['#FFE3CF', '#DCE6FF', '#FFD9A0', '#FF9FB8', '#7C8CFF'],
 };
 const DAWN = 0, DAY = 1, GOLD = 2, DUSK = 3, NIGHT = 4;
@@ -76,12 +76,12 @@ const T = {   // today's look: what the game used before the overhaul, kept as i
 // ---- the painted look: how strong each colour of the script is, per column (dawn, day, golden, dusk, night)
 const K = {
   key:    [.70, .86, 1.12, .34, .30],   // sun or moon
-  fill:   [.42, .40, .40, .62, 1.15],   // light from the sky, on upward faces
-  bounce: [.30, .36, .40, .50, 1.10],   // light from the playa, on downward faces
-  shade:  [.75, .72, 1.15, .95, .85],   // extra colour where the key does not reach
+  fill:   [.30, .30, .36, .62, 1.15],   // light from the sky, on upward faces
+  bounce: [.15, .18, .34, .50, 1.10],   // light from the playa, on downward faces
+  shade:  [1.05, .92, 1.25, .95, .85],   // extra colour where the key does not reach
   rim:    [.42, .30, .62, .55, .17],
   near:   [30, 70, 25, 20, 18], far: [1500, 2300, 1350, 1050, 950],
-  sat:    [1.06, 1.08, 1.06, 1.08, 1.10], contrast: [.06, .12, .10, .07, .05],
+  sat:    [1.06, 1.08, 1.06, 1.08, 1.10], contrast: [.06, .12, .10, .08, .10],
   bloom:  [.22, .14, .24, .34, .42], thr: [1.25, 1.5, 1.25, 1.05, 1.0],
   inK:    [.75, .20, .95, .55, .16],    // glow of the air toward the sun or moon
 };

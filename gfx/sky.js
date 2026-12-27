@@ -68,9 +68,10 @@ export const MOUNTAIN = {
 void main(){vC=color;vN=normalize(normal);vW=position;vT=aT;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragment: `uniform vec3 uSun,uSunCol,uAmb,uHaze,uFar,uShade;uniform float uDust,uHazeAmt;varying vec3 vC,vN,vW;varying float vT;
 void main(){vec3 n=normalize(vN),s=normalize(uSun);float l=smoothstep(-.12,.62,dot(n,s));
-vec3 paint=mix(vC,vec3(dot(vC,vec3(.33)))*vec3(1.15,.95,1.05),.35);
+vec3 paint=mix(vC,vec3(dot(vC,vec3(.33)))*vec3(1.12,.92,1.22),.6);
 vec3 c=paint*mix(uShade*1.15+uAmb,uSunCol,l);
 vec2 a=normalize(vW.xz-cameraPosition.xz);vec3 hz=mix(uFar,uHaze,smoothstep(-.8,.7,dot(a,normalize(s.xz+1e-5))));
+hz=mix(hz,uShade*1.5+hz*.34,.42*(1.-uDust));   // distant hills are a blue of their own, deeper than the sky behind them
 float foot=exp(-max(vW.y,0.)/70.);float haze=clamp(uHazeAmt+foot*.55,0.,1.);
 c=mix(c,hz,mix(haze,1.,uDust));gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>

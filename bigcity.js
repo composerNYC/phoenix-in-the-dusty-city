@@ -251,7 +251,7 @@ function makeKits() {
   const prop = (name, b, w, foot, far) => { const k = addKit({ name, w, foot, wall: b.obs || [], shell: instanceSet(flatten(b.g, 1), 16, true, false), far }); (propKits[name] || (propKits[name] = [])).push(k); return k; };
   const box = (w, h, d, c, y) => ({ solid: 'box', w, h, d, c: new THREE.Color(c), y: y || 0 });
   const B = X.builders;
-  for (let i = 0; i < 3; i++) { const b = B.hexayurt(); prop('camp', b, 1, 3.5, { solid: 'hex', r: b.obs[0][2], c: new THREE.Color(0xd9dde0) }); }
+  for (let i = 0; i < 3; i++) { const b = B.hexayurt(); prop('camp', b, 1, 3.5, { solid: 'hex', r: b.obs[0][2], c: new THREE.Color(/[?&]look=old/.test(location.search) ? 0xd9dde0 : 0xefe0c6) }); }
   for (let i = 0; i < 2; i++) prop('camp', B.shade(6, 5), 1.2, 4.2, box(6.4, .12, 5.4, 0xc9ccd0, 2.65));
   for (const f of ['van', 'delivery', 'suv', 'truck', 'sedan']) { const g = new THREE.Group(), c = X.carModel(f); g.add(c); const L = X.CAR_LEN[f]; prop('camp', { g, obs: [[0, -L * .28, 1.4], [0, L * .28, 1.4]] }, .5, L * .5 + .4, box(2, 1.9, L * .9, 0x9aa4ad, .2)); }
   prop('camp', B.burnBarrel(), .8, 1.2, null);
