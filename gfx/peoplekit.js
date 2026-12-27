@@ -67,7 +67,7 @@ export class Sculpt {
   constructor(q) { this.q = q; this.sp = null; const b = this.buf = POOL.pop() || grow(null, 9000); this.use(b); this.I = []; this.nv = 0; this.fin = FIN.cloth; this.w = W.torso; this.paint = true; this.part = 0; }
   use(b) { this.buf = b; this.P = b.P; this.N = b.N; this.C = b.C; this.F = b.F; this.K = b.K; this.S = b.S; }
   free() { if (this.buf && POOL.length < 3) POOL.push(this.buf); this.buf = null; }
-  seg(n, min = 3) { return Math.max(min, Math.round(n * (this.q === 0 ? .78 : this.q === 1 ? .43 : .28))); }
+  seg(n, min = 3) { return Math.max(min, Math.round(n * (this.q === 0 ? .73 : this.q === 1 ? .43 : .28))); }
   vert(p, c, ao, w, fin) {
     const M = w.map || this.sp, d0 = p; if (M) p = M(p); // from the pattern to the body
     if (this.nv >= this.buf.n) this.use(grow(this.buf, this.buf.n * 2)); const n = this.nv, a = n * 3, f = n * 4, g = n * 6, P = this.P, N = this.N, C = this.C, F = this.F, S = this.S;

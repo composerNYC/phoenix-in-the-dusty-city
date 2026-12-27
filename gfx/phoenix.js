@@ -49,7 +49,7 @@ export function spec(id, o = {}) {
 K.TYPES.bird = { hip: .95, waist: .92, belly: 0, chest: 1.05, sh: 1.05, limb: 1.0, head: 1, w: 1, h: 1 };
 
 // ================= the person =================
-const GOLD = [.05, .30, .45, 0], tier = (v, n) => { const x = v * n + 1e-6, r = Math.floor(x); return [r, x - r]; };
+const GOLD = [.13, .30, .45, 0], tier = (v, n) => { const x = v * n + 1e-6, r = Math.floor(x); return [r, x - r]; };
 function birdBuild(sp, q) {
   const w = WEAR[sp.bird] || WEAR.phoenix, P = PLUMES[w.plume], S = PEOPLE.context(sp, q), s = S.s; S.P = P; S.hatOn = !!sp.hat && sp.hat !== 'horns'; S.sleeve = !['bare', 'tee', 'rainbow'].includes(w.top); S.sleeved = w.coat === 'robe' || w.coat === 'denim'; S.tuck = ['dvest', 'tabard', 'duster', 'vest'].includes(w.coat) || w.top === 'cuirass'; S.noCuff = !!w.cuff;
   const st = [
@@ -83,7 +83,8 @@ function motley(S) {
 function hair(S) {
   const { s, sp } = S, c = S.hairC, hi = mix(c, hex(0x6a6a8a), .14), at = -.30, st = (az, v) => .5 + .5 * Math.cos((az - at) * 13 + v * 1.2), fr = S.hatOn ? .46 : az => lerp(.62, .33, smooth(0, .75, Math.abs(az - at)));
   K.hairShell(S, K.HL(fr, -.04, -.52), (d, az, v) => (.026 + .016 * Math.max(0, d[1]) + .012 * smooth(.9, .3, v) + .004 * st(az, v)) * (1 - .62 * Math.exp(-(((az - at) / .09) ** 2)) * smooth(.12, .4, v)), { n: 42, m: 14, col: (d, az, v) => mix(shadeOf(c, .3), hi, st(az, v) * smooth(.05, .5, v) * .85) });
-  const y = S.hatOn ? 1.44 : 1.600, z = S.hatOn ? -.285 : -.292; s.blob([0, y, z], [.110, .098, .088], { n: 20, m: 13, w: W.head, fin: FIN.hair, def: d => 1 + .055 * Math.sin(Math.atan2(d[1], d[0]) * 2 + Math.hypot(d[0], d[1]) * 8), col: d => mix(shadeOf(c, .2), hi, .5 + .5 * Math.sin(Math.atan2(d[1], d[0]) * 2 + Math.hypot(d[0], d[1]) * 8)) }); s.hoop(K.ring([0, y, z + .055], [.074, .070], [0, 0, 1], q2(s, 14)), .016, { n: 6, c: S.acc, fin: FIN.cloth, w: W.head });
+  const y = S.hatOn ? 1.44 : 1.600, z = S.hatOn ? -.285 : -.292; s.blob([0, y, z], [.110, .098, .088], { n: 20, m: 13, w: W.head, fin: FIN.hair, def: d => 1 + .055 * Math.sin(Math.atan2(d[1], d[0]) * 2 + Math.hypot(d[0], d[1]) * 8), col: d => mix(shadeOf(c, .2), mix(hi, hex(0x8a86a0), .10), .5 + .5 * Math.sin(Math.atan2(d[1], d[0]) * 2 + Math.hypot(d[0], d[1]) * 8)) }); s.hoop(K.ring([0, y, z + .030], [.108, .096], [0, 0, 1], q2(s, 16)), .017, { n: 6, c: S.acc, fin: FIN.cloth, w: W.head });
+  if (s.q < 2) { const g = hex(S.P.gold); s.tube([[-.200, y + .085, z - .010], [.200, y - .085, z - .010]], .0125, { n: 6, c: g, fin: GOLD, w: W.head }); s.blob([-.208, y + .089, z - .010], [.026, .020, .026], { n: 9, m: 6, c: S.c.glowC, fin: [.4, .2, 0, 0], w: W.head }); }
 }
 const q2 = (s, n) => s.q ? Math.round(n * .6) : n;
 // the beak: a golden mask over the nose with a rolled edge, tied round the head with a leather strap (real meters)
@@ -91,14 +92,14 @@ function beak(S) {
   const { s } = S, H = S.F, P = S.P, L = H.L, y0 = CHIN + .0985 * L, hb = .0300 * L, g = hex(P.beak), deep = mix(shadeOf(g, .45), hex(0xb8501a), .35), sp0 = s.sp; s.sp = null;
   const base = (th, o = 0) => { const sn = Math.sin(th), x = Math.cos(th) * (.0300 + o) * (1 - .44 * Math.max(0, sn)), y = y0 + sn * (hb + o); return [x, y, H.at(x, y)[2] + .0015 + o * .4]; }, zb = H.at(0, y0 + hb * .8)[2], LEN = .102;
   const Tt = s.q === 0 ? [0, .10, .24, .40, .56, .72, .86, .95, 1] : s.q === 1 ? [0, .2, .5, .8, 1] : [0, .5, 1];
-  s.loft(Tt.map(t => ({ p: [0, y0, zb + LEN * t], a: .03, b: .03, v: [0, 1, 0], t })), { n: 18, min: 7, cap1: 1, w: W.head, fin: GOLD,
+  s.loft(Tt.map(t => ({ p: [0, y0 - (t === 1 ? .034 : 0), zb + LEN * t], a: .03, b: .03, v: [0, 1, 0], t })), { n: 18, min: 7, cap1: 1, w: W.head, fin: GOLD,
     warp: (p, th, i, r) => { const t = r.t, b = base(th), k = Math.pow(1 - Math.pow(t, 1.9), .78) * (1 - .06 * Math.sin(t * PI)) + .02, sn = Math.sin(th), yc = y0 - .004 * t - .030 * Math.pow(t, 2.4), g1 = Math.pow(Math.min(1, t / .20), .6); p[0] = b[0] * k * (1 - .10 * g1); p[1] = yc + (b[1] - y0) * k * lerp(1, .92, g1) + .004 * Math.sin(t * PI) * Math.max(0, sn); p[2] = lerp(b[2], zb - .004 + LEN * t, g1) + LEN * t * (1 - g1) - .006 * t * Math.max(0, -sn); },
     col: (th, i, r) => { const t = r.t == null ? 1 : r.t, sn = Math.sin(th); return mix(mix(g, lightOf(g, .45), .55 * Math.pow(Math.max(0, sn), 3)), deep, clamp(.60 * smooth(.62, 1, t) + .40 * smooth(-.15, -.6, sn), 0, 1)); } });
   const n = q2(s, 20); s.hoop(Array.from({ length: n }, (_, i) => base(i / n * TAU, .0012)), .0034, { n: 6, c: mix(g, deep, .55), fin: GOLD, w: W.head });
-  if (s.q === 0) for (const e of [-1, 1]) { s.blob([e * .0145, y0 + .0065, zb + .030], [.0022, .0024, .0055], { n: 7, m: 5, rot: [0, e * .22, 0], c: [.10, .035, .015], fin: FIN.ink, w: W.head }); s.tube([.10, .3, .5, .7, .86].map(t => { const k = Math.pow(1 - Math.pow(t, 1.9), .78) * .94; return [e * .0296 * k * .94, y0 - .0060 - .030 * Math.pow(t, 2.4) - .006 * (1 - t), zb + LEN * t + .0008]; }), t => .0011 * (1.2 - .6 * t), { n: 5, c: mix(deep, [.10, .03, .02], .55), fin: FIN.ink, w: W.head }); }
+  if (s.q === 0) for (const e of [-1, 1]) { s.blob([e * .0145, y0 + .0065, zb + .030], [.0022, .0024, .0055], { n: 7, m: 5, rot: [0, e * .22, 0], c: [.10, .035, .015], fin: FIN.ink, w: W.head }); s.tube([.08, .3, .5, .66, .78].map(t => { const k = Math.pow(1 - Math.pow(t, 1.9), .78) * .94; return [e * .0296 * k * .94, y0 - .0060 - .030 * Math.pow(t, 2.4) - .006 * (1 - t), zb + LEN * t + .0008]; }), t => .0011 * (1.2 - .6 * t), { n: 5, c: mix(deep, [.10, .03, .02], .55), fin: FIN.ink, w: W.head }); }
   // the strap: over the cheeks, behind the ears, across the hair
   const st = hex(P.glow < .5 ? 0x3c3a3e : 0x6a2c1c), hr = S.hatOn ? .004 : .0145, SA = (a, v, o = 0) => { const l = Math.abs(a > PI ? TAU - a : a), p = H.surf(a > PI ? a - TAU : a, lerp(.0905, .112, smooth(.7, 2.4, l)) + v), f = .0036 + hr * smooth(1.2, 1.9, l) + o; return [p[0] + Math.sin(a) * f, p[1], p[2] + Math.cos(a) * f]; };
-  s.cloth((u, v) => SA(lerp(.33, TAU - .33, u), (.5 - v) * .0115), 34, 1, { th: .0022, minu: 14, c: st, fin: FIN.leather, w: W.head, center: [0, 1.6, 0] });
+  s.cloth((u, v) => SA(lerp(.33, TAU - .33, u), (.5 - v) * .0115), 28, 1, { th: .0022, minu: 14, c: st, fin: FIN.leather, w: W.head, center: [0, 1.6, 0] });
   if (s.q === 0) for (const e of [1, -1]) { const p = SA(e > 0 ? .37 : TAU - .37, 0, .0012); s.blob(p, [.0062, .0062, .0030], { n: 9, m: 5, rot: [0, e * .5, 0], c: g, fin: GOLD, w: W.head }); }
   s.sp = sp0;
 }
