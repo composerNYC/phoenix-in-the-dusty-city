@@ -1210,7 +1210,7 @@
           "does": [
             "Dust settles on low walls and on everything that faces up.",
             "With stars, the screen edges flash red and blue like Ranger lights. When hurt, the edges go red.",
-            "Melting time turns the picture warm, wobbly and sepia, like a dream."
+            "Stretching time turns the picture warm, wobbly and sepia, like a dream."
           ],
           "dev": "fx.js · GRADE_FRAG (S-curve, warm highlight tint, saturation, vignette, chromatic fringe, grain) · height fog · rim light · fxDust · uAlert · uHurt · uDream",
           "photo": {
@@ -1234,7 +1234,7 @@
           ],
           "about": "Everyone is built from the same five chunky, toy-like figures with big heads: knight, mage, barbarian, rogue and hooded rogue. A tint colours the body, cape and hat, and a glowing neon ring sits on the belt.",
           "does": [
-            "About 4 in 10 burners wear one of eight painted cubist masks.",
+            "About 4 in 10 burners wear one of eight painted papier-mâché masks: sun, moon, fox, owl, cloud, cat, flower and wave.",
             "Villains wear “flat” plain cloth with no pattern, so they look extra dull.",
             "Bosses are scaled up: Mr. Mute is 1.35 times bigger, the Baron 1.12.",
             "The big crowd (up to 1,500 people) is drawn all at once from simpler shapes."
@@ -1295,7 +1295,7 @@
             "20 artist cars",
             "Glow at night"
           ],
-          "about": "The 20 artist art cars are giant moving sculptures, each inspired by one artist: Van Gogh, Monet, Picasso, Dalí, Hokusai, Kahlo, Klimt, Mondrian, Kandinsky, Warhol, Haring, Kusama, Munch, Magritte, Matisse and Seurat. They carry dancers on deck, flame cannons, spotlights and lasers, and their neon parts glow brighter after dark.",
+          "about": "The 20 artist art cars are giant moving sculptures, seven after old masters (Van Gogh, Monet, Hokusai, Klimt, Munch and Seurat) and thirteen dreamed up by the camps, from the Scrapyard Stag to the Paper Reef. They carry dancers on deck, flame cannons, spotlights and lasers, and their neon parts glow brighter after dark.",
           "dev": "artcars.js ART_CAR_TYPES (8) · artcars2.js ART_CAR_TYPES_2 (12)",
           "model": {
             "mod": "artcars2.js",

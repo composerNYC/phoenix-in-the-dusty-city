@@ -435,7 +435,7 @@ export function buildArtPlane() {
     nm, sprites, strings, extras: { door, props, ramp, wingspan: 30.5, length: 27 },
     update(dt, t, ctx, night) {
       for (const p of props) if (p === disco) p.rotation.y += dt * .9; else p.rotation.z += dt * 28;
-      const on = (t * 1.3 % 1) < .08; strobe.material.opacity = on ? 1 : 0; strobeM.emissiveIntensity = on ? 6 : .3;
+      const on = Math.max(0, Math.sin(t * 5)) ** 6; strobe.material.opacity = on; strobeM.emissiveIntensity = .3 + 5 * on;   // a beacon that swells (0.8 a second), it does not blink
       crestM.emissiveIntensity *= .85 + .3 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 3.1));
     },
   });

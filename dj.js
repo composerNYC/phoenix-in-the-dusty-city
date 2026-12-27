@@ -229,8 +229,8 @@ const CSS = `
 #dj .djtr button kbd{margin-right:5px}
 #dj .djtr button small{display:block;font-size:12px;color:var(--dust-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dj .djtr button.on{border-color:var(--cc,#46f1ff);background:color-mix(in srgb,var(--cc,#46f1ff) 22%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--cc,#46f1ff) 45%,transparent)}
-#dj .djtr button.cue{border-style:dashed;border-color:#ffd23f;animation:djblink .5s steps(2) infinite}
-@keyframes djblink{50%{border-color:transparent}}
+#dj .djtr button.cue{border-style:dashed;border-color:#ffd23f;animation:djblink 1s ease-in-out infinite}
+@keyframes djblink{50%{border-color:rgba(255,210,63,.25)}}
 #dj .djm{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.06em}
 #dj .djbar{flex:1;height:9px;border-radius:5px;background:rgba(234,220,192,.12);overflow:hidden;position:relative}
 #dj .djbar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:5px;background:linear-gradient(90deg,#ff6b35,#ff4fa8,#9b6bff,#46f1ff)}

@@ -2,7 +2,7 @@
 // friday.js runs them (see missionkit.js). Every one is its own small game: rollers, a trail, a surf ride, a breathing game, and so on.
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, ringFlat, person, act, look, follow, GRAYSON,
   flyThrough, pickups, left, nearestLeft, tip, ask, later, prize, cheer, shove, storm, calmSky } from './missionkit.js?v=2';
-import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=4';
+import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=5';
 
 export const IDS = ['dots', 'figures', 'greatwave', 'scream', 'cranes', 'devilking', 'rex', 'bones', 'pancakes', 'dance', 'boxes', 'parade', 'balloons', 'photo'];
 const DAY = 'Side story';
@@ -11,7 +11,7 @@ const cast = (id, or) => X().castPos(id) || or;
 const mapDots = fn => { S().map = fn; };
 const onFoot = () => !P().vehicle && !P().flying && !P().ride && !P().sky && !P().hidden;
 
-// ================= S44: Kusama's lost dots =================
+// ================= S44: the lost dots =================
 function layDots() {
   const s = S(), cs = [at(2.6, 170, 14), at(9.3, 175, 14), at(5.2, 170, 14)]; s.balls = [];
   // one sphere and five materials for all 30 balls and their 210 dots (was 240 of each: a half-second hitch)
@@ -30,9 +30,9 @@ function tickDots(dt) {
 
 // ================= S45: the dancing figures =================
 const FIG = [[4.7, 205], [5.6, 225], [6.6, 228], [7.6, 205], [8.6, 222], [9.6, 205], [10.4, 170], [11.2, 120]];
-function tubeMan(m, pose, dir) { // a thick glowing line figure, one arm pointing at the next
+function tubeMan(m, pose, dir) { // a thick glowing chalk hare, one arm pointing at the next
   const g = new THREE.Group(), L = (x0, y0, x1, y1, z1 = 0) => { const a = V(x0, y0, 0), b = V(x1, y1, z1), o = K.mesh(new THREE.CapsuleGeometry(.16, a.distanceTo(b), 4, 8), m); o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), b.sub(a).normalize()); g.add(o); return o; };
-  g.add(ball(m, .42, 0, 3.6, 0)); L(0, 1.6, 0, 3); L(0, 1.6, -.6 - pose * .3, .2); L(0, 1.6, .7, .3 + pose * .5); L(0, 2.7, -.9, 3.2 + pose * .4);
+  g.add(ball(m, .42, 0, 3.6, 0)); for (const s of [-1, 1]) L(s * .16, 3.9, s * (.3 + pose * .12), 4.85 - (s > 0 ? pose * .3 : 0)); L(0, 1.6, 0, 3); L(0, 1.6, -.6 - pose * .3, .2); L(0, 1.6, .7, .3 + pose * .5); L(0, 2.7, -.9, 3.2 + pose * .4);
   const arm = new THREE.Group(); arm.position.y = 2.7; g.add(arm); const a = K.mesh(new THREE.CapsuleGeometry(.17, 1.9, 4, 8), m, 0, 0, 1.1); a.rotation.x = Math.PI / 2; const tipC = K.mesh(new THREE.ConeGeometry(.42, .8, 10), m, 0, 0, 2.5); tipC.rotation.x = Math.PI / 2; arm.add(a, tipC); arm.rotation.y = dir; return g;
 }
 function layFigures() {
@@ -42,7 +42,7 @@ function layFigures() {
 function tickFigures(dt) {
   const s = S(); if (!s.figs) return; const n = got().length, night = K.dark(); s.t = (s.t || 0) + dt; s.wait += dt;
   s.figs.forEach((q, i) => { q.g.visible = night && i <= n; if (!q.g.visible) return; q.in1.position.y = Math.abs(Math.sin(s.t * 4 + i)) * .35; q.in1.rotation.z = Math.sin(s.t * 4 + i) * .08; });
-  const q = s.figs[n]; if (q && night && d2(q.pos, X().focusPos()) < 7 && X().focusPos().y < 12) { q.on = true; q.m.emissiveIntensity = 1.8; got().push(q.i); s.wait = 0; X().sfx.tone(440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][n] / 12), .4, 'triangle', .16); X().floatText(n < 7 ? `Figure ${n + 1} of 8. Look where it points!` : 'The last one!'); K.saveSoon(); }
+  const q = s.figs[n]; if (q && night && d2(q.pos, X().focusPos()) < 7 && X().focusPos().y < 12) { q.on = true; q.m.emissiveIntensity = 1.8; got().push(q.i); s.wait = 0; X().sfx.tone(440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][n] / 12), .4, 'triangle', .16); X().floatText(n < 7 ? `Hare ${n + 1} of 8. Look where it points!` : 'The last one!'); K.saveSoon(); }
 }
 
 // ================= S46: surfing the Great Wave =================
@@ -139,7 +139,7 @@ function tickBones(dt) { const s = S(); if (!s.spots || st() < 1) return; const 
 
 // ================= S52: pancakes =================
 const EAT = [[5.4, 225], [6.7, 226], [7.7, 215], [8.6, 215]];
-function buildPancakes() {   // the kitchen sits 31 m from the Dalí lips bounce pad at 6:00
+function buildPancakes() {   // the kitchen sits 31 m from Sir Boing, the bounce sofa, at 6:00
   const s = S(); s.kitchen = at(6.25, 236, 3); group(s.kitchen, box(K.ownMat(0xff8a4a), 3.4, 1.1, 1.2, 0, .55, 0), cyl(K.ownMat(0x2a2825), .7, .7, .12, 0, 1.18, 0), cyl(glowy(0xe8b060, .2), .5, .5, .5, 1.1, 1.36, 0)).rotation.y = .3; s.cook = person(V(s.kitchen.x, 0, s.kitchen.z + 1.8), s.kitchen, { kind: 'mage', body: 0xffffff, cape: 0xff8a4a, hat: 0xffffff });
   s.eat = EAT.map(([h, r], i) => { const p = at(h, r, 2); return Object.assign(person(p, V(0, 0, 0)), { i, fed: got().includes(i) }); }); s.stack = new THREE.Group(); const pm = K.ownMat(0xe8b060, { roughness: .7, emissive: 0xb07a30, emissiveIntensity: .15 }); for (let i = 0; i < 12; i++) s.stack.add(cyl(pm, .42, .42, .09, 0, i * .1, 0, 18)); s.stack.add(box(glowy(0xfff0a0, .4), .16, .06, .16, 0, 1.22, 0)); s.stack.visible = false; K.keep(s.stack); s.have = false; s.w = 0; s.last = P().pos.clone();
 }
@@ -218,14 +218,14 @@ export function missions() {
   const giftTo = p => K.far(p, 4);
   return {
     dots: {
-      day: DAY, title: 'Kusama’s lost dots', setup() { layDots(); mapDots(() => S().balls.filter(q => !q.gone).map(q => [q.pos, '#ff1f3d'])); }, tick(dt) { tickDots(dt); },
+      day: DAY, title: 'The lost dots', setup() { layDots(); mapDots(() => S().balls.filter(q => !q.gone).map(q => [q.pos, '#ff1f3d'])); }, tick(dt) { tickDots(dt); },
       text: () => `The polka dots have rolled away from the dot camp! Run into them to catch them. They roll away when you get close, so be quick or come at them from the side. Caught: ${got().length} of 30.`,
-      target: () => { const p = nearestLeft(S().balls); return p && K.far(p, 26); }, done: () => !!S().balls && got().length >= 30, reward() { prize(30, 'every dot is home', 350, 'thirty polka dots', 'dots'); later(() => X().toast('The dot camp covers itself, the ground and you in polka dots. Next: somebody has seen glowing figures dancing at night.')); },
+      target: () => { const p = nearestLeft(S().balls); return p && K.far(p, 26); }, done: () => !!S().balls && got().length >= 30, reward() { prize(30, 'every dot is home', 350, 'thirty polka dots', 'dots'); later(() => X().toast('The dot camp covers itself, the ground and you in polka dots. Next: somebody has seen glowing hares dancing at night.')); },
     },
     figures: {
-      day: DAY, title: 'The dancing figures', setup() { layFigures(); }, tick(dt) { tickFigures(dt); },
-      text: () => !K.dark() ? 'People say glowing chalk figures dance around the city at night. Come back after 8 PM. ' + X().skipHint() : got().length === 0 ? 'A glowing figure is dancing near 4:45. Go and say hello.' : `Each figure points at the next one. Follow the pointing arm! Found: ${got().length} of 8.${S().wait > 40 ? ' Lost? The blue light is on now.' : ''}`,
-      target: () => { const s = S(), n = got().length; if (!s.figs || !s.figs[n] || !K.dark()) return null; return n === 0 || s.wait > 40 ? s.figs[n].pos : null; }, done: () => got().length >= 8, reward() { prize(30, 'you followed the dance', 350, 'eight dancing figures', 'neon'); later(() => X().toast('The last figure takes a bow and turns into a ribbon of neon. Next: a storm is coming, and there is a wave in it. Yes, a wave.')); },
+      day: DAY, title: 'The dancing hares', setup() { layFigures(); }, tick(dt) { tickFigures(dt); },
+      text: () => !K.dark() ? 'People say glowing chalk hares dance around the city at night. Come back after 8 PM. ' + X().skipHint() : got().length === 0 ? 'A glowing hare is dancing near 4:45. Go and say hello.' : `Each hare points at the next one. Follow the pointing arm! Found: ${got().length} of 8.${S().wait > 40 ? ' Lost? The blue light is on now.' : ''}`,
+      target: () => { const s = S(), n = got().length; if (!s.figs || !s.figs[n] || !K.dark()) return null; return n === 0 || s.wait > 40 ? s.figs[n].pos : null; }, done: () => got().length >= 8, reward() { prize(30, 'you followed the dance', 350, 'eight dancing hares', 'neon'); later(() => X().toast('The last hare takes a bow and turns into a ribbon of neon. Next: a storm is coming, and there is a wave in it. Yes, a wave.')); },
     },
     greatwave: {
       day: DAY, title: 'Surf the Great Wave', setup() { buildWave(); mapDots(() => [[S().wave.pos, '#7fb2ff']]); }, tick(dt) { tickWave(dt); }, end() { calmSky(); },

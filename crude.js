@@ -193,7 +193,7 @@ function erupt() {
   B.flash.visible = B.shell.visible = B.ring.visible = B.ring2.visible = B.dome.visible = true;
   drawBoard(-1); C.shown = -2;
   if (dd < 1200) X.toast(dd < 160 ? 'CRUDE AWAKENING ERUPTS! Hold on, here comes the shockwave!' : 'A blinding flash out on the deep playa: Crude Awakening erupts! Watch for the shockwave!');
-  if (dd < 900 && X.flash) X.flash();
+  // no photo flash over the whole picture here: the fireball and the grade carry the moment
 }
 function setGrade(E, t) {
   const g = X.grade && X.grade.uniforms; if (!g || !g.uShock) return;
@@ -225,9 +225,9 @@ function updateBlast(dt) {
   if (E.heard && t < E.delay + 7) X.W.shake = Math.max(X.W.shake, clamp(1 - dist / 900, 0, 1) * (1 - (t - E.delay) / 7) * 1.5);
   E.punch *= Math.pow(.02, dt); setGrade(E, t);
   // the flash and the light
-  const fl = Math.exp(-t * 1.4);
+  const fl = Math.min(1, t / .28) * Math.exp(-t * 1.4);   // the light swells over a quarter of a second, it never snaps on
   B.light.position.set(px, 40 + t * 10, pz); B.light.intensity = 2.2e7 * fl + 7e5 * Math.max(0, 1 - t / 14);
-  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = Math.max(0, 1 - t / 2.2);
+  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = (window.__reduceFlash === true ? .3 : .7) * Math.min(1, t / .28) * Math.max(0, 1 - t / 2.2);
   // the condensation shell, the blast dome and the ground rings
   const sr = 16 + 260 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = t < .3 ? t / .3 * .36 : Math.max(0, .36 * (1 - (t - .3) / 1.8));
   B.dome.position.set(px, 0, pz); B.dome.scale.set(S, S * .62, S); B.domeMat.uniforms.uA.value = (t < .15 ? t / .15 : 1) * (1 - sstep(2.5, 7, t)) * (.55 + .45 * X.night);

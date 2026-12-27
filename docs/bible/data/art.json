@@ -6,7 +6,7 @@
     {
       "id": "masterpieces",
       "title": "The masterpieces",
-      "intro": "22 giant sculptures after four famous painters stand on the playa: Monet, Van Gogh, Picasso and Dalí (a 23rd, the Poppy Field, is built but has no spot yet). Walk up to one and press E to admire it.",
+      "intro": "22 giant sculptures stand on the playa in four gardens: Monet, Van Gogh, the Mirror Canyon and the Clockwork Orchard (a 23rd, the Poppy Field, is built but has no spot yet). Walk up to one and press E to admire it.",
       "cards": [
         {
           "id": "art-gallery-walk",
@@ -18,20 +18,20 @@
             "2 new outfits",
             "E to admire"
           ],
-          "about": "Each masterpiece has a little info card. Walk within about 5 m of a piece and press E: Phoenix cheers, a chime plays and a card pops up with the title, the artist and a fun fact.",
+          "about": "Each masterpiece has a little info card. Walk within about 5 m of a piece and press E: Phoenix cheers, a chime plays and a card pops up with the title, the garden it belongs to and something worth knowing.",
           "steps": [
             "Walk up to any masterpiece until you see 'E Admire …'.",
             "Press E. The first time you admire a piece you get +4 good vibes.",
-            "Admire 8 different pieces from all 4 artists (Monet, Van Gogh, Picasso, Dalí).",
-            "You become an 'Art critic': +40 good vibes and two new outfits in your wardrobe, the Starry Night Wizard and the Rose Period Harlequin."
+            "Admire 8 different pieces from all 4 gardens (Monet, Van Gogh, the Mirror Canyon, the Clockwork Orchard).",
+            "You become an 'Art critic': +40 good vibes and two new outfits in your wardrobe, the Starry Night Wizard and the Quick-Change Artist."
           ],
           "does": [
             "Friday mission 'Look at 4 artworks': admire 4 pieces for +20 good vibes. A docent in a feather boa salutes you.",
-            "On the map each piece is a small square in its artist's colour: Monet lilac, Van Gogh yellow, Picasso blue, Dalí orange."
+            "On the map each piece is a small square in its garden's colour: Monet lilac, Van Gogh yellow, the Mirror Canyon blue, the Clockwork Orchard orange."
           ],
-          "where": "Monet: 2:16–3:55, 173–224 m. Van Gogh: 8:19–10:06, 100–214 m. Picasso: 11:51–1:51, 274–382 m. Dalí: 10:39–12:18, 307–440 m. Picasso and Dalí stand on the open playa behind the Temple (not past the city).",
+          "where": "Monet: 2:16–3:55, 173–224 m. Van Gogh: 8:19–10:06, 100–214 m. The Mirror Canyon: 11:51–1:51, 274–382 m. The Clockwork Orchard: 10:39–12:18, 307–440 m. The last two stand on the open playa behind the Temple (not past the city).",
           "reward": "+4 good vibes per new piece · +40 good vibes and 2 outfits for the Gallery Walk",
-          "dev": "game.js · buildMasters(), nearPiece(), admire(), checkGallery(), DISTRICTS, PIECE_NOTES, ART_BLURBS; quest 'gallery' · the world seed is fixed (mulberry32(1986)), so every player gets the same addresses: these are from live boots. Note for Chase: in 1 of 4 offscreen boots the later Van Gogh, Picasso and Dalí pieces landed elsewhere (buildMasters draws from the shared seeded rnd after async loads, so load timing can shift them)."
+          "dev": "game.js · buildMasters(), nearPiece(), admire(), checkGallery(), DISTRICTS, PIECE_NOTES, ART_BLURBS; quest 'gallery' · the world seed is fixed (mulberry32(1986)), so every player gets the same addresses: these are from live boots. Note for Chase: in 1 of 4 offscreen boots the later Van Gogh, Mirror Canyon and Orchard pieces landed elsewhere (buildMasters draws from the shared seeded rnd after async loads, so load timing can shift them)."
         },
         {
           "id": "art-monet-pond",
@@ -230,15 +230,18 @@
         },
         {
           "id": "art-pic-masks",
-          "name": "Totem of Masks",
-          "sub": "After Pablo Picasso",
+          "name": "Seven Weathers",
+          "sub": "The Mirror Canyon",
           "chips": [
-            "Picasso",
+            "Mirror Canyon",
             "+4 good vibes"
           ],
-          "about": "A tall totem of stacked masks with noses sticking out front and back, angled cubist ears and a crown of coloured blades on top.",
+          "about": "A tall, leaning stack of round mirrors. Each one keeps its own weather: sun, rain, snow, wind, a small thunderstorm.",
+          "does": [
+            "On its card: take a coat for the fourth one."
+          ],
           "where": "12:06 & 360 m",
-          "dev": "masters.js · buildMaskTotem() · id pic_masks",
+          "dev": "masters.js · buildSevenWeathers() · id pic_masks",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -247,15 +250,18 @@
         },
         {
           "id": "art-pic-head",
-          "name": "Cubist Head",
-          "sub": "After Pablo Picasso",
+          "name": "The Second Opinion",
+          "sub": "The Mirror Canyon",
           "chips": [
-            "Picasso",
+            "Mirror Canyon",
             "+4 good vibes"
           ],
-          "about": "A head seen from two sides at once: a front face and a side face with a long nose, eyes at different heights, blocks of colour for hair, plus wings and rods like the big Chicago Picasso.",
+          "about": "A giant hand mirror stuck handle-first in the sand, with a comb and a brush the size of canoes. Ask it how you look and it nods.",
+          "does": [
+            "It nods at everybody."
+          ],
           "where": "12:27 & 304 m",
-          "dev": "masters.js · buildCubistHead() · id pic_head",
+          "dev": "masters.js · buildSecondOpinion() · id pic_head",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -264,15 +270,15 @@
         },
         {
           "id": "art-pic-guitar",
-          "name": "Guitar (Cubist)",
-          "sub": "After Pablo Picasso",
+          "name": "Echo Chimes",
+          "sub": "The Mirror Canyon",
           "chips": [
-            "Picasso",
+            "Mirror Canyon",
             "+4 good vibes"
           ],
-          "about": "A giant guitar whose figure-8 body is split into two halves that slide past each other.",
+          "about": "Long mirrors hanging in a sandstone gate like wind chimes. They swing more when you come near.",
           "where": "11:51 & 382 m",
-          "dev": "masters.js · buildCubistGuitar() · id pic_guitar",
+          "dev": "masters.js · buildEchoChimes() · id pic_guitar",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -283,18 +289,18 @@
         },
         {
           "id": "art-pic-bull",
-          "name": "Guernica: Bull & Horse",
-          "sub": "After Pablo Picasso",
+          "name": "The Whale Is Passing",
+          "sub": "The Mirror Canyon",
           "chips": [
-            "Picasso",
+            "Mirror Canyon",
             "+4 good vibes"
           ],
-          "about": "A grey bull with a white face and crescent horns, a rearing horse with a newspaper-striped body, and an electric eye-sun hanging above them.",
+          "about": "A folding screen of tall mirrors. A whale in a striped jumper is crossing from one panel to the next, very slowly.",
           "does": [
-            "Fun fact on its card: Guernica (1937) protested the bombing of a Basque town; the bull and horse are its central figures."
+            "On its card: it should reach the last panel in about three years."
           ],
           "where": "1:38 & 274 m",
-          "dev": "masters.js · buildGuernica() · id pic_bull",
+          "dev": "masters.js · buildWhalePassing() · id pic_bull",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -305,18 +311,18 @@
         },
         {
           "id": "art-pic-harlequin",
-          "name": "Harlequin (Rose Period)",
-          "sub": "After Pablo Picasso",
+          "name": "The Quick Change",
+          "sub": "The Mirror Canyon",
           "chips": [
-            "Picasso",
+            "Mirror Canyon",
             "+4 good vibes"
           ],
-          "about": "A thoughtful harlequin almost 10 m tall sitting on a drum, one hand on his knee and the other on his chin.",
+          "about": "A revolving three-way dressing mirror with hat stands, scarves and a costume for every hour.",
           "does": [
-            "Fun fact on its card: in his Rose Period Picasso painted circus performers and harlequins in warm pinks."
+            "On its card: the record is eleven costumes in one minute, held by a retired dentist."
           ],
           "where": "1:33 & 380 m",
-          "dev": "masters.js · buildHarlequin() · id pic_harlequin",
+          "dev": "masters.js · buildQuickChange() · id pic_harlequin",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -327,18 +333,18 @@
         },
         {
           "id": "art-pic-weeping",
-          "name": "The Weeping Woman",
-          "sub": "After Pablo Picasso",
+          "name": "The Standing Puddle",
+          "sub": "The Mirror Canyon",
           "chips": [
-            "Picasso",
+            "Mirror Canyon",
             "+4 good vibes"
           ],
-          "about": "A big painted face with a flowered hat, boat-shaped eyes at different heights crying tears, a broken handkerchief, clenched teeth and green fingers that pop out of the canvas.",
+          "about": "A puddle that somebody stood up. The town reflected in it is sideways, and so are a duck and a paper boat.",
           "does": [
-            "Fun fact on its card: it uses fractured, acidic colours to show grief (1937)."
+            "On its card: the town was on the way to the seaside, and still is."
           ],
           "where": "1:48 & 282 m",
-          "dev": "masters.js · buildWeepingWoman() · id pic_weeping",
+          "dev": "masters.js · buildStandingPuddle() · id pic_weeping",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -349,16 +355,16 @@
         },
         {
           "id": "art-pic-mask-wall",
-          "name": "Wall of Masks",
-          "sub": "After Pablo Picasso",
+          "name": "Canyon Gate",
+          "sub": "The Mirror Canyon",
           "chips": [
-            "Picasso",
+            "Mirror Canyon",
             "+4 good vibes",
             "Selfie spot"
           ],
-          "about": "An arch covered in cubist masks with a glowing neon outline on both sides. Made for selfies.",
+          "about": "A gate of leaning mirrors you can walk through, with a glowing outline and a goat standing on top who has no idea how it got there. Made for selfies.",
           "where": "1:51 & 340 m",
-          "dev": "masters.js · buildMaskWall() · id pic_mask_wall",
+          "dev": "masters.js · buildCanyonGate() · id pic_mask_wall",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -367,15 +373,15 @@
         },
         {
           "id": "art-dali-rhino",
-          "name": "Rhinocerontic Bust",
-          "sub": "After Salvador Dalí",
+          "name": "The Ticking Pear",
+          "sub": "The Clockwork Orchard",
           "chips": [
-            "Dalí",
+            "Clockwork Orchard",
             "+4 good vibes"
           ],
-          "about": "A head and shoulders built entirely out of rhinoceros horns.",
+          "about": "A brass pear bigger than a van. A slice is cut out so you can see the wheels turning inside.",
           "where": "10:39 & 406 m",
-          "dev": "masters.js · buildRhinoBust() · id dali_rhino",
+          "dev": "masters.js · buildTickingPear() · id dali_rhino",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -384,19 +390,18 @@
         },
         {
           "id": "art-dali-hand-egg",
-          "name": "Metamorphosis of Narcissus",
-          "sub": "After Salvador Dalí",
+          "name": "The Grandmother Tree",
+          "sub": "The Clockwork Orchard",
           "chips": [
-            "Dalí",
-            "+4 good vibes",
-            "Ants!"
+            "Clockwork Orchard",
+            "+4 good vibes"
           ],
-          "about": "A stone hand holding an egg with a glowing crack and a narcissus flower growing out of it, beside a little pool with ants.",
+          "about": "An old tree with a long-case clock grown into its trunk and slow brass pendulums for fruit.",
           "does": [
-            "Fun fact on its card: the painting (1937) pairs a kneeling figure with a hand holding an egg that sprouts a flower."
+            "On its card: she has kept the same hour since 1911 and gives a little of it to every sapling."
           ],
           "where": "12:18 & 397 m",
-          "dev": "masters.js · buildHandEgg() · id dali_hand_egg",
+          "dev": "masters.js · buildGrandmotherTree() · id dali_hand_egg",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -405,18 +410,18 @@
         },
         {
           "id": "art-dali-spindly-horse",
-          "name": "Spindly Horse (Temptation of St Anthony)",
-          "sub": "After Salvador Dalí",
+          "name": "The Fruit Picker",
+          "sub": "The Clockwork Orchard",
           "chips": [
-            "Dalí",
+            "Clockwork Orchard",
             "+4 good vibes"
           ],
-          "about": "A horse on impossibly long, thin legs with a flaming mane and tail, a saddle cloth and a golden plume.",
+          "about": "A clockwork ladder on tall legs with a basket, reaching for the ripest minutes at the top.",
           "does": [
-            "Fun fact on its card: in The Temptation of St Anthony (1946) animals walk on impossibly long, thin legs."
+            "On its card: somebody has to go up there."
           ],
           "where": "11:12 & 359 m",
-          "dev": "masters.js · buildSpindlyHorse() · id dali_spindly_horse",
+          "dev": "masters.js · buildFruitPicker() · id dali_spindly_horse",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -425,16 +430,18 @@
         },
         {
           "id": "art-dali-ants-clock",
-          "name": "Ants on a Pocket Watch",
-          "sub": "After Salvador Dalí",
+          "name": "Half an Hour",
+          "sub": "The Clockwork Orchard",
           "chips": [
-            "Dalí",
-            "+4 good vibes",
-            "Ants!"
+            "Clockwork Orchard",
+            "+4 good vibes"
           ],
-          "about": "A giant pocket watch crawling with ants, its chain arcing over the sand.",
+          "about": "Half an apple lying in the sand with a clock face where the core should be. The second hand is a caterpillar.",
+          "does": [
+            "On its card: the caterpillar eats one second every second, so it comes out right."
+          ],
           "where": "10:56 & 338 m",
-          "dev": "masters.js · buildAntsWatch() · id dali_ants_clock",
+          "dev": "masters.js · buildHalfAnHour() · id dali_ants_clock",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -443,15 +450,15 @@
         },
         {
           "id": "art-dali-cabinet",
-          "name": "The Anthropomorphic Cabinet",
-          "sub": "After Salvador Dalí",
+          "name": "The Sorting Machine",
+          "sub": "The Clockwork Orchard",
           "chips": [
-            "Dalí",
+            "Clockwork Orchard",
             "+4 good vibes"
           ],
-          "about": "A reclining figure propped on one arm, with a drooping head of long hair and drawers opening out of its chest, belly and thigh.",
+          "about": "A rattling machine with a conveyor belt that sorts minutes into three crates: EARLY, LATE and JUST RIGHT.",
           "where": "11:08 & 307 m",
-          "dev": "masters.js · buildAnthroCabinet() · id dali_cabinet",
+          "dev": "masters.js · buildSortingMachine() · id dali_cabinet",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -460,15 +467,16 @@
         },
         {
           "id": "art-dali-telephone-tree",
-          "name": "The Telephone Tree",
-          "sub": "After Salvador Dalí",
+          "name": "The Early Birds",
+          "sub": "The Clockwork Orchard",
           "chips": [
-            "Dalí",
-            "+4 good vibes"
+            "Clockwork Orchard",
+            "+4 good vibes",
+            "They wake up"
           ],
-          "about": "A tree that grows telephones, with a few receivers fallen in the sand underneath.",
+          "about": "A tree full of roosting alarm clocks with wings. Come close and they wake up.",
           "where": "11:35 & 440 m",
-          "dev": "masters.js · buildTelephoneTree() · id dali_telephone_tree",
+          "dev": "masters.js · buildEarlyBirds() · id dali_telephone_tree",
           "model": {
             "mod": "masters.js",
             "list": "MASTER_PIECES",
@@ -479,24 +487,24 @@
     },
     {
       "id": "dali",
-      "title": "The Dream: Dalí’s playa",
-      "intro": "Melting clocks, giant elephants on stilt legs, flying mustaches, lips sofas and more, all over the city.",
+      "title": "The Mirage",
+      "intro": "A dream that got out: a lighthouse looking for the sea, sundials that fell asleep, a radio with a moustache, doors with nobody behind them, and more, all over the city.",
       "cards": [
         {
           "id": "art-space-elephant",
-          "name": "Space Elephant",
+          "name": "The Lost Lighthouse",
           "sub": "Giant walking sculpture",
           "chips": [
             "3 of them",
             "Walks",
-            "Body ~20 m up"
+            "House ~20 m up"
           ],
-          "about": "An elephant on super long, thin legs, its body nearly 20 m in the air, with tusks, a swinging trunk, a patterned saddle blanket and cargo on its back.",
+          "about": "A striped lighthouse with a keeper’s cottage, walking on four tall legs of harbour timber in yellow rubber boots. It is looking for the sea. At night its lamp turns slowly.",
           "does": [
-            "Three elephants stride in big circles around the Man, forever. Their feet are solid, so do not get stepped on."
+            "Three lighthouses stride in big circles around the Man, forever. Their boots are solid, so do not get stepped on."
           ],
           "where": "Circles around the Man: 650 m, 700 m and 160 m out",
-          "dev": "dali.js · buildSpaceElephant({}) · game.js buildDali() dali.elephants, updateDali()",
+          "dev": "dali.js · buildLostLighthouse({}) · game.js buildDali() dali.elephants, updateDali()",
           "model": {
             "mod": "dali.js",
             "fn": "buildSpaceElephant",
@@ -507,19 +515,19 @@
         },
         {
           "id": "art-burning-giraffe",
-          "name": "Burning Giraffe",
+          "name": "The Tea Camel",
           "sub": "Wandering sculpture",
           "chips": [
             "2 of them",
             "Walks",
-            "On fire"
+            "Always hot"
           ],
-          "about": "A giraffe with flames running along its neck and back, and drawers in its side and chest.",
+          "about": "A long-necked camel whose hump is a teapot, steaming gently, with a fez and a rug full of cups.",
           "does": [
-            "Two giraffes wander slowly around the far side of the Temple."
+            "Two camels wander slowly around the far side of the Temple."
           ],
           "where": "Between 10:30 and 1:30, 220–540 m",
-          "dev": "dali.js · buildBurningGiraffe() · game.js dali.giraffes",
+          "dev": "dali.js · buildTeaCamel() · game.js dali.giraffes",
           "model": {
             "mod": "dali.js",
             "fn": "buildBurningGiraffe",
@@ -528,24 +536,24 @@
         },
         {
           "id": "art-lobster-phone",
-          "name": "Lobster Telephone",
+          "name": "The Oracle Radio",
           "sub": "Starts the Dream quest",
           "chips": [
             "+60 good vibes",
-            "Time melt power",
-            "Rings!"
+            "Stretch time",
+            "It hums your name"
           ],
-          "about": "A big black telephone with a lobster for a handset and a coiled cord. It shows ring waves when it is ringing.",
+          "about": "A big velvet-voiced valve radio with an enormous moustache of antenna wire. When it has something to say the valves glow and rings of light come off the top.",
           "steps": [
-            "Get close: the phone rings. Press E to answer the lobster.",
-            "A voice with an enormous mustache asks you to gather the seven melting clocks. They show as purple marks on your map.",
-            "Collect all 7 soft clocks (+5 good vibes each).",
-            "Go back: the phone rings again. Answer it.",
-            "You can now melt time: press X for slow motion. Great for bike stunts."
+            "Get close: the radio tunes itself in. Press E to listen.",
+            "A voice from under the moustache asks you to bring home the seven sleepy sundials. They show as purple marks on your map.",
+            "Pick up all 7 sundials (+5 good vibes each).",
+            "Go back: the radio is humming your name. Listen again.",
+            "You can now stretch time: press X for slow motion. Great for bike stunts."
           ],
           "where": "Out past the Temple, 11:33 & 330 m",
-          "reward": "+5 good vibes per clock · +60 good vibes · press X for slow motion",
-          "dev": "dali.js · buildLobsterPhone() · game.js answerPhone(), collectClock(), state.dream, state.meltPower",
+          "reward": "+5 good vibes per sundial · +60 good vibes · press X for slow motion",
+          "dev": "dali.js · buildOracleRadio() · game.js answerPhone(), collectClock(), state.dream, state.meltPower",
           "model": {
             "mod": "dali.js",
             "fn": "buildLobsterPhone",
@@ -554,18 +562,18 @@
         },
         {
           "id": "art-clock-tree",
-          "name": "Clock Tree",
-          "sub": "Soft clock stand",
+          "name": "Drowsy Stalk",
+          "sub": "Sleepy sundial",
           "chips": [
-            "4 of 7 clocks",
-            "E to take"
+            "4 of 7 sundials",
+            "E to pick up"
           ],
-          "about": "A bare twisty tree on a wooden box with a soft clock melting over its branch.",
+          "about": "A sundial that grew too tall for its own neck, drooping in a flower pot in a nightcap.",
           "does": [
-            "During the Dream quest, press E next to it to take the soft clock."
+            "During the Dream quest, press E next to it to pick up the sundial."
           ],
           "where": "1:06 & 205 m · 3:00 & 235 m · 6:00 & 232 m · 12:30 & 360 m",
-          "dev": "dali.js · buildClockTree() · game.js CLOCK_SPOTS",
+          "dev": "dali.js · buildDrowsyStalk() · game.js CLOCK_SPOTS",
           "model": {
             "mod": "dali.js",
             "fn": "buildClockTree",
@@ -574,19 +582,18 @@
         },
         {
           "id": "art-clock-plinth",
-          "name": "Clock Plinth",
-          "sub": "Soft clock stand",
+          "name": "Sundial in Bed",
+          "sub": "Sleepy sundial",
           "chips": [
-            "3 of 7 clocks",
-            "E to take",
-            "Ants!"
+            "3 of 7 sundials",
+            "E to pick up"
           ],
-          "about": "A wooden block with a soft clock dripping down its front and a closed orange pocket watch covered in ants on top.",
+          "about": "A sundial that went properly to bed: patchwork quilt, slippers, candle, and small Zs going up.",
           "does": [
-            "During the Dream quest, press E next to it to take the soft clock."
+            "During the Dream quest, press E next to it to pick up the sundial."
           ],
           "where": "10:36 & 120 m · 9:00 & 235 m · 4:54 & 205 m",
-          "dev": "dali.js · buildClockPlinth() · game.js CLOCK_SPOTS",
+          "dev": "dali.js · buildDialInBed() · game.js CLOCK_SPOTS",
           "model": {
             "mod": "dali.js",
             "fn": "buildClockPlinth",
@@ -595,13 +602,13 @@
         },
         {
           "id": "art-melting-clock",
-          "name": "Melting Clock",
-          "sub": "The soft watch on its own",
+          "name": "Loose Sundial",
+          "sub": "The sleepy sundial on its own",
           "chips": [
             "Moves"
           ],
-          "about": "Dalí's famous soft pocket watch, draped over a dead branch.",
-          "dev": "dali.js · buildMeltingClock() · not placed in the world by itself; the clock trees, plinths and clockheads use the same soft clock",
+          "about": "One round, sunny, sound-asleep face with a pointer for a nose.",
+          "dev": "dali.js · buildLooseDial() · not placed in the world by itself; the stalks, the beds and the sundial walkers use the same face",
           "model": {
             "mod": "dali.js",
             "fn": "buildMeltingClock",
@@ -610,20 +617,20 @@
         },
         {
           "id": "art-lips-sofa",
-          "name": "Lips Sofa",
-          "sub": "After Dalí's Mae West sofa · bounce pad",
+          "name": "Sir Boing",
+          "sub": "A sausage-dog sofa · bounce pad",
           "chips": [
             "4 of them",
             "Boing!",
             "Bike trick"
           ],
-          "about": "A big pair of red lips you can sit on, with a neon smile line.",
+          "about": "A very long sofa that is also a very good dog. Buttons down his back, a neon line along his tummy, a tail that wags.",
           "does": [
-            "Walk onto it and you bounce high into the air. Boing!",
-            "Ride a bike onto it for a 'Lip launch' trick."
+            "Walk onto him and you bounce high into the air. Boing!",
+            "Ride a bike onto him for a 'Lip launch' trick."
           ],
           "where": "6:00 & 236 m · 4:30 & 120 m · 12:54 & 250 m · 8:12 & 150 m",
-          "dev": "dali.js · buildLipsSofa() · game.js dali.lips, updateDali()",
+          "dev": "dali.js · buildSirBoing() · game.js dali.lips, updateDali()",
           "model": {
             "mod": "dali.js",
             "fn": "buildLipsSofa",
@@ -632,19 +639,19 @@
         },
         {
           "id": "art-drawer-venus",
-          "name": "Venus with Drawers",
+          "name": "The Lost Property Owl",
           "sub": "Free gift once an hour",
           "chips": [
             "Free gift",
             "Every game hour"
           ],
-          "about": "A marble Venus statue on a glowing plinth, with little drawers in her body that have fluffy pom-pom knobs.",
+          "about": "A tall wooden owl in a railway cap with twelve little labelled doors in her front, a lost glove behind most of them.",
           "does": [
-            "Press E to open a drawer and find a gift to give away: a soft pocket watch, tiny crutch, single ant (friendly), drawer knob, dream sticker, melted crayon or mustache wax.",
-            "Then the drawers are empty until one game hour later."
+            "Press E to ask her for something: a left sock, brass whistle, very small umbrella, key to somewhere else, dream sticker, half a crayon or single glove (friendly).",
+            "Then every little door is empty until one game hour later."
           ],
           "where": "8:48 & 175 m",
-          "dev": "dali.js · buildDrawerVenus() · game.js interactDali()",
+          "dev": "dali.js · buildLostPropertyOwl() · game.js interactDali()",
           "model": {
             "mod": "dali.js",
             "fn": "buildDrawerVenus",
@@ -653,14 +660,14 @@
         },
         {
           "id": "art-soft-face",
-          "name": "Soft Face",
-          "sub": "After Dalí's 'Sleep'",
+          "name": "The Staircase of Doors",
+          "sub": "Floating sculpture",
           "chips": [
             "Sculpture"
           ],
-          "about": "A huge sleeping face that melts toward the ground on one side, with a Dalí mustache, propped up on crutches.",
+          "about": "Four doors on a floating staircase over a low cloud. Each one opens onto a different colour, and nothing else.",
           "where": "1:54 & 300 m",
-          "dev": "dali.js · buildSoftFace()",
+          "dev": "dali.js · buildDoorStair()",
           "model": {
             "mod": "dali.js",
             "fn": "buildSoftFace",
@@ -669,14 +676,15 @@
         },
         {
           "id": "art-swan-pool",
-          "name": "Swans Reflecting Elephants",
+          "name": "The Oasis That Isn’t",
           "sub": "Pool sculpture",
           "chips": [
-            "Sculpture"
+            "Sculpture",
+            "Three hippos"
           ],
-          "about": "A round stone pool with a neon rim and three white swans. Under the water hangs an upside-down elephant, like the swans' reflection.",
+          "about": "A round pool with two palm trees and three hippos in bathing caps. The sign says it is not there.",
           "where": "3:36 & 165 m",
-          "dev": "dali.js · buildSwanPool()",
+          "dev": "dali.js · buildOasis()",
           "model": {
             "mod": "dali.js",
             "fn": "buildSwanPool",
@@ -685,15 +693,15 @@
         },
         {
           "id": "art-ant-swarm",
-          "name": "Ant Swarm",
-          "sub": "Crawling ants",
+          "name": "The Lamplighters",
+          "sub": "Tiny parade",
           "chips": [
-            "3 swarms",
-            "90 ants each"
+            "3 parades",
+            "90 beetles each"
           ],
-          "about": "A crowd of ants running around in loops on the sand.",
+          "about": "A crowd of beetles carrying little lamps in loops across the sand, on important business.",
           "where": "11:12 & 215 m · 2:36 & 180 m · 7:36 & 120 m",
-          "dev": "dali.js · buildAntSwarm(90, 2.5)",
+          "dev": "dali.js · buildLamplighters(90, 2.5)",
           "model": {
             "mod": "dali.js",
             "fn": "buildAntSwarm",
@@ -705,15 +713,15 @@
         },
         {
           "id": "art-fried-egg-tree",
-          "name": "Fried Egg Tree",
-          "sub": "Bonus Dalí sculpture",
+          "name": "The Sock Tree",
+          "sub": "Bonus sculpture",
           "chips": [
             "Sculpture",
             "Moves"
           ],
-          "about": "A bare tree with fried eggs hanging from strings, swinging in the breeze, and two more eggs on the ground.",
+          "about": "A tree that grows odd socks, swinging in the breeze. The sign says ODD ONLY.",
           "where": "10:06 & 200 m",
-          "dev": "dali.js · buildFriedEggTree()",
+          "dev": "dali.js · buildSockTree()",
           "model": {
             "mod": "dali.js",
             "fn": "buildFriedEggTree",
@@ -722,15 +730,15 @@
         },
         {
           "id": "art-bread-head",
-          "name": "Bread Head",
-          "sub": "Bonus Dalí sculpture",
+          "name": "The Slowest Taxi",
+          "sub": "Bonus sculpture",
           "chips": [
             "Sculpture",
-            "Ants!"
+            "For hire"
           ],
-          "about": "A white bust with a baguette balanced on its head, a tiny inkwell with two little figures on the bread, ants on the loaf and a corn-cob necklace.",
+          "about": "A tortoise in a driver’s cap with a taxi light on its shell. The meter has been running since Tuesday.",
           "where": "5:18 & 180 m",
-          "dev": "dali.js · buildBreadHead()",
+          "dev": "dali.js · buildSlowTaxi()",
           "model": {
             "mod": "dali.js",
             "fn": "buildBreadHead",
@@ -739,19 +747,19 @@
         },
         {
           "id": "art-floating-eye",
-          "name": "Floating Eye",
+          "name": "Peeping Door",
           "sub": "It watches you",
           "chips": [
             "12 of them",
             "Follows you"
           ],
-          "about": "A giant eyeball floating about 4.5 m up, bobbing gently and glowing at night.",
+          "about": "A little door floating at the top of its own steps. It opens a crack, and two eyes in the dark look out at you.",
           "does": [
-            "Its eye turns to look at you.",
-            "After you finish the Dream quest, every eye grows a little bigger."
+            "It turns to look at you.",
+            "After you finish the Dream quest, every door grows a little bigger."
           ],
           "where": "6 hover near playa art; 6 out between 2:00 and 10:00, 250–450 m",
-          "dev": "dali.js · buildFloatingEye() · game.js dali.eyes",
+          "dev": "dali.js · buildPeepingDoor() · game.js dali.eyes",
           "model": {
             "mod": "dali.js",
             "fn": "buildFloatingEye",
@@ -760,18 +768,18 @@
         },
         {
           "id": "art-mustache-spirit",
-          "name": "Mustache Spirit",
+          "name": "The Carpet That Left",
           "sub": "Flies over the city",
           "chips": [
             "7 of them",
             "Flies"
           ],
-          "about": "A huge flying Dalí mustache with neon tips, two eyes and eyebrows.",
+          "about": "A flying carpet that went out for a walk without its owner, with a cushion and a pot of mint tea still on board.",
           "does": [
             "Seven of them fly big loops over the city, 14–34 m up."
           ],
           "where": "In the sky, 120–420 m from the Man",
-          "dev": "dali.js · buildMustacheSpirit() · game.js dali.spirits",
+          "dev": "dali.js · buildRunawayCarpet() · game.js dali.spirits",
           "model": {
             "mod": "dali.js",
             "fn": "buildMustacheSpirit",
@@ -782,19 +790,19 @@
     },
     {
       "id": "surreal-walkers",
-      "title": "Surreal walkers",
+      "title": "The dream folk",
       "intro": "26 dream people walk the city streets, the 8 kinds in turn. Press E to chat: every new one is +3 good vibes.",
       "cards": [
         {
           "id": "art-walker-clockhead",
-          "name": "Clockhead",
-          "sub": "Surreal walker",
+          "name": "Sundial in Pyjamas",
+          "sub": "Dream folk",
           "chips": [
             "Talk: +3 good vibes"
           ],
-          "about": "A person in a navy suit and red bow tie with a melting clock for a head.",
+          "about": "A person in blue pyjamas with a sleeping sundial for a head and a red nightcap.",
           "does": [
-            "Press E to chat. Says things like \"What time is it? Soft o'clock.\""
+            "Press E to chat. Says things like \"Shh. It’s ten past nap.\""
           ],
           "where": "Walks around the city streets",
           "dev": "dali.js · buildSurrealWalker('clockhead') · game.js SURREAL_LINES",
@@ -808,14 +816,14 @@
         },
         {
           "id": "art-walker-drawerman",
-          "name": "Drawer Man",
-          "sub": "Surreal walker",
+          "name": "Letterbox Man",
+          "sub": "Dream folk",
           "chips": [
             "Talk: +3 good vibes"
           ],
-          "about": "A person whose body is a chest of drawers with pom-pom knobs, with one more little drawer in his head.",
+          "about": "A walking red letterbox with a pigeon in a postman’s cap where the head should be.",
           "does": [
-            "Press E to chat. Says things like \"I keep my feelings in the bottom drawer.\""
+            "Press E to chat. Says things like \"The pigeon reads the postcards first. I pretend not to know.\""
           ],
           "where": "Walks around the city streets",
           "dev": "dali.js · buildSurrealWalker('drawerman')",
@@ -829,14 +837,14 @@
         },
         {
           "id": "art-walker-lobsterhead",
-          "name": "Lobster-head",
-          "sub": "Surreal walker",
+          "name": "Teapot-head",
+          "sub": "Dream folk",
           "chips": [
             "Talk: +3 good vibes"
           ],
-          "about": "A person in a cream suit with a whole lobster for a head.",
+          "about": "A person in a cream suit with a pink teapot for a head, always nearly boiling.",
           "does": [
-            "Press E to chat. Says things like \"Lobsters are the telephones of the sea.\""
+            "Press E to chat. Says things like \"Everything looks better after four minutes.\""
           ],
           "where": "Walks around the city streets",
           "dev": "dali.js · buildSurrealWalker('lobsterhead')",
@@ -850,14 +858,14 @@
         },
         {
           "id": "art-walker-eyehead",
-          "name": "Eye-head",
-          "sub": "Surreal walker",
+          "name": "Lantern-head",
+          "sub": "Dream folk",
           "chips": [
             "Talk: +3 good vibes"
           ],
-          "about": "A person in a black suit and red tie with one giant blue eyeball for a head. It looks right at you.",
+          "about": "A person in a blue coat with a round paper lantern for a head and a smaller one on a stick.",
           "does": [
-            "Press E to chat. Says things like \"I see you. I see everything.\""
+            "Press E to chat. Says things like \"I was a very good idea once. Then somebody hung me on a stick.\""
           ],
           "where": "Walks around the city streets",
           "dev": "dali.js · buildSurrealWalker('eyehead')",
@@ -871,14 +879,14 @@
         },
         {
           "id": "art-walker-mustache",
-          "name": "Mustache",
-          "sub": "Surreal walker",
+          "name": "Cactus-head",
+          "sub": "Dream folk",
           "chips": [
             "Talk: +3 good vibes"
           ],
-          "about": "A person whose head is just a giant wiggling mustache with two eyes, wearing a floating black hat.",
+          "about": "A person with a flowering cactus for a head, still in its pot.",
           "does": [
-            "Press E to chat. Says things like \"I am not a man. I am a mustache with a man attached.\""
+            "Press E to chat. Says things like \"I’m not prickly. I’m well defended.\""
           ],
           "where": "Walks around the city streets",
           "dev": "dali.js · buildSurrealWalker('mustache')",
@@ -893,14 +901,14 @@
         {
           "id": "art-walker-stilts",
           "name": "Stilt Walker",
-          "sub": "Surreal walker",
+          "sub": "Dream folk",
           "chips": [
             "Talk: +3 good vibes",
             "5 m tall"
           ],
-          "about": "A very tall person on long stilt legs, about 5 m high, with a little mustache and a top hat with a glowing band.",
+          "about": "A very tall person on striped stilts, about 5 m high, with a birdhouse for a head. Somebody lives in it.",
           "does": [
-            "Walks faster than the others. Press E to chat: \"The elephants taught me everything.\""
+            "Walks faster than the others. Press E to chat: \"There’s a robin upstairs. We share the rent.\""
           ],
           "where": "Walks around the city streets",
           "dev": "dali.js · buildSurrealWalker('stilts')",
@@ -914,14 +922,14 @@
         },
         {
           "id": "art-walker-fishhead",
-          "name": "Fish-head",
-          "sub": "Surreal walker",
+          "name": "Goldfish",
+          "sub": "Dream folk",
           "chips": [
             "Talk: +3 good vibes"
           ],
-          "about": "A person in a green suit with a shiny blue fish for a head. Its tail flaps.",
+          "about": "A yellow raincoat with a goldfish bowl on top. The goldfish is in charge.",
           "does": [
-            "Press E to chat. Says things like \"Glub. That means hello.\""
+            "Press E to chat. Says things like \"He drives. I just hold the bowl.\""
           ],
           "where": "Walks around the city streets",
           "dev": "dali.js · buildSurrealWalker('fishhead')",
@@ -935,14 +943,14 @@
         },
         {
           "id": "art-walker-burningcoat",
-          "name": "Burning Coat",
-          "sub": "Surreal walker",
+          "name": "Candle-head",
+          "sub": "Dream folk",
           "chips": [
             "Talk: +3 good vibes"
           ],
-          "about": "A person in a long red coat with gold buttons and flames on the shoulders.",
+          "about": "A person in a purple coat with a candle for a head, a little shorter than at lunch.",
           "does": [
-            "Press E to chat. Says things like \"I am not on fire. I am on inspiration.\""
+            "Press E to chat. Says things like \"I only have the one evening, so let’s make it a long one.\""
           ],
           "where": "Walks around the city streets",
           "dev": "dali.js · buildSurrealWalker('burningcoat') · game.js SURREAL_LINES",
@@ -1522,7 +1530,7 @@
             "Shade roofs",
             "Mask posts"
           ],
-          "about": "Silver six-sided hexayurts, little pup tents in fabric colours, pale geodesic domes, shiny shade roofs on four poles, parked cars and vans, flags with a neon ball on top, posts carrying cubist masks and wooden lamp posts. Walk-in Camping adds burn barrels with a flame.",
+          "about": "Silver six-sided hexayurts, little pup tents in fabric colours, pale geodesic domes, shiny shade roofs on four poles, parked cars and vans, flags with a neon ball on top, posts carrying painted festival masks and wooden lamp posts. Walk-in Camping adds burn barrels with a flame.",
           "does": [
             "These are scenery: you can walk between them and under the shade roofs."
           ],

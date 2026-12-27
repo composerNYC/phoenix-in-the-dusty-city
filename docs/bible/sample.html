@@ -98,7 +98,7 @@ footer{color:var(--soft);font-size:14px}
         <a href="#phase2"><b>Phase 2</b><span>Spinning 3D you can drag</span></a>
       </div>
     </div>
-    <figure><img src="img/pumpkin.jpg" alt="The Infinity Pumpkin art car at sunset on the playa: a red polka-dot float with a giant dotted pumpkin and candy-striped tentacles" width="1100" height="688"></figure>
+    <figure><img src="img/pumpkin.jpg" alt="The Lantern Gourd art car at sunset on the playa: a giant paper gourd with star-shaped windows" width="1100" height="688"></figure>
   </div>
 </header>
 
@@ -155,21 +155,21 @@ footer{color:var(--soft);font-size:14px}
 {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const CARS = [
-  { id: 'kusama', img: 'pumpkin', name: 'Infinity Pumpkin', who: 'After Yayoi Kusama', chips: ['Rideable', 'Turbo rockets', 'Bumper car'],
+  { id: 'kusama', img: 'pumpkin', name: 'Lantern Gourd', who: 'By The Firefly Hotel', chips: ['Rideable', 'Turbo rockets', 'Bumper car'],
     about: 'A red float covered in white polka dots, with a giant dotted pumpkin, candy-striped tentacles and spotty balloons on poles. In the game a crew dances on the deck.',
     does: ['Walk up and press E: the driver hands you the wheel.', 'Art cars crawl at 5 mph. Space lights the turbo rockets: up to about 30 m, ten seconds of flying, then a slow glide down.', 'It is solid: bump other cars and they get knocked.'],
-    dev: ['artcars2.js', 'buildKusama()'] },
-  { id: 'haring', img: 'baby', name: 'Radiant Baby', who: 'After Keith Haring', chips: ['Rideable', 'Turbo rockets', 'Bumper car'],
-    about: 'A yellow float drawn all over with Haring’s dancing people, with a glowing heart held up on a pole.',
+    dev: ['artcars2.js', 'buildGourd()'] },
+  { id: 'haring', img: 'baby', name: 'Chalk Dragon', who: 'By Detention Club', chips: ['Rideable', 'Turbo rockets', 'Bumper car'],
+    about: 'A dragon with blackboard skin that a whole school has chalked on. The chalk glows after dark.',
     does: ['Press E to drive it, Space for the turbo rockets.', 'Plays music: walk close and you hear it.', 'It is solid: bump other cars and they get knocked.'],
-    dev: ['artcars2.js', 'buildHaring()'] },
+    dev: ['artcars2.js', 'buildChalkDragon()'] },
   { id: 'wave', img: 'wave', name: 'The Great Wave', who: 'After Katsushika Hokusai', chips: ['Rideable', 'Turbo rockets', 'Bumper car'],
     about: 'A low blue deck carrying a huge curling wave with white foam claws, like the famous print. In the game the crew rides under the curl.',
     does: ['Press E to drive it, Space for the turbo rockets.', 'Plays music: walk close and you hear it.', 'It is solid: bump other cars and they get knocked.'],
     dev: ['artcars2.js', 'buildWave()'] },
 ];
 const GUNS = [
-  { id: 'splatter', name: 'Splatter Blaster', who: 'After Jackson Pollock', spec: { n: 'Splatter Blaster', c: 'S', j: 0, r: 'C', m: 'Auto', col: '#ffb627' },
+  { id: 'splatter', name: 'Splatter Blaster', who: 'Splatterwork', spec: { n: 'Splatter Blaster', c: 'S', j: 0, r: 'C', m: 'Auto', col: '#ffb627' },
     chips: ['Free', 'Auto', 'Stun 1.4 s', 'Range 40 m', '9 shots a second'], hot: 'Free',
     about: '“Action painting, now with extra action: drip, flick and splat Rangers into a happy daze.”',
     does: ['Your first blaster. You get it when you land from the opening sky drop.', 'Hold to fire paint blobs that arc down a little.', 'A hit stuns a Ranger for 1.4 seconds.'],

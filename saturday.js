@@ -36,7 +36,7 @@ const rangerHat = () => { const g = new THREE.Group(), m = K.ownMat(0x8a7a4a, { 
 
 function buildMesa(pos, face, coat) {
   const c = X().makeCharacter({ mask: false, cull: false, flat: true, kind: 'rogue', body: 0xd9c690, cape: 0xb39a5e, hat: 0x8a7a4a, skin: 0xc98d5f, neon: 0xffa21a }); hat(c, rangerHat);
-  if (coat) { const m = K.ownMat(0xffb9dd, { roughness: 1 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.g.add(K.mesh(new THREE.SphereGeometry(.17, 8, 6), m, Math.cos(a) * .4, 1.22, Math.sin(a) * .34)); } }
+  if (coat) { const m = K.ownMat(0xffb9dd, { roughness: 1 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; const n = c.dusty; c.g.add(K.mesh(new THREE.SphereGeometry(n ? .075 : .17, 8, 6), m, Math.cos(a) * (n ? .19 : .4), n ? 1.42 : 1.22, Math.sin(a) * (n ? .15 : .34))); } }
   c.g.position.copy(pos); c.g.rotation.y = Math.atan2(face.x - pos.x, face.z - pos.z); K.keep(c.g); return { c, pos: c.g.position };
 }
 function buildBaron(pos, face) {

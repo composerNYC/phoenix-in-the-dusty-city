@@ -7,11 +7,11 @@
 // (compass, hunts painted, dome found). Fights start over after a reload; stages and found pieces are kept.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
-import * as SAT from './saturday.js?v=4';
+import * as SAT from './saturday.js?v=5';
 import { setKit } from './missionkit.js?v=2';
-import * as RAID from './raid.js?v=3';
-import * as SUN from './sunday.js?v=3';
-import * as SIDE from './sides.js?v=3';
+import * as RAID from './raid.js?v=4';
+import * as SUN from './sunday.js?v=4';
+import * as SIDE from './sides.js?v=4';
 
 let X = null;
 const TAU = Math.PI * 2;
@@ -268,12 +268,12 @@ function makeLily(pos, i) {
   target(L.pos, 1, 1.3, h => { if (L.done) return; L.hp -= paintOf(h); m.color.copy(GREY).lerp(col, clamp(1 - L.hp / 5, 0, 1)); if (L.hp <= 0) { L.bloom(); X.sfx.chime(); X.floatText(`Water lily ${S.lilies.filter(q => q.done).length} of ${S.lilies.length}`); saveSoon(); } }, () => !L.done);
   return L;
 }
-// S12: pieces of the cubist face
+// S12: pieces of the big nodding mirror
 function makeShard(pos, i) {
   const g = new THREE.Group(); g.position.copy(pos);
-  const a = ownMat(PAINT[i % 7], { flatShading: true, emissive: PAINT[i % 7], emissiveIntensity: .25 }), b = ownMat(PAINT[(i + 3) % 7], { flatShading: true }), k = ownMat(0x161616);
+  const a = ownMat(PAINT[i % 7], { flatShading: true, emissive: PAINT[i % 7], emissiveIntensity: .25 }), b = ownMat(PAINT[(i + 3) % 7], { flatShading: true }), k = ownMat(0xdff4ff, { flatShading: true, emissive: 0x9ad8ff, emissiveIntensity: .5 });
   const geo = [() => new THREE.TetrahedronGeometry(.8), () => new THREE.BoxGeometry(.9, 1.1, .3), () => new THREE.ConeGeometry(.6, 1.2, 3), () => new THREE.OctahedronGeometry(.7), () => new THREE.BoxGeometry(1.2, .6, .4)][i % 5];
-  const in1 = new THREE.Group(); in1.position.y = 1.5; g.add(in1); in1.add(mesh(geo(), a), mesh(new THREE.TetrahedronGeometry(.5), b, .4, .3, .1), mesh(new THREE.SphereGeometry(.18, 10, 8), ownMat(0xffffff), -.15, .12, .5), mesh(new THREE.SphereGeometry(.09, 8, 6), k, -.15, .12, .66)); keep(g);
+  const in1 = new THREE.Group(); in1.position.y = 1.5; g.add(in1); in1.add(mesh(geo(), a), mesh(new THREE.TetrahedronGeometry(.5), b, .4, .3, .1), mesh(new THREE.OctahedronGeometry(.34), k, -.3, .4, .35)); keep(g);
   return { g, in1, pos: g.position, i };
 }
 // S13: dark stars on poles
@@ -445,19 +445,19 @@ const M = {
     tick(dt) { const k = 1 - S.lilies.filter(l => l.done).length / S.lilies.length; S.ft = (S.ft || 0) + dt; for (const f of S.fog) { f.s.material.opacity += ((.12 + .68 * k) * (k ? 1 : 0) - f.s.material.opacity) * Math.min(1, dt * 2); const a = f.a + S.ft * .04; f.s.position.x = S.c.x + Math.sin(a) * f.r; f.s.position.z = S.c.z + Math.cos(a) * f.r; } for (const l of S.lilies) { l.glow.material.opacity = .3 + .2 * Math.sin(S.ft * 3 + l.pos.x); } },
     text: () => `Grey fog covers Monet’s pond. Look for faint glows and paint the 6 water lilies. Painted: ${S.lilies ? S.lilies.filter(l => l.done).length : 0} of 6.`,
     target: () => far(S.c, 28), done: () => !!S.lilies && S.lilies.every(l => l.done),
-    reward() { X.addKarma(20); winGun('lily'); setTimeout(() => X.toast('The fog melts into pink and green. Biscuit barks from far away: something is wrong with the Picasso.'), 2600); },
+    reward() { X.addKarma(20); winGun('lily'); setTimeout(() => X.toast('The fog melts into pink and green. Biscuit barks from far away: something is wrong in the Mirror Canyon.'), 2600); },
   },
   faces: {
-    title: 'Put the face back together', setup() {
+    title: 'Put the mirror back together', setup() {
       const m = piece('pic_head'); S.c = m ? m.pos : free(X.clockPos(1.1, 300), 6); S.r = m ? m.r : 4; S.shards = []; const h0 = Math.atan2(S.c.x, -S.c.z), r0 = Math.hypot(S.c.x, S.c.z);
       [[-.28, 60], [.2, 95], [-.12, 150], [.3, 10], [.02, -60]].forEach(([a, r], i) => { if (F().got.includes(i)) return; const p = free(V(Math.sin(h0 + a) * (r0 + r), 0, -Math.cos(h0 + a) * (r0 + r)), 3); S.shards.push(makeShard(p, i)); if (i % 2) { const e = makeGrey(free(V(p.x + 5, 0, p.z + 3), 1)); e.face = p; } });
     },
-    tick(dt) { S.t = (S.t || 0) + dt; const f = X.P.pos; for (const q of S.shards) { if (q.gone) continue; q.in1.rotation.y += dt * 1.2; q.in1.position.y = 1.5 + Math.sin(S.t * 2 + q.i) * .15; if (d2(q.pos, f) < 2.4 && Math.abs(f.y - q.pos.y) < 4) { q.gone = true; q.g.visible = false; F().got.push(q.i); X.sfx.pick(); X.floatText(`Piece of the face ${F().got.length} of 5`); saveSoon(); } } },
-    text: () => F().got.length < 5 ? `The wind blew the Picasso face apart. Walk into the pieces to pick them up. Biscuit sniffed out where they landed. Found: ${F().got.length} of 5.` : 'You have all 5 pieces! Go to the Cubist Head and press E to put the face back.',
+    tick(dt) { S.t = (S.t || 0) + dt; const f = X.P.pos; for (const q of S.shards) { if (q.gone) continue; q.in1.rotation.y += dt * 1.2; q.in1.position.y = 1.5 + Math.sin(S.t * 2 + q.i) * .15; if (d2(q.pos, f) < 2.4 && Math.abs(f.y - q.pos.y) < 4) { q.gone = true; q.g.visible = false; F().got.push(q.i); X.sfx.pick(); X.floatText(`Piece of mirror ${F().got.length} of 5`); saveSoon(); } } },
+    text: () => F().got.length < 5 ? `The wind blew the big nodding mirror apart. Walk into the pieces to pick them up. Biscuit sniffed out where they landed. Found: ${F().got.length} of 5.` : 'You have all 5 pieces! Go to the Second Opinion, the big hand mirror, and press E to put it back together.',
     target: () => F().got.length < 5 ? (S.shards && (nearestOf(S.shards, q => !q.gone) || {}).pos) : S.c, done: () => F().st === 1,
-    prompt: () => F().got.length >= 5 && S.c && d2(S.c, X.P.pos) < S.r + 4 ? 'Put the face back together' : null,
+    prompt: () => F().got.length >= 5 && S.c && d2(S.c, X.P.pos) < S.r + 4 ? 'Put the mirror back together' : null,
     act() { F().st = 1; X.oneShot(X.player, 'Interact', 1); splash(S.c, 12, S.r + 1); },
-    reward() { X.addKarma(20); winGun('cubist'); setTimeout(() => X.toast('The nose is on the side and both eyes are on the left. Perfect. Next: the stars of the Starry Night have gone dark.'), 2600); },
+    reward() { X.addKarma(20); winGun('cubist'); setTimeout(() => X.toast('The big mirror looks you up and down, and nods. It says the scarf was the right choice. Next: the stars of the Starry Night have gone dark.'), 2600); },
   },
   stars: {
     title: 'Light the Starry Night', setup() {
@@ -470,14 +470,14 @@ const M = {
     text: () => dark() ? `Shoot the 7 dark stars to light them up. Stay out of the flashlights, or a star goes dark again. Lit: ${S.stars ? S.stars.filter(s => s.lit).length : 0} of 7.` : 'The Starry Night only shines in the dark. Come back after 8 PM. ' + X.skipHint(),
     target: () => far(S.c, 34),
     done: () => !!S.stars && S.stars.every(s => s.lit),
-    reward() { X.addKarma(20); winGun('starry'); setTimeout(() => X.toast('The whole sky swirls again. Somewhere out past the Temple, a telephone is ringing. It sounds like a lobster.'), 2600); },
+    reward() { X.addKarma(20); winGun('starry'); setTimeout(() => X.toast('The whole sky swirls again. Somewhere out past the Temple, an old radio has switched itself on. It is asking for you by name.'), 2600); },
   },
   lobster: {
-    title: 'Answer the lobster', setup() {},
-    text: () => { const st = X.state.dream.stage, n = X.dali.clocks.filter(c => c.got).length; return st === 0 ? 'The Lobster Phone is ringing. Go to it and press E to answer.' : st === 1 ? (n < 7 ? `Find the 7 melting clocks and press E to take each one. Found: ${n} of 7.` : 'You have all 7 clocks! Go back to the Lobster Phone and press E.') : 'You already know how to bend time. Go to the Lobster Phone: it has something for you.'; },
+    title: 'The Oracle Radio', setup() {},
+    text: () => { const st = X.state.dream.stage, n = X.dali.clocks.filter(c => c.got).length; return st === 0 ? 'The Oracle Radio is humming your name. Go to it and press E to listen.' : st === 1 ? (n < 7 ? `Find the 7 sleepy sundials and press E to pick each one up. Found: ${n} of 7.` : 'You have all 7 sundials! Go back to the Oracle Radio and press E.') : 'You already know how to stretch time. Go to the Oracle Radio: it has something for you.'; },
     target: () => X.dali.phone && (X.state.dream.stage === 1 ? (nearestOf(X.dali.clocks, c => !c.got) || X.dali.phone).pos : X.dali.phone.pos),
     done: () => !X.dali.phone || X.state.dream.stage === 2 && d2(X.dali.phone.pos, X.P.pos) < 9 && !X.state.paused,
-    reward() { X.addKarma(20); X.state.meltPower = true; winGun('clock'); setTimeout(() => X.modal('One more thing', 'The lobster clears its throat. "The thief bent time to get away, Phoenix. That is why nobody saw a thing. I have bent it back."\n\nIt clicks a claw. "Now listen. Do you hear that? No? Exactly. Dust Devil Radio has gone silent. Go to Subsonic Dust. And mind the walls."', 'What walls?', null), 2600); },
+    reward() { X.addKarma(20); X.state.meltPower = true; winGun('clock'); setTimeout(() => X.modal('One more thing', 'The moustache crackles. "The thief stretched a minute to get away, Phoenix. That is why nobody saw a thing. I have let it snap back."\n\nA valve blinks. "Now listen. Do you hear that? No? Exactly. Dust Devil Radio has gone silent. Go to Subsonic Dust. And mind the walls."', 'What walls?', null), 2600); },
   },
   mute: {
     title: 'BOSS: Mr. Mute', setup() { mute = buildMute(); S.mute = mute; }, tick(dt) { updateMute(dt); },

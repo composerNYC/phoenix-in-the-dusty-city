@@ -104,15 +104,15 @@
         },
         {
           "id": "art-cubist",
-          "name": "Cubist Bull",
-          "sub": "After Pablo Picasso",
+          "name": "Scrapyard Stag",
+          "sub": "By The Weld County Fair",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "A bull made of flat, broken-up cubist shapes: angular legs, wonky glowing almond eyes, huge glowing horns, neon outlines and a dance deck on its back.",
+          "about": "A stag welded together from road signs and car bonnets, with rebar antlers that carry lanterns and a dance deck on its back.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars.js · buildCubist() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'cubist'",
+          "dev": "artcars.js · buildStag() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'cubist'",
           "model": {
             "mod": "artcars.js",
             "list": "ART_CAR_TYPES",
@@ -127,15 +127,15 @@
         },
         {
           "id": "art-harlequin",
-          "name": "Harlequin Carousel",
-          "sub": "After Pablo Picasso",
+          "name": "Patchwork Carousel",
+          "sub": "By The Night Stitchers",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "A spinning harlequin-pattern carousel with a little front cab, light bulbs round the rim, masks on the valance and acrobats' balls on poles that rise and fall.",
+          "about": "A quilted hare, tortoise and heron going round under a stitched canopy, with a button for a finial and a cushion for every rider.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars.js · buildHarlequin() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'harlequin'",
+          "dev": "artcars.js · buildPatchwork() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'harlequin'",
           "model": {
             "mod": "artcars.js",
             "list": "ART_CAR_TYPES",
@@ -150,15 +150,15 @@
         },
         {
           "id": "art-mustache",
-          "name": "Dalí’s Mustache Mobile",
-          "sub": "After Salvador Dalí",
+          "name": "Captain Whiskers",
+          "sub": "By The Dry Dock Crew",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "Gold car with a giant curly mustache for a bumper, eyes on stalks, a canopy held up by crutches, a melting clock draped over the roof and ants marching along both sides.",
+          "about": "A walrus who is also a submarine, on wheels: brass portholes, a periscope that looks around, tusks, and very fine whiskers.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars.js · buildMustache() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'mustache'",
+          "dev": "artcars.js · buildWhiskers() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'mustache'",
           "model": {
             "mod": "artcars.js",
             "list": "ART_CAR_TYPES",
@@ -173,15 +173,15 @@
         },
         {
           "id": "art-elephant",
-          "name": "Space Elephant Walker",
-          "sub": "After Salvador Dalí",
+          "name": "The Stilt Heron",
+          "sub": "By Reed & Lantern",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "Dalí's elephant with a blanket, tusks and trunk, standing on super-thin stepping legs (the real wheels hide under a pedestal), with a saddle deck and an obelisk on top.",
+          "about": "A long-legged heron stepping along with a lantern pagoda on its back (the real wheels hide in the reeds underneath).",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars.js · buildElephant() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'elephant'",
+          "dev": "artcars.js · buildHeron() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'elephant'",
           "model": {
             "mod": "artcars.js",
             "list": "ART_CAR_TYPES",
@@ -196,15 +196,15 @@
         },
         {
           "id": "art-mask",
-          "name": "Mask Parade Float",
-          "sub": "After Pablo Picasso",
+          "name": "Faces of the Playa",
+          "sub": "By The Paper Heads",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "A big six-wheel stage float with a rainbow neon rim, a wall of Picasso masks, a giant front mask with a neon sunburst and more masks on posts.",
+          "about": "A big six-wheel stage float with five papier-mâché faces: sun, moon, fox, owl and wind. The flames come out of their mouths.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars.js · buildMask() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'mask'",
+          "dev": "artcars.js · buildFaces() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES 'mask'",
           "model": {
             "mod": "artcars.js",
             "list": "ART_CAR_TYPES",
@@ -242,15 +242,15 @@
         },
         {
           "id": "art-kahlo",
-          "name": "Frida’s Garden",
-          "sub": "After Frida Kahlo",
+          "name": "Marigold Garden",
+          "sub": "By The Altar Gardeners",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "A Casa Azul blue garden float: a Frida portrait cut-out with a 3D flower crown, giant flowers, a monkey on a tile pedestal, a parrot on a perch and papel picado flags.",
+          "about": "A flower altar on wheels: banks of marigolds, candles, strings of cut-paper bunting and hummingbirds that hover.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars2.js · buildKahlo() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'kahlo'",
+          "dev": "artcars2.js · buildMarigold() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'kahlo'",
           "model": {
             "mod": "artcars2.js",
             "list": "ART_CAR_TYPES_2",
@@ -288,15 +288,15 @@
         },
         {
           "id": "art-mondrian",
-          "name": "Boogie Woogie",
-          "sub": "After Piet Mondrian",
+          "name": "Pixel Quilt",
+          "sub": "By Step Sixteen",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "White car with a Broadway Boogie Woogie deck: red, yellow and blue squares that travel along the side rails.",
+          "about": "A patchwork car whose rounded cells light up in turn like a step sequencer, playing a pattern of its own.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars2.js · buildMondrian() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'mondrian'",
+          "dev": "artcars2.js · buildPixelQuilt() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'mondrian'",
           "model": {
             "mod": "artcars2.js",
             "list": "ART_CAR_TYPES_2",
@@ -311,15 +311,15 @@
         },
         {
           "id": "art-kandinsky",
-          "name": "Composition VIII",
-          "sub": "After Wassily Kandinsky",
+          "name": "The Score",
+          "sub": "By The Sleeping Quartet",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "Kandinsky's shapes come alive: a big haloed circle, a neon-edged triangle, a checkerboard grid, straight lines, floating dots and a mast with shapes orbiting it.",
+          "about": "A five-line staff that curls into a car. The notes are the seats, the clef is asleep, and a rest is having a rest.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars2.js · buildKandinsky() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'kandinsky'",
+          "dev": "artcars2.js · buildScore() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'kandinsky'",
           "model": {
             "mod": "artcars2.js",
             "list": "ART_CAR_TYPES_2",
@@ -334,15 +334,15 @@
         },
         {
           "id": "art-warhol",
-          "name": "Soup Can Cruiser",
-          "sub": "After Andy Warhol",
+          "name": "Sticker Bomb Bus",
+          "sub": "By Slow Mango & Sons",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "A shiny silver car carrying a giant soup can (its label glows at night), a 2x2 pop-art portrait grid that changes colours, and a banana hood ornament.",
+          "about": "A bus plastered in huge fruit-crate stickers, peeling at the corners: Slow Mango, Moon Cheese and a great many more.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars2.js · buildWarhol() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'warhol'",
+          "dev": "artcars2.js · buildStickerBus() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'warhol'",
           "model": {
             "mod": "artcars2.js",
             "list": "ART_CAR_TYPES_2",
@@ -357,15 +357,15 @@
         },
         {
           "id": "art-haring",
-          "name": "Radiant Baby",
-          "sub": "After Keith Haring",
+          "name": "Chalk Dragon",
+          "sub": "By Detention Club",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "A red Keith Haring car with his Radiant Baby up front shooting neon rays, and a big heart on a pole over the dance floor.",
+          "about": "A dragon with blackboard skin that a whole school has chalked on. The chalk glows after dark.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars2.js · buildHaring() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'haring'",
+          "dev": "artcars2.js · buildChalkDragon() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'haring'",
           "model": {
             "mod": "artcars2.js",
             "list": "ART_CAR_TYPES_2",
@@ -380,15 +380,15 @@
         },
         {
           "id": "art-kusama",
-          "name": "Infinity Pumpkin",
-          "sub": "After Yayoi Kusama",
+          "name": "Lantern Gourd",
+          "sub": "By The Firefly Hotel",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "A red car covered in white polka dots, carrying a giant yellow pumpkin with black dots, polka-dot tentacles, dotted balls on rods and glowing dot orbs.",
+          "about": "A giant paper gourd with star-shaped windows, a leaf for a roof and a swarm of fireflies that live inside.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars2.js · buildKusama() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'kusama'",
+          "dev": "artcars2.js · buildGourd() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'kusama'",
           "model": {
             "mod": "artcars2.js",
             "list": "ART_CAR_TYPES_2",
@@ -426,15 +426,15 @@
         },
         {
           "id": "art-magritte",
-          "name": "Son of Man Express",
-          "sub": "After René Magritte",
+          "name": "Cloud Commuter",
+          "sub": "By The 8:15 Society",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "The man in the bowler hat with a floating green apple, a sky wall behind him, drifting clouds, a smoking pipe on the nose and plaques that say \"Ceci n'est pas une voiture.\" (This is not a car.)",
+          "about": "A little locomotive whose smoke is a cloud on a string. It rains glitter. The station clock has stopped at 8:15.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars2.js · buildMagritte() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'magritte'",
+          "dev": "artcars2.js · buildCloudCommuter() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'magritte'",
           "model": {
             "mod": "artcars2.js",
             "list": "ART_CAR_TYPES_2",
@@ -449,15 +449,15 @@
         },
         {
           "id": "art-matisse",
-          "name": "Cut-Out Dancer",
-          "sub": "After Henri Matisse",
+          "name": "Paper Reef",
+          "sub": "By Two Pairs of Scissors",
           "chips": [
             "Free to drive",
             "2 of each"
           ],
-          "about": "A big blue paper-cut dancer surrounded by fronds, leaves and coral shapes, an Icarus hood ornament and floating stars.",
+          "about": "A reef of layered paper coral with paper fish that sway in a current nobody else can feel.",
           "where": "Wanders by itself: mostly the open playa 50–250 m from the Man, sometimes along the Esplanade, sometimes the deep playa behind the Temple (out to 520 m). On Low graphics there is one instead of two.",
-          "dev": "artcars2.js · buildMatisse() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'matisse'",
+          "dev": "artcars2.js · buildPaperReef() · game.js addModuleArtCar / artTurbo (TURBO) · ART_CAR_TYPES_2 'matisse'",
           "model": {
             "mod": "artcars2.js",
             "list": "ART_CAR_TYPES_2",
@@ -1295,7 +1295,7 @@
             "Rocket Base (2:30 & 858 m): press the big red button at the bottom of the rocket. LIFTOFF!",
             "The Sky Whale (1:44 & 470 m): stand on the blowhole and press E. Thar she blows!",
             "The Homeward Cannon at Fort Confetti: fires you home to camp.",
-            "Lips Sofas (4) and the trampolines at Dust Devil Fair: walk on and bounce.",
+            "Sir Boing the sofa (4 of him) and the trampolines at Dust Devil Fair: walk on and bounce.",
             "In the air: Space opens your glider, V spreads your wings."
           ],
           "dev": "game.js launchUp(v) · bigcity.js rocket X.launch(112) · playa.js whale X.launch(64) · fort.js updateCannon() · game.js updateDali() lips",
@@ -1318,7 +1318,7 @@
             },
             {
               "id": "art-lips-sofa",
-              "label": "Lips Sofa"
+              "label": "Sir Boing"
             }
           ],
           "photo": {

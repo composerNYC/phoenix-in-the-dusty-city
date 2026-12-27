@@ -66,7 +66,7 @@
             "Shift: run. Space: jump. Z: dodge roll (Rangers can’t grab you mid-roll).",
             "V: fly. C: sit down in the dust (C again to stand up). G: dance, and burners nearby join in.",
             "E: the action key. Climb aboard, borrow a passing cyclist’s bike, hide in a porta-potty (E again steps out), change costume at a free closet, give a gift, high-five, eat, talk.",
-            "H: horn. X: melt time, once the Lobster Phone teaches you (8 seconds of slow motion, then 26 seconds to recharge).",
+            "H: horn. X: stretch time, once the Oracle Radio teaches you (8 seconds of slow motion, then 26 seconds to recharge).",
             "Space when a Ranger grabs you: mash it to break free.",
             "Esc or P pauses. While the big map is open, only M and Esc work."
           ],
@@ -446,7 +446,7 @@
             "Shop (Tab)"
           ],
           "does": [
-            "Blasters: Splatter Blaster free, Dot Repeater $200, Glitter Shotgun $350, Bubble Gun $400, Neon Beam $600, Starry Night Rifle $750, POW! Launcher $900, Melting Clock Cannon $1,100, Firework Launcher $1,400, Confetti Minigun $1,800. Story blasters can’t be bought.",
+            "Blasters: Splatter Blaster free, Dot Repeater $200, Glitter Shotgun $350, Bubble Gun $400, Neon Beam $600, Starry Night Rifle $750, POW! Launcher $900, Drowsy Hour Cannon $1,100, Firework Launcher $1,400, Confetti Minigun $1,800. Story blasters can’t be bought.",
             "Ammo for every blaster you own. Broke and the starter blaster is empty? One refill is free.",
             "Wraps for blasters and cars: $100 plain colours up to $2,500 Phoenix Feather. Buy once, use on anything.",
             "Playa Motors cars, delivered to you: Dusty Sedan $1,500, Playa Cruiser $2,500, Camp Van $3,000, Pickup Truck $4,000, Big Box Truck $5,000.",

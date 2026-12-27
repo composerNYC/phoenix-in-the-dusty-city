@@ -356,11 +356,11 @@ const SPOTS = [ // x, floor y, z, facing, mode
 function ladies() {
   const { R } = X;
   SPOTS.forEach((s, i) => {
-    const c = X.makeCharacter({ kind: 'rogue', mask: false, flat: true, body: DRESS[i % DRESS.length], legs: DRESS[(i + 2) % DRESS.length], cape: DRESS[(i + 4) % DRESS.length], hat: DRESS[(i + 5) % DRESS.length], neon: BLOOM[i % BLOOM.length] });
+    const c = X.makeCharacter({ kind: 'rogue', mask: false, flat: true, wear: { hat: 'flowers' }, body: DRESS[i % DRESS.length], legs: DRESS[(i + 2) % DRESS.length], cape: DRESS[(i + 4) % DRESS.length], hat: DRESS[(i + 5) % DRESS.length], neon: BLOOM[i % BLOOM.length] });
     const g = c.g; g.position.copy(toWorld(s[0], s[1], s[2])); g.rotation.y = H.rot + s[3]; X.scene.add(g);
     // a flower crown on the head
     const head = c.model.getObjectByName('head');
-    if (head) { g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(c.model), top = b.max.y - g.position.y, cr = new THREE.Group();
+    if (head && !c.dusty) { g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(c.model), top = b.max.y - g.position.y, cr = new THREE.Group();
       for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, f = new THREE.Mesh(X.G.sph, X.neon(BLOOM[(k + i) % BLOOM.length], .45)); f.scale.setScalar(.055); f.position.set(Math.cos(a) * .2, 0, Math.sin(a) * .2); cr.add(f); }
       cr.position.set(0, top - .17, 0); g.add(cr); g.updateMatrixWorld(true); head.attach(cr); }
     const p = { c, mode: s[4], ry: H.rot + s[3], ph: R(0, 6), y: s[1], spot: s, hi: 0 };

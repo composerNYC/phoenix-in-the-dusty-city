@@ -4,9 +4,9 @@
 //   wrapGun(gun,id) from gunFor, onEnterHide(h), onPhoto(), onGoal(e), and the job hooks (ownsJob/startJob/updateJob/...).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { FOOT as STAD_FOOT } from './stadium.js?v=11';   // same tag as game.js: one module instance, one FOOT
-import * as CLUBS from './clubs.js?v=4';                 // same tags as game.js: these only tell deliverCar where a door is
+import * as CLUBS from './clubs.js?v=5';                 // same tags as game.js: these only tell deliverCar where a door is
 import * as SHOPS from './shops.js?v=4';
-import * as MN from './mansion.js?v=2';
+import * as MN from './mansion.js?v=3';
 import * as IC from './gfx/icons.js?v=1';               // the shop's pictures
 // a blaster in its own colour, drawn after its build
 const GUN_PIC = { gunLong: /^(voidkey|starry|glitter|lily|cubist|hose|prism|wave)$/, gunBig: /^(pow|clock|firework|subwoofer|foam|hammock|lantern|devil)$/, gunMany: /^(dots|confetti|crown|crane|silly)$/ };
@@ -107,7 +107,7 @@ function distPay(dist, base, per) {
 export function onBlast(h) {
   if (!X) return false; const ref = h.ref; if (!ref) return false;
   if (ref.ecTarget) { ref.ecTarget.hit(h); return true; }
-  // direct hits and blast splashes (POW!, Melting Clock, firework) both pay; the per-person cooldown below stops double pay
+  // direct hits and blast splashes (POW!, Drowsy Hour, firework) both pay; the per-person cooldown below stops double pay
   const isR = !!ref.isRanger, isP = !isR && (!!ref.p || ref.crowd != null); // ref.crowd = a background-crowd burner
   if (!isR && !isP) return false;
   const now = performance.now(); if (ref._ecPay && now - ref._ecPay < (isR ? 2500 : 4000)) return false; ref._ecPay = now;

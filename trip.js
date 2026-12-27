@@ -192,7 +192,7 @@ export function stop() {
 }
 const THOUGHTS = ['“The Man is waving at me…”', '“I can hear the colours.”', '“Is the ground breathing, or is it me?”', '“The stars are swirling. Vincent was right!”',
   '“Every art car is my friend.”', '“My feathers are leaving rainbows.”', '“The dust is made of tiny stars…”', '“The bass is a colour. It’s purple.”', '“Hello, giant eye. You look kind.”',
-  '“Time is a flat circle. Or a soft clock.”'];
+  '“Time is a rubber band. Somebody is pulling it.”'];
 
 function setUniforms(lvl, pulse) {
   X.grade.uniforms.uTrip.value = lvl; X.grade.uniforms.uPulse.value = pulse;

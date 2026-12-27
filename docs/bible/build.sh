@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"; G=../..
 rm -rf dist; mkdir -p dist/mod dist/data; T=$(mktemp -d)
 cp index.html dist/
-for m in artcars.js artcars2.js gunkit.js fortvehicles.js props.js dali.js masters.js tents.js stadium.js moon.js; do cp $G/$m dist/mod/; done
+for m in artkit.js artcars.js artcars2.js gunkit.js fortvehicles.js props.js dali.js masters.js tents.js stadium.js moon.js; do cp $G/$m dist/mod/; done
 # the bible needs two builders moon.js keeps private
 sed -i '' -e 's/^function buildSaucer(/export function buildSaucer(/' -e 's/^function buildRocket(/export function buildRocket(/' dist/mod/moon.js
 mkdir -p dist/ph
@@ -33,4 +33,16 @@ PY
 rm -rf "$T"
 echo "dist: $(find dist -type f | wc -l) files, $(du -sh dist | cut -f1)"; ls dist/ph | wc -l
 # The game's own copy: the start screen's GAME BIBLE button opens bible/index.html (gamebible.js)
-if [ "$1" = "--game" ]; then rm -rf "$G/bible"; cp -R dist "$G/bible"; echo "copied to the game: bible/ ($(du -sh $G/bible | cut -f1))"; fi
+if [ "$1" = "--game" ]; then rm -rf "$G/bible"; cp -R dist "$G/bible"
+python3 - "$G/bible" <<'PY'
+import json, glob, sys
+n = 0
+for f in glob.glob(sys.argv[1] + '/data/*.json'):
+    b = json.load(open(f))
+    for s in b['sections']:
+        for c in s['cards']: n += c.pop('dev', None) is not None
+    json.dump(b, open(f, 'w'), ensure_ascii=False)
+p = sys.argv[1] + '/index.html'; h = open(p).read(); a = h.index('${c.dev ?'); e = h.index('\n', a); open(p, 'w').write(h[:a] + h[e + 1:])
+print('developer notes removed from the players\' copy:', n)
+PY
+echo "copied to the game: bible/ ($(du -sh $G/bible | cut -f1))"; fi

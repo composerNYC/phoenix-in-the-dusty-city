@@ -26,8 +26,8 @@ CARD (leave out fields that don't apply):
 ```json
 {
   "id": "infinity-pumpkin",                 // kebab-case, unique in the whole bible (prefix with the chapter if unsure)
-  "name": "Infinity Pumpkin",
-  "sub": "After Yayoi Kusama",              // one short line: artist, who gives it, what kind of thing
+  "name": "Lantern Gourd",
+  "sub": "By The Firefly Hotel",             // one short line: artist, who gives it, what kind of thing
   "chips": ["$1,800", "Rideable", "7:12 & 400 m"],   // up to 6 very short facts; put the price/reward first
   "about": "1–2 sentences: what it is and what it looks like.",
   "does": ["What it does / how to use it, one short sentence each."],
@@ -36,7 +36,7 @@ CARD (leave out fields that don't apply):
   "reward": "+25 good vibes · $100",
   "status": "built",                        // missions only: "built" (playable now) or "planned" (only in STORY.md)
   "num": 1,                                 // missions only: order number
-  "dev": "artcars2.js · buildKusama()",     // for Chase: file + function/const/id
+  "dev": "artcars2.js · buildGourd()",     // for Chase: file + function/const/id
   "model": MODEL,                           // optional 3D model, see below
   "photo": PHOTO                            // optional in-game photo, see below
 }
@@ -73,7 +73,7 @@ Only for things built by an **exported** function of a module that imports nothi
 - Places, shops, food, clubs, streets → places.json. People + outfits → people.json. Controls, money, hearts, stars, sleep, phone, settings → howto.json. The look → style.json.
 
 ### MODEL options
-- `"yaw": 0.0` start angle (radians), `"swing": 0.6` sway ± this many radians instead of spinning all the way round (use for one-sided things: paintings, signs, Guernica, Guitar), `"fit": 1.0` extra zoom factor (>1 = closer).
+- `"yaw": 0.0` start angle (radians), `"swing": 0.6` sway ± this many radians instead of spinning all the way round (use for one-sided things: paintings, signs, screens), `"fit": 1.0` extra zoom factor (>1 = closer).
 - New model modules available: `stadium.js` (`buildStadium`, args `[{}]`), `moon.js` (`buildSaucer`, `buildRocket`: the bible build exports them).
 
 ### PHOTO (full form; every field but `target` optional)

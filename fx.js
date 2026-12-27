@@ -233,7 +233,7 @@ void main(){
   float shockGlow = 0.;
   if (uShockAmt > 0.001) { vec2 d = (uv - uShock.xy) * uAspect; float L = length(d); float e = (L - uShock.z) / (.018 + uShock.z * .06);
     float k = exp(-e * e) * uShockAmt; uv -= d / max(L, 1e-4) / uAspect * k * .022; shockGlow = k; }
-  if (uPunch > 0.001) { vec2 q = uv - .5; uv = .5 + q * (1. - uPunch * (.05 + .03 * sin(uTime * 60.))); }
+  if (uPunch > 0.001) { vec2 q = uv - .5; uv = .5 + q * (1. - uPunch * (.05 + .015 * sin(uTime * 24.))); }
   // the trip: the picture breathes on the beat, swirls slowly round the middle and ripples like warm air
   if (uTrip > 0.001) { vec2 q = (uv - .5) * uAspect; float r = length(q);
     q *= 1. - uTrip * (.02 + uPulse * .03);
@@ -274,9 +274,9 @@ void main(){
   c = mix(c, vec3(dot(c, vec3(.35, .5, .15))) * vec3(1.25, 1., .62), uDream * .45);
   vec2 d = vUv - .5;
   c *= 1. - dot(d, d) * (uVig + uDream * 1.4);
-  // wanted-level edge pulse (red/blue ranger lights)
+  // wanted-level edge: the ranger lights roll from amber to blue and back, once a second, never a hard switch
   float edge = smoothstep(0.18, 0.5, length(d));
-  c += edge * uAlert * mix(vec3(.9, .1, .15), vec3(.1, .3, 1.), step(0., sin(uTime * 9.))) * .22;
+  c += edge * uAlert * mix(vec3(.95, .52, .12), vec3(.12, .34, 1.), .5 + .5 * sin(uTime * 6.)) * .2;
   c = mix(c, c * vec3(1.2, .55, .5), uHurt * edge);
   float n = fract(sin(dot(vUv * vec2(1271., 311.) + uTime, vec2(12.9898, 78.233))) * 43758.5453);
   c += (n - .5) * .018;

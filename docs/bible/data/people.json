@@ -201,7 +201,7 @@
           ],
           "about": "Deep blue robes with a yellow cape, like Van Gogh’s Starry Night.",
           "steps": [
-            "Walk up to art by Monet, Van Gogh, Picasso and Dalí and press E to admire it.",
+            "Walk up to the art of the four gardens (Monet, Van Gogh, the Mirror Canyon, the Clockwork Orchard) and press E to admire it.",
             "Admire 8 pieces by at least 4 artists.",
             "Both Gallery Walk outfits unlock (+40 good vibes)."
           ],
@@ -228,12 +228,12 @@
         },
         {
           "id": "people-outfit-harlequin",
-          "name": "Rose Period Harlequin",
+          "name": "Quick-Change Artist",
           "sub": "Hooded look · Gallery Walk prize",
           "chips": [
             "Gallery Walk"
           ],
-          "about": "Pink hooded robes with a cyan cape, like Picasso’s harlequins.",
+          "about": "Pink hooded robes with a cyan cape, for people who like to be somebody else by lunchtime.",
           "does": [
             "Unlocks together with the Starry Night Wizard when you finish the Gallery Walk.",
             "Same costume shape as Dust Wanderer: only the tint and the glowing hoop change (hoop: pink)."
@@ -762,20 +762,20 @@
         },
         {
           "id": "people-lobster",
-          "name": "The Lobster Phone",
-          "sub": "A Dalí sculpture that talks",
+          "name": "The Oracle Radio",
+          "sub": "A radio that knows your name",
           "chips": [
-            "Melt time (X)"
+            "Stretch time (X)"
           ],
-          "about": "A telephone with a lobster for a handset. In your dream it is a lobster in a tiny top hat with a very fine moustache who whispers “Follow the grey.”",
+          "about": "A velvet-voiced old valve radio with an enormous moustache of antenna wire. In your dream it trots past on four brass legs and whispers “Follow the grey.”",
           "see": [
             {
               "id": "art-lobster-phone",
-              "label": "The Lobster Telephone"
+              "label": "The Oracle Radio"
             },
             {
               "id": "mission-lobster",
-              "label": "Answer the lobster"
+              "label": "The Oracle Radio"
             }
           ],
           "dev": "dali.js · buildLobsterPhone() · friday.js mission lobster",
@@ -1534,7 +1534,7 @@
             "Gifts",
             "High-fives"
           ],
-          "about": "Everyone in costumes: random colours, hats, glowing belts, and sometimes a cubist mask. They have playa names like Sparkle Pony, Captain Glitter, Professor Flapjack, Lady Wombat and Disco Stu.",
+          "about": "Everyone in costumes: random colours, hats, glowing belts, and sometimes a painted festival mask. They have playa names like Sparkle Pony, Captain Glitter, Professor Flapjack, Lady Wombat and Disco Stu.",
           "does": [
             "A pink bubble means they want a gift: press E to give one (+10 good vibes).",
             "Press E near the crowd to high-five.",

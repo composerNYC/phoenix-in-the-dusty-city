@@ -20,7 +20,7 @@
           "about": "The box in the corner of your screen always shows your next objective, and a tall blue light in the world marks where to go.",
           "does": [
             "Missions come one at a time. Finish one and the next appears.",
-            "Night missions (the Ember Ceremony, the burns, the Starry Night, the grey trucks, the lanterns, the dancing figures, the screaming tent) only work after 8 PM, until about 4 or 5 in the morning. Too early? Press T to skip one hour. T only works when your mission is waiting for a later time.",
+            "Night missions (the Ember Ceremony, the burns, the Starry Night, the grey trucks, the lanterns, the dancing hares, the screaming tent) only work after 8 PM, until about 4 or 5 in the morning. Too early? Press T to skip one hour. T only works when your mission is waiting for a later time.",
             "Sunrise missions: sleep in your tent and your alarm wakes you at 5 AM.",
             "Every story mission from 15 on tops up your Splatter Blaster to 120 paint when it starts, and if you run almost dry in a fight Tinker's drone drops off 60 more.",
             "During the story every Greyscale you splash pays $20 and every grey patch you paint pays $15.",
@@ -287,7 +287,7 @@
           "chips": [
             "+10 good vibes"
           ],
-          "about": "The first time you sleep in your tent after the getaway, you dream of a lobster in a tiny top hat whispering \"Follow the grey.\"",
+          "about": "The first time you sleep in your tent after the getaway, you dream of an old radio with a very fine moustache whispering \"Follow the grey.\"",
           "steps": [
             "Sleep in your tent at Camp Lost Unicorn (7 PM to 5:30 AM)."
           ],
@@ -314,7 +314,7 @@
           "chips": [
             "+20 good vibes"
           ],
-          "about": "The city is full of giant masterpieces by Monet, Van Gogh, Picasso and Dalí.",
+          "about": "The city is full of giant masterpieces: Monet, Van Gogh, the Mirror Canyon and the Clockwork Orchard.",
           "steps": [
             "Walk up to an artwork and press E to look at it.",
             "Do it for 4 different pieces."
@@ -566,30 +566,30 @@
         {
           "id": "mission-faces",
           "num": 18,
-          "name": "Put the face back together",
-          "sub": "Friday · Picasso",
+          "name": "Put the mirror back together",
+          "sub": "Friday · the Mirror Canyon",
           "chips": [
             "+20 good vibes",
-            "Cubist Scattergun",
+            "Facets Scattergun",
             "5 pieces"
           ],
-          "about": "The wind blew Picasso's Cubist Head apart. Biscuit sniffed out where the pieces landed.",
+          "about": "The wind blew the big nodding mirror apart. Biscuit sniffed out where the pieces landed.",
           "steps": [
             "Walk into the 5 floating face pieces around the deep playa (the blue light leads you).",
-            "The pieces float 10 to 150 m around the Cubist Head, four of them farther from the Man than the Head and one 60 m closer. Two are guarded by a Greyscale.",
-            "Go back to the Cubist Head and press E to put the face back together."
+            "The pieces float 10 to 150 m around the mirror, four of them farther from the Man than the mirror and one 60 m closer. Two are guarded by a Greyscale.",
+            "Go back to the Second Opinion, the big hand mirror, and press E to put it back together."
           ],
-          "where": "Picasso's Cubist Head",
-          "reward": "+20 good vibes · Cubist Scattergun",
+          "where": "The Second Opinion, in the Mirror Canyon",
+          "reward": "+20 good vibes · Facets Scattergun",
           "status": "built",
           "see": [
             {
               "id": "art-pic-head",
-              "label": "Cubist Head"
+              "label": "The Second Opinion"
             },
             {
               "id": "blaster-cubist",
-              "label": "Cubist Scattergun"
+              "label": "Facets Scattergun"
             }
           ],
           "dev": "friday.js · M.faces · STORY.md S12",
@@ -638,31 +638,31 @@
         {
           "id": "mission-lobster",
           "num": 20,
-          "name": "Answer the lobster",
-          "sub": "Friday · the Lobster Phone (Dalí)",
+          "name": "The Oracle Radio",
+          "sub": "Friday · the Mirage",
           "chips": [
             "+20 good vibes",
-            "Melting Clock Cannon",
-            "Melt time (X)"
+            "Drowsy Hour Cannon",
+            "Stretch time (X)"
           ],
-          "about": "The Lobster Phone is ringing. The thief bent time to get away, and it wants you to bend it back.",
+          "about": "The Oracle Radio is humming your name. The thief stretched a minute to get away, and it wants to let it snap back.",
           "steps": [
-            "Go to the Lobster Phone and press E to answer.",
-            "Find the 7 melting clocks and press E on each.",
-            "Go back to the Lobster Phone.",
+            "Go to the Oracle Radio and press E to listen.",
+            "Find the 7 sleepy sundials and press E on each.",
+            "Go back to the Oracle Radio.",
             "Already collected the 7 clocks before this mission? Then just go back to the phone."
           ],
-          "where": "The Lobster Phone, out past the Temple · 11:33 & 330 m",
-          "reward": "+20 good vibes · Melting Clock Cannon · melt-time power (X) · tip: Dust Devil Radio has gone silent",
+          "where": "The Oracle Radio, out past the Temple · 11:33 & 330 m",
+          "reward": "+20 good vibes · Drowsy Hour Cannon · the power to stretch time (X) · tip: Dust Devil Radio has gone silent",
           "status": "built",
           "see": [
             {
               "id": "art-lobster-phone",
-              "label": "Lobster Telephone"
+              "label": "The Oracle Radio"
             },
             {
               "id": "blaster-clock",
-              "label": "Melting Clock Cannon"
+              "label": "Drowsy Hour Cannon"
             }
           ],
           "dev": "friday.js · M.lobster · STORY.md S14",
@@ -1547,8 +1547,8 @@
         {
           "id": "mission-dots",
           "num": 50,
-          "name": "Kusama’s lost dots",
-          "sub": "After the story · Kusama’s dot camp",
+          "name": "The lost dots",
+          "sub": "After the story · the dot camp",
           "chips": [
             "+30 good vibes",
             "$350",
@@ -1583,7 +1583,7 @@
         {
           "id": "mission-figures",
           "num": 51,
-          "name": "The dancing figures",
+          "name": "The dancing hares",
           "sub": "After the story · the chalk figures (night)",
           "chips": [
             "+30 good vibes",

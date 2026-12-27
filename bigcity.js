@@ -475,7 +475,7 @@ export function mapPlaces() {
 const groups = []; let gi = 0;
 // the GPU has its own copy of the numbers after the first upload, so the JavaScript one can go
 function drop(geo) { for (const a of [...Object.values(geo.attributes), geo.index]) if (a) a.onUpload(function () { this.array = new this.array.constructor(0); }); }
-// walkers: the giant elephants and giraffes, whose legs you can see moving from much farther away
+// walkers: the lost lighthouses and tea camels, whose legs you can see moving from much farther away
 export function initFar(me, walkers) {
   const no = new Set([me].concat(dyn.map(o => o.g))), slow = new Set(walkers), bikes = new Set(), cars = new Map(); for (const v of X.vehicles) v.kind === 'bike' ? bikes.add(v.g) : cars.set(v.g, v);
   for (const g of X.scene.children) {

@@ -84,7 +84,7 @@ export function build(ctx) {
     c.room = { owner: c, club: true, name: c.name, x: pos.x, z: pos.z, c: c.c, s: c.s, R: 19, wallH: H, peak: H,
       inside: (lx, lz, m) => Math.abs(lx) < HW - m && Math.abs(lz) < HD - m, roofAt: () => H - .1 };
     shell(c); furnish(c); show(c); people(c);
-    c.drop = k => { c.flash = .4 + .6 * k; confetti(c, k); };
+    c.drop = k => { c.want = (window.__reduceFlash === true ? .25 : 1) * (.35 + .45 * k); confetti(c, k); };   // the drop swells in over a quarter of a second
     list.push(c); X.soundCamps.push(c);
   }));
 }
@@ -166,7 +166,7 @@ const HEAD = 'varying vec2 vUv;uniform float uB,uP,uF,uK;uniform vec3 c0,c1,c2;f
 const FLOOR_FS = [
   HEAD + `void main(){vec2 g=vUv*10.,id=floor(g),f=abs(fract(g)-.5);float edge=smoothstep(.5,.44,max(f.x,f.y));
     float d=length(id-vec2(4.5));float w=fract(d*.16-uB*.25);float on=smoothstep(.55,1.,w);float sp=step(.86,h(id+floor(uB)));
-    vec3 c=pal(d*.07+uB*.03)*(.05+on*.5+sp*.45*uP);c+=pal(uB*.1)*uF*.8;c*=1.+uK*sin(uB*25.)*.3;
+    vec3 c=pal(d*.07+uB*.03)*(.05+on*.5+sp*.45*uP);c+=pal(uB*.1)*uF*.8;c*=1.+uK*sin(uB*6.2832)*.22;
     gl_FragColor=vec4(c*edge+c0*.16*(1.-edge),1.);}`,
   HEAD + `void main(){vec2 g=vUv*8.,id=floor(g),f=abs(fract(g)-.5);float edge=smoothstep(.5,.43,max(f.x,f.y));
     float t=floor(uB);float ck=mod(id.x+id.y+t,2.);vec3 c=pal(h(id+floor(t*.5))+ck*.33)*(ck>.5?.5+.22*uP:.14);c*=.75+.25*smoothstep(.5,0.,length(fract(g)-.5));
@@ -242,7 +242,7 @@ export function update(dt) {
     c.on = true; const d = X.d2(c.pos, f), vis = d < 75 && !P.sky; c.g.visible = vis;
     const decks = X.djCamp() === c; if (!decks) c.build = 0;
     c.dj.g.visible = vis && !decks; for (const s of c.staff) s.g.visible = vis; for (const r of c.regulars) r.p.g.visible = vis;
-    c.flash = Math.max(0, c.flash - dt * 1.1); if (!vis) continue;
+    if (c.want) { c.flash = Math.min(c.want, c.flash + dt * 3.4); if (c.flash >= c.want) c.want = 0; } else c.flash = Math.max(0, c.flash - dt * 1.1); if (!vis) continue;
     const b = beatNow(c), ph = b - Math.floor(b), pulse = (1 - ph) * (1 - ph), u = c.u; c.pulse = pulse; c.beat = b;
     u.uB.value = b % 4096; u.uP.value = pulse; u.uF.value = c.flash; u.uK.value = c.build;
     // lights

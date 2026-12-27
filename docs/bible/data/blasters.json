@@ -11,7 +11,7 @@
         {
           "id": "blaster-splatter",
           "name": "Splatter Blaster",
-          "sub": "Jackson Pollock",
+          "sub": "Splatterwork",
           "chips": [
             "Free",
             "Stun",
@@ -20,7 +20,7 @@
             "Auto",
             "Starter"
           ],
-          "about": "“Action painting, now with extra action — drip, flick and splat Rangers into a happy daze.”",
+          "about": "“Loaded with every colour left over from the art tents. Rangers come out of it dazed, smiling and slightly mauve.”",
           "does": [
             "Hold the trigger and it keeps firing: 9 shots a second.",
             "Reaches 40 m.",
@@ -43,7 +43,7 @@
         {
           "id": "blaster-dots",
           "name": "Dot Repeater",
-          "sub": "Yayoi Kusama",
+          "sub": "Confetti Dots",
           "chips": [
             "$200",
             "Confuse",
@@ -52,7 +52,7 @@
             "Auto",
             "Blaster Shop"
           ],
-          "about": "“Infinity polka dots per second. Rangers lose track of which way is the porta-potty.”",
+          "about": "“Hole-punch confetti at party speed. Rangers lose track of which way is the porta-potty.”",
           "does": [
             "Hold the trigger and it keeps firing: 16 shots a second.",
             "Reaches 45 m.",
@@ -60,9 +60,9 @@
             "Has a heat bar, but it cools down faster than it heats up, so in the game today it never overheats.",
             "Ammo: 50 in the gun, comes with 150 spare, carry up to 300. Reload takes 1.6 s. A refill is +100 shots for $25.",
             "How you get it: buy it for $200 at any Blaster Shop pedestal, or in the Shop tab of your phone (Tab).",
-            "Or win it for free: it’s the prize for the mission “Kusama’s lost dots” (Side story, +30 good vibes, $350). If you already own it, you get a full ammo refill and $200 instead."
+            "Or win it for free: it’s the prize for the mission “The lost dots” (Side story, +30 good vibes, $350). If you already own it, you get a full ammo refill and $200 instead."
           ],
-          "dev": "weapons.js · 'dots' · economy.js GUN_PRICE · also won in sides.js (“Kusama’s lost dots”)",
+          "dev": "weapons.js · 'dots' · economy.js GUN_PRICE · also won in sides.js (“The lost dots”)",
           "model": {
             "gun": {
               "n": "Dot Repeater",
@@ -77,7 +77,7 @@
         {
           "id": "blaster-glitter",
           "name": "Glitter Shotgun",
-          "sub": "Studio 54 Disco Ball",
+          "sub": "The Mirrorball Union",
           "chips": [
             "$350",
             "Blind",
@@ -111,7 +111,7 @@
         {
           "id": "blaster-bubble",
           "name": "Bubble Gun",
-          "sub": "René Magritte",
+          "sub": "Daydream",
           "chips": [
             "$400",
             "Trap",
@@ -120,7 +120,7 @@
             "Semi",
             "Blaster Shop"
           ],
-          "about": "“Ceci n'est pas une prison: a bubble that floats a Ranger gently into the clouds.”",
+          "about": "“Blows one big daydream. The Ranger floats off inside it, nightcap included, and comes back rested.”",
           "does": [
             "One shot per click: 2 shots a second at most.",
             "The bubble floats gently upward as it flies.",
@@ -145,7 +145,7 @@
         {
           "id": "blaster-neon",
           "name": "Neon Beam",
-          "sub": "Keith Haring × Wassily Kandinsky",
+          "sub": "Doodle",
           "chips": [
             "$600",
             "Stun",
@@ -154,7 +154,7 @@
             "Beam",
             "Blaster Shop"
           ],
-          "about": "“A dancing ribbon of pure neon line-art. Hold to paint, watch the heat.”",
+          "about": "“The margin of every schoolbook, turned up to full brightness. Hold to scribble, watch the heat.”",
           "does": [
             "Hold the trigger: a solid neon beam paints anything in front of you. It eats 12 shots of ammo a second.",
             "Reaches 35 m.",
@@ -162,9 +162,9 @@
             "Has a heat bar, but it cools down faster than it heats up, so in the game today it never overheats.",
             "Ammo: 100 in the gun, comes with 300 spare, carry up to 600. Reload takes 2 s. A refill is +200 shots for $35.",
             "How you get it: buy it for $600 at any Blaster Shop pedestal, or in the Shop tab of your phone (Tab).",
-            "Or win it for free: it’s the prize for the mission “The dancing figures” (Side story, +30 good vibes, $350). If you already own it, you get a full ammo refill and $200 instead."
+            "Or win it for free: it’s the prize for the mission “The dancing hares” (Side story, +30 good vibes, $350). If you already own it, you get a full ammo refill and $200 instead."
           ],
-          "dev": "weapons.js · 'neon' · economy.js GUN_PRICE · also won in sides.js (“The dancing figures”)",
+          "dev": "weapons.js · 'neon' · economy.js GUN_PRICE · also won in sides.js (“The dancing hares”)",
           "model": {
             "gun": {
               "n": "Neon Beam",
@@ -212,7 +212,7 @@
         {
           "id": "blaster-pow",
           "name": "POW! Launcher",
-          "sub": "Roy Lichtenstein",
+          "sub": "Halftone",
           "chips": [
             "$900",
             "Knockback",
@@ -221,7 +221,7 @@
             "Lob",
             "Blaster Shop"
           ],
-          "about": "“Lobs a Ben-Day shell that goes POW! in four colors and blows everyone back a panel.”",
+          "about": "“Lobs a misprinted sunrise that goes POW! and tips everyone gently off the page.”",
           "does": [
             "One shot per click: one shot every 1.1 s at most.",
             "The shell flies in an arc (a lob), so aim above far targets.",
@@ -246,8 +246,8 @@
         },
         {
           "id": "blaster-clock",
-          "name": "Melting Clock Cannon",
-          "sub": "Salvador Dalí",
+          "name": "Drowsy Hour Cannon",
+          "sub": "Mirage",
           "chips": [
             "$1,100",
             "Slow",
@@ -256,7 +256,7 @@
             "Orb",
             "Blaster Shop"
           ],
-          "about": "“The persistence of memory, weaponised: a golden orb that makes time go all droopy.”",
+          "about": "“Rolls out a small golden afternoon. Anyone near it feels three o’clock coming on and has to slow right down.”",
           "does": [
             "One shot per click: one shot every 1.7 s at most.",
             "A slow golden orb (it floats straight, no drop).",
@@ -265,12 +265,12 @@
             "Splash: it also hits everyone within 5 m of where it lands (shorter effect the farther they are from the middle).",
             "Ammo: 3 in the gun, comes with 9 spare, carry up to 18. Reload takes 2.4 s. A refill is +6 shots for $50.",
             "How you get it: buy it for $1,100 at any Blaster Shop pedestal, or in the Shop tab of your phone (Tab).",
-            "Or win it for free: it’s the prize for the mission “Answer the lobster” (Friday, +20 good vibes, and you get the melt power). If you already own it, you get a full ammo refill and $200 instead."
+            "Or win it for free: it’s the prize for the mission “The Oracle Radio” (Friday, +20 good vibes, and you learn to stretch time). If you already own it, you get a full ammo refill and $200 instead."
           ],
-          "dev": "weapons.js · 'clock' · economy.js GUN_PRICE · also won in friday.js (“Answer the lobster”)",
+          "dev": "weapons.js · 'clock' · economy.js GUN_PRICE · also won in friday.js (“The Oracle Radio”)",
           "model": {
             "gun": {
-              "n": "Melting Clock Cannon",
+              "n": "Drowsy Hour Cannon",
               "c": "H",
               "j": 1,
               "r": "L",
@@ -282,7 +282,7 @@
         {
           "id": "blaster-firework",
           "name": "Firework Launcher",
-          "sub": "Cai Guo-Qiang",
+          "sub": "The Midnight Committee",
           "chips": [
             "$1,400",
             "Stun",
@@ -424,8 +424,8 @@
         },
         {
           "id": "blaster-cubist",
-          "name": "Cubist Scattergun",
-          "sub": "Pablo Picasso",
+          "name": "Facets Scattergun",
+          "sub": "Facets",
           "chips": [
             "Story prize",
             "Confuse",
@@ -434,19 +434,19 @@
             "Semi",
             "Friday"
           ],
-          "about": "“Eight angular shards. Rangers see you from every side at once and run toward the wrong one.”",
+          "about": "“Eight slivers of cut glass, eight tiny reflections of you. Rangers chase the wrong seven.”",
           "does": [
             "One shot per click: 1.2 shots a second at most.",
             "Every shot is 8 pellets at once, spread out like a shotgun.",
             "Reaches 20 m.",
             "Confuse: a Ranger it hits can’t see you and wanders off in random directions for 3 s.",
             "Ammo: 5 in the gun, comes with 20 spare, carry up to 40. Reload takes 2 s. A refill is +10 shots for $30.",
-            "How you get it: win the mission “Put the face back together” (Friday). Fix the Picasso face (+20 good vibes). It is never sold in the shop. If you already own it, you get a full ammo refill and $200 instead."
+            "How you get it: win the mission “Put the mirror back together” (Friday). Mend the big nodding mirror (+20 good vibes). It is never sold in the shop. If you already own it, you get a full ammo refill and $200 instead."
           ],
-          "dev": "weapons.js · 'cubist' · won in friday.js (“Put the face back together”)",
+          "dev": "weapons.js · 'cubist' · won in friday.js (“Put the mirror back together”)",
           "model": {
             "gun": {
-              "n": "Cubist Scattergun",
+              "n": "Facets Scattergun",
               "c": "G",
               "j": 1,
               "r": "E",

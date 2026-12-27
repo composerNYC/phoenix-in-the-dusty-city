@@ -280,7 +280,7 @@ function updateCeremony(dt) {
   if (seq.step === 0 && seq.t > .5) { seq.step = 1; ember.flare = 1; X.sfx.chime(); X.stuntText('The Ember wakes', 'It flares gold under your wing.'); say('cinder', 'Beautiful!'); }
   if (seq.step === 1 && seq.t > 2.4) { seq.step = 2; X.sfx.whoosh && X.sfx.whoosh(0); }
   if (seq.step === 2) { // the light stutters, and grey dust rolls in low across the plaza
-    ember.light.intensity *= Math.random() < .5 ? .1 : 1.2;
+    ember.light.intensity *= .62 + .38 * Math.sin(seq.t * 13);   // it gutters twice a second, it does not strobe
     for (let i = 0; i < 6; i++) X.emitPuff(at.x + R(-6, 6), at.z + R(-6, 6), R(1.4, 2.6), .6);
     if (seq.t > 3.6) { seq.step = 3; ember.gone = true; X.W.shake = Math.max(X.W.shake, .8);
       for (let i = 0; i < 40; i++) X.emitPuff(at.x + R(-2, 2), at.z + R(-2, 2), R(1.6, 3), .75);
@@ -352,7 +352,7 @@ export function sleepDream() {
   if (!X || S().dreamt) return false;
   const gi = X.questIdx('getaway'); if (gi < 0 || X.state.quest <= gi) return false;
   S().dreamt = true; X.addKarma(10, 'a good night’s sleep');
-  X.modal('A strange dream', 'Before you drifted off, Juniper poked her head into the tent: "We believe you, Phoenix. Now let’s prove it."\n\nThen the dream. The playa is upside down and the Man is made of jelly. A lobster in a tiny top hat, with a very fine moustache, clicks one claw at you and whispers:\n\n"Follow the grey."\n\nYou wake up with grey dust on your pillow.', 'Wake up', null);
+  X.modal('A strange dream', 'Before you drifted off, Juniper poked her head into the tent: "We believe you, Phoenix. Now let’s prove it."\n\nThen the dream. The playa is upside down and the Man is made of jelly. An old radio with a very fine moustache of wire trots past on four brass legs, turns its own dial and whispers:\n\n"Follow the grey."\n\nYou wake up with grey dust on your pillow.', 'Wake up', null);
   return true;
 }
 

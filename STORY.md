@@ -28,7 +28,7 @@ The tone stays the same as the game: playful, never dark, nobody gets hurt.
 | **Captain Mesa** | Ranger outpost | head Ranger. Strict, fair, secretly a fan of the wings |
 | **Ranger Rex** | everywhere | the fastest Ranger, loves a race, never catches anyone |
 | **Pebble** | Stone Stadium | the stone bookie (already in the game), with a secret |
-| **The Lobster Phone** | Dalí piece (already in the game) | the velvet voice with an enormous moustache; bends time |
+| **The Oracle Radio** | the Mirage (already in the game) | the velvet voice with an enormous moustache; stretches time |
 | **The Beige Baron** (Grayson) | the Beige Dome | the villain: grey suit, clipboard, leaf blower. Thinks fun is "too loud" |
 | **The Beige Board** | around the city | his five lieutenants: Mr. Mute, Dame Dustmop, the Clipboard Twins, Captain Drab, and the Snuffer machine |
 | **The Greyscales** | all over | the crew: grey jumpsuits, clipboards, cans of beige spray. Bumbling, not scary |
@@ -61,7 +61,7 @@ The tone stays the same as the game: playful, never dark, nobody gets hurt.
 | S5 | **Gift economy** | Give 3 gifts (as today). The last burner says, "Folks in grey jumpsuits are handing out *beige* stickers. Weird vibe." | | done |
 | S6 | **The Ember Ceremony** | Go to the Man after dark. Old Cinder asks Phoenix to touch the Ember with a wing; it flares gold. Lanterns flicker, grey dust whooshes in, **the Ember is gone**, and everyone stares at the one glowing thing: you. | | done |
 | S7 | **Get away** | You start at 2★ in a crowd. Lose the Rangers. Tips teach the tricks in order: dance in the crowd, a porta-potty, a costume closet. | | done |
-| S8 | **Sleep at camp** | Juniper: "We believe you. Now prove it." You sleep, and in a dream a lobster with a moustache whispers, "Follow the grey." | | done (sleeping built 2026-12-12, REVIEW item 30; the dream comes the first time you sleep after the getaway) |
+| S8 | **Sleep at camp** | Juniper: "We believe you. Now prove it." You sleep, and in a dream an old radio with a moustache whispers, "Follow the grey." | | done (sleeping built 2026-12-12, REVIEW item 30; the dream comes the first time you sleep after the getaway) |
 
 ### Friday: Follow the grey
 
@@ -70,9 +70,9 @@ The tone stays the same as the game: playful, never dark, nobody gets hurt.
 | S9 | **The Colour Compass** | Tinker turns your goggles into a Colour Compass that points to grey patches. Paint the first one outside camp. | Colour Compass | done |
 | S10 | **First contact** | Greyscales are spraying Center Camp beige. Your first fight: splash them, paint the café back. The barista says thanks. | Bubble Gun | done |
 | S11 | **Monet: the lilies in the fog** | Grey fog over the Monet piece hides it. Paint finds the shapes in the fog: restore the lilies one by one. | Water Lily Marksman | done |
-| S12 | **Picasso: the scattered faces** | The wind blew the Picasso piece apart. Find 5 cubist pieces around the deep playa (Biscuit sniffs them out) and put the face back together. | Cubist Scattergun | done |
+| S12 | **The Mirror Canyon: the scattered mirror** | The wind blew the big nodding mirror apart. Find 5 pieces around the deep playa (Biscuit sniffs them out) and put it back together. | Facets Scattergun | done |
 | S13 | **Van Gogh: the stars go out** | Night only. The Starry Night piece's stars are dark. Paint them back while Greyscale lookouts patrol with flashlights. | Starry Night Rifle | done |
-| S14 | **The lobster is calling** | The Lobster Phone rings at the Dalí piece: "The thief bent time to get away. Bend it back." Gather the 7 melting clocks (the Dream, as today). | Melting Clock Cannon + melt time (X) | done |
+| S14 | **The Oracle Radio** | The Oracle Radio hums your name in the Mirage: "The thief stretched a minute to get away. Let it snap back." Gather the 7 sleepy sundials (the Dream, as today). | Drowsy Hour Cannon + stretch time (X) | done |
 | S15 | **BOSS: Mr. Mute** | Dust Devil Radio has gone silent and the dancers are frozen. Beat Mr. Mute (see bosses). | Bass Drop Subwoofer | done |
 | S16 | **Ask around** | Finish any side job. Each camp you help gives a rumour; the first one: "Grey trucks go out past the Temple every night. No lights." | | done |
 | S17 | **To the Temple** | Ride an art car to the Temple (as today). Stuck in the Temple wall: **"THE BEIGE BARON: Making Fun Quieter Since Forever."** | | done |
@@ -118,7 +118,7 @@ The tone stays the same as the game: playful, never dark, nobody gets hurt.
 
 | # | Mission | What you do | Reward | Status |
 |---|---|---|---|---|
-| S44 | **Kusama's lost dots** | Polka dots have rolled away from a dot-covered camp. Find 30 around the city (they bounce away when you get close). | Dot Repeater | done |
+| S44 | **The lost dots** | Polka dots have rolled away from a dot-covered camp. Find 30 around the city (they bounce away when you get close). | Dot Repeater | done |
 | S45 | **The dancing figures** | Glowing chalk figures dance on tents, each pointing to the next. Follow the trail at night. | Neon Beam | done |
 | S46 | **The Great Wave** | A wave-shaped art car rides the dust storms. Catch it during a storm and surf its wave to the end. | Great Wave Rifle | done |
 | S47 | **The Scream tent** | A tent that screams at night (spooky-silly, not scary). Find out why: it's a very nervous artist rehearsing. Help them calm down. | Scream Pistol | done |
@@ -136,7 +136,7 @@ The tone stays the same as the game: playful, never dark, nobody gets hurt.
 ## Blasters: where each one comes from
 
 - **Start:** Splatter Blaster.
-- **Missions (26):** Kazoo Derringer, Bubble Gun, Water Lily Marksman, Cubist Scattergun, Starry Night Rifle, Melting Clock Cannon, Bass Drop Subwoofer, Foam Party Cannon, POW! Launcher, Hammock Net Launcher, Glitter Shotgun, Lantern Drone, Silly Stringer, Watercolor Hose, Flower Crown Repeater, Confetti Minigun, Firework Launcher, Prism Splitter, Phoenix Feather, Dot Repeater, Neon Beam, Great Wave Rifle, Scream Pistol, Origami Crane Gatling, Dust Devil Sprayer, Glowstick Flare Pistol. Plus the Porta-Potty Decoy from today's Porta-Potty Patrol job.
+- **Missions (26):** Kazoo Derringer, Bubble Gun, Water Lily Marksman, Facets Scattergun, Starry Night Rifle, Drowsy Hour Cannon, Bass Drop Subwoofer, Foam Party Cannon, POW! Launcher, Hammock Net Launcher, Glitter Shotgun, Lantern Drone, Silly Stringer, Watercolor Hose, Flower Crown Repeater, Confetti Minigun, Firework Launcher, Prism Splitter, Phoenix Feather, Dot Repeater, Neon Beam, Great Wave Rifle, Scream Pistol, Origami Crane Gatling, Dust Devil Sprayer, Glowstick Flare Pistol. Plus the Porta-Potty Decoy from today's Porta-Potty Patrol job.
 - **Shop (the other 22):** Pointillist Pea-Shooter, Pop Soup Snapper, Piñata Popper, Golden Kiss Longrifle, Grid Rifle, Tag Sprayer, Cut-Out Sprayer, Misting Fan SMG, Pillow Blunderbuss, Sunflower Double-Barrel, Wildflower Scattergun, Water Balloon Mortar, Mirrorball Lobber, Composition Bouncer, EL-Wire Whip, Laser Show Projector, Lullaby Lamp, Art Car Horn Cannon, Drip Bucket Trebuchet, Fifteen-Minutes Stand-In, Mirage Mirror, Hug Bear Mine.
 
 This changes round 2 item 19 ("guns only from the shop"): the shop still sells guns, but most of the famous ones are now won. 9 of the 10 guns in the game today move from the shop to missions. Of the 50 armory blasters, 40 don't exist in the game yet; each one gets built in the same wave as the mission that gives it.
@@ -155,7 +155,7 @@ This changes round 2 item 19 ("guns only from the shop"): the shop still sells g
 
 1. **Pacing:** OK to end days by sleeping at camp, instead of a fixed 65-minute week?
 2. **Too many or too few?** 50 is the top of your range. The easiest cuts are the ally missions (need 2 instead of 3) and the side stories.
-3. **Twists:** Tinker built the jar (S19), and Pebble bet against the Man (S23). Keep both? Want another (the Lobster Phone's voice is someone you've met?)
+3. **Twists:** Tinker built the jar (S19), and Pebble bet against the Man (S23). Keep both? Want another (the Oracle Radio's voice is someone you've met?)
 4. **Rangers switching sides (S25):** some of the fun is being chased. Keep them as friends after Saturday morning, or have them chase you again on Sunday for something new?
 
 ## Built so far
@@ -164,7 +164,7 @@ This changes round 2 item 19 ("guns only from the shop"): the shop still sells g
 
 **Checked by:** a scripted run of the whole of Thursday (stadium → goal → camp → range → gifts → ceremony by day and at night → chase → getaway → Friday) and a save round trip; offscreen screenshots of the cast, the range, the Ember at night and the theft. No page errors.
 
-**Wave 2, first part: "Follow the grey" (S9–S18), 2026-12-13.** In `friday.js`, which plugs in like `story.js` (progress in `state.fri`). In the game they are objectives 14 to 23: they come **after the Temple burn**, so a save that had finished the old 13 objectives carries on with S9. Tinker explains that the Man was lit with an ordinary match and the Ember is still missing. New: grey patches and paint that fixes them (10 extra ones around the city once you have the Colour Compass), the Greyscales, the boss bar, Mr. Mute, the truck tail, the Beige Dome, and three story blasters (Water Lily Marksman, Cubist Scattergun, Bass Drop Subwoofer). Getting hit by beige never costs hearts: the screen goes grey for a moment. Differences from the table: the sign (S17) stands next to the Temple instead of on its wall, Biscuit doesn't walk along in S12 (the blue light leads to each piece), and the Greyscale jumpsuit is an outfit only. If you already own a blaster a mission gives, you get a refill and $200.
+**Wave 2, first part: "Follow the grey" (S9–S18), 2026-12-13.** In `friday.js`, which plugs in like `story.js` (progress in `state.fri`). In the game they are objectives 14 to 23: they come **after the Temple burn**, so a save that had finished the old 13 objectives carries on with S9. Tinker explains that the Man was lit with an ordinary match and the Ember is still missing. New: grey patches and paint that fixes them (10 extra ones around the city once you have the Colour Compass), the Greyscales, the boss bar, Mr. Mute, the truck tail, the Beige Dome, and three story blasters (Water Lily Marksman, Facets Scattergun, Bass Drop Subwoofer). Getting hit by beige never costs hearts: the screen goes grey for a moment. Differences from the table: the sign (S17) stands next to the Temple instead of on its wall, Biscuit doesn't walk along in S12 (the blue light leads to each piece), and the Greyscale jumpsuit is an outfit only. If you already own a blaster a mission gives, you get a refill and $200.
 
 **Checked by:** scripted runs in a hidden browser: all ten missions in order, a reload in the middle and at the end, an aim bot beating Mr. Mute with the real Splatter Blaster in 18 to 44 s, and screenshots by day and night. No page errors. Not yet played by a person.
 
