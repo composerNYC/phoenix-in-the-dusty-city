@@ -9,7 +9,7 @@ import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/exam
 
 const NEAR = 25;                  // closer than this (meters from the prop's edge) the original parts are drawn
 const K_MAX = 16;                 // glow strengths are stored as 0..1 of this
-const roots = [], uni = { uNeon: { value: 1 }, uNight: { value: 0 } };
+const roots = []; export const uni = { uNeon: { value: 1 }, uNight: { value: 0 } };
 const mats = {}; let G = null, cursor = 0, frame = 0;
 const _m = new THREE.Matrix4(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -17,7 +17,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 function fusedMat(side) {
   if (mats[side]) return mats[side];
   const m = mats[side] = new THREE.MeshStandardMaterial({ color: 0xffffff, side });
-  m.userData.fxWrapped = true;
+  m.userData.fxWrapped = true; m.userData.bt = 4;   // gfx/batch.js can draw this format too
   m.onBeforeCompile = sh => {
     G.fxUniforms(sh); sh.uniforms.uNeon = uni.uNeon; sh.uniforms.uNight = uni.uNight;
     sh.vertexShader = sh.vertexShader
@@ -202,14 +202,15 @@ function fuseBaked() {
 export function initFuse(ctx) {
   G = ctx; setNight(G.night());
   try { fuseBaked(); } catch (e) { console.warn('fuse tiles', e); }
-  const add = g => { if (g && g.children.length > 1 || g && g.children.some(c => c.children.length)) roots.push({ g, src: [], meshes: [], built: false, dirty: false, on: false, wait: 0, sphere: null }); };
+  const add = g => { if (g && G.soften) G.soften(g); if (g && g.children.length > 1 || g && g.children.some(c => c.children.length)) roots.push({ g, src: [], meshes: [], built: false, dirty: false, on: false, wait: 0, sphere: null }); };
   const cars = new Set();
   for (const v of G.artCars) if (v.lod) { cars.add(v.g); add(v.lod.near); add(v.lod.far); add(v.lod.sh); }
-  for (const o of G.scene.children) if (!o.isMesh && !o.isLight && !o.isSprite && !o.isPoints && !o.isCamera && !cars.has(o) && o !== G.skip()) add(o);
+  for (const o of G.scene.children) if (!o.isMesh && !o.isLight && !o.isSprite && !o.isPoints && !o.isCamera && !cars.has(o) && o !== G.skip() && o.name !== 'batches') add(o);
 }
-export function setNight(n) { uni.uNight.value = n; uni.uNeon.value = .7 + (2.3 - .7) * n; }
-export function update(cam) {
-  if (!G || off) return; frame++; setNight(G.night()); let made = 0; const cp = cam.position;
+export function setNight(n) { uni.uNight.value = n; uni.uNeon.value = G && G.neon ? G.neon() : .7 + (2.3 - .7) * n; }
+// slice: may this frame spend time on building? (the far city's stand-ins take the other frames)
+export function update(cam, slice = true) {
+  if (!G) return; frame++; setNight(G.night()); if (off) return; let made = 0; const cp = cam.position;
   for (let i = 0; i < roots.length; i++) {
     const R = roots[i], g = R.g; if (!g.parent) continue;
     if (g._far || g.parent._far) { if (R.on) show(R, false); continue; }
@@ -230,7 +231,7 @@ export function update(cam) {
     if (on !== R.on) show(R, on);
   }
   // a slice of the prop being fused
-  if (job) { const t0 = performance.now(), R = job.R; try { while (!job.it.next().done) if (performance.now() - t0 > BUDGET) break; else if (!R.g.parent) { job.it.return(); R.built = false; break; } if (job && (R.built || !R.g.parent)) job = null; } catch (e) { console.warn('fuse', e); R.built = true; R.dirty = false; R.src = []; job = null; } }
+  if (job && slice) { const t0 = performance.now(), R = job.R; try { while (!job.it.next().done) if (performance.now() - t0 > BUDGET) break; else if (!R.g.parent) { job.it.return(); R.built = false; break; } if (job && (R.built || !R.g.parent)) job = null; } catch (e) { console.warn('fuse', e); R.built = true; R.dirty = false; R.src = []; job = null; } }
   // look over a few props each frame for parts that were hidden or repainted
   for (let k = 0; k < 8 && roots.length; k++) { cursor = (cursor + 1) % roots.length; const R = roots[cursor]; if (R.on && !R.dirty) verify(R); }
 }
