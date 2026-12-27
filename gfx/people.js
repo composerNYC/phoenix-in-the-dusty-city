@@ -388,7 +388,7 @@ function glowWire(S) { // LED piping: hem and front of the coat, or arms and leg
   if (w === 'neck') { const n = s.q ? 14 : 22, P = [], o = S.sp.coat ? .05 : S.sp.top === 'bare' || S.sp.top === 'harness' ? .012 : .028; for (let i = 0; i < n; i++) { const a = i / n * TAU, f = Math.cos(a) * .5 + .5, y = lerp(1.150, 1.035, f * f), t = S.tp(y); P.push([Math.sin(a) * lerp(.078, .105, f), y, f > .5 ? lerp(.03, t[2] + t[1] + o, smooth(.5, .85, f)) : lerp(-.092, .03, f * 2)]); } s.hoop(P, .0095, { n: 6, c, fin: FIN.glow, w: W.torso }); }
   if ((w === 'neck' || w === 'bands') && s.q < 2) for (const e of [1, -1]) for (const x of w === 'bands' ? [.50, .54, .575] : [.565]) s.hoop(ring([e * x, 1.088, 0], .032 * S.T.limb + (S.sleeve ? .024 : .007), [1, 0, 0], 12), .0085, { n: 6, c: x === .54 ? S.acc : c, fin: FIN.glow, w: W.arm });
 }
-export const KIT = { torsoCurve, makeHead, headShell, buildHead, ring, LEG, ARM, legX, HAIR, TYPES, torso, leg, arm, hands, shoe, SHOES, BOTTOMS, TOPS, COATS, SKIRTS, HATS, NECKS, BACKS, EYEWEAR, goggles, bandAround, cuffs, collar, coat, cape, drape, furRing, patchOn, glowWire, pants, W, wPant, dirOf, hoopH, LOCK };
+export const KIT = { buildEyes, buildBrows, hairShell, HL, hoopH, brim, crown, furRing, oneSide, collarFlaps, frontEdge,  torsoCurve, makeHead, headShell, buildHead, ring, LEG, ARM, legX, HAIR, TYPES, torso, leg, arm, hands, shoe, SHOES, BOTTOMS, TOPS, COATS, SKIRTS, HATS, NECKS, BACKS, EYEWEAR, goggles, bandAround, cuffs, collar, coat, cape, drape, patchOn, glowWire, pants, W, wPant, dirOf, LOCK };
 
 // ================= who is this? the spec =================
 // A spec is plain JSON: send it over the wire and the same person stands there. Nothing in it is random at build time.
@@ -482,7 +482,7 @@ function build(sp, q) {
   const S = context(sp, q), s = S.s, F = sp.f; if (F.paint) { const on = PAINT[F.paint.k], pc = hex(F.paint.c); S.sp = Object.assign({}, sp, { f: Object.assign({}, F, { paint: { on, c: mix(S.skin, pc, .82) } }) }); }
   const far = q === 2, st = [() => buildHead(S), () => { if (sp.hat !== 'hood' && sp.hair) (HAIR[sp.hair.s] || HAIR.crop)(S); }, () => { if (sp.beard) BEARDS[sp.beard](S); }, () => { if (sp.hat && HATS[sp.hat]) HATS[sp.hat](S); if (sp.eye) EYEWEAR[sp.eye](S); if (sp.mask) mask(S, sp.mask[0], sp.mask[1]); headSize(s, 0, S.T.head); },
     () => TOPS[sp.top](S), () => BOTTOMS[sp.bot](S), () => { hands(S, sp.gloves ? hex(sp.gloves) : S.skin); SHOES[sp.shoes](S); }, () => { if (sp.skirt) SKIRTS[sp.skirt](S); },
-    () => { if (sp.coat) { S.coatY = { fur: [.33, .52, .24][sp.v % 3], robe: .26, tails: .5 }[sp.coat]; S.coatGap = { fur: [.42, .62], robe: [.22, .34], tails: [.36, .5] }[sp.coat]; S.coatEdge = { fur: .062, robe: .045, tails: .040 }[sp.coat]; S.coatHem = { fur: .058, robe: .034, tails: .032 }[sp.coat]; S.coatFl = { fur: .26, robe: .30, tails: .16 }[sp.coat]; COATS[sp.coat](S); } },
+    () => { if (sp.coat) { if (!S.coatY) S.coatY = { fur: [.33, .52, .24][sp.v % 3], robe: .26, tails: .5 }[sp.coat]; S.coatGap = { fur: [.42, .62], robe: [.22, .34], tails: [.36, .5] }[sp.coat]; S.coatEdge = { fur: .062, robe: .045, tails: .040 }[sp.coat]; S.coatHem = { fur: .058, robe: .034, tails: .032 }[sp.coat]; S.coatFl = { fur: .26, robe: .30, tails: .16 }[sp.coat]; COATS[sp.coat](S); } },
     () => { if (sp.neck && !(far && ['beads', 'tie', 'dustmask', 'bandana'].includes(sp.neck))) NECKS[sp.neck](S); if (sp.back) BACKS[sp.back](S); glowWire(S); }];
   return { s, st };
 }
@@ -495,19 +495,21 @@ let birdBuild = null; export function setBird(fn) { birdBuild = fn; }
 // The single place where people meet the light. G9/G12 replace the body of this function (family "Soft"); nothing else changes.
 export const uni = { uGlow: { value: .35 }, uTime: { value: 0 } };
 let _mat = null;
-export function material() {
-  if (_mat) return _mat; const m = _mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1 }); m.name = 'people'; m.defines = Object.assign(m.defines || {}, { FX_NO_DUST: '' }); /* their own dust is painted on, thinner */ m.userData.fxWrapped = true;
+export const material = () => _mat || (_mat = makeMaterial('people'));
+// o.vertex(shader): more work in the vertex shader (Phoenix's feathers); o.glow: extra factor on the glow
+export function makeMaterial(name, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1 }); m.name = name; m.defines = Object.assign(m.defines || {}, { FX_NO_DUST: '' }); /* their own dust is painted on, thinner */ m.userData.fxWrapped = true;
   m.onBeforeCompile = function (sh, r) {
-    THREE.Material.prototype.onBeforeCompile.call(this, sh, r); sh.uniforms.uPGlow = uni.uGlow; sh.uniforms.uPTime = uni.uTime;
+    THREE.Material.prototype.onBeforeCompile.call(this, sh, r); sh.uniforms.uPGlow = uni.uGlow; sh.uniforms.uPTime = uni.uTime; if (o.vertex) o.vertex(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fin;varying vec4 vFin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin=fin;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFin;uniform float uPGlow;uniform float uPTime;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFin.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vFin.z;')
       // glow: colored core, never flat white. fuzz: a soft lit edge on skin, fur and wool, taken from the surface's own color
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vColor.rgb * vFin.x * uPGlow;
+        totalEmissiveRadiance += vColor.rgb * vFin.x * uPGlow${o.glow ? ' * ' + o.glow : ''};
         { float pNV = saturate( dot( normal, normalize( vViewPosition ) ) ); diffuseColor.rgb *= 1.0 + vFin.w * 0.55 * pow( 1.0 - pNV, 2.0 ); diffuseColor.rgb = min( diffuseColor.rgb, vec3( 1.0 ) ); }`);
   };
-  m.customProgramCacheKey = () => 'people1'; return m;
+  m.customProgramCacheKey = () => name + '1'; return m;
 }
 
 // ================= the skeleton and the old animations =================
@@ -623,7 +625,7 @@ let job = null; // {c, q, sp, j}: the person being sculpted right now, a few ste
 function work(c, q, end) { if (job && (job.c !== c || job.q !== q || job.sp !== c.spec)) { if (job.c.gone || job.c.spec !== job.sp) { job.j.s.free(); job = null; } else c = job.c, q = job.q; } if (!job) { const j = plan(c.spec, q); job = { c, q, sp: c.spec, j }; } while (job.j.st.length) { job.j.st.shift()(); if (performance.now() > end && job.j.st.length) return false; } c.geo[q] = job.j.s.geometry(); job = null; return true; }
 export function respec(c, sp) { c.spec = sp; c.geo.forEach(x => x && x.dispose()); c.geo = [null, null, null]; if (c.lod >= 0) use(c, c.lod); }
 function use(c, q) { if (!c.geo[q]) c.geo[q] = geometryFor(c.spec, q); if (c.mesh.geometry !== c.geo[q]) c.mesh.geometry = c.geo[q]; c.lod = q; }
-export function dispose(c) { live.delete(c); c.geo.forEach(x => x && x.dispose()); c.geo = [null, null, null]; c.mesh.geometry = stub; c.mixer.stopAllAction(); c.mixer.uncacheRoot(c.model); c.mesh.skeleton.dispose(); c.gone = true; }
+export function dispose(c) { live.delete(c); if (c.free) c.free(); c.geo.forEach(x => x && x.dispose()); c.geo = [null, null, null]; c.mesh.geometry = stub; c.mixer.stopAllAction(); c.mixer.uncacheRoot(c.model); c.mesh.skeleton.dispose(); c.gone = true; }
 export function force(c, q) { c.fixed = q; use(c, q); }
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 // once per frame, after the animations and before drawing. env: {night 0..1, focus: Vector3 (where Phoenix is), time}
@@ -634,7 +636,7 @@ export function update(dt, camera, env = {}) {
   for (const c of list) {
     let q = c.fixed != null ? c.fixed : c.spec.bird && c.main ? 0 : c.d < Q.heroD * (c.lod === 0 ? 1.12 : 1) && h > 0 ? 0 : c.d < Q.midD * (c.lod === 1 ? 1.1 : 1) && m > 0 ? 1 : 2; if (q === 0) h--; else if (q === 1) m--;
     if (q !== c.lod) { if (c.geo[q]) use(c, q); else if (performance.now() < end) { if (c.lod < 0 && q === 0 && !c.geo[2]) { if (work(c, 2, end)) use(c, 2); } else if (work(c, q, end) && c.geo[q]) use(c, q); } if (q > 0 && c.geo[0] && c.d > 30 && c.fixed == null) { c.geo[0].dispose(); c.geo[0] = null; } }
-    if (c.lod < 2 && c.d < 22) faceLife(c, dt, env);
+    if (c.tick) c.tick(dt, env); if (c.lod < 2 && c.d < 22) faceLife(c, dt, env);
   }
 }
 const MOOD = { Cheer: [.85, 1], Jump_Idle: [.7, 1], Jump_Full_Short: [.6, 1], Hit_A: [.9, .8], Hit_B: [.9, .8], Death_A: [.4, 0], Running_A: [.25, .1], Lie_Idle: [.08, 0], Lie_Pose: [.08, 0], Interact: [.35, .5], Throw: [.5, .4] };
