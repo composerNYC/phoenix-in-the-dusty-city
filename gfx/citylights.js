@@ -11,7 +11,7 @@ let X = null; const fires = [], _c = new THREE.Color(), _p = new THREE.Vector3()
 function strings(pos, col, step, radius, power) {
   for (let i = 0; i + 2 < pos.length; i += step * 3) { if (col[i] + col[i + 1] + col[i + 2] < .05) continue; const h = Math.max(0, pos[i + 1]); if (h > 40) continue; _c.setRGB(col[i], col[i + 1], col[i + 2]); LF.add(pos[i], pos[i + 2], _c, radius + h * .5, power / (1 + h * h / 120)); }
 }
-// ctx: scene, artCars, vehicles, soundCamps, lamps, bulbPos, bulbCol, tents {bulbPos, bulbCol}, farTents(fn), TEMPLE, LAKE, own (lights that are not fires), burnt(), focus()
+// ctx: scene, artCars, vehicles, soundCamps, lamps, bulbPos, bulbCol, tents {bulbPos, bulbCol}, farTents(fn), TEMPLE, LAKE, own (lights that are not fires), renderer, camera, burnt(), focus()
 export function init(ctx) {
   X = ctx; if (OLD) return;
   const lampAt = new Set(X.lamps.map(l => Math.round(l.pos.x) + ',' + Math.round(l.pos.z)));
@@ -34,5 +34,6 @@ export function init(ctx) {
     if (!X.burnt()) put(0, 0, .06, .85, 1, 62, .34 * on);
     put(f.x, f.z, 1, .52, .2, 7, .2 * on);   // Phoenix glows a little: the ember of the picture
   });
+  LF.update(X.renderer, X.camera, 1, performance.now());   // the far picture and its shader are made behind the loading screen, not at dusk
 }
 export function update(renderer, camera, inside) { if (OLD) return; LF.mute(1 - inside); const k = Math.min(1, Math.max(0, (E.night - .25) / .6)); LF.update(renderer, camera, k * k * (3 - 2 * k), performance.now()); }

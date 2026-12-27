@@ -8,7 +8,7 @@ app.commandLine.appendSwitch('disable-http-cache'); if (app.dock) app.dock.hide(
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const GFX = process.env.GFX || 'high', PR = +(process.env.PR || 1.5);
 const VIEWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'views.json'), 'utf8'));
-const TIMES = { day: 13, gold: 17.45, dusk: 18.7, night: 23 };
+const TIMES = { dawn: 7, day: 13, gold: 17.45, dusk: 18.7, night: 23 };
 const batch = (process.env.BATCH || 'dayA');
 const tod = batch.replace(/[AB]$/, ''), half = batch.slice(-1);
 const MEASURE = `new Promise(res=>{const g=__game,r=g.renderer,gl=r.getContext();r.info.autoReset=false;r.info.reset();

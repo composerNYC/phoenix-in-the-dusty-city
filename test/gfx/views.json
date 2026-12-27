@@ -14,5 +14,6 @@
  {"name":"giant-city","setup":"const h=4.25/12*Math.PI*2;g.P.pos.set(Math.sin(h)*884,0,-Math.cos(h)*884)","cam":"0.6,.3,16"},
  {"name":"lake","setup":"const L=g.LK._dbg.LAKE;const a=Math.atan2(-L.cz,-L.cx);const r=g.LK._dbg.shoreR(a)+14;g.P.pos.set(L.cx+Math.cos(a)*r,0,L.cz+Math.sin(a)*r)","cam":"0.2,.18,12"},
  {"name":"skyline","setup":"g.P.pos.set(0,0,150)","cam":"3.14,.62,40"},
- {"name":"mansion","setup":"const t=g.HOME_TENT;if(t)g.P.pos.set(t.x,0,t.z);","cam":"2.4,.22,9"}
+ {"name":"mansion","setup":"const t=g.HOME_TENT;if(t)g.P.pos.set(t.x,0,t.z);","cam":"2.4,.22,9"},
+  { "name": "high", "setup": "g.P.pos.set(60,150,420);g.toggleFly&&!g.P.flying&&g.toggleFly()", "cam": "0.3,.30,14" }
 ]
