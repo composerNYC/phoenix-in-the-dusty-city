@@ -20,13 +20,12 @@ const CHECK = `(()=>{const W=innerWidth,H=innerHeight,out=[];
  return [...new Set(out)];})()`;
 const COVER = `(()=>{const W=innerWidth,H=innerHeight,rects=[],names=[];for(const el of document.querySelectorAll('.hud,#mm,#tl>*,#tr')){const r=el.getBoundingClientRect(),c=getComputedStyle(el);if(r.width<4||r.height<4||c.visibility==='hidden'||c.display==='none'||+c.opacity<.05)continue;if(el.classList.contains('hud')&&(el.id==='tl'||el.id==='crosshair'))continue;rects.push(r);names.push((el.id||el.className)+' '+Math.round(r.width)+'x'+Math.round(r.height));}
  const G=4;let on=0,tot=0;for(let y=0;y<H;y+=G)for(let x=0;x<W;x+=G){tot++;for(const r of rects)if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom){on++;break;}}return {pct:+(on/tot*100).toFixed(1),names};})()`;
+setTimeout(() => { console.log('STOPPED after 9 minutes'); app.exit(1); }, 540000);   // never hold the shared lock
 app.whenReady().then(async () => {
   const [w0, h0] = SIZES[0];
-  const win = new BrowserWindow({ width: w0, height: h0, useContentSize: true, show: false, webPreferences: { backgroundThrottling: false, offscreen: true } });
+  const win = new BrowserWindow({ width: w0, height: h0, useContentSize: true, show: false, webPreferences: { backgroundThrottling: false, offscreen: true, ...(TOUCH ? { preload: path.join(__dirname, 'touch-preload.js'), contextIsolation: false } : {}) } });
   win.webContents.setFrameRate(30);
   const errs = []; win.webContents.on('console-message', (_e, level, msg) => { if (level >= 2 && !/Security|GPU stall|swiftshader/i.test(msg)) errs.push(msg.slice(0, 300)); });
-  const dbg = win.webContents.debugger;
-  if (TOUCH) { dbg.attach('1.3'); await dbg.sendCommand('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await dbg.sendCommand('Emulation.setEmitTouchEventsForMouse', { enabled: false }); await dbg.sendCommand('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }] }).catch(() => {}); await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width: w0, height: h0, deviceScaleFactor: 2, mobile: true }).catch(() => {}); }
   await win.loadURL(`http://127.0.0.1:${process.env.PORT || 8792}/index.html${process.env.QUERY || ''}`);
   const js = s => win.webContents.executeJavaScript(s).catch(e => 'ERR ' + e.message);
   const shot = async name => { const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(OUT, name + '.png'), img.toPNG()); };
@@ -35,9 +34,9 @@ app.whenReady().then(async () => {
   for (let i = 0; i < 120; i++) { if (await js(`!!window.__game&&!document.querySelector('#start').hidden&&!document.querySelector('#go').disabled`) === true) break; await sleep(700); }
   console.log('LOADED', Date.now() - T0, 'ms', 'touch', await js(`matchMedia('(pointer: coarse)').matches+' '+navigator.maxTouchPoints`));
   await js(`__game.settings.gfx='${GFX}';__game.applySettings()`); await sleep(2200);
-  const resize = async ([w, h]) => { if (TOUCH) await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true }).catch(() => {}); win.setContentSize(w, h); await sleep(500); };
+  const resize = async ([w, h]) => { win.setContentSize(w, h); await sleep(500); };
   const want = s => !ONLY || ONLY.includes(s.name);
-  for (const sz of SIZES) { if (SIZES.length > 1) await resize(sz); if (!ONLY || ONLY.includes('start')) { await shot(`${sz[0]}-start`); console.log(sz.join('x'), 'start', JSON.stringify(await js(CHECK))); } }
+  for (const sz of SIZES) { if (SIZES.length > 1) await resize(sz); if (!ONLY || ONLY.includes('start')) { await sleep(+(process.env.START_WAIT || 0)); await shot(`${sz[0]}-start`); if (process.env.START_WAIT) console.log('time', await js(`__game.state.time.toFixed(2)+' night '+__game.night.toFixed(2)+' dust '+__game.state.dust.toFixed(2)+' cls '+document.body.className+' op '+getComputedStyle(document.querySelector('#start')).opacity`)); console.log(sz.join('x'), 'start', JSON.stringify(await js(CHECK))); } }
   if (STATES.filter(want).length && !(ONLY && ONLY.length === 1 && ONLY[0] === 'start')) {
     for (let i = 0; i < 30; i++) { if (await js(`(()=>{if(!__game.state.started)__game.startGame(false);return __game.state.started})()`) === true) break; await sleep(700); }
     await sleep(1500);

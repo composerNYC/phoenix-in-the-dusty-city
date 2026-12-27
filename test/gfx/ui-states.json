@@ -4,6 +4,7 @@
  {"name": "rest-night", "time": 23, "wait": 12000},
  {"name": "prompt", "setup": "const v=g.artCars[3];g.P.pos.set(v.pos.x+v.r+.5,0,v.pos.z)", "wait": 700},
  {"name": "chase", "setup": "if(!S.weapons.length)g.giveWeapon(g.WP.START_WEAPON);g.equip(S.weapons[0]);g.setWanted(3)", "wait": 9000},
+ {"name": "chase-night", "time": 23, "setup": "if(!S.weapons.length)g.giveWeapon(g.WP.START_WEAPON);g.equip(S.weapons[0]);g.setWanted(3)", "wait": 9000},
  {"name": "wanted5", "time": 23, "setup": "for(const w of g.WP.WEAPONS.slice(0,8))g.giveWeapon(w.id);g.equip(S.weapons[1]);g.setWanted(5);g.P.hearts=1;g.P.water=12", "wait": 2500},
  {"name": "driving", "setup": "const v=g.artCars[3];g.enterVehicle(v)", "wait": 2500},
  {"name": "boss", "time": 23, "setup": "g.equip(S.weapons[0]);const b=$('#bossbar');b.hidden=false;b.querySelector('b').textContent='The Beige Baron';b.querySelector('em').style.width='62%';document.body.classList.add('bossfight')", "end": "$('#bossbar').hidden=true;document.body.classList.remove('bossfight')"},
@@ -27,5 +28,6 @@
  {"name": "dj", "time": 23, "setup": "const c=g.soundCamps[1],d=c.club?-5:c.bus?5.5:3.2;g.P.pos.set(c.pos.x+Math.sin(c.rot)*d,0,c.pos.z+Math.cos(c.rot)*d);g.DJ.interact()", "wait": 4000, "end": "g.DJ.stop&&g.DJ.stop()"},
  {"name": "cinema", "setup": "g.P.pos.copy(g.CIN.seatPos(5));g.CIN.interact()", "wait": 3000, "end": "g.CIN.interact&&g.CIN.key&&g.CIN.key('KeyE');if(g.CIN.active())g.CIN.stop&&g.CIN.stop()"},
  {"name": "b2b", "time": 23, "setup": "g.B2B.start()", "wait": 4000, "end": "g.B2B.stop&&g.B2B.stop()"},
- {"name": "moon", "setup": "const u=g.BC.PLACES.find(p=>p.id==='ufo');g.P.pos.set(u.x,0,u.z);g.moonTrip({x:u.x,z:u.z})", "wait": 3000, "after": "g.MOON._dbg.toMoon&&g.MOON._dbg.toMoon()", "wait2": 7000}
+ {"name": "moon", "setup": "const u=g.BC.PLACES.find(p=>p.id==='ufo');g.P.pos.set(u.x,0,u.z);g.moonTrip({x:u.x,z:u.z})", "wait": 3000, "after": "g.MOON._dbg.toMoon&&g.MOON._dbg.toMoon()", "wait2": 7000},
+ {"name": "shop-cars", "setup": "S.eco.cash=1250;g.openPhone()", "wait": 500, "after": "$('#tabShop').click();[...document.querySelectorAll('#phBody h5')].pop().scrollIntoView()"}
 ]

@@ -70,8 +70,8 @@ function paint(nite) {
   g.restore();
   fence(); g.strokeStyle = C.ink; g.lineWidth = 9; g.stroke(); g.strokeStyle = nite ? '#ff9a5c' : '#ff8a3c'; g.lineWidth = 4; g.setLineDash([26, 14]); g.stroke(); g.setLineDash([]);
   // the title, painted on the hills below the city
-  g.save(); g.translate(-1330, 1500); g.textAlign = 'center'; g.lineWidth = 16; g.strokeStyle = C.out; g.fillStyle = C.text; g.font = "400 108px 'Rubik Dirt', Rubik, sans-serif";
-  ['The', 'Dusty', 'City'].forEach((w, i) => { g.strokeText(w, 0, i * 104); g.fillText(w, 0, i * 104); }); g.restore();
+  g.save(); g.translate(-1300, 1130); g.textAlign = 'center'; g.lineWidth = 16; g.strokeStyle = C.out; g.fillStyle = C.text; g.font = "400 96px 'Rubik Dirt', Rubik, sans-serif";
+  ['The', 'Dusty', 'City'].forEach((w, i) => { g.strokeText(w, 0, i * 94); g.fillText(w, 0, i * 94); }); g.restore();
   // paper grain
   g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 26000; i++) { g.fillStyle = i % 2 ? 'rgba(255,250,235,.07)' : 'rgba(60,20,40,.05)'; g.fillRect(h(i, 1) * N, h(i, 5) * N, 1 + h(i, 8) * 2, 1 + h(i, 9) * 2); }
   return cv;
@@ -119,8 +119,8 @@ export function base(ctx, tents, S, k, cx, cz, big) {
 export function letters(ctx, S, k, cx, cz) {
   const n = X.night > .5, C = n ? NITE : DAY, dpr = Math.min(2, window.devicePixelRatio || 1), z = k / dpr, at = (t, r) => { const p = pt(t, r); return [S / 2 + (p[0] - cx) * k, S / 2 + (p[1] - cz) * k]; };
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = C.halo; ctx.fillStyle = C.text;
-  const write = (s, x, y, w) => { if (x < -60 || y < -40 || x > S + 60 || y > S + 40) return; ctx.lineWidth = w * dpr; ctx.strokeText(s, x, y); ctx.fillText(s, x, y); };
-  ctx.font = `400 ${Math.round(19 * dpr)}px 'Rubik Dirt', Rubik, sans-serif`;
+  const f = Math.max(.68, Math.min(1, S / dpr / 700)), write = (s, x, y, w) => { if (x < -60 || y < -40 || x > S + 60 || y > S + 40) return; const q = ctx.measureText(s).width / 2 + 5 * dpr; if (x > -q && x < S + q) x = Math.max(q, Math.min(S - q, x)); if (y > -9 * dpr) y = Math.max(13 * dpr * f, Math.min(S - 12 * dpr * f, y)); ctx.lineWidth = w * dpr; ctx.strokeText(s, x, y); ctx.fillText(s, x, y); };
+  ctx.font = `400 ${Math.round(19 * dpr * f)}px 'Rubik Dirt', Rubik, sans-serif`;
   if (z > .34) for (let t = 2; t <= 10; t++) write(t + ':00', ...at(t, 469), 5);
   if (X.BIG) for (let t = 1; t <= 12; t++) write(t + ':00', ...at(t, X.BIG.R1 + 40), 5);
   const names = X.STREETS.concat(X.BIG && z > .45 ? X.BIG.STREETS : []), hs = z > 1.1 ? [5.75, 2.25, 9.75] : [5.75];
@@ -130,7 +130,7 @@ export function letters(ctx, S, k, cx, cz) {
 }
 // an art car on the map: a small bus seen from the side; the pick of cars keeps the colour the game gave it
 export function car(ctx, x, z, k, big, col) {
-  const s = (big ? 1.1 : .66) * Math.min(2, window.devicePixelRatio || 1) / k; ctx.save(); ctx.translate(x, z); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineWidth = 1.5; ctx.strokeStyle = '#3b1733'; ctx.fillStyle = col || '#2bb3c0';
+  const d = Math.min(2, window.devicePixelRatio || 1), s = (big ? 1.1 * Math.max(.6, Math.min(1, ctx.canvas.width / d / 700)) : .66) * d / k; ctx.save(); ctx.translate(x, z); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineWidth = 1.5; ctx.strokeStyle = '#3b1733'; ctx.fillStyle = col || '#2bb3c0';
   ctx.beginPath(); ctx.moveTo(-7, 3); ctx.lineTo(-7, -2.5); ctx.quadraticCurveTo(-6.6, -5, -4, -5); ctx.lineTo(3, -5); ctx.lineTo(7, -.6); ctx.lineTo(7, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#fff3d6'; ctx.fillRect(-5, -3.4, 3, 2.6); ctx.fillRect(-1, -3.4, 3, 2.6); ctx.fillStyle = '#3b1733'; for (const w of [-3.8, 3.8]) { ctx.beginPath(); ctx.arc(w, 3.4, 2, 0, TAU); ctx.fill(); } ctx.restore();
 }

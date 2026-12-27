@@ -49,7 +49,7 @@ function hotbar() {
   const hb = $('#hotbar'); if (!hb || hb.hidden) return;
   const on = hb.querySelector('.slot.on'), key = hb.children.length + (on ? on.textContent : '');
   if (key !== gunKey) { if (gunKey !== null || on) gunT = T + CAPS.hotbar; gunKey = key; }
-  const mini = T > gunT && !allOn(); if (hb.classList.contains('mini') !== mini) hb.classList.toggle('mini', mini);
+  const mini = (T > gunT || !!(X.touch && X.touch.on)) && !allOn(); if (hb.classList.contains('mini') !== mini) hb.classList.toggle('mini', mini);
 }
 
 // ================= key hints =================
@@ -98,7 +98,8 @@ function paintKeys() {
 }
 let lastMsg = null;
 export function prompt(msg, keys, kind) {
-  const pr = $('#prompt'); if (!pr) return; msg = msg || ''; keys = keys || '';
+  const pr = $('#prompt'); if (!pr) return; msg = msg || ''; keys = keys || ''; if (X && X.touch && X.touch.on && !msg.startsWith('<kbd')) msg = msg.replace(/\s*·\s*<kbd[\s\S]*$/, '');   // no keyboard on a phone: only the news
+ 
   // the rides of the other files put their own key list inside the message
   const cut = msg.indexOf('<span class="pbase'); if (cut >= 0) { keys = msg.slice(cut) + keys; msg = msg.slice(0, cut); }
   const about = kind + '|' + hints(keys).map(h => h.id).join();
@@ -125,7 +126,7 @@ function hintTick(dt) {
 const calm = () => { const s = X.state; return !(s.wanted >= 1) && !document.body.classList.contains('bossfight') && !(X.P && X.P.struggle); };
 
 // ================= the slow clock =================
-let last = 0, nite = null, fpsF = 0, fpsT = 0, fps = 0;
+let last = 0, moon = false, nite = null, fpsF = 0, fpsT = 0, fps = 0;
 function step(dt) {
   const S = X.state; if (!S.started) return;
   if (!S.paused) T += dt;
@@ -136,6 +137,7 @@ function step(dt) {
   for (const q of document.querySelectorAll('#tl .quest')) if (!q.hidden) ticket(q);
   for (const t of tags) tagTick(t);
   hotbar(); hintTick(dt);
+  const up = document.body.classList.contains('moonTrip'); if (up !== moon) { moon = up; const pr = $('#prompt'); if (up && pr && lastMsg && pr.innerHTML.startsWith(lastMsg.slice(0, 5)) && plain(pr.textContent) === plain(Object.assign(document.createElement('i'), { innerHTML: lastMsg }).textContent)) pr.hidden = true; }   // what E did on the playa means nothing on the way to the Moon
   const lb = $('#wantedlabel'), box = $('#wantedbox'); if (lb && box) box.classList.toggle('looking', box.classList.contains('hot') || !/not looking/.test(lb.textContent));
   // how fast the game really ran, for the pause menu
   if (X.frames) { const f = X.frames(), now = performance.now(); if (!fpsF) { fpsF = f; fpsT = now; } else if (now - fpsT > 3000) { fps = (f - fpsF) / (now - fpsT) * 1000; fpsF = f; fpsT = now; } }

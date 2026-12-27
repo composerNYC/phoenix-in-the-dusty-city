@@ -361,7 +361,7 @@ export function drawMap(ctx, S, k, cx, cz, big) {
     if (big && tooFar(p, zoomed)) continue;
     if (G.dest && G.dest.id === p.id) continue;
     const x = sx(p.pos.x), y = sz(p.pos.z); if (x < -20 || y < -20 || x > S + 20 || y > S + 20) continue;
-    const px = Math.round((big ? (p.small ? 20 : p.major ? 30 : 25) : 18) * dpr * (G.hover === p ? 1.25 : 1));
+    const px = Math.round((big ? (p.small ? 20 : p.major ? 30 : 25) : 18) * dpr * (big ? Math.max(.62, Math.min(1, S / dpr / 700)) : 1) * (G.hover === p ? 1.25 : 1));
     const im = iconImg(p.icon, p.col, px, false); ctx.drawImage(im, x - im.width / 2, y - im.anchorY);
   }
   if (G.dest) { // the destination pin; on the minimap it sticks to the rim when it's out of view

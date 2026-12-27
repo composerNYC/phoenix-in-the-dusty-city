@@ -376,7 +376,8 @@ after the other tracks are merged, so the preview shows the final look.
 ## 6. New test files
 
 `test/gfx/ui-track.js` with `ui-states.json` (every HUD state and panel, HUD coverage, overlapping, cut-off, small or off-screen text) and
-`test/gfx/share.js`. Both run through `test/gfx/run.sh`, for example:
+`test/gfx/share.js`, `test/gfx/touch-preload.js` (makes a page believe it is on a phone) and `test/gfx/ui-behave.js` (30 checks of keys, switches,
+map clicks and phone tabs: `EVAL_FILE=ui-behave.js OUT=shots-ui/x test/gfx/run.sh`, FAILED must be empty). They run through `test/gfx/run.sh`, for example:
 `RUNNER=ui-track.js SIZE=1440x900 OUT=shots-ui/x test/gfx/run.sh` and, for a phone, `TOUCH=1 RUNNER=ui-track.js SIZE=844x390 OUT=shots-ui/ph test/gfx/run.sh`.
 
 ## 7. For the characters track
