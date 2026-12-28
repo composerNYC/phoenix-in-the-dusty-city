@@ -217,7 +217,7 @@ const _fr = new THREE.Frustum(), _m4 = new THREE.Matrix4(), _sph = new THREE.Sph
 function updateBlast(dt) {
   const E = C.blast; if (!E) { setGrade(null, 0); return; }
   E.t += dt; const t = E.t, px = E.x, pz = E.z, f = X.focusPos(), dist = d2(f, C.pos);
-  const S = shockR(t), less = window.__reduceFlash === true, soft = less ? .25 : 1, rise = less ? 1.3 : B.sh ? .4 : .28;   // Reduce flashing: everything swells once, slowly, and the picture hardly shakes
+  const S = shockR(t), less = window.__reduceFlash === true, soft = less ? .25 : B.sh ? .7 : 1, rise = less ? 1.3 : B.sh ? .6 : .28;   // Reduce flashing: everything swells once, slowly, and the picture hardly shakes
   // the shock front shoves everything it passes: cars slide and rock, Phoenix is thrown back (game.js decides how)
   if (X.shock && S > E.lastR && S < SHOCK_MAX * .97) X.shock(px, pz, E.lastR, S);
   E.lastR = S;
@@ -230,9 +230,9 @@ function updateBlast(dt) {
   // the flash and the light
   const fl = sstep(0, rise, t) * Math.exp(-t * (less ? .5 : 1.4)) * (less ? .16 : 1);   // the light swells, it never snaps on
   B.light.position.set(px, 40 + t * 10, pz); B.light.intensity = 2.2e7 * fl + 7e5 * Math.max(0, 1 - t / 14);
-  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = (less ? .14 : B.sh ? .45 : .7) * sstep(0, rise, t) * Math.max(0, 1 - t / 2.2);
+  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = (less ? .14 : B.sh ? .34 : .7) * sstep(0, rise, t) * Math.max(0, 1 - t / 2.2);
   // the condensation shell, the blast dome and the ground rings
-  const sr = 16 + 260 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = (less ? .25 : 1) * (t < .3 ? t / .3 * .36 : Math.max(0, .36 * (1 - (t - .3) / 1.8)));
+  const sr = 16 + 260 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = (less ? .25 : B.sh ? .5 : 1) * (t < .3 ? t / .3 * .36 : Math.max(0, .36 * (1 - (t - .3) / 1.8)));
   B.dome.position.set(px, 0, pz); B.dome.scale.set(S, S * .62, S); B.domeMat.uniforms.uA.value = (t < .15 ? t / .15 : 1) * (1 - sstep(2.5, 7, t)) * (.55 + .45 * X.night);
   B.ring.position.set(px, .45, pz); B.ring.scale.setScalar(S); B.ringMat.opacity = Math.max(0, 1 - t / 7);
   const S2 = S * .86; B.ring2.position.set(px, .4, pz); B.ring2.scale.setScalar(S2); B.ring2Mat.opacity = Math.max(0, .75 * (1 - t / 4.5));
