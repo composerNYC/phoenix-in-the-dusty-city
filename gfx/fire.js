@@ -158,7 +158,7 @@ uniform sampler2D map; uniform vec3 uLit, uDark, uHot; varying vec2 vUvA, vDn, v
 #include <common>
 #include <fog_pars_fragment>
 void main() {
-  vec4 t = texture2D( map, vUvA ); float cut = vS.w * .38, a = smoothstep( cut, cut + .42, t.a ) * vS.x; if ( a < .006 ) discard;
+  vec4 t = texture2D( map, vUvA ); float cut = vS.w * .26, a = smoothstep( cut, cut + .42, t.a ) * vS.x; if ( a < .006 ) discard;
   vec2 n = t.rg * 2. - 1.; float k = smoothstep( -.25, .8, dot( n, vKy ) + .22 ), g = smoothstep( -.15, .75, dot( n, vDn ) + .12 );
   vec3 c = mix( uDark, uLit, mix( k, smoothstep( .38, .62, k ), .5 ) ) * ( .80 + .36 * t.b );
   float h = vS.y * mix( g, smoothstep( .30, .58, g ), .6 ) + vS.y * vS.y * .35; c = mix( c, uHot * vec3( 1., .62 + .38 * h, .6 + .4 * h ), clamp( h, 0., 1. ) );
@@ -177,7 +177,8 @@ export function smoke(o) {
     const want = q().level < 1 ? 14 : q().level < 2 ? 26 : 40; if (want !== n) { n = want; for (let i = 0; i < N; i++) A[i * 4 + 1] = i / n; geo.attributes.iA.needsUpdate = true; geo.instanceCount = n; }
     const d = E.day, S = AIR.fxShade.value, K = E.key, k = Math.min(1, s.intensity) * SAFE.flame(performance.now() * .001 * .7, .14, 5);
     u.uKey.value.copy(E.keyDir); u.uLit.value.set(.046 + .40 * d * (.6 + .4 * K.r), .040 + .36 * d * (.6 + .4 * K.g), .078 + .34 * d * (.6 + .4 * K.b)); u.uDark.value.set(.010 + .17 * d + S.r * .10, .008 + .13 * d + S.g * .10, .020 + .15 * d + S.b * .10);
-    const hot = k * (.30 + .70 * E.night) * (o.calm ? .75 : 1); u.uHot.value.set(1.05 * hot + .10 * d, .33 * hot + .05 * d, .085 * hot + .03 * d);
+    const hot = k * (.30 + .70 * E.night) * (o.calm ? .75 : 1), warm = (.06 + hot) * E.night;   // at night the whole column is a warm brown that stands out from the sky, brightest underneath
+    u.uLit.value.x += .30 * warm; u.uLit.value.y += .135 * warm; u.uLit.value.z += .115 * warm; u.uDark.value.x += .115 * warm; u.uDark.value.y += .040 * warm; u.uDark.value.z += .055 * warm; u.uHot.value.set(1.05 * hot + .10 * d, .33 * hot + .05 * d, .085 * hot + .03 * d);
   } };
   return s;
 }

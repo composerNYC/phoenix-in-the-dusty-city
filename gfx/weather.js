@@ -43,7 +43,7 @@ const FFS = `uniform sampler2D uNoise; uniform float uT, uK; uniform vec3 uLit, 
 #include <common>
 #include <fog_pars_fragment>
 float bil( vec2 p ) { float a = texture2D( uNoise, p ).r, b = texture2D( uNoise, p * 2.3 + .37 ).r; return 1. - abs( a * 2. - 1. ) * .9 - abs( b * 2. - 1. ) * .35; }
-void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.25 - uT * 9. ) * .0031 + vec2( vP.w * .31, - uT * .006 ); float h = bil( p ), e = bil( p + uL * .022 );
+void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 9. ) * .0020 + vec2( vP.w * .31, - uT * .006 ); float h = bil( p ), e = bil( p + uL * .022 );
   float edge = vP.z + ( .55 - h ) * .34, a = ( 1. - smoothstep( .74, .92, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
   float k = clamp( .46 + ( h - e ) * 2.6 + ( vP.z - .42 ) * .75, 0., 1. ); k = mix( k, smoothstep( .36, .64, k ), .55 );
   vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .05, .40, vP.z + ( h - .55 ) * .22 ); c = mix( c, uDark, foot * .92 );   // the dark band underneath
