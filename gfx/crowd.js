@@ -1,6 +1,7 @@
 // gfx/crowd.js — the 1,500 walkers as the same figures as the main characters: KayKit's rogue, barbarian, knight, mage and hooded
 // rogue, with the tints, skin tones, belts and masks makeCharacter() in game.js gives them. game.js decides who goes where and does
-// what (cX, cZ, cH, cMode ...); this file only draws them. ?look=old and ?people=new keep the crowd of boxes and balls.
+// what (cX, cZ, cH, cMode ...); this file only draws them. ?look=old and ?people=new keep the crowd of boxes and balls;
+// ?crowd=old shows that crowd in today's light, to compare.
 //   shapes   assets/crowd.json (made by test/gfx/crowd/crowdbake.mjs): each kind at three levels, colours in the corners, no texture.
 //   motion   every pose of every move is a row of bone matrices in one small texture, and the card bends the figure from two rows at a
 //            time: this moment and the next, or, for a quarter of a second after a change of move, the old pose and the new one. So
@@ -21,7 +22,7 @@ const RANGE = [[6, 19], [9, 27], [12, 36], [18, 54]], SHADOW = [75, 75, 95, 130]
 const h01 = (i, k) => { let x = Math.imul(i + 1, 0x9E3779B1) ^ Math.imul(k + 7, 0x85EBCA6B); x = Math.imul(x ^ x >>> 15, 0x2C1B3C6D); x = Math.imul(x ^ x >>> 12, 0x297A2D39); return ((x ^ x >>> 15) >>> 0) / 4294967296; };
 
 const bytes = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
-export async function load() { try { const r = await fetch('assets/crowd.json'); if (!r.ok) throw new Error('crowd.json ' + r.status); D = await r.json(); } catch (e) { D = null; console.warn('crowd figures: the old crowd stays', e); } }
+export async function load() { if (/[?&]crowd=old\b/.test(location.search)) return; try { const r = await fetch('assets/crowd.json'); if (!r.ok) throw new Error('crowd.json ' + r.status); D = await r.json(); } catch (e) { D = null; console.warn('crowd figures: the old crowd stays', e); } }
 export const ready = () => !!D;
 
 // ================================================================ the shader
