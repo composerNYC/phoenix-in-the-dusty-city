@@ -12,4 +12,4 @@ PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));prin
 python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 9>&- & SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
-"$MAIN/desktop/node_modules/.bin/electron" "test/gfx${RUNNER:+/$RUNNER}" 2>&1 9>&- | grep --line-buffered -vE '^[^E].*ERROR:|Security Warning|^$|Policy set|this app|For more info|electronjs|This warning|once the app'
+"$MAIN/desktop/node_modules/.bin/electron" --mute-audio "test/gfx${RUNNER:+/$RUNNER}" 2>&1 9>&- | grep --line-buffered -vE '^[^E].*ERROR:|Security Warning|^$|Policy set|this app|For more info|electronjs|This warning|once the app'
