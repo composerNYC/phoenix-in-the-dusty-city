@@ -9,10 +9,10 @@
 //   people   one row per person in a second texture: tints, what they wear, how their head is built. Nothing is copied when they
 //            move from one level's list to another's: a list entry is a place, two rows, a mix and the person's number.
 //   shadows  the simplest level draws them for everyone near (its list goes on past the people it draws in the picture).
-// Draw calls: 5 kinds x 3 levels, odd heads, hats, masks; and 5 for the shadows on High and Ultra.
+// Draw calls: at most 5 kinds x 3 levels, odd heads and hats near and far, masks; and 5 for the shadows on High and Ultra.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
-let D = null, X = null, meshes = [], body = null, heads = null, hats = null, masks = null, whoTex = null, uni = null, level = 2, cast = true, LAST = 0, warm = 3;
+let D = null, X = null, meshes = [], body = null, adds = null, masks = null, whoTex = null, uni = null, level = 2, cast = true, LAST = 0, warm = 3;
 export let on = false;                     // the new crowd is in the scene
 const TAU = Math.PI * 2, KINDS = ['rogue', 'barbarian', 'knight', 'mage', 'hooded'], BLEND = .25;
 // where each level ends, in metres at the game's normal lens: Low, Medium, High, Ultra
@@ -132,7 +132,8 @@ export function build(ctx) {
   const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.userData.fxWrapped = true; dm.defines = Object.assign({}, dm.defines, { CROWD_DEPTH: '', CROWD_HEAD: D.head.toFixed(1) }); dm.onBeforeCompile = patch(true); dm.customProgramCacheKey = () => 'crowd2depth';
   body = [0, 1, 2].map(l => KINDS.map((k, j) => { const im = make(`crowd ${k} ${l}`, geometry(D.figures[j].lv[l]), M[l], kindN[j]);
     if (l === 2) { const u = im.userData.crowd; im.customDepthMaterial = dm; im.onBeforeShadow = () => { im.count = u.sh; }; im.onAfterShadow = () => { im.count = u.n; }; } return im; }));
-  heads = make('crowd odd heads', geometry(D.extras.heads), material({ CROWD_ADD: '' }), nHead); hats = make('crowd hats', geometry(D.extras.hats), material({ CROWD_ADD: '' }), nHat); masks = make('crowd masks', maskGeometry(), material({ CROWD_MASK: '' }, null, .55), nMask);
+  { const near = material({ CROWD_ADD: '', CROWD_MELT: '' }, melt[1]), far = material({ CROWD_ADD: '' }); adds = [['heads', nHead], ['hats', nHat]].map(([k, c]) => [make('crowd ' + k, geometry(D.extras[k]), near, c), make('crowd far ' + k, geometry(D.extras[k + 'Far']), far, c)]); }
+  masks = make('crowd masks', maskGeometry(), material({ CROWD_MASK: '' }, null, .55), nMask);
   S.near = KINDS.map((_, j) => new Uint16Array(kindN[j])); S.nearN = [0, 0, 0, 0, 0]; S.moves = Object.values(D.moves); S.id = {}; Object.keys(D.moves).forEach((k, i) => { S.id[k] = i; }); D = { moves: D.moves, head: D.head }; on = true;
 }
 export function quality(q) { level = q === 'low' ? 0 : q === 'medium' ? 1 : q === 'ultra' ? 3 : 2; cast = level > 1; if (on) for (const im of body[2]) im.castShadow = cast; }
@@ -169,7 +170,7 @@ export function cull(c) {
     if (!c.active(i)) continue; const x = c.X[i], z = c.Z[i], dd = (x - cp.x) ** 2 + up + (z - cp.z) ** 2; if (dd > max) continue;
     _sp.center.set(x, 1, z); _sp.radius = 1.6; const seen = _fr.intersectsSphere(_sp), shade = cast && dd < sh && (seen || dd < 625); if (!seen && !shade) continue;   // someone behind the camera can still throw a shadow into the picture
     move(i, x, z, c.mode[i], c.cheer[i] > 0, t); const k = S.kind[i], y = c.size[i] * S.scale[k] * S.tall[i], co = Math.cos(c.H[i]) * y, si = Math.sin(c.H[i]) * y;
-    if (seen) { const l = dd < d0 ? 0 : dd < d1 ? 1 : 2; push(body[l][k], i, x, z, co, si, y); if (S.add[i]) push(S.add[i] === 1 ? heads : hats, i, x, z, co, si, y); if (S.mask[i] && dd < mr) push(masks, i, x, z, co, si, y); if (l === 2) continue; }
+    if (seen) { const l = dd < d0 ? 0 : dd < d1 ? 1 : 2; push(body[l][k], i, x, z, co, si, y); if (S.add[i]) push(adds[S.add[i] - 1][l === 2 ? 1 : 0], i, x, z, co, si, y); if (S.mask[i] && dd < mr) push(masks, i, x, z, co, si, y); if (l === 2) continue; }
     if (shade) S.near[k][S.nearN[k]++] = i;
   }
   for (const im of meshes) im.userData.crowd.n = im.userData.crowd.sh;

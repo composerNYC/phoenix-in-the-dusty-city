@@ -151,7 +151,7 @@ function maker() {
   return o;
 }
 const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255].map(K.lin), INK = hex(0x201c26), shade = (a, b) => (u, v) => lerp3(a, b, v);
-const eyes = (o, y, z, dx = .34, r = .13) => { for (const s of [-1, 1]) o.ball([s * dx, y, z], [r, r * 1.45, r * .5], 6, 4, INK); };
+const eyes = (o, y, z, dx = .34, r = .13) => { o.eyes = { from: o.I.length, y, z: z + r * .5, dx, r }; for (const s of [-1, 1]) o.ball([s * dx, y, z], [r, r * 1.45, r * .5], 6, 4, INK); o.eyes.to = o.I.length; };
 const EXTRAS = { heads: [
   (o => { const a = hex(0xffe9b0), b = hex(0xf0b25a); o.ball([0, .05, 0], [1.12, 1.08, 1.12], 14, 8, (u, v, p) => lerp3(a, b, Math.min(1, Math.abs(p[1]) ** 2 * .9 + (Math.round(v * 8) % 2 ? .0 : .28))), { slot: 7 }); o.turned([0, 1.04, 0], Y, [[.46, 0], [.5, .1], [.3, .2], [0, .2]], 10, hex(0x8a4a2a)); o.turned([0, -.94, 0], [0, -1, 0], [[.42, 0], [.46, .1], [0, .12]], 10, hex(0x8a4a2a)); eyes(o, .1, 1.1); return o.done(); })(maker()),
   (o => { const g = hex(0xd9962e), l = hex(0xf3cf6a), st = hex(0xe6d6b0); o.turned([0, .1, -.16], Z, [[0, 0], [1.02, 0], [1.1, .1], [1.02, .26], [.86, .3], [.82, .24], [0, .24]], 16, (u, v) => v > .7 ? st : v > .5 ? l : g); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .39, d = [S(a), C(a), 0]; o.turned(K.add([0, .1, 0], K.scl(d, 1)), d, [[.24, 0], [.12, .28], [0, .5]], 4, shade(g, l)); }
@@ -167,7 +167,11 @@ hats: [
   (o => { const a = hex(0xf3e6c8), b = hex(0x8a5a3a); for (const s of [-1, 1]) o.grid(7, 6, (u, v) => { const t = u * TAU, r = .25 * (1 - v * .94), x = .62 + S(v * 1.7) * .62, y = .62 + v * 1.12 - C(v * 1.7) * .12; return [s * (x + C(t) * r * .8), y + C(t) * r * .5, S(t) * s * r]; }, shade(b, a)); o.turned([0, .56, 0], Y, [[1.02, 0], [1.0, .16]], 14, hex(0xffffff), { slot: 8 }); return o.done(); })(maker()),
   (o => { const g = hex(0x4f8f46); o.grid(16, 3, (u, v) => { const t = u * TAU, q = v * TAU; return [S(t) * (.99 + C(q) * .07), .58 + S(q) * .07 + C(t) * .06, C(t) * (1.02 + C(q) * .07)]; }, g); for (let i = 0; i < 9; i++) { const t = i / 9 * TAU, d = [S(t), .25, C(t)], c = [S(t) * 1.03, .6 + C(t) * .06, C(t) * 1.06], big = i % 2 ? .23 : .29; o.turned(c, d, [[big * .2, 0], [big, .06], [big * 1.05, .1], [big * .4, .09]], 6, i % 3 ? hex(0xffffff) : hex(0xffe08a), { slot: i % 3 === 1 ? 8 : 0 }); o.turned(K.add(c, K.scl(K.norm(d), .07)), d, [[big * .42, 0], [0, .1]], 5, hex(0xf2b632)); } return o.done(); })(maker())] };
 export { EXTRAS };
-for (const k in EXTRAS) console.log(k, EXTRAS[k].map(o => o.I.length).join(' + '), 'triangles');
+// all four of a set travel in one shape and every person shows one of them, so far away they have to be cheap: a light version, and the way to it
+const LIGHT = {}; for (const k in EXTRAS) LIGHT[k] = EXTRAS[k].map(o => { o.V.forEach(v => { v.b = [0, 0]; v.w = 1; }); const E = o.eyes, m = simplify(E ? { V: o.V, I: o.I.filter((_, i) => i < E.from || i >= E.to) } : o, k === 'heads' ? 76 : 60, 2);
+  if (E) for (const s of [-1, 1]) { const b = m.V.length; for (const [x, y] of [[-1, 0], [0, -1.45], [1, 0], [0, 1.45]]) m.V.push({ p: [s * E.dx + x * E.r, E.y + y * E.r, E.z], n: [0, 0, 1], c: INK, b: [0, 0], w: 1, s: 0 }); m.I.push([b, b + 1, b + 2], [b, b + 2, b + 3]); }
+  melt(o, m); return m; });
+for (const k in EXTRAS) console.log(k, EXTRAS[k].map((o, i) => o.I.length + ' / ' + LIGHT[k][i].I.length).join(' + '), 'triangles');
 
 // ================================================================ the file
 const b64 = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
@@ -179,6 +183,6 @@ const bones = W => ({ b: b64(Uint8Array.from(W.flatMap(v => { const w = Math.rou
 const out = { about: 'Made by test/gfx/crowd/crowdbake.mjs from the KayKit Adventurers characters (CC0, LICENSE-kaykit.txt).', bones: BONES, head: BONES.indexOf('head'), moves, rows: rows.length,
   poses: b64(Uint16Array.from(rows.flatMap(r => r.flatMap(m => [0, 1, 2].flatMap(k => [m[k], m[4 + k], m[8 + k], m[12 + k]].map(half)))))),
   figures: figures.map(f => ({ kind: f.kind, height: +f.height.toFixed(4), head: f.head, lv: f.lv.map((l, i) => pack(l.V, l.I, W => ({ ...bones(W), ...(i < 2 ? { mp: pos(W, 'mp'), mn: nrm(W, 'mn'), mc: col(W, 'mc') } : {}) }))) })),
-  extras: Object.fromEntries(Object.entries(EXTRAS).map(([k, L]) => { const V = [], I = []; L.forEach((o, j) => { const b = V.length; o.V.forEach(v => V.push({ ...v, j })); o.I.forEach(t => I.push(t.map(i => i + b))); }); return [k, pack(V, I, W => ({ j: b64(Uint8Array.from(W.map(v => v.j))) }))]; })) };
+  extras: Object.fromEntries([['heads', EXTRAS.heads, 1], ['hats', EXTRAS.hats, 1], ['headsFar', LIGHT.heads], ['hatsFar', LIGHT.hats]].map(([k, L, near]) => { const V = [], I = []; L.forEach((o, j) => { const b = V.length; o.V.forEach(v => V.push({ ...v, j })); o.I.forEach(t => I.push(t.map(i => i + b))); }); return [k, pack(V, I, W => ({ j: b64(Uint8Array.from(W.map(v => v.j))), ...(near ? { mp: pos(W, 'mp'), mn: nrm(W, 'mn'), mc: col(W, 'mc') } : {}) }))]; })) };
 if (!process.env.DRY) { fs.writeFileSync(path.join(ROOT, 'assets/crowd.json'), JSON.stringify(out)); console.log('assets/crowd.json', (fs.statSync(path.join(ROOT, 'assets/crowd.json')).size / 1024).toFixed(0), 'KB,', rows.length, 'poses of', BONES.length, 'bones'); }
 console.log(JSON.stringify(moves));
