@@ -357,16 +357,18 @@ let spare = 0;
 function lamp(P, q, rot) { P.push([propKits.lamp[0].id, q.x, q.z, rot, 0]); const c = X.lampCol; X.bulbPos.push(q.x + Math.cos(rot) * .8, 3.05, q.z - Math.sin(rot) * .8); X.bulbCol.push(c.r, c.g, c.b); }
 
 // the doorways of a far tile: a lit arch on the side of the street, so the rows still read as rooms with people in them
+const blocks = [];   // 2 x 2 tiles: the simplest tents are one mesh a block, so the far city is a quarter of the meshes
 function doors(t) {
   const pos = [], nor = [], col = [], idx = [], c = new THREE.Color(0xff9a4a);
   for (const i of t.items) { const k = kits[iKit[i]], f = k.far; if (!f || !(k.tent || f.solid === 'hex')) continue; const z = (f.solid === 'round' ? f.rings[0][0] : f.solid === 'gable' ? f.hd : f.r * .87) + .06, C = iC[i], S = iS[i], o = pos.length / 3; for (const [x, y] of [[-.62, .05], [.62, .05], [.62, 1.45], [0, 1.95], [-.62, 1.45]]) { pos.push(iX[i] + x * C + z * S, y, iZ[i] - x * S + z * C); nor.push(S, 0, C); col.push(c.r, c.g, c.b); } idx.push(o, o + 1, o + 2, o, o + 2, o + 4, o + 4, o + 2, o + 3); }
   if (!idx.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere(); drop(g);
-  const m = t.door = new THREE.Mesh(g, X.unifiedMat(neon(0xffffff, .45)).u); m.matrixAutoUpdate = false; m.visible = false; X.scene.add(m);
+  const m = t.door = new THREE.Mesh(g, X.unifiedMat(neon(0xffffff, .45)).u); m.matrixAutoUpdate = false;   // in the scene only while it is near enough to be seen (lod)
 }
 // one mesh per tile with every tent in it as a simple shape
 function buildTiles() {
   const m = X.farMat;
-  for (const thin of OLD_LOOK ? [false] : [false, true]) { const geos = kits.map(k => k.far ? farGeo(k.far, thin) : null); for (const t of tiles.values()) {
+  if (!OLD_LOOK) { const by = new Map(), B = TILE * 2; for (const t of tiles.values()) { const bx = Math.floor(t.x / B), bz = Math.floor(t.z / B), k = gk(bx, bz); let b = by.get(k); if (!b) { by.set(k, b = { x: (bx + .5) * B, z: (bz + .5) * B, items: [], thin: null, far: false }); blocks.push(b); } for (const i of t.items) b.items.push(i); t.block = b; } }
+  for (const thin of OLD_LOOK ? [false] : [false, true]) { const geos = kits.map(k => k.far ? farGeo(k.far, thin) : null); for (const t of thin ? blocks : tiles.values()) {
     let nv = 0, ni = 0; for (const i of t.items) { const g = geos[iKit[i]]; if (g) { nv += g.pos.length / 3; ni += g.idx.length; } } if (!nv) continue;
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); let v = 0, q = 0;
     for (const i of t.items) {
@@ -389,9 +391,10 @@ export function lod(force) {
   lx = cp.x; ly = cp.y; lz = cp.z; const V = X.VIEW / 200, near = 88 * V, fog = X.scene.fog.far * 1.15 + 120;
   for (const k of kits) { k.shell.n = 0; if (k.interior) k.interior.n = 0; }
   let nf = 0; const room = (34 * V + 10) ** 2;
+  for (const b of blocks) { const d = Math.hypot(Math.max(0, Math.abs(cp.x - b.x) - TILE), Math.max(0, Math.abs(cp.z - b.z) - TILE), Math.max(0, cp.y - 8)); b.far = d > 700 * V; if (b.thin) b.thin.visible = b.far && d < fog; }
   for (const t of tiles.values()) {
     const dx = Math.max(0, Math.abs(cp.x - t.x) - TILE / 2), dz = Math.max(0, Math.abs(cp.z - t.z) - TILE / 2), d = Math.hypot(dx, dz, Math.max(0, cp.y - 8));
-    t.near = d < (t.near ? near + 10 : near); if (t.mesh) { const thin = t.thin && d > 700 * V; t.mesh.visible = !t.near && d < fog && !thin; if (t.thin) t.thin.visible = thin && d < fog; } if (t.door) t.door.visible = !t.near && d < 420 * V; if (!t.near) continue;
+    t.near = d < (t.near ? near + 10 : near); if (t.mesh) t.mesh.visible = !t.near && d < fog && !(t.block && t.block.far); if (t.door) { const on = !t.near && d < 420 * V; if (on !== !!t.door.parent) on ? X.scene.add(t.door) : X.scene.remove(t.door); } if (!t.near) continue;
     for (const i of t.items) {
       const k = kits[iKit[i]], S = k.shell; put(S, i); if (!k.interior) continue;
       const q = (iX[i] - cp.x) ** 2 + (iZ[i] - cp.z) ** 2 + cp.y * cp.y; if (q > room) continue; put(k.interior, i);
