@@ -6,11 +6,12 @@
 // Local axes of a club: +Z is the front door (it faces the Man), the DJ booth stands at the back (-Z).
 // game.js calls build(ctx) once, update(dt) with the sound camps, late(dt) after the lights are set, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=4';
-import { soft } from './gfx/air.js?v=3';
-import * as VFX from './gfx/vfx.js?v=4';
-import * as LF from './gfx/lightfield.js?v=3';
-import { tube, turn, pleats, puff, slabs, lantern, BALL, DOME } from './gfx/placekit.js?v=1';
+import { SAFE, OLD as CONF_OLD } from './gfx/look.js?v=5';
+import * as VFX from './gfx/vfx.js?v=5';
+import { soft } from './gfx/air.js?v=4';
+import * as VFX from './gfx/vfx.js?v=5';
+import * as LF from './gfx/lightfield.js?v=4';
+import { tube, turn, pleats, puff, slabs, lantern, BALL, DOME } from './gfx/placekit.js?v=2';
 
 const HW = 12, HD = 15, H = 7, T = .3, DOOR = 2.1, DOOR_H = 3.5;   // half width, half depth, height, wall, half door width, door height
 const FLOOR = { w: 14, d: 14, z: 1.5 };                            // the LED dance floor
@@ -370,6 +371,7 @@ function points(g, n, size) {
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: X.glowMap, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); pts.frustumCulled = false; g.add(pts); return { pts, pos, col, geo };
 }
 function confetti(c, k) {
+  if (!CONF_OLD) { for (let i = 0; i < CONF * (.3 + .7 * k); i++) { const p = toWorld(c, R(-6.5, 6.5), R(4.6, 6.6), R(-5, 8)); VFX.confetti(p.x, p.y, p.z, R(-1.2, 1.2), R(-.5, 1), R(-1.2, 1.2), R(6, 9), c.cols[i % 3], .03); } return; }
   const F = c.conf; F.t = 5; F.pts.visible = true;
   for (let i = 0; i < CONF; i++) { F.pos[i * 3] = R(-6.5, 6.5); F.pos[i * 3 + 1] = i < CONF * (.3 + .7 * k) ? R(5.4, 6.8) : -5; F.pos[i * 3 + 2] = R(-5, 8); F.v[i * 3] = R(-.5, .5); F.v[i * 3 + 1] = -R(.9, 2); F.v[i * 3 + 2] = R(-.5, .5); c.cols[i % 3].clone().multiplyScalar(1.4).toArray(F.col, i * 3); }
   F.geo.attributes.color.needsUpdate = true;

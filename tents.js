@@ -9,8 +9,8 @@
 //   info      {shape:'round'|'rect', R | hw,hd, wallH, peak, kind, label}
 //   roofAt(lx,lz) height of the ceiling at a local point (for the camera), inside(lx,lz,m) footprint test
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as KIT from './gfx/campkit.js?v=1';   // the outsides (?look=old: the ones in here)
-import { OLD } from './gfx/look.js?v=4';
+import * as KIT from './gfx/campkit.js?v=2';   // the outsides (?look=old: the ones in here)
+import { OLD } from './gfx/look.js?v=5';
 
 export const TENT_KINDS = ['bell', 'yurt', 'dome', 'moroccan'];
 const DISCO = new THREE.IcosahedronGeometry(.16, 1);

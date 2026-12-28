@@ -4,7 +4,7 @@
 //   uniforms    what it needs on top of the game's SKY uniforms
 // The mountains (game.js buildMountains) and the clouds take their colours from here too: MOUNTAIN, clouds(E, out)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { AIR } from './look.js?v=4';
+import { AIR } from './look.js?v=5';
 
 export const uniforms = () => ({ azim: AIR.fxAzim, farSky: { value: new THREE.Color() }, farFog: AIR.fxFogFar });
 export const frag = old => old.slice(0, old.indexOf('void main(){')) + `

@@ -4,7 +4,7 @@
 //   with a second set of texture coordinates in metres for the wraps from the shop.
 // The first child is a Group: game.js looks at that to turn a parked car along its plot.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { Shape, rng, hash, frame, on, TAU } from './shapes.js?v=1';
+import { Shape, rng, hash, frame, on, TAU } from './shapes.js?v=2';
 
 let H = null; export const init = h => { H = h; };
 const MC = new Map(), std = (c, fam, o) => { const k = [c, fam, o.roughness, o.metalness].join(); let m = MC.get(k); if (!m) { MC.set(k, m = new THREE.MeshStandardMaterial(Object.assign({ color: c }, o))); m.userData.fam = fam; } return m; };

@@ -1,9 +1,9 @@
 // Phoenix in the Dusty City — "Rise": story missions S36–S43 (STORY.md), objectives 41–48 in the game.
 // friday.js runs them (see missionkit.js). The Great Grey wakes, Grayson, the three anchors, the gift, the final boss and the Temple burn.
-import { SAFE } from './gfx/look.js?v=4';
+import { SAFE } from './gfx/look.js?v=5';
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, hoop, disc, ringFlat, person, act, look, follow, GRAYSON,
-  flyThrough, tip, ask, later, prize, has, cheer, shove, solid, storm, calmSky } from './missionkit.js?v=4';
-import { hat, bowler, buildMesa } from './saturday.js?v=7';
+  flyThrough, tip, ask, later, prize, has, cheer, shove, solid, storm, calmSky } from './missionkit.js?v=5';
+import { hat, bowler, buildMesa } from './saturday.js?v=8';
 
 export const IDS = ['whiteout', 'grayson', 'anchor1', 'anchor2', 'golem', 'gift', 'greatgrey', 'ashes'];
 const mapDots = fn => { S().map = fn; };

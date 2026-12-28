@@ -7,10 +7,12 @@
 // Progress lives in state.story.fort, so the save format does not change. Math.random only, never the seeded rnd().
 // Local frame: F0 = clockPos(7.2, 1500), +Z looks at the Man; local(lx, lz) turns a spot on the base into the world.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE, OLD } from './gfx/look.js?v=4';
-import * as LF from './gfx/lightfield.js?v=3';
-import { rng as dice, turn, slabs, puff } from './gfx/placekit.js?v=1';
-import * as FV from './fortvehicles.js?v=7';
+import * as VFX from './gfx/vfx.js?v=5';
+import { OLD as VFX_OLD } from './gfx/look.js?v=5';
+import { SAFE, OLD } from './gfx/look.js?v=5';
+import * as LF from './gfx/lightfield.js?v=4';
+import { rng as dice, turn, slabs, puff } from './gfx/placekit.js?v=2';
+import * as FV from './fortvehicles.js?v=8';
 const { Kit, G, slab, fin, mats, textTex, camoTex, triplanar } = FV;
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -309,6 +311,7 @@ function splat(x, y, z, r, col) {
 // ---- confetti: one point cloud of 800 flakes
 const CF_N = 800; let cfPts = null, cfAlive = 0, cfCur = 0; const cfP = new Float32Array(CF_N * 3), cfV = new Float32Array(CF_N * 3), cfC = new Float32Array(CF_N * 3), cfL = new Float32Array(CF_N);
 function confetti(x, y, z, n, spd, cols) {
+  if (!VFX_OLD) { for (let k = 0; k < n * 1.6; k++) { const a = R(0, TAU), u = R(-.2, 1), s = R(.3, 1) * (spd || 8) * 1.5; _c.set(pick(cols || CONF)); VFX.confetti(x, y, z, Math.cos(a) * Math.sqrt(1 - u * u) * s, u * s + 4, Math.sin(a) * Math.sqrt(1 - u * u) * s, R(3, 5), _c, y > 1.5 ? 0 : Math.max(0, y - .5)); } return; }
   for (let k = 0; k < n; k++) {
     const i = cfCur; cfCur = (cfCur + 1) % CF_N; const a = R(0, TAU), u = R(-.2, 1), s = R(.3, 1) * (spd || 8);
     cfP[i * 3] = x; cfP[i * 3 + 1] = y; cfP[i * 3 + 2] = z; cfV[i * 3] = Math.cos(a) * Math.sqrt(1 - u * u) * s; cfV[i * 3 + 1] = u * s + 3; cfV[i * 3 + 2] = Math.sin(a) * Math.sqrt(1 - u * u) * s;

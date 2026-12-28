@@ -7,11 +7,11 @@
 // (compass, hunts painted, dome found). Fights start over after a reload; stages and found pieces are kept.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
-import * as SAT from './saturday.js?v=7';
-import { setKit } from './missionkit.js?v=4';
-import * as RAID from './raid.js?v=6';
-import * as SUN from './sunday.js?v=6';
-import * as SIDE from './sides.js?v=6';
+import * as SAT from './saturday.js?v=8';
+import { setKit } from './missionkit.js?v=5';
+import * as RAID from './raid.js?v=7';
+import * as SUN from './sunday.js?v=7';
+import * as SIDE from './sides.js?v=7';
 
 let X = null;
 const TAU = Math.PI * 2;
@@ -118,7 +118,7 @@ function makePatch(pos, hp, onDone, lasting) {
   const p = { g, pos: g.position, hp, max: hp, done: false, set(k) { dm.opacity = 1 - k; disc.visible = k < .99; for (const t of tint) { t.m.color.copy(GREY).lerp(t.col, k); t.m.emissiveIntensity = k * .35; } } };
   p.t = { pos: g.position, r: 2.3, h: 2.3, on: () => !p.done, ref: { ecTarget: { hit(h) {
     if (p.done) return; p.hp -= paintOf(h); p.set(clamp(1 - p.hp / p.max, 0, 1) * .8);
-    if (p.hp <= 0) { p.done = true; p.set(1); splash(p.pos, 9, 2.6); X.sfx.chime(); X.earn(15, 'colour restored'); if (onDone) onDone(p); }
+    if (p.hp <= 0) { p.done = true; p.set(1); splash(p.pos, 9, 2.6); if (X.W.sys && X.W.sys.ripple) X.W.sys.ripple(V(p.pos.x, X.groundHeight(p.pos.x, p.pos.z), p.pos.z), 6); X.sfx.chime(); X.earn(15, 'colour restored'); if (onDone) onDone(p); }
   } } } };
   if (!lasting) live.push(p.t);
   return p;

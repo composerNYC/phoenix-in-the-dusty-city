@@ -13,10 +13,10 @@
 // Quality: tongues per great fire are Q.fire (30 / 60 / 90 / 120). Strips instead of square cards and a cap on their width keep them
 // under about 6 layers deep.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { AIR, E, SAFE, q } from './look.js?v=4';
-import { lamp } from './lamps.js?v=3';
-import * as LF from './lightfield.js?v=3';
-import * as VFX from './vfx.js?v=4';
+import { AIR, E, SAFE, q } from './look.js?v=5';
+import { lamp } from './lamps.js?v=4';
+import * as LF from './lightfield.js?v=4';
+import * as VFX from './vfx.js?v=5';
 
 const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const PAINT = {   // edge, body, light, heart (how bright: a little over 1, so the heart glows and the outline stays a colour)

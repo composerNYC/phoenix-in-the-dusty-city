@@ -9,7 +9,9 @@
 // the Man, and DJ Stadenco drops the beat. Progress lives in state.story.bus (0 not yet, 1 boarded, 2 done), so the save
 // format does not change. Everything here uses Math.random, never the seeded rnd(), so the rest of the world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as K from './artkit.js?v=4';
+import * as VFX from './gfx/vfx.js?v=5';
+import { OLD as VFX_OLD } from './gfx/look.js?v=5';
+import * as K from './artkit.js?v=5';
 
 let X = null, bus = null, dj = null, park = null;
 const TAU = Math.PI * 2;
@@ -381,11 +383,11 @@ export function fx(kind, power) {
   else if (kind === 'strobe') FXS.strobe = Math.max(FXS.strobe, 2.4);
   else if (kind === 'co2') {
     for (const q of bus.co2 || []) { toWorld(q[0], q[1], q[2], _e);
-      emit(parts.co2, _e, Math.round(60 * power), () => [R(-1.2, 1.2) + back[0] * R(0, 3), R(14, 24), R(-1.2, 1.2) + back[1] * R(0, 3)], () => { const v = R(.85, 1); return [v, v, v * 1.05]; }, () => R(.9, 1.6)); }
+      if (!VFX_OLD) { for (let i = 0; i < 9 * power; i++) VFX.puff({ x: _e.x, y: _e.y, z: _e.z, vx: R(-1, 1) + back[0] * R(0, 3), vy: R(13, 23), vz: R(-1, 1) + back[1] * R(0, 3), size: .7, to: 4.2, life: R(1, 1.7), a: .5, r: .92, g: .96, b: 1, late: i * .035, air: true }); } else emit(parts.co2, _e, Math.round(60 * power), () => [R(-1.2, 1.2) + back[0] * R(0, 3), R(14, 24), R(-1.2, 1.2) + back[1] * R(0, 3)], () => { const v = R(.85, 1); return [v, v, v * 1.05]; }, () => R(.9, 1.6)); }
     X.sfx.hiss && X.sfx.hiss();
   } else if (kind === 'confetti') {
     for (const q of bus.confetti || []) { toWorld(q[0], q[1], q[2], _e);
-      emit(parts.conf, _e, Math.round(300 * power), () => [back[0] * R(4, 13) + R(-4, 4), R(9, 18), back[1] * R(4, 13) + R(-4, 4)], () => CONF[(Math.random() * CONF.length) | 0], () => R(4, 7)); }
+      if (!VFX_OLD) { for (let i = 0; i < 260 * power; i++) { const c = CONF[(Math.random() * CONF.length) | 0]; VFX.confetti(_e.x, _e.y, _e.z, back[0] * R(6, 22) + R(-8, 8), R(10, 26), back[1] * R(6, 22) + R(-8, 8), R(6, 9), { r: c[0], g: c[1], b: c[2] }, .02); } } else emit(parts.conf, _e, Math.round(300 * power), () => [back[0] * R(4, 13) + R(-4, 4), R(9, 18), back[1] * R(4, 13) + R(-4, 4)], () => CONF[(Math.random() * CONF.length) | 0], () => R(4, 7)); }
   } else if (kind === 'drop') {
     fx('flames'); fx('co2', 1.4); fx('confetti', 1.2); fx('flash'); fx('strobe'); fx('lasers', 2);
     const p = bus.pos; for (let i = 0; i < 4; i++) X.burst(p.x + back[0] * 24 + R(-22, 22), R(32, 50), p.z + back[1] * 24 + R(-22, 22), [0xff4fa8, 0x46f1ff, 0xffd23f, 0xb4ff39][i]);

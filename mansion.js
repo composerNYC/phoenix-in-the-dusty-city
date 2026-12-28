@@ -7,9 +7,9 @@
 // Local axes: +Z is the front gate (it faces the Man), +Y up. The upper floor (F) is walkable: groundHeight() asks ground().
 // game.js calls build(ctx) once after the city is built, update(dt) every frame and late() after the player has moved.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { lamp } from './gfx/lamps.js?v=3';
-import * as LF from './gfx/lightfield.js?v=3';
-import { OLD } from './gfx/look.js?v=4';
+import { lamp } from './gfx/lamps.js?v=4';
+import * as LF from './gfx/lightfield.js?v=4';
+import { OLD } from './gfx/look.js?v=5';
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const HW = 15, HD = 9.5, WT = .5, F = 4.2;                    // half width, half depth, wall thickness, upper floor level
