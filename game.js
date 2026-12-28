@@ -50,6 +50,7 @@ import * as HUD from './gfx/hud.js?v=2';
 import * as MENU from './gfx/menu.js?v=2';
 import * as PEOPLE from './gfx/people.js?v=2';
 import * as PHX from './gfx/phoenix.js?v=2';
+import * as CROWD from './gfx/crowd.js?v=1';
 const OLD_PEOPLE=!/[?&]people=new\b/.test(location.search); // the owner's choice (12-27): everyone is the short figure with the big head, Phoenix too; ?people=new shows the tall ones of gfx/people.js and gfx/phoenix.js
 installFX();
 
@@ -406,6 +407,7 @@ async function loadAssets(onProgress){
       CARS[f]={scene:s,scale:CAR_LEN[f]/len,alongX,minY:box.min.y,width:(alongX?size.z:size.x)*CAR_LEN[f]/len};
       tick();
     }),
+    OLD_PEOPLE&&!LOOKS.OLD?CROWD.load():null, // the crowd as the same figures (gfx/crowd.js)
   ]);
   if(!OLD_PEOPLE)PEOPLE.init({templ:TEMPL.rogue.scene,clips:CLIPS});
 }
@@ -2612,13 +2614,17 @@ const crowdMeshes=[];const cMesh=new Uint8Array(CROWD_MAX),cLocal=new Uint16Arra
 function buildCrowd(){
   crowdUni={uTime:{value:0},uGlow:{value:1}};
   const combos=[];for(let i=0;i<CROWD_MAX;i++){const r=rnd();const head=r<.07?1:r<.13?2:r<.17?3:r<.21?4:0;const hat=head?7:Math.min(7,Math.floor(rnd()*8.6));const key=head*10+hat;let c=combos.find(x=>x.key===key);if(!c){c={key,head,hat,members:[]};combos.push(c);}c.members.push(i);}
+  // gfx/crowd.js draws the crowd as the main characters' figures. Every draw below stays, in the same order, for the old crowd and the new: the city hangs on it
+  const NEW=OLD_PEOPLE&&!LOOKS.OLD&&CROWD.ready(),folk=[];
   const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72});m.onBeforeCompile=sh=>patchCrowdShader(sh,false);
   const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});dm.onBeforeCompile=sh=>patchCrowdShader(sh,true);
   const ia=(arr,n)=>new THREE.InstancedBufferAttribute(arr,n);
   combos.forEach((c,mi)=>{
-    const n=c.members.length;const geo=crowdGeometry(c.head,c.hat);
+    const n=c.members.length;const geo=NEW?null:crowdGeometry(c.head,c.hat);
     const aMP=new Float32Array(n*2);const aAnim=new Float32Array(n*4),aType=new Float32Array(n*2),aSkin=new Float32Array(n*3),aBody=new Float32Array(n*3),aAcc=new Float32Array(n*3),aGlow=new Float32Array(n*3);
-    c.members.forEach((i,li)=>{aType[li*2]=c.hat;aType[li*2+1]=c.head;pick(SKIN_LIN).toArray(aSkin,li*3);pick(COST_LIN).toArray(aBody,li*3);pick(COST_LIN).toArray(aAcc,li*3);pick(GLOW_LIN).toArray(aGlow,li*3);aMP[li*2]=c.head===0&&rnd()<.4?Math.floor(rnd()*MASK_N):-1;const pr=rnd();aMP[li*2+1]=pr<.14?4:pr<.24?3:pr<.37?1:pr<.48?2:0;aAnim[li*4]=rnd()*TAU;aAnim[li*4+1]=2;aAnim[li*4+2]=1.4;cMesh[i]=mi;cLocal[i]=li;cScale[i]=R(.88,1.12);});
+    c.members.forEach((i,li)=>{aType[li*2]=c.hat;aType[li*2+1]=c.head;pick(SKIN_LIN).toArray(aSkin,li*3);pick(COST_LIN).toArray(aBody,li*3);pick(COST_LIN).toArray(aAcc,li*3);pick(GLOW_LIN).toArray(aGlow,li*3);aMP[li*2]=c.head===0&&rnd()<.4?Math.floor(rnd()*MASK_N):-1;const pr=rnd();aMP[li*2+1]=pr<.14?4:pr<.24?3:pr<.37?1:pr<.48?2:0;aAnim[li*4]=rnd()*TAU;aAnim[li*4+1]=2;aAnim[li*4+2]=1.4;cMesh[i]=mi;cLocal[i]=li;cScale[i]=R(.88,1.12);
+      if(NEW)folk[i]={head:c.head,hat:c.hat,skin:SKIN_LIN.findIndex(q=>Math.abs(q.r-aSkin[li*3])+Math.abs(q.g-aSkin[li*3+1])+Math.abs(q.b-aSkin[li*3+2])<1e-5),glow:new THREE.Color().fromArray(aGlow,li*3),mask:aMP[li*2]};});
+    if(NEW){crowdMeshes.push({userData:{srcAnim:aAnim,cap:n,active:n,members:c.members}});return;} // only the lists of who is who; nothing to draw
     // per-person source data; crowdCull() copies the people worth drawing into the front of the instance buffers each frame
     const src={aAnim,aType,aSkin,aBody,aAccent:aAcc,aGlow,aMP};const attrs={};
     for(const k in src){const a=ia(new Float32Array(src[k].length),src[k].length/n);a.setUsage(THREE.DynamicDrawUsage);geo.setAttribute(k,a);attrs[k]=a;}
@@ -2626,12 +2632,13 @@ function buildCrowd(){
     scene.add(im);crowdMeshes.push(im);
   });
   crowdMesh=crowdMeshes[0];crowdN=CROWD_MAX;
+  if(NEW)CROWD.build({scene,fxUniforms,templ:TEMPL,tints:TINTS,skins:SKIN_TONES,maskAtlas,folk});
   for(let i=0;i<CROWD_MAX;i++){const k=rnd();cKind[i]=k<.55?0:k<.8?1:2;const p=crowdSpot(i,true);cX[i]=p.x;cZ[i]=p.z;cH[i]=R(0,TAU);cTX[i]=p.x;cTZ[i]=p.z;cSp[i]=R(1,1.7);cWait[i]=R(0,8);cMode[i]=255;setCrowdMode(i,2);}
   setCrowdCount();
 }
 let crowdFrac=1;
 function crowdActive(i){return cLocal[i]<crowdMeshes[cMesh[i]].userData.active;}
-function setCrowdCount(){if(!crowdMeshes.length)return;for(const im of crowdMeshes)im.castShadow=settings.gfx==='high'||settings.gfx==='ultra';crowdFrac=settings.gfx==='low'?.3:settings.gfx==='medium'?.6:1;for(const im of crowdMeshes)im.userData.active=Math.ceil(im.userData.cap*crowdFrac);}
+function setCrowdCount(){if(!crowdMeshes.length)return;CROWD.quality(settings.gfx);for(const im of crowdMeshes)im.castShadow=settings.gfx==='high'||settings.gfx==='ultra';crowdFrac=settings.gfx==='low'?.3:settings.gfx==='medium'?.6:1;for(const im of crowdMeshes)im.userData.active=Math.ceil(im.userData.cap*crowdFrac);}
 function setCrowdMode(i,m){if(cMode[i]===m)return;cMode[i]=m;const an=crowdMeshes[cMesh[i]].userData.srcAnim,o=cLocal[i]*4;an[o+1]=m;an[o+2]=m===0?2.2+cSp[i]*1.6:m===1?12.8:m===3?1:1.4;}
 function crowdCheer(i,t){cCheer[i]=Math.max(cCheer[i],t);cWait[i]=Math.max(cWait[i],t);setCrowdMode(i,1);}
 const _cp=new THREE.Vector3();
@@ -2759,8 +2766,10 @@ function updateBlobs(){
   blobs.count=n;blobs.instanceMatrix.needsUpdate=true;
   blobs.material.opacity=lerp(.32,.5,1-night)*(1-state.dust*.6);
 }
+const _crowdView={X:cX,Z:cZ,H:cH,size:cScale,mode:cMode,cheer:cCheer,active:crowdActive,camera,view:200,t:0,neon:1};
 function crowdCull(){
   if(!crowdMeshes.length)return;
+  if(CROWD.on){const c=_crowdView;c.view=VIEW;c.t=crowdUni.uTime.value;c.neon=LOOKS.E.neon;CROWD.cull(c);return;}
   camera.updateMatrixWorld();_cPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_cFr.setFromProjectionMatrix(_cPM);
   const cp=camera.position,maxD=(VIEW*1.25)**2;
   for(const im of crowdMeshes){
@@ -5466,7 +5475,7 @@ async function boot(data){
     MENU.init({world:inCtx,play,scene});
     HUD.init({state,P,settings,saveSettings,applySettings,touch,night:()=>night,frames:()=>frameNo});applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,CROWD,get crowdVerts(){return CROWD.on?JSON.stringify(CROWD.stats()):crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.mk=makeCharacter;window.__game.playClip=play;window.__game.EG=EG;window.__game.FU=FU;window.__game.BT=BT;window.__game.VFX=VFX;window.__game.WALK=WALK;window.__game.LOOKS=LOOKS;Object.assign(window.__game,{LOOK,SC,toggleLook,scoped,handleKey,setArmDist(d){armDist=d;}});window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.HB=HB;window.__game.FIND=FIND;window.__game.GPS=GPS;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
