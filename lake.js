@@ -204,7 +204,7 @@ void main(){
   col+=uNight*body*vec3(.10,.24,.30);
   // nets of light on the sand under the shallows
 #if LOW==0
-  {float ca=0.;vec2 p=vW.xz*.8;for(int i=0;i<3;i++){float a=float(i)*2.1;p+=.45*vec2(sin(p.y*1.7+uT*.7+a),cos(p.x*1.5-uT*.6+a));ca+=1.-abs(sin(dot(p,vec2(cos(a),sin(a)))*1.5+uT*.8));}
+  if(vDepth<2.8&&df>.01){float ca=0.;vec2 p=vW.xz*.8;for(int i=0;i<3;i++){float a=float(i)*2.1;p+=.45*vec2(sin(p.y*1.7+uT*.7+a),cos(p.x*1.5-uT*.6+a));ca+=1.-abs(sin(dot(p,vec2(cos(a),sin(a)))*1.5+uT*.8));}
    ca=pow(ca/3.,6.)*(1.-smoothstep(.5,2.8,vDepth))*df;col+=body*ca*(sunCol*sunVis*1.9+uNight*vec3(.25,.55,.7)*.5);}
 #endif
   // light through the thin top of a swell
@@ -212,22 +212,22 @@ void main(){
   col=mix(col,sky,clamp(fres,0.,1.)*.75);
   col+=sunCol*sunVis*(pow(max(dot(Rf,sunDir),0.),700.)*40.+pow(max(dot(Rf,sunDir),0.),60.)*.35);
   // the moon lays a road of glitter on the water, on her side of it, however high she stands
-  {vec2 mh=normalize(moonDir.xz+1e-5);float az=max(dot(normalize(-V.xz+1e-5),mh),0.),gl=vn(vW.xz*vec2(1.6,1.6)+uT*vec2(.7,-.5))*vn(vW.xz*3.7-uT*vec2(.9,.6));
+  {vec2 mh=normalize(moonDir.xz+1e-5);float az=max(dot(normalize(-V.xz+1e-5),mh),0.),gl=0.;if(moonVis>.01&&az>.78)gl=vn(vW.xz*vec2(1.6,1.6)+uT*vec2(.7,-.5))*vn(vW.xz*3.7-uT*vec2(.9,.6));
    float road=pow(az,26.)*smoothstep(.55,.05,V.y);col+=vec3(.62,.78,1.)*moonVis*(road*(.05+2.*smoothstep(.36,.66,gl))+pow(max(dot(Rf,moonDir),0.),250.)*5.);}
   // lamps, bulbs and neon stand on the water as long shaking streaks
   for(int i=0;i<NL;i++){vec3 L=uL[i]-vW;float d=length(L);vec2 lh=normalize(L.xz+1e-5),vh=normalize(-V.xz+1e-5);float s=pow(max(dot(normalize(vh+N.xz*.55),lh),0.),220.)*smoothstep(-.02,.10,d*.5-abs(L.y)*.2)*clamp((d-1.)*.12,0.,1.);
-    col+=uLC[i]*(s*(.55+.9*smoothstep(.35,.7,vn(vec2(dot(vW.xz,lh)*1.1-uT*1.2,dot(vW.xz,vec2(-lh.y,lh.x))*.5))))*(70./(60.+d*d*.012))+.05/(1.+d*d*.02));}
+    if(s>.004)s*=(.55+.9*smoothstep(.35,.7,vn(vec2(dot(vW.xz,lh)*1.1-uT*1.2,dot(vW.xz,vec2(-lh.y,lh.x))*.5))))*(70./(60.+d*d*.012));col+=uLC[i]*(s+.05/(1.+d*d*.02));}
   // the light field: every pool on the shore spills onto the water beside it
   if(fxLFk.x>0.){vec2 q=vW.xz+N.xz*2.5,nu=(q-fxLFw.xy)*fxLFw.z,e=abs(nu);float fr=smoothstep(.42,.5,max(e.x,e.y));vec3 L=texture2D(fxLFf,q*fxLFw.w+.5).rgb*fr;if(fr<1.)L+=texture2D(fxLFn,nu+.5).rgb*(1.-fr);col+=(L/(1.+.75*max(L.r,max(L.g,L.b))))*fxLFk.x*(.035+.62*body+.10*fres);}
   // foam: on the crests, along the shore, and the whirlpool's spiral arms
-  vec2 d=vW.xz-LC;float rc=length(d),ang=atan(d.y,d.x);
-  float nz=vn(vW.xz*.45+vec2(uT*.3,0.))*.6+vn(vW.xz*1.3-uT*.2)*.4,lace=vn(vW.xz*2.6+uT*.25)*.55+vn(vW.xz*6.1-uT*.3)*.45;
+  vec2 d=vW.xz-LC;float rc=length(d);
+  float nz=vn(vW.xz*.45+vec2(uT*.3,0.))*.6+vn(vW.xz*1.3-uT*.2)*.4;
   float foam=vFoam*smoothstep(.5,.85,nz)*.8;
   // three soft lines that roll in one behind the other and thin out into lace, and a bright lip where the water ends
-  float sh=0.;for(int i=0;i<3;i++){float f=fract(uT*.075+float(i)/3.),at=mix(11.,-.6,f)+(nz-.5)*2.6;float w=mix(.35,1.15,f);sh=max(sh,smoothstep(w,w*.25,abs(vE-at))*smoothstep(0.,.25,f)*(1.-smoothstep(.86,1.,f))*smoothstep(.75-.55*f,.95-.35*f,lace+.32));}
+  float sh=0.;if(vE<14.){float lace=vn(vW.xz*2.6+uT*.25)*.55+vn(vW.xz*6.1-uT*.3)*.45;for(int i=0;i<3;i++){float f=fract(uT*.075+float(i)/3.),at=mix(11.,-.6,f)+(nz-.5)*2.6;float w=mix(.35,1.15,f);sh=max(sh,smoothstep(w,w*.25,abs(vE-at))*smoothstep(0.,.25,f)*(1.-smoothstep(.86,1.,f))*smoothstep(.75-.55*f,.95-.35*f,lace+.32));}}
   float lip=1.-smoothstep(.15,1.1+nz*.9,vE);foam=max(foam,max(sh*.95,lip*.9)*step(-1.6,vE));
   float wm=1.-smoothstep(${(RW * .7).toFixed(1)},${(RW * 1.9).toFixed(1)},rc);
-  float arm=smoothstep(.62,.97,sin(3.*ang+rc*.22-2.6*uT+nz*1.4))*smoothstep(3.,10.,rc)*(.55+.45*nz);
+  float arm=0.;if(wm>0.)arm=smoothstep(.62,.97,sin(3.*atan(d.y,d.x)+rc*.22-2.6*uT+nz*1.4))*smoothstep(3.,10.,rc)*(.55+.45*nz);
   float sf=arm*wm;foam=max(foam,sf*.75);
   foam=clamp(foam,0.,1.);
   vec3 fc=vec3(.95,.98,1.)*(amb*.85+sunCol*sunVis*.45);
@@ -259,7 +259,7 @@ function basinMesh() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;float sh21(vec2 p){p=fract(p*vec2(233.34,851.73));p+=dot(p,p+23.45);return fract(p.x*p.y);}float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh21(i),sh21(i+vec2(1,0)),f.x),mix(sh21(i+vec2(0,1)),sh21(i+vec2(1,1)),f.x),f.y);}')
       .replace('#include <common>', '#include <common>\nuniform float uT,uNight;' + GLSL_SHAPE)
       .replace('#include <color_fragment>', `#include <color_fragment>
-  float wetK=0.;{vec2 lc=vSW-vec2(${CX.toFixed(1)},${CZ.toFixed(1)});float e=lakeR(lc)-length(lc),far=length(vFogRay),close=1.-smoothstep(16.,60.,far);
+  float wetK=0.;{vec2 lc=vSW-vec2(${CX.toFixed(1)},${CZ.toFixed(1)});float e=lakeR(lc)-length(lc),far=length(vFogRay),close=1.-smoothstep(16.,60.,far);if(e>34.)wetK=1.;else{   // the bed under deep water is not seen: no fine work there
     float n=sn(vSW*.08)*.5+sn(vSW*.31)*.3+sn(vSW*1.7)*.2,wob=sn(vSW*.15)*6.+sn(vSW*.5)*1.6;
     // dunes of the wind: one side of each ripple in the light, the other in warm shade
     float r=vSW.x*2.3+vSW.y*.9+wob,sl=cos(r)*smoothstep(-.2,.6,sin(r*.5+n*3.)+.5);
@@ -269,7 +269,7 @@ function basinMesh() {
     {vec2 q=vSW*1.35,i=floor(q);float k=sh21(i+3.);vec2 o=vec2(sh21(i+11.),sh21(i+23.))*.7+.15;float b=length((fract(q)-o)*vec2(1.,1.5));diffuseColor.rgb=mix(diffuseColor.rgb,k>.95?vec3(1.,.50,.42):vec3(1.,.93,.84),step(.86,k)*smoothstep(.085,.055,b)*close*step(e,-1.5));}
     // the wet band breathes with the waves; a last thread of foam stays on it
     float tide=2.6+.9*sin(uT*.47+sn(vSW*.12)*4.)+n*1.4;wetK=smoothstep(-tide,-tide+1.1,e);diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.56,.52),wetK*(1.-smoothstep(1.,5.,e)));
-    float th=smoothstep(.34,.10,abs(e+tide-.55+(sn(vSW*1.9)-.5)*.6))*smoothstep(.35,.6,sn(vSW*4.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.94),th*.75*step(e,.6));diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,.80,1.04),uNight);}`)
+    float th=smoothstep(.34,.10,abs(e+tide-.55+(sn(vSW*1.9)-.5)*.6))*smoothstep(.35,.6,sn(vSW*4.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.94),th*.75*step(e,.6));diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,.80,1.04),uNight);}}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.24,wetK);');
     sh.uniforms.uT = U.uT; sh.uniforms.uNight = U.uNight;
   };
@@ -433,15 +433,17 @@ const LIGHTS = [];   // reflection lights on the water: {x,y,z, col:Color, k}
 let bulbs = null, torches = null, palmMat = null;
 function shorePoint(a, off, out) { const r = shoreR(a) + off; out.x = CX + Math.cos(a) * r; out.z = CZ + Math.sin(a) * r; return out; }
 const nearDock = (x, z, m) => { dL(x, z, _dl); return _dl.u > -20 - m && _dl.u < 70 && Math.abs(_dl.w) < 24 + m; };
-function palmGeo() {   // a thick ringed trunk that leans, and eleven big soft fronds with combed edges
+function palmGeo() {   // a thick ringed trunk that leans, and nine big spoon-shaped fronds
   const H = 8.2, g0 = tube([[0, -.1, 0], [.1, H * .33, 0], [.55, H * .7, 0], [1.4, H, 0]], .42, 22, 8, .62), L = [], pos = [], col = [];
-  { const g = g0.clone(), p = g.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color(0xb98a58), b = new THREE.Color(0x7d5634);
+  { const g = g0.clone(), p = g.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color(0xc8935c), b = new THREE.Color(0x8a5a38);
     for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = .5 + .5 * Math.sin(y * 6.4), cx = 1.4 * Math.pow(clamp(y / H, 0, 1), 1.9); p.setX(i, cx + (p.getX(i) - cx) * (1 + k * .16)); p.setZ(i, p.getZ(i) * (1 + k * .16)); _cc.copy(b).lerp(a, k); c.set([_cc.r, _cc.g, _cc.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); L.push([g]); }
-  const n = 11, seg = 8, cA = new THREE.Color(0x1f8f4e), cB = new THREE.Color(0xa8dc58), cR = new THREE.Color(0xe2d072), tri = (A, B, C, k0, k1, k2) => { for (const [v, k] of [[A, k0], [B, k1], [C, k2]]) { pos.push(...v); _cc.copy(cA).lerp(cB, clamp(k, 0, 1)); if (k < 0) _cc.copy(cR); col.push(_cc.r, _cc.g, _cc.b); } }, G = rng(77);
+  const n = 9, seg = 8, cA = new THREE.Color(0x159a52), cB = new THREE.Color(0x8fe04e), cR = new THREE.Color(0xe2d072), tri = (A, B, C, k0, k1, k2) => { for (const [v, k] of [[A, k0], [B, k1], [C, k2]]) { pos.push(...v); _cc.copy(cA).lerp(cB, clamp(k, 0, 1)); if (k < 0) _cc.copy(cR); col.push(_cc.r, _cc.g, _cc.b); } }, G = rng(77);
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + G() * .25, len = 3.7 + G() * 1.2, up = i % 2 ? 1.05 : .55, ca = Math.cos(a), sa = Math.sin(a), at = (t, w, dy) => { const y = up * 1.5 * t - 3.1 * t * t + dy, z = t * len * (1 - .12 * t); return [1.4 + sa * z + ca * w, H + .1 + y, ca * z - sa * w]; };
-    for (let j = 0; j < seg; j++) { const t0 = j / seg, t1 = (j + 1) / seg, w = .92 * Math.sin(Math.min(1, .18 + t0 * .95) * PI) + .10; const m0 = at(t0, 0, 0), m1 = at(t1, 0, 0);
-      for (const sd of [-1, 1]) { const o = at(Math.min(1, t1 + .05), sd * w, -w * .42), q = at(t0 + .02, sd * w * .30, -w * .12); if (sd > 0) { tri(m0, o, q, -1, t0 * .9 + .25, .1); tri(m0, m1, o, -1, -1, t0 * .9 + .25); } else { tri(m0, q, o, -1, .1, t0 * .9 + .25); tri(m0, o, m1, -1, t0 * .9 + .25, -1); } } }
+    // one smooth, spoon-shaped leaf with a folded rib: two rows of quads
+    const wd = t => 1.02 * Math.pow(Math.sin(PI * Math.min(1, .1 + t * .9)), .8);
+    for (let j = 0; j < seg; j++) { const t0 = j / seg, t1 = (j + 1) / seg, m0 = at(t0, 0, .06), m1 = at(t1, 0, .06), k0 = .15 + t0 * .6, k1 = .15 + t1 * .6;
+      for (const sd of [-1, 1]) { const w0 = wd(t0), w1 = wd(t1), o = at(t0, sd * w0, -w0 * .34), q = at(t1, sd * w1, -w1 * .34); if (sd > 0) { tri(m0, q, o, k0 + .35, k1, k0); tri(m0, m1, q, k0 + .35, k1 + .35, k1); } else { tri(m0, o, q, k0 + .35, k0, k1); tri(m0, q, m1, k0 + .35, k1, k1 + .35); } } }
   }
   const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); f.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); f.computeVertexNormals(); L.push([f]);
   const nut = new THREE.IcosahedronGeometry(.27, 1); for (let i = 0; i < 4; i++) L.push([nut, 1.4 + Math.cos(i * 1.6) * .34, H - .3, Math.sin(i * 1.6) * .34, 1, 1.1, 1, 0, 0, 0, i % 2 ? 0x8a5a34 : 0x6a4426]);
@@ -479,7 +481,7 @@ function buildDecor() {
     const grove = Math.floor(Math.random() * 14), a = grove / 14 * TAU + R(-.12, .12) + .2, off = R(-24, -5);
     shorePoint(a, -off, pt); if (nearDock(pt.x, pt.z, 6)) continue;
     let ok = true; for (let i = 0; i < np; i++) { palms.getMatrixAt(i, m4); ps.setFromMatrixPosition(m4); if (Math.hypot(ps.x - pt.x, ps.z - pt.z) < 4.5) { ok = false; break; } } if (!ok) continue;
-    const s = R(.8, 1.3); q.setFromAxisAngle(up, R(0, TAU)); m4.compose(ps.set(pt.x, 0, pt.z), q, sc.set(s, s * R(.85, 1.2), s)); palms.setColorAt(np, _cc.setHSL(.1 + R(-.02, .03), .12, R(.82, 1))); palms.setMatrixAt(np++, m4); obs.push({ x: pt.x, z: pt.z, r: .4 });
+    const s = R(.8, 1.3); q.setFromAxisAngle(up, R(0, TAU)); m4.compose(ps.set(pt.x, 0, pt.z), q, sc.set(s, s * R(.85, 1.2), s)); palms.setColorAt(np, _cc.setHSL(.24 + R(-.06, .06), .25, R(.86, .98))); palms.setMatrixAt(np++, m4); obs.push({ x: pt.x, z: pt.z, r: .4 });
   }
   palms.count = np; palms.instanceMatrix.needsUpdate = true; palms.computeBoundingSphere(); X.scene.add(palms);
   // ---- reeds along the waterline
