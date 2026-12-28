@@ -175,7 +175,7 @@ export function puff(o) { if (!puffs) return; const own_ = o.r !== undefined; pu
 
 // ---------------------------------------------------------------- sparks: embers and fireworks
 const SPARK_VS = `
-attribute vec4 iP, iV, iC; uniform float uT, uPx; varying vec2 vU; varying vec4 vC;
+attribute vec4 iP, iV, iC; uniform float uT, uPx; varying vec2 vU; varying vec4 vC; varying float vL;
 #include <common>
 #include <fog_pars_vertex>
 vec3 at( float t, float drag, float g ) { t = max( t, 0. ); float e = ( 1. - exp( - drag * t ) ) / drag; return iP.xyz + iV.xyz * e - vec3( 0., g * ( t - e ) / drag, 0. ); }
@@ -186,17 +186,17 @@ void main() {
   if ( kind > 2.5 ) { float s = iP.x + iP.z * 3.; vec3 w = vec3( sin( age * 2.3 + s * 5. ), 0., cos( age * 1.9 + s * 7. ) ) * age * .55; p1 += w; p0 += w * .97; }
   vec4 a = viewMatrix * vec4( p0, 1. ), b = viewMatrix * vec4( p1, 1. ), mvPosition = b; vec2 d = b.xy - a.xy; float l = length( d ), w = max( size, - b.z * uPx ); vec2 dir = l > 1e-4 ? d / l : vec2( 0., 1. );
   mvPosition.xyz = mix( a.xyz, b.xyz, uv.y ); mvPosition.xy += dir * ( uv.y - .5 ) * w * 2. + vec2( dir.y, - dir.x ) * position.x * 2. * w; gl_Position = projectionMatrix * mvPosition;
-  vU = vec2( position.x * 2., uv.y );
+  vL = l / w; vU = vec2( position.x * 2., uv.y * ( vL + 2. ) - 1. );   // measured in half widths, so both ends are round however short it is
   vec3 col = iC.rgb; float f = ( 1. - k * k ) * smoothstep( 0., .06, age );
   if ( kind > 2.5 ) { col = mix( vec3( 1.7, 1.05, .30 ), vec3( 1.4, .36, .05 ), smoothstep( .1, .5, k ) ); col = mix( col, vec3( .55, .05, .03 ), smoothstep( .5, 1., k ) ); }
   else if ( kind > .5 && kind < 1.5 ) col = mix( col, vec3( 1.2, .55, .12 ), k * .8 );
   vC = vec4( col, f * min( 1., size / max( - b.z * uPx, 1e-4 ) + .35 ) );
   #include <fog_vertex>
 }`;
-const SPARK_FS = `varying vec2 vU; varying vec4 vC;
+const SPARK_FS = `varying vec2 vU; varying vec4 vC; varying float vL;
 #include <common>
 #include <fog_pars_fragment>
-void main() { float head = smoothstep( .55, 1., vU.y ) * ( 1. - smoothstep( .88, 1., vU.y ) * .5 ), x = 1. - vU.x * vU.x; float a = x * smoothstep( .0, .7, vU.y ) * ( .40 + head ) * vC.a; if ( a < .004 ) discard;
+void main() { float r = length( vec2( vU.x, vU.y - clamp( vU.y, 0., vL ) ) ), x = 1. - smoothstep( .35, 1., r ), along = clamp( ( vU.y + 1. ) / ( vL + 2. ), 0., 1. ), head = 1. - smoothstep( .3, 1.6, abs( vU.y - vL ) ); float a = x * smoothstep( - .1, .8, along ) * ( .45 + head ) * vC.a; if ( a < .004 ) discard;
   vec3 c = mix( vC.rgb * 1.5, vec3( 1.9, 1.8, 1.6 ), head * x * x * .45 ); gl_FragColor = vec4( c, a );
   #ifdef USE_FOG
   gl_FragColor.a *= 1. - .40 * smoothstep( fogNear, fogFar, length( vFogRay ) );   // light carries through haze

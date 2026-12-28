@@ -46,10 +46,11 @@ float bil( vec2 p ) { float a = texture2D( uNoise, p ).r, b = texture2D( uNoise,
 void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 9. ) * .0020 + vec2( vP.w * .31, - uT * .006 ); float h = bil( p ), e = bil( p + uL * .022 );
   float edge = vP.z + ( .55 - h ) * .34, a = ( 1. - smoothstep( .74, .92, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
   float k = clamp( .48 + ( h - e ) * 2.2 + ( vP.z - .42 ) * 1.0, 0., 1. ); k = mix( k, smoothstep( .36, .64, k ), .35 );
+  if ( a < .04 ) discard;   // it writes depth, so the low clouds stay behind it
   vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .06, .56, vP.z + ( h - .55 ) * .30 ); c = mix( c, uDark, foot * .95 );   // the dark band underneath
   c = mix( c, uMid, ( 1. - smoothstep( .0, .045, vP.z ) ) * .5 ); gl_FragColor = vec4( c, 1. );
   #include <fog_fragment>
-  gl_FragColor.rgb = mix( c, gl_FragColor.rgb, .55 );   // it is the haze itself, so the haze in front of it hides only half
+  gl_FragColor.rgb = mix( c, gl_FragColor.rgb, .30 );   // it is the haze itself, so the haze in front of it hides little of it
   gl_FragColor.a = a * uK * ( vP.w > .5 ? .92 : 1. ); }`;
 let wall = null, go = -1e9, was = false;
 export function front(dt, on, f, dust, root) {
@@ -57,8 +58,8 @@ export function front(dt, on, f, dust, root) {
   if (go < -160) { if (wall) wall.visible = false; return 1; }
   if (!wall) {
     const g = new THREE.InstancedBufferGeometry(), src = new THREE.PlaneGeometry(2, 1, 56, 9); g.setIndex(src.index); const p = src.attributes.position.clone(); for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + .5); g.setAttribute('position', p); g.setAttribute('iL', new THREE.InstancedBufferAttribute(new Float32Array([1, 0]), 1)); g.instanceCount = 2; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
-    wall = new THREE.Mesh(g, own({ side: THREE.DoubleSide, fog: true, vertexShader: FVS, fragmentShader: FFS, uniforms: Object.assign(FOGU(), { uT: VFX.CLOCK, uGo: { value: 0 }, uK: { value: 1 }, uAt: V3(), uLit: V3(), uMid: V3(), uDark: V3(), uL: { value: new THREE.Vector2() } }) }));
-    wall.name = 'storm front'; wall.frustumCulled = false; wall.renderOrder = 0; wall.raycast = () => { }; root.add(wall);
+    wall = new THREE.Mesh(g, own({ side: THREE.DoubleSide, depthWrite: true, fog: true, vertexShader: FVS, fragmentShader: FFS, uniforms: Object.assign(FOGU(), { uT: VFX.CLOCK, uGo: { value: 0 }, uK: { value: 1 }, uAt: V3(), uLit: V3(), uMid: V3(), uDark: V3(), uL: { value: new THREE.Vector2() } }) }));
+    wall.name = 'storm front'; wall.frustumCulled = false; wall.renderOrder = .5; wall.raycast = () => { }; root.add(wall);
   }
   go -= dt * 82; const u = wall.material.uniforms, s = stormCol(), kd = .35 + .65 * E.day; wall.visible = true; u.uGo.value = go; u.uAt.value.set(f.x, 0, f.z); u.uK.value = clamp((go + 60) / 110, 0, 1) * clamp((640 - go) / 90, 0, 1);
   const g = E.key; u.uLit.value.set(s.r * 1.06 * (.72 + .28 * g.r), s.g * 1.02 * (.72 + .28 * g.g), s.b * .96 * (.72 + .28 * g.b)); u.uMid.value.set(s.r * .70, s.g * .60, s.b * .56); u.uDark.value.set(s.r * .34 * kd + .01, s.g * .25 * kd, s.b * .27 * kd + .012);
