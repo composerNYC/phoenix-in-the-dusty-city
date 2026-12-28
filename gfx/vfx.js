@@ -267,11 +267,11 @@ attribute vec4 iA; uniform float uT; uniform vec2 uCam; uniform float uK; varyin
 void main() {
   float t = uT / ( .34 + iA.z * .22 ) + iA.w * 9., c = floor( t ), k = fract( t ); vec2 h = fract( sin( vec2( c * 12.9 + iA.x * 78.2, c * 39.3 + iA.y * 41.7 ) ) * 43758.5453 ); vec2 box = vec2( 34. ); vec2 g = mod( h * box * 7. - uCam, box ) - box * .5; float d = length( g );
   if ( iA.w > uK || d > 17. ) { gl_Position = vec4( 2., 2., 2., 1. ); return; }
-  vec3 p = vec3( uCam.x + g.x, .035, uCam.y + g.y ); float up = step( .55, iA.w * 1.7 / max( uK, .01 ) - floor( iA.w * 1.7 / max( uK, .01 ) ) );   // half of them a ring on the ground, half a little crown that jumps up
-  if ( up < .5 ) p.xz += position.xy * mix( .05, .46, k ); else { vec3 r = vec3( viewMatrix[ 0 ].x, viewMatrix[ 1 ].x, viewMatrix[ 2 ].x ); p += r * position.x * .22 + vec3( 0., ( position.y + .5 ) * .20 * sin( k * 3.14 ), 0. ); }
+  vec3 p = vec3( uCam.x + g.x, .035, uCam.y + g.y ); float up = step( .55, iA.w * 1.7 / max( uK, .01 ) - floor( iA.w * 1.7 / max( uK, .01 ) ) );   // half of them a ring on the ground, half a drop that hops up
+  if ( up < .5 ) p.xz += position.xy * mix( .05, .46, k ); else { vec3 r = vec3( viewMatrix[ 0 ].x, viewMatrix[ 1 ].x, viewMatrix[ 2 ].x ); float w = .055 * ( 1. - k * .5 ); p += r * ( position.x * w + ( iA.x - .5 ) * .5 * k ) + vec3( 0., position.y * w + .04 + .9 * k * ( 1. - k ) * ( .5 + iA.y ), 0. ); }
   vU = vec3( position.xy * 2., up ); vK = ( 1. - k ) * ( 1. - smoothstep( 11., 17., d ) ); gl_Position = projectionMatrix * viewMatrix * vec4( p, 1. );
 }`;
-const DROP_FS = `uniform vec4 uCol; varying vec3 vU; varying float vK; void main() { float r = length( vU.xy ), a = vU.z < .5 ? smoothstep( .62, .82, r ) * ( 1. - smoothstep( .86, 1., r ) ) : ( 1. - smoothstep( .10, .24, abs( abs( vU.x ) - .45 - vU.y * .22 ) ) ) * ( 1. - smoothstep( .5, 1., vU.y ) ); a *= vK * uCol.a; if ( a < .01 ) discard; gl_FragColor = vec4( uCol.rgb, a ); }`;
+const DROP_FS = `uniform vec4 uCol; varying vec3 vU; varying float vK; void main() { float r = length( vU.xy ), a = vU.z < .5 ? smoothstep( .62, .82, r ) * ( 1. - smoothstep( .86, 1., r ) ) : 1. - smoothstep( .6, 1., r ); a *= vK * uCol.a; if ( a < .01 ) discard; gl_FragColor = vec4( uCol.rgb, a ); }`;
 let rainM = null, dropM = null, sandM = null, rainK = 0, sandK = 0;
 function streaks(name, n, vs, fs, uniforms) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(QUAD, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = rnd(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = FAR; g.instanceCount = n; const m = shaded(name, g, vs, fs, uniforms); m.renderOrder = 4; m.userData.most = n; return m; }
 const V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), V4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
@@ -281,7 +281,7 @@ function weatherTick() {
   const c = X.camera.position, T = CLOCK.value, lv = q().level, on = (m, k) => { m.visible = k > .02; m.geometry.instanceCount = Math.round(m.userData.most * [.22, .45, .8, 1][lv]); return m.visible; };
   const go = (m) => { const u = m.material.uniforms, g = u.uGo.value, b = u.uBox.value; u.uOff.value.set(wrap(g.x * T - c.x, b.x), wrap(g.y * T - c.y, b.y), wrap(g.z * T - c.z, b.z)); };
   const k = lerp(.16, .86, E.day);
-  if (on(rainM, rainK)) { go(rainM); const u = rainM.material.uniforms; u.uHow.value.z = rainK; u.uCol.value.set(k * .92 + .05, k * .98 + .07, k * 1.06 + .14, .34 + .14 * E.night); }
+  if (on(rainM, rainK)) { go(rainM); const u = rainM.material.uniforms; u.uHow.value.z = rainK; u.uCol.value.set(k * .92 + .05, k * .98 + .07, k * 1.06 + .14, .50 + .10 * E.night); }
   if (lv < 1) dropM.visible = false; else if (on(dropM, rainK) ) { const u = dropM.material.uniforms; u.uCam.value.set(c.x, c.z); u.uK.value = rainK; u.uCol.value.set(k * .95 + .08, k + .10, k * 1.05 + .18, .55); if (c.y > 25) dropM.visible = false; }
   if (on(sandM, sandK)) { go(sandM); const u = sandM.material.uniforms; u.uHow.value.z = sandK; const h = E.haze; u.uCol.value.set(h.r * 1.75 + .05, h.g * 1.7 + .04, h.b * 1.55 + .03, .50); }
 }
@@ -298,7 +298,7 @@ void main() {
   M = M * instanceMatrix;
   #endif
   vec3 o = M[ 3 ].xyz, z = M[ 2 ].xyz; float wide = length( M[ 0 ].xyz ) * uW, l = length( z ); vec3 dir = z / max( l, 1e-4 ), p = o + z * uv.y, to = cameraPosition - p; float d = length( to ); vec3 side = cross( dir, to ); side /= max( length( side ), 1e-4 );
-  float core = max( wide, d * .0011 ), body = max( wide * 11., d * .008 ) * ( .55 + .75 * uv.y ); p += side * position.x * 2. * body; vec4 mvPosition = viewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mvPosition;
+  float core = max( wide, d * .0008 ), body = max( wide * 11., d * .0062 ) * ( .55 + .75 * uv.y ); p += side * position.x * 2. * body; vec4 mvPosition = viewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mvPosition;
   vU = vec3( position.x * 2., uv.y, l * uv.y ); vS = body / core; vC = uTintB;
   #ifdef USE_INSTANCING_COLOR
   vC *= instanceColor;
@@ -328,7 +328,7 @@ function start() {
   puffs = new Pool('puffs', 700, ['iP', 'iV', 'iS', 'iC'], PUFF_VS, PUFF_FS, { map: { value: puffPicture() }, uKey: key, uLit: V3(), uDark: V3(), uGlow: V3(), uTint: tint }, { order: 1 });
   sparks = new Pool('sparks', 4200, ['iP', 'iV', 'iC'], SPARK_VS, SPARK_FS, { uPx: { value: .001 } }, { blending: THREE.AdditiveBlending, order: 4 });
   papers = new Pool('confetti', 1600, ['iP', 'iV', 'iC'], PAPER_VS, PAPER_FS, { uKey: key, uTint: tint }, { side: THREE.DoubleSide, transparent: false, depthWrite: true });
-  rainM = streaks('rain', 1500, FALL_VS, FALL_FS, { uBox: V3(34, 22, 34), uOff: V3(), uGo: V3(-4.2, -23, -1.2), uHow: V4(.042, .013, 0, 0), uCol: V4(1, 1, 1, 1) });
+  rainM = streaks('rain', 1500, FALL_VS, FALL_FS, { uBox: V3(34, 22, 34), uOff: V3(), uGo: V3(-4.2, -23, -1.2), uHow: V4(.055, .017, 0, 0), uCol: V4(1, 1, 1, 1) });
   sandM = streaks('blown sand', 900, FALL_VS, FALL_FS, { uBox: V3(40, 40, 40), uOff: V3(), uGo: V3(19, .3, 6.5), uHow: V4(.06, .022, 0, 5), uCol: V4(1, 1, 1, 1) });
   dropM = streaks('splashes', 420, DROP_VS, DROP_FS, { uCam: { value: new THREE.Vector2() }, uK: { value: 0 }, uCol: V4(1, 1, 1, 1) });
 }
@@ -336,7 +336,7 @@ export function tick(dt) {
   if (!X) return; if (!puffs) start(); CLOCK.value += dt > 1 ? dt : Math.min(dt, .1);   // a big step (the opening uses one) clears the sky
   const Q = q(); puffs.room = [120, 260, 520, 700][Q.level]; sparks.room = [900, 1800, 3400, 4200][Q.level]; papers.room = [300, 700, 1300, 1600][Q.level];
   const u = puffs.u, g = E.ground0, s = E.groundSh, k = Math.min(1, E.keyK / Math.PI), low = E.low || 0; u.uKey.value.copy(E.keyDir);
-  u.uLit.value.set(g.r * 1.03 + E.key.r * k * .05, g.g * 1.02 + E.key.g * k * .05, g.b * 1.02 + E.key.b * k * .05); u.uDark.value.set(lerp(s.r, g.r, .35), lerp(s.g, g.g, .32), lerp(s.b, g.b, .32)); u.uGlow.value.set(E.key.r, E.key.g, E.key.b).multiplyScalar(k * (.10 + .55 * low) * (E.sunUp ? 1 : .25));
+  u.uLit.value.set(g.r * 1.10 + E.key.r * k * .07, g.g * 1.09 + E.key.g * k * .07, g.b * 1.10 + E.key.b * k * .07); u.uDark.value.set(lerp(s.r, g.r, .35), lerp(s.g, g.g, .32), lerp(s.b, g.b, .32)); u.uGlow.value.set(E.key.r, E.key.g, E.key.b).multiplyScalar(k * (.10 + .55 * low) * (E.sunUp ? 1 : .25));
   u.uTint.value.set(lerp(.30, 1, E.day), lerp(.17, .66, E.day)); sparks.u.uPx.value = Math.tan(X.camera.fov * Math.PI / 360) / Math.max(1, X.height ? X.height() : 900) * 1.3;
   weatherTick(); puffs.flush(); sparks.flush(); papers.flush();
 }

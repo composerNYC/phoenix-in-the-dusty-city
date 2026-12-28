@@ -169,7 +169,7 @@ function buildBlast() {
     const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.visible = false; X.scene.add(pts); return pts;
   };
   B.smoke = mk(B.sc, B.sa, B.ss, P_FRAG_SMOKE, THREE.NormalBlending); B.smoke.renderOrder = 3;
-  B.fire = mk(B.fc, B.fa, B.fs, P_FRAG_FIRE, THREE.AdditiveBlending); B.fire.renderOrder = 4;
+  B.fire = mk(B.fc, B.fa, B.fs, P_FRAG_FIRE, THREE.AdditiveBlending); B.fire.renderOrder = 4; if (SH) Object.assign(B.fire.material, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });   // paint over paint, so the ball keeps its colours
   B.light = lamp(0xffc27a, 0, 0, 2); X.scene.add(B.light);
   B.flashMat = new THREE.MeshBasicMaterial({ color: 0xfff6e0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   B.flash = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), B.flashMat); B.flash.visible = false; X.scene.add(B.flash);
@@ -230,7 +230,7 @@ function updateBlast(dt) {
   // the flash and the light
   const fl = Math.min(1, t / .28) * Math.exp(-t * 1.4);   // the light swells over a quarter of a second, it never snaps on
   B.light.position.set(px, 40 + t * 10, pz); B.light.intensity = 2.2e7 * fl + 7e5 * Math.max(0, 1 - t / 14);
-  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = (window.__reduceFlash === true ? .3 : .7) * Math.min(1, t / .28) * Math.max(0, 1 - t / 2.2);
+  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = (window.__reduceFlash === true ? .3 : B.sh ? .45 : .7) * Math.min(1, t / .28) * Math.max(0, 1 - t / 2.2);
   // the condensation shell, the blast dome and the ground rings
   const sr = 16 + 260 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = t < .3 ? t / .3 * .36 : Math.max(0, .36 * (1 - (t - .3) / 1.8));
   B.dome.position.set(px, 0, pz); B.dome.scale.set(S, S * .62, S); B.domeMat.uniforms.uA.value = (t < .15 ? t / .15 : 1) * (1 - sstep(2.5, 7, t)) * (.55 + .45 * X.night);

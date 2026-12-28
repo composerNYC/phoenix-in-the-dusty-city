@@ -74,7 +74,9 @@ app.whenReady().then(async () => {
     console.log('ERRORS', JSON.stringify(errs.slice(0, 40))); app.quit(); return;
   }
   const list = VIEWS.filter((v, i) => (process.env.ONLY ? process.env.ONLY.split(',').includes(v.name) : !v.only && (half === 'A' ? i % 2 === 0 : i % 2 === 1)) && !(v.skip || []).includes(tod));
-  for (const s of list) {
+  // ONLY=burn@night,storm-front@day,bike-dust@gold: several times of day in one run, in the order asked for
+  if (/@/.test(process.env.ONLY || '')) { list.length = 0; for (const o of process.env.ONLY.split(',')) { const [n, t] = o.split('@'), v = VIEWS.find(v => v.name === n); if (v) list.push(Object.assign({}, v, { tod: t || batch.replace(/[AB]$/, '') })); else console.log('NO VIEW', n); } }
+  for (const s of list) { const tod = s.tod || batch.replace(/[AB]$/, '');
     const r = await js(prep(s, TIMES[tod])); console.log('ARRIVE', s.name, ((Date.now() - T0) / 1000).toFixed(1) + ' s');
     await sleep(+process.env.WAIT || s.wait || 3800); if (s.after) { await js(s.after); await sleep(1200); }
     // AB=1 (needs QUERY='?gfxkeep'): one frozen moment drawn with the batches and without them; prints how many pixels differ and saves both and the difference

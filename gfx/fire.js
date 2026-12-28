@@ -150,7 +150,7 @@ void main() {
   float id = floor( iA.x * 3.99 ); vUvA = ( uv + vec2( mod( id, 2. ), floor( id / 2. ) ) ) * .5;
   // where 'down' and the key light are, seen from the turned picture
   vec3 dn = ( viewMatrix * vec4( normalize( vec3( uAt.x, uAt.y, uAt.z ) - c + vec3( 0., - 1., 0. ) ), 0. ) ).xyz, ky = ( viewMatrix * vec4( uKey, 0. ) ).xyz; vDn = vec2( C * dn.x + S * dn.y, - S * dn.x + C * dn.y ); vKy = vec2( C * ky.x + S * ky.y, - S * ky.x + C * ky.y );
-  vS = vec4( on * smoothstep( 0., .10, p ) * ( 1. - smoothstep( .45, 1., p ) ), exp( - up / ( uAt.w * 6.5 ) ), iA.x, p );
+  vS = vec4( on * smoothstep( 0., .10, p ) * ( 1. - smoothstep( .45, 1., p ) ), exp( - up / ( uAt.w * 7.5 ) ), iA.x, p );
   #include <fog_vertex>
 }`;
 const SFS = `
@@ -160,7 +160,7 @@ uniform sampler2D map; uniform vec3 uLit, uDark, uHot; varying vec2 vUvA, vDn, v
 void main() {
   vec4 t = texture2D( map, vUvA ); float cut = vS.w * .38, a = smoothstep( cut, cut + .42, t.a ) * vS.x; if ( a < .006 ) discard;
   vec2 n = t.rg * 2. - 1.; float k = smoothstep( -.25, .8, dot( n, vKy ) + .22 ), g = smoothstep( -.15, .75, dot( n, vDn ) + .12 );
-  vec3 c = mix( uDark, uLit, mix( k, smoothstep( .38, .62, k ), .5 ) ) * ( .86 + .28 * t.b );
+  vec3 c = mix( uDark, uLit, mix( k, smoothstep( .38, .62, k ), .5 ) ) * ( .80 + .36 * t.b );
   float h = vS.y * mix( g, smoothstep( .30, .58, g ), .6 ) + vS.y * vS.y * .35; c = mix( c, uHot * vec3( 1., .62 + .38 * h, .6 + .4 * h ), clamp( h, 0., 1. ) );
   gl_FragColor = vec4( c, 1. );
   #include <fog_fragment>
@@ -169,7 +169,7 @@ void main() {
 export function smoke(o) {
   const N = 40, geo = new THREE.InstancedBufferGeometry(), A = new Float32Array(N * 4); geo.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
   for (let i = 0; i < N; i++) A.set([(i * .61803) % 1, 0, R(.85, 1.2), R(0, TAU)], i * 4); geo.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
-  const u = Object.assign({}, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uT: CLOCK, uPow: { value: 0 }, uTurn: { value: o.calm ? 30 : 21 }, uAt: { value: new THREE.Vector4(o.x, o.base * 1.5, o.z, o.radius * 1.3) }, uWind: { value: WIND.clone().multiplyScalar(3.4) }, uKey: { value: new THREE.Vector3(0, 1, 0) }, map: { value: VFX.puffPicture() }, uLit: { value: new THREE.Vector3() }, uDark: { value: new THREE.Vector3() }, uHot: { value: new THREE.Vector3() } });
+  const u = Object.assign({}, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uT: CLOCK, uPow: { value: 0 }, uTurn: { value: o.calm ? 30 : 21 }, uAt: { value: new THREE.Vector4(o.x, o.base * (o.calm ? 1.1 : .62), o.z, o.radius * 1.3) }, uWind: { value: WIND.clone().multiplyScalar(3.4) }, uKey: { value: new THREE.Vector3(0, 1, 0) }, map: { value: VFX.puffPicture() }, uLit: { value: new THREE.Vector3() }, uDark: { value: new THREE.Vector3() }, uHot: { value: new THREE.Vector3() } });
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: SVS, fragmentShader: SFS, transparent: true, depthWrite: false, fog: true }); m.onBeforeCompile = sh => VFX.air(sh); m.userData.fxWrapped = true; const me = mesh(geo, m, 'fire smoke', 2); o.scene.add(me);
   let n = 0; const s = { intensity: 0, alive: false, k: 0, update(dt) {
     if (s.intensity <= .02 && s.k < .02) { me.visible = false; s.alive = false; return; }
@@ -204,7 +204,7 @@ export function tick(cam) {
   if (!jets) return; jets.me.visible = jetEnd > CLOCK.value;
   if (jetHi >= 0) { for (const k in jets.at) { const a = jets.at[k]; a.clearUpdateRanges(); a.addUpdateRange(jetLo * 4, (jetHi - jetLo + 1) * 4); a.needsUpdate = true; } jetLo = 1e9; jetHi = -1; }
   let n = 0; const A = torches.at.iA.array, B = torches.at.iB.array;
-  for (const t of lit) { if (n > TORCHES - 3) break; if (!(t.on > .01)) continue; if (t.at.isObject3D) { _v.setFromMatrixPosition(t.at.matrixWorld); let o = t.at, v = true; while (o) { v = v && o.visible; o = o.parent; } if (!v) continue; } else _v.set(t.at.x, t.at.y, t.at.z);
+  for (const t of lit) { if (n > TORCHES - 3) break; if (!(t.on > .01)) continue; if (t.at.isObject3D) { _v.setFromMatrixPosition(t.at.matrixWorld); let o = t.at.parent, v = true; while (o) { v = v && o.visible; o = o.parent; } if (!v) continue; } else _v.set(t.at.x, t.at.y, t.at.z);
     const d = _v.distanceTo(cam), far = 70 + t.size * 60; if (d > far) continue; const s = t.size * Math.min(1, (far - d) / 12);
     // three tongues: a tall one, a wide low one, a small wild one
     for (let j = 0; j < 3; j++) { const k = n++ * 4, w = [1, 1.15, .55][j] * t.wide * s, h = [1.25, .78, 1.0][j] * s, a = t.seed * 9 + j * 2.1; A[k] = (t.seed + j * .31) % 1; A[k + 1] = w; A[k + 2] = h; A[k + 3] = t.on; B[k] = _v.x + Math.cos(a) * .13 * j * s * t.wide; B[k + 1] = _v.y; B[k + 2] = _v.z + Math.sin(a) * .13 * j * s * t.wide; } }
@@ -212,17 +212,18 @@ export function tick(cam) {
 }
 // a cloud of points as billows: every point is a lump of smoke or fire from the puff picture, turned its own way, lit from the side the light is on
 export function blast() {
-  const u = () => ({ uScale: { value: 500 }, map: { value: VFX.puffPicture() }, uKy: { value: _ky }, uK: { value: _kk } });
+  const u = () => ({ uScale: { value: 500 }, map: { value: VFX.puffPicture() }, uKy: { value: _ky }, uK: { value: _kk }, uTn: { value: _kt } });
   const vert = `attribute vec3 color; attribute float alpha, size; uniform float uScale; varying vec3 vC; varying float vA; varying vec4 vR;
 void main() { vC = color; vA = alpha; float s = fract( size * 7.31 + float( gl_VertexID ) * .61803 ), r = s * 6.2832; vR = vec4( cos( r ), sin( r ), floor( fract( s * 13. ) * 3.99 ), s ); vec4 mv = modelViewMatrix * vec4( position, 1. ); gl_PointSize = alpha > .003 ? 1.22 * size * uScale / max( 1., - mv.z ) : 0.; gl_Position = alpha > .003 ? projectionMatrix * mv : vec4( 2., 2., 2., 1. ); }`;
-  const pick_ = `uniform sampler2D map; uniform vec3 uKy; uniform vec2 uK; varying vec3 vC; varying float vA; varying vec4 vR;
+  const pick_ = `uniform sampler2D map; uniform vec3 uKy, uTn; uniform vec2 uK; varying vec3 vC; varying float vA; varying vec4 vR;
 vec4 lump( out vec2 n ) { vec2 q = vec2( gl_PointCoord.x - .5, .5 - gl_PointCoord.y ); q = vec2( vR.x * q.x - vR.y * q.y, vR.y * q.x + vR.x * q.y ); if ( max( abs( q.x ), abs( q.y ) ) > .495 ) discard; vec4 t = texture2D( map, ( q + .5 + vec2( mod( vR.z, 2. ), floor( vR.z / 2. ) ) ) * .5 ); vec2 m = t.rg * 2. - 1.; n = vec2( vR.x * m.x + vR.y * m.y, - vR.y * m.x + vR.x * m.y ); return t; }`;
-  return { vert, uniforms: u, tick() { const e = VFX.eye(); if (!e) return; _d.copy(E.keyDir).transformDirection(e); _ky.copy(_d); _kk.set(.40 + .30 * E.night, 1.06 + .10 * E.day); },
+  return { vert, uniforms: u, tick() { const e = VFX.eye(); if (!e) return; const m = Math.max(E.key.r, E.key.g, E.key.b, .01), d = E.day; _kt.set(.72 + .36 * d * E.key.r / m, .78 + .24 * d * E.key.g / m, 1.35 - .60 * d + .22 * d * E.key.b / m); _d.copy(E.keyDir).transformDirection(e); _ky.copy(_d); _kk.set(.40 + .30 * E.night, 1.06 + .10 * E.day); },
     smoke: pick_ + `
 void main() { vec2 n; vec4 t = lump( n ); float a = smoothstep( .10, .62, t.a ) * vA; if ( a < .01 ) discard; float hot = clamp( vC.r - vC.b * 1.15, 0., 1. ), k = smoothstep( -.40, .80, dot( n, uKy.xy ) + .16 ), g = smoothstep( -.3, .7, - n.y ); k = mix( k, smoothstep( .36, .64, k ), .55 ); g = mix( g, smoothstep( .35, .65, g ), .5 );
-  vec3 c = vC * mix( mix( uK.x, uK.y, k ), mix( .34, 1.25, g ), hot ); gl_FragColor = vec4( c, a ); }`,   // cool smoke by the sun or the moon, hot smoke from the fire below it
+  vec3 c = vC * mix( uTn * mix( uK.x, uK.y, k ), vec3( mix( .34, 1.25, g ) ), hot ); gl_FragColor = vec4( c, a ); }`,   // cool smoke by the sun or the moon, hot smoke from the fire below it
     fire: pick_ + `
-void main() { vec2 n; vec4 t = lump( n ); float a = smoothstep( .16, .60, t.a ) * vA; if ( a < .01 ) discard; float h = t.b * .85 + vA * .25; vec3 c = mix( vC * vec3( .55, .22, .30 ), vC, smoothstep( .24, .46, h ) ); c = mix( c, vC * 1.15 + vec3( .16, .10, .02 ), smoothstep( .56, .78, h ) ); gl_FragColor = vec4( c * a * .62, 1. ); }` };
+void main() { vec2 n; vec4 t = lump( n ); float T = vC.g * .72 + vC.b * .32, a = smoothstep( .16, .60, t.a ) * vA * smoothstep( 0., .24, T + .04 ); if ( a < .01 ) discard; float g = smoothstep( -.5, .8, - n.y ), e = t.b * .52 + T * .50 + g * .16 - .14;   // four steps of paint, hottest where the lump is thick and faces the fire
+  vec3 c = mix( vec3( .40, .035, .035 ), vec3( 1.05, .19, .03 ), smoothstep( .16, .24, e ) ); c = mix( c, vec3( 1.28, .54, .07 ), smoothstep( .44, .52, e ) ); c = mix( c, vec3( 1.40, 1.02, .42 ), smoothstep( .76, .84, e ) ); gl_FragColor = vec4( c * a, a * .92 ); }` };
 }
-const _ky = new THREE.Vector3(0, 1, 0), _kk = new THREE.Vector2(.5, 1.1), _d = new THREE.Vector3();
+const _kt = new THREE.Vector3(1, 1, 1), _ky = new THREE.Vector3(0, 1, 0), _kk = new THREE.Vector2(.5, 1.1), _d = new THREE.Vector3();
 export const stats = () => ({ great: greats.map(f => +f.k.toFixed(2)), torches: lit.length, jets: jetEnd > CLOCK.value });

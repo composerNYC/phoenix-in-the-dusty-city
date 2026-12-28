@@ -32,11 +32,11 @@ void main() { vec3 d = normalize( vD ); float y = max( d.y, 0. ), an = atan( d.x
 const FVS = `attribute float iL; uniform float uT, uGo; uniform vec3 uAt; varying vec4 vP; varying vec2 vW;
 #include <common>
 #include <fog_pars_vertex>
-void main() { float u = position.x, v = position.y, seed = iL * 3.7, h = ( 118. + iL * 46. ) * ( .82 + .18 * sin( u * 5. + seed + uT * .21 ) + .12 * sin( u * 11. - uT * .33 + seed * 2. ) );
+void main() { float u = position.x, v = position.y, seed = iL * 3.7, h = ( 118. + iL * 46. ) * ( .82 + .18 * sin( u * 7. + seed + uT * .21 ) + .12 * sin( u * 17. - uT * .33 + seed * 2. ) );
   float lean = v * v * 34. - ( 1. - v ) * ( 1. - v ) * 10.;                                     // the head runs ahead of its foot
-  float d = uGo + iL * 46. - lean + u * u * 210. + 14. * sin( u * 17. + seed );
-  vec3 p = uAt - vec3( ${WX}, 0., ${WZ} ) * d + vec3( - ${WZ}, 0., ${WX} ) * u * 640.; p.y = v * h - 1.;
-  vP = vec4( u * 640., p.y, v, iL ); vW = vec2( u, 0. ); vec4 mvPosition = viewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mvPosition;
+  float d = uGo + iL * 46. - lean + u * u * 300. + 14. * sin( u * 26. + seed );
+  vec3 p = uAt - vec3( ${WX}, 0., ${WZ} ) * d + vec3( - ${WZ}, 0., ${WX} ) * u * 1000.; p.y = v * h - 1.;
+  vP = vec4( u * 1000., p.y, v, iL ); vW = vec2( u, 0. ); vec4 mvPosition = viewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
 const FFS = `uniform sampler2D uNoise; uniform float uT, uK; uniform vec3 uLit, uMid, uDark; uniform vec2 uL; varying vec4 vP; varying vec2 vW;

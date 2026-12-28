@@ -46,5 +46,41 @@
   "find": "p.done = true; p.set(1); splash(p.pos, 9, 2.6);",
   "replace": "p.done = true; p.set(1); splash(p.pos, 9, 2.6); if (X.W.sys && X.W.sys.ripple) X.W.sys.ripple(V(p.pos.x, X.groundHeight(p.pos.x, p.pos.z), p.pos.z), 6);",
   "why": "G34: a grey patch blooms back into colour with a ripple"
+ },
+ {
+  "file": "playa.js",
+  "find": "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';\n",
+  "replace": "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';\nimport * as FIRE from './gfx/fire.js?v=1';\nimport { OLD as FIRE_OLD } from './gfx/look.js?v=4';\n",
+  "why": "G33: the shared flames"
+ },
+ {
+  "file": "playa.js",
+  "find": "const s = glow([0xff4a1a, 0xff8a1f, 0xffd27a][i % 3], 4, .8); f.add(s);",
+  "replace": "const s = glow([0xff4a1a, 0xff8a1f, 0xffd27a][i % 3], 4, .8); f.add(s); if (!FIRE_OLD) s.visible = false;",
+  "why": "G33: the Great Campfire burns with tongues instead of round glows (the random draws stay)"
+ },
+ {
+  "file": "playa.js",
+  "find": "const sk = []; for (let i = 0; i < 14; i++)",
+  "replace": "if (!FIRE_OLD) FIRE.torch({ x: p.x, y: 1.2, z: p.z }, 8.5, .62); const sk = []; for (let i = 0; i < 14; i++)",
+  "why": "G33: the Great Campfire"
+ },
+ {
+  "file": "playa.js",
+  "find": "fire.add(s); return s; })).flat();",
+  "replace": "fire.add(s); if (!FIRE_OLD) { s.visible = false; if (!k) arms.push(FIRE.torch(s, 3.2, .55)); } return s; })).flat();",
+  "why": "G33: a flame at the end of every arm of the Fire Octopus"
+ },
+ {
+  "file": "playa.js",
+  "find": "let roar = 0; const fire = new THREE.Group(),",
+  "replace": "let roar = 0; const arms = [], fire = new THREE.Group(),",
+  "why": "G33: Fire Octopus"
+ },
+ {
+  "file": "playa.js",
+  "find": "b = roar > 0 ? 3.2 : 1; for (const s of F) {",
+  "replace": "b = roar > 0 ? 3.2 : 1; for (const a of arms) a.size += ((roar > 0 ? 9 : 3.2) - a.size) * Math.min(1, dt * 5); for (const s of F) {",
+  "why": "G33: the lever makes all eight roar"
  }
 ]
