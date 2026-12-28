@@ -79,7 +79,7 @@ export const SAFE = {
   // light from quick events (shots, flames from a horn): s = {} kept by the caller, hit = something happened this frame. One soft swell
   // per event; events closer together than the limit melt into one light that stays on. 0..1
   swell(s, dt, hit, hold = .1) {
-    const gap = 1 / this.hz(3); s.k = s.k || 0; s.age = (s.age === undefined ? 9 : s.age) + dt; s.since = (s.since === undefined ? 9 : s.since) + dt; s.keep = Math.max(0, (s.keep || 0) - dt);
+    const gap = 1 / this.hz(2); s.k = s.k || 0; s.age = (s.age === undefined ? 9 : s.age) + dt; s.since = (s.since === undefined ? 9 : s.since) + dt; s.keep = Math.max(0, (s.keep || 0) - dt);
     if (hit) { s.keep = Math.max(s.keep, s.since < gap * 1.3 ? gap * 1.35 : hold); s.since = 0; }
     if (!s.keep) s.up = false; else if (!s.up && s.age >= gap) { s.up = true; s.age = 0; }
     const to = s.up ? 1 : s.keep ? s.k : 0; s.k += (to - s.k) * (1 - Math.exp(-dt * (to > s.k ? 24 : 9))); if (s.k < .004) s.k = 0;

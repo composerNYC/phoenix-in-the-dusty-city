@@ -187,7 +187,8 @@ void main() {
   vec4 a = viewMatrix * vec4( p0, 1. ), b = viewMatrix * vec4( p1, 1. ), mvPosition = b; vec2 d = b.xy - a.xy; float l = length( d ), w = max( size, - b.z * uPx ); vec2 dir = l > 1e-4 ? d / l : vec2( 0., 1. );
   mvPosition.xyz = mix( a.xyz, b.xyz, uv.y ); mvPosition.xy += dir * ( uv.y - .5 ) * w * 2. + vec2( dir.y, - dir.x ) * position.x * 2. * w; gl_Position = projectionMatrix * mvPosition;
   vL = l / w; vU = vec2( position.x * 2., uv.y * ( vL + 2. ) - 1. );   // measured in half widths, so both ends are round however short it is
-  vec3 col = iC.rgb; float f = ( 1. - k * k ) * smoothstep( 0., .10, age );
+  vec3 col = iC.rgb; float f = ( 1. - k * k ) * smoothstep( 0., .10, age ) * smoothstep( .6, 3.5, - b.z );   // nothing bright on the lens itself: it would flash
+ 
   if ( kind > 2.5 ) { col = mix( vec3( 1.15, .66, .16 ), vec3( .95, .24, .03 ), smoothstep( .1, .5, k ) ); col = mix( col, vec3( .55, .05, .03 ), smoothstep( .5, 1., k ) ); }
   else if ( kind > .5 && kind < 1.5 ) col = mix( col, vec3( 1.2, .55, .12 ), k * .8 );
   vC = vec4( col, f * min( 1., size / max( - b.z * uPx, 1e-4 ) + .35 ) );
@@ -234,7 +235,7 @@ void main() {
   float s = fract( iP.x * 7.13 + iP.z * 3.7 + iP.w * 11.3 + iV.x ), e = ( 1. - exp( - 2.1 * age ) ) / 2.1, fall = 1.1 + s * 1.1; vec3 p = iP.xyz + iV.xyz * e; p.y -= fall * ( age - e ); float hang = min( 1., age * .7 );
   p.xz += vec2( sin( age * ( 2.1 + s * 2. ) + s * 40. ), cos( age * ( 1.7 + s * 2.3 ) + s * 23. ) ) * .42 * hang; float floorY = iC.w, land = 1. - smoothstep( 0., .35, p.y - floorY );
   float a = age * ( 4. + s * 5. ) + s * 30., b = age * ( 1.3 + s * 2. ) + s * 11.; a = mix( a, floor( a / 6.2832 ) * 6.2832, land ); vec3 X = vec3( cos( b ), 0., sin( b ) ), Y = vec3( - sin( b ) * cos( a ), sin( a ), cos( b ) * cos( a ) ), N = cross( X, Y );
-  p.y = max( p.y, floorY + .03 + s * .02 ); float sz = ( .15 + s * .09 ) * ( 1. - smoothstep( .86, 1., k ) ); p += X * position.x * sz * 1.5 + Y * position.y * sz;
+  p.y = max( p.y, floorY + .03 + s * .02 ); float sz = ( .15 + s * .09 ) * ( 1. - smoothstep( .86, 1., k ) ) * smoothstep( .8, 4., distance( p, cameraPosition ) ); p += X * position.x * sz * 1.5 + Y * position.y * sz;
   vec4 mvPosition = viewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mvPosition; float l = abs( dot( N, uKey ) ); vC = iC.rgb * mix( uTint.y, uTint.x, .25 + .75 * l );
   if ( fxLFk.x > 0. ) { vec2 nu = ( p.xz - fxLFw.xy ) * fxLFw.z; if ( max( abs( nu.x ), abs( nu.y ) ) < .48 ) { vec3 L = texture2D( fxLFn, nu + .5 ).rgb * fxLFk.x; vC += iC.rgb * ( L + dot( L, vec3( .3 ) ) ) * ( .4 + .6 * l ); } }
   #include <fog_vertex>

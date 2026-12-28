@@ -1308,11 +1308,11 @@ function buildParticles(){
   dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
   dustPts=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xd8c39c,size:.6,map:glowMap,transparent:true,opacity:0,depthWrite:false}));dustPts.frustumCulled=false;scene.add(dustPts);
 }
-// Fireworks open together: the sky lights up 3 times a second at most, once with Reduce flashing, and every burst swells in over a tenth of a second (SAFE).
+// Fireworks open together: the sky lights up twice a second at most, once with Reduce flashing, and every burst swells in over a tenth of a second (SAFE).
 // Bursts asked for in between wait for the next opening, so a barrage becomes a few big blooms. stream: a fuse or a fountain, one steady light, goes straight through
 const fwWait=[];let fwGap=0;
 function burst(x,y,z,color,stream){if(stream||fwWait.length<14)fwWait.push([x,y,z,color,!!stream]);if(stream||(fwGap<=0&&fwWait.length===1))openBursts(!!stream);}
-function openBursts(stream){let n=0;for(let i=0;i<fwWait.length;i++){const w=fwWait[i];if(w[4]!==stream)continue;fwWait.splice(i--,1);openBurst(...w,n++<2);}if(!stream&&n)fwGap=1/LOOKS.SAFE.hz(3);}
+function openBursts(stream){let n=0;for(let i=0;i<fwWait.length;i++){const w=fwWait[i];if(w[4]!==stream)continue;fwWait.splice(i--,1);openBurst(...w,n++<2);}if(!stream&&n)fwGap=1/LOOKS.SAFE.hz(2);}
 let skyFlash=null,skyFlashHit=0;const skySwell={};
 function openBurst(x,y,z,color,stream,loud){
   if(FIRE){const c=new THREE.Color(color).multiplyScalar(1.25*LOOKS.SAFE.amount(1));if(stream){for(let k=0;k<22;k++)VFX.spark(x,y,z,Math.random()*8-4,Math.random()*9+2,Math.random()*8-4,.5+Math.random()*.7,c,2,.16);return;}
@@ -1898,7 +1898,7 @@ function initPoofs(){
 }
 const _pp=new THREE.Vector3();
 function poof(v){
-  if(!v.poofers)return;const now=performance.now();if(v.lastPoof&&now-v.lastPoof<1050/LOOKS.SAFE.hz(3))return;v.lastPoof=now;
+  if(!v.poofers)return;const now=performance.now();if(v.lastPoof&&now-v.lastPoof<1150/LOOKS.SAFE.hz(2))return;v.lastPoof=now;
   for(const p of v.poofers){
     _pp.set(p[0],p[1],p[2]);v.g.localToWorld(_pp);
     if(FIRE)FIRE.breath(_pp.x,_pp.y,_pp.z,1);else for(let k=0;k<70;k++){const i=poofCursor;poofCursor=(poofCursor+1)%POOF_N;poofPos[i*3]=_pp.x;poofPos[i*3+1]=_pp.y;poofPos[i*3+2]=_pp.z;poofVel[i*3]=R(-1.5,1.5);poofVel[i*3+1]=R(12,24);poofVel[i*3+2]=R(-1.5,1.5);poofLife[i]=R(.55,.95);}
