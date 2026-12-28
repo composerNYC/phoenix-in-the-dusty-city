@@ -290,10 +290,11 @@ function farShape(kind, I) {
   const rings = kind === 'dome' ? [[I.R, 0], [I.R * .88, I.peak * .6], [0, I.peak]] : [[I.R, 0], [I.R, I.wallH], [0, I.peak]];
   return { solid: 'round', rings, c: new THREE.Color(kind === 'dome' ? 0xffffff : kind === 'yurt' ? 0xe0d8c8 : 0xe2d6bc) };
 }
-function farGeo(f) {
+function farGeo(f, thin) {   // thin: a round tent with four sides for the tiles past 700 m, where it is five pixels wide
+
   const tone = [], pos = [], nor = [], idx = [], quad = (a, b, c, d) => { const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); const o = pos.length / 3, L = d ? [a, b, c, d] : [a, b, c]; for (const v of L) { pos.push(...v); nor.push(...n); } idx.push(o, o + 1, o + 2); if (d) idx.push(o, o + 2, o + 3); };
   if (f.solid === 'round') {
-    const S = 8; f.rings.forEach(([r, y], k) => { for (let i = 0; i < (r ? S : 1); i++) { const a = i / S * TAU; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); const up = k === 0 ? 0 : k === 1 ? .5 : 1; if (!OLD_LOOK) tone.push(k === 1 && i % 2 ? .72 : k === 0 && i % 2 ? .86 : 1); nor.push(Math.sin(a) * (1 - up), up, Math.cos(a) * (1 - up)); } });
+    const S = thin ? 4 : 8, w = thin ? 1.1 : 1; f.rings.forEach(([r0, y], k) => { const r = r0 * w; for (let i = 0; i < (r ? S : 1); i++) { const a = (i + (thin ? .5 : 0)) / S * TAU; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); const up = k === 0 ? 0 : k === 1 ? .5 : 1; if (!OLD_LOOK) tone.push(thin ? [.93, .86, 1][k] : k === 1 && i % 2 ? .72 : k === 0 && i % 2 ? .86 : 1); nor.push(Math.sin(a) * (1 - up), up, Math.cos(a) * (1 - up)); } });
     for (let i = 0; i < S; i++) { const j = (i + 1) % S; idx.push(i, j, S + j, i, S + j, S + i, S + i, S + j, S * 2); }
   } else if (f.solid === 'gable') {
     const { hw: w, hd: d, h, p } = f; quad([-w, 0, d], [w, 0, d], [w, h, d], [-w, h, d]); quad([w, 0, -d], [-w, 0, -d], [-w, h, -d], [w, h, -d]); quad([w, 0, d], [w, 0, -d], [w, h, -d], [w, h, d]); quad([-w, 0, -d], [-w, 0, d], [-w, h, d], [-w, h, -d]);
@@ -364,8 +365,8 @@ function doors(t) {
 }
 // one mesh per tile with every tent in it as a simple shape
 function buildTiles() {
-  const geos = kits.map(k => k.far ? farGeo(k.far) : null), m = X.farMat;
-  for (const t of tiles.values()) {
+  const m = X.farMat;
+  for (const thin of OLD_LOOK ? [false] : [false, true]) { const geos = kits.map(k => k.far ? farGeo(k.far, thin) : null); for (const t of tiles.values()) {
     let nv = 0, ni = 0; for (const i of t.items) { const g = geos[iKit[i]]; if (g) { nv += g.pos.length / 3; ni += g.idx.length; } } if (!nv) continue;
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); let v = 0, q = 0;
     for (const i of t.items) {
@@ -377,8 +378,8 @@ function buildTiles() {
       for (const e of g.idx) idx[q++] = o + e;
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); drop(geo);
-    const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; t.mesh = mesh; X.scene.add(mesh); if (!OLD_LOOK) doors(t);
-  }
+    const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = !thin; mesh.matrixAutoUpdate = false; X.scene.add(mesh); if (thin) { mesh.visible = false; t.thin = mesh; } else { t.mesh = mesh; if (!OLD_LOOK) doors(t); }
+  } }
 }
 
 // ================= drawing: who is near enough for the real model =================
@@ -390,7 +391,7 @@ export function lod(force) {
   let nf = 0; const room = (34 * V + 10) ** 2;
   for (const t of tiles.values()) {
     const dx = Math.max(0, Math.abs(cp.x - t.x) - TILE / 2), dz = Math.max(0, Math.abs(cp.z - t.z) - TILE / 2), d = Math.hypot(dx, dz, Math.max(0, cp.y - 8));
-    t.near = d < (t.near ? near + 10 : near); if (t.mesh) t.mesh.visible = !t.near && d < fog; if (t.door) t.door.visible = !t.near && d < 420 * V; if (!t.near) continue;
+    t.near = d < (t.near ? near + 10 : near); if (t.mesh) { const thin = t.thin && d > 700 * V; t.mesh.visible = !t.near && d < fog && !thin; if (t.thin) t.thin.visible = thin && d < fog; } if (t.door) t.door.visible = !t.near && d < 420 * V; if (!t.near) continue;
     for (const i of t.items) {
       const k = kits[iKit[i]], S = k.shell; put(S, i); if (!k.interior) continue;
       const q = (iX[i] - cp.x) ** 2 + (iZ[i] - cp.z) ** 2 + cp.y * cp.y; if (q > room) continue; put(k.interior, i);

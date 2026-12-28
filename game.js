@@ -3059,6 +3059,7 @@ function buildAirport(){
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
   const run=new THREE.Mesh(new THREE.PlaneGeometry(22,190),new THREE.MeshStandardMaterial({map:tex,roughness:.9}));run.rotation.x=-Math.PI/2;run.rotation.z=-a;
   const mid=dir.clone().multiplyScalar(560);run.position.set(mid.x,.04,mid.z);run.receiveShadow=true;scene.add(run);
+  {const rl=GX.KIT&&GX.KIT.make('runway',{w:22,len:190});if(rl){rl.position.set(mid.x,0,mid.z);rl.rotation.y=Math.atan2(dir.x,dir.z);scene.add(rl);}}
   airport.dir=dir;airport.heading=Math.atan2(dir.x,dir.z);airport.park=dir.clone().multiplyScalar(478);
   const pl=buildPlane();pl.g.position.copy(airport.park);pl.g.rotation.order='YXZ';pl.g.rotation.y=airport.heading;scene.add(pl.g);airport.plane=pl;
   const amb=buildPlane();amb.g.visible=false;amb.g.rotation.order='YXZ';scene.add(amb.g);ambientSky.plane=amb;

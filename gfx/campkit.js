@@ -254,5 +254,10 @@ function barrel() {
     for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; f.disc(M_.light(0xffa03a, .9), frame(Math.sin(a) * .465, 0, Math.cos(a) * .465, a), 0, .56, .08, .012, 6, .11); } for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + .4; f.box(M_.paint(0xb5653a), .26, .14, .2, Math.sin(a) * .36, .07, Math.cos(a) * .36, .02, a); }
   });
 }
-const KINDS = { barrel, hexayurt, tent, dome, shade, flag, lampPost, potty, post, ramp, car: o => CAR.make(o.type, o), plane: o => CAR.plane(o) };
+// the lights along the runway: warm on both sides, green where it begins, red where it ends (z from -len/2 to len/2)
+function runway({ w, len }) {
+  const s = new Shape(), n = 12, foot = M_.paint(0xff7a2e); for (let i = 0; i <= n; i++) for (const e of [-1, 1]) { const x = e * (w / 2 + .6), z = -len / 2 + i / n * len; s.lathe(foot, [[.26, 0], [.14, .2], [.14, .3]], 6, x, 0, z); s.lathe(M_.light(i === 0 ? 0x5dff8a : i === n ? 0xff4a4a : 0xffc070), [[.17, .3], [.17, .46], [0, .58]], 6, x, 0, z, false); }
+  const g = s.build(new THREE.Group(), false); return g;
+}
+const KINDS = { barrel, runway, hexayurt, tent, dome, shade, flag, lampPost, potty, post, ramp, car: o => CAR.make(o.type, o), plane: o => CAR.plane(o) };
 export function make(kind, o) { return OLD || !H || !KINDS[kind] ? null : KINDS[kind](o || {}); }
