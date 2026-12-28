@@ -155,7 +155,8 @@ function buildRig() {
   for (const s of [-1, 1]) { const w = new THREE.Vector3(s * 3.8, 0, 29.8).applyMatrix4(g.matrixWorld); X.obstacles.push({ x: w.x, z: w.z, r: .5 }); }
   // the flare stack on the gin pole: three flickering flame cones and a warm light, brighter at night
   const fg = new THREE.Group(); fg.position.set(.9, HTOP + 4.4, 0); g.add(fg); C.flames = [];
-  [[0xff4a10, 1.4, 5], [0xff9a2a, 1, 4], [0xffe9a0, .5, 2.6]].forEach(([c, r, h]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending })); m.geometry.translate(0, h / 2, 0); fg.add(m); C.flames.push(m); });
+  [[0xff4a10, 1.4, 5], [0xff9a2a, 1, 4], [0xffe9a0, .5, 2.6]].forEach(([c, r, h]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending })); m.geometry.translate(0, h / 2, 0); fg.add(m); C.flames.push(m); if (X.FIRE) m.visible = false; });
+  if (X.FIRE) C.torch = X.FIRE.torch(fg, 6.4, .52);
   C.flareLight = lamp(0xff8a3a, 0, 140, 2); C.flareLight.position.set(0, 3, 0); fg.add(C.flareLight);
   buildBlast();
 }
@@ -182,13 +183,14 @@ function buildBlast() {
     const g = i < E1 ? 0 : i < E2 ? 1 : i < E3 ? 2 : i < E4 ? 3 : i < E5 ? 4 : 5;
     B.fs[i] = [R(30, 54), R(19, 32), R(20, 34), R(10, 18), R(5, 11), 0][g]; B.ss[i] = [R(48, 84), R(26, 44), R(34, 62), R(20, 34), R(6, 12), R(38, 70)][g]; }
   const posAttr = new THREE.BufferAttribute(B.pos, 3); posAttr.setUsage(THREE.DynamicDrawUsage);
+  const SH = B.sh = X.FIRE ? X.FIRE.blast() : null;   // billows instead of round dots
   const mk = (col, a, sz, frag, blending) => {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', posAttr); geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('alpha', new THREE.BufferAttribute(a, 1).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('size', new THREE.BufferAttribute(sz, 1));
-    const m = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 500 } }, vertexShader: P_VERT, fragmentShader: frag, transparent: true, depthWrite: false, blending, fog: false });
+    const m = new THREE.ShaderMaterial({ uniforms: SH ? SH.uniforms() : { uScale: { value: 500 } }, vertexShader: SH ? SH.vert : P_VERT, fragmentShader: SH ? (frag === P_FRAG_FIRE ? SH.fire : SH.smoke) : frag, transparent: true, depthWrite: false, blending, fog: false });
     const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.visible = false; X.scene.add(pts); return pts;
   };
   B.smoke = mk(B.sc, B.sa, B.ss, P_FRAG_SMOKE, THREE.NormalBlending); B.smoke.renderOrder = 3;
-  B.fire = mk(B.fc, B.fa, B.fs, P_FRAG_FIRE, THREE.AdditiveBlending); B.fire.renderOrder = 4;
+  B.fire = mk(B.fc, B.fa, B.fs, P_FRAG_FIRE, THREE.AdditiveBlending); B.fire.renderOrder = 4; if (SH) Object.assign(B.fire.material, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });   // paint over paint, so the ball keeps its colours
   B.light = lamp(0xffc27a, 0, 0, 2); X.scene.add(B.light);
   B.flashMat = new THREE.MeshBasicMaterial({ color: 0xfff6e0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   B.flash = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), B.flashMat); B.flash.visible = false; X.scene.add(B.flash);
@@ -236,22 +238,22 @@ const _fr = new THREE.Frustum(), _m4 = new THREE.Matrix4(), _sph = new THREE.Sph
 function updateBlast(dt) {
   const E = C.blast; if (!E) { setGrade(null, 0); return; }
   E.t += dt; const t = E.t, px = E.x, pz = E.z, f = X.focusPos(), dist = d2(f, C.pos);
-  const S = shockR(t);
+  const S = shockR(t), less = window.__reduceFlash === true, soft = less ? .25 : B.sh ? .7 : 1, rise = less ? 1.3 : B.sh ? .6 : .28;   // Reduce flashing: everything swells once, slowly, and the picture hardly shakes
   // the shock front shoves everything it passes: cars slide and rock, Phoenix is thrown back (game.js decides how)
   if (X.shock && S > E.lastR && S < SHOCK_MAX * .97) X.shock(px, pz, E.lastR, S);
   E.lastR = S;
   if (!E.heard && t >= E.delay) { E.heard = true; const near = clamp(1 - dist / 900, 0, 1); X.sfx.boom(); setTimeout(() => X.sfx.boom(), 140); setTimeout(() => X.sfx.boom(), 420); setTimeout(() => X.sfx.boom(), 900);
-    X.W.shake = Math.max(X.W.shake, .4 + near * 3); E.punch = .35 + near * .65;
+    X.W.shake = Math.max(X.W.shake, (.4 + near * 3) * soft); E.punch = (.35 + near * .65) * soft;
     if (dist < 400) { const Cr = X.crowd; for (let i = 0; i < Cr.n; i++) if ((Cr.cX[i] - px) ** 2 + (Cr.cZ[i] - pz) ** 2 < 400 * 400 && Math.random() < .75) Cr.cheer(i, R(2, 6)); }
     if (dist < 700 && X.stuntText) X.stuntText('SHOCKWAVE!', dist < 200 ? 'right in the face' : 'felt that from ' + Math.round(dist) + ' m'); }
-  if (E.heard && t < E.delay + 7) X.W.shake = Math.max(X.W.shake, clamp(1 - dist / 900, 0, 1) * (1 - (t - E.delay) / 7) * 1.5);
+  if (E.heard && t < E.delay + 7) X.W.shake = Math.max(X.W.shake, clamp(1 - dist / 900, 0, 1) * (1 - (t - E.delay) / 7) * 1.5 * soft);
   E.punch *= Math.pow(.02, dt); setGrade(E, t);
   // the flash and the light
-  const fl = Math.min(1, t / .28) * Math.exp(-t * 1.4);   // the light swells over a quarter of a second, it never snaps on
+  const fl = sstep(0, rise, t) * Math.exp(-t * (less ? .5 : 1.4)) * (less ? .16 : 1);   // the light swells, it never snaps on
   B.light.position.set(px, 40 + t * 10, pz); B.light.intensity = 2.2e7 * fl + 7e5 * Math.max(0, 1 - t / 14);
-  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = (window.__reduceFlash === true ? .3 : .7) * Math.min(1, t / .28) * Math.max(0, 1 - t / 2.2);
+  B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = (less ? .14 : B.sh ? .34 : .7) * sstep(0, rise, t) * Math.max(0, 1 - t / 2.2);
   // the condensation shell, the blast dome and the ground rings
-  const sr = 16 + 260 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = t < .3 ? t / .3 * .36 : Math.max(0, .36 * (1 - (t - .3) / 1.8));
+  const sr = 16 + 260 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = (less ? .25 : B.sh ? .5 : 1) * (t < .3 ? t / .3 * .36 : Math.max(0, .36 * (1 - (t - .3) / 1.8)));
   B.dome.position.set(px, 0, pz); B.dome.scale.set(S, S * .62, S); B.domeMat.uniforms.uA.value = (t < .15 ? t / .15 : 1) * (1 - sstep(2.5, 7, t)) * (.55 + .45 * X.night);
   B.ring.position.set(px, .45, pz); B.ring.scale.setScalar(S); B.ringMat.opacity = Math.max(0, 1 - t / 7);
   const S2 = S * .86; B.ring2.position.set(px, .4, pz); B.ring2.scale.setScalar(S2); B.ring2Mat.opacity = Math.max(0, .75 * (1 - t / 4.5));
@@ -312,6 +314,7 @@ function updateBlast(dt) {
     sc[k] = dim * (1 - lit) + lit * 1.0; sc[k + 1] = dim * .92 * (1 - lit) + lit * .45; sc[k + 2] = dim * .85 * (1 - lit) + lit * .12;
     sa[i] = collar ? sstep(6, 10, t) * (1 - sstep(18, 28, t)) * .5 : clamp(sstep(.4, 3, t) * .95 * (1 - hot * .45), 0, .93) * fade * (i >= E1 ? .55 : 1);
   }
+  if (B.sh) B.sh.tick();
   for (const o of [B.fire, B.smoke]) { const g = o.geometry; for (const n of ['position', 'color', 'alpha']) g.attributes[n].needsUpdate = true; o.material.uniforms.uScale.value = X.renderer ? X.renderer.domElement.height * .5 / Math.tan(X.camera.fov * Math.PI / 360) : 500; }
   if (t > LAST) { C.blast = null; setGrade(null, 0); B.fire.visible = B.smoke.visible = B.flash.visible = B.shell.visible = B.ring.visible = B.ring2.visible = B.dome.visible = false; B.light.intensity = 0; }
 }
@@ -327,7 +330,7 @@ export function update(dt) {
   else if (C.blast && C.blast.t > 8 && C.shown === -2) { C.shown = -1; }
   // the pumpjack nods, the flare stack burns at night
   const t = performance.now() * .001, ph = t * 1.4; C.jack.beam.rotation.x = Math.sin(ph) * .32; C.jack.crank.rotation.x = ph;
-  { const n = clamp(X.night * 1.5, .35, 1); C.flames.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 13 + i) * .12, n * (1 + Math.sin(t * 9.7 + i * 2) * .25 + Math.random() * .12), 1 + Math.cos(t * 11 + i) * .12); m.rotation.y = t * (1 + i); }); C.flareLight.intensity = X.night * 5200 * (1 + .08 * Math.sin(t * 5.1) + .05 * Math.sin(t * 8.3 + 1)); }   // it breathes like fire; it never jumps
+  { const n = clamp(X.night * 1.5, .35, 1); if (C.torch) C.torch.size = 4.4 + 2 * n; else C.flames.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 13 + i) * .12, n * (1 + Math.sin(t * 9.7 + i * 2) * .25 + Math.random() * .12), 1 + Math.cos(t * 11 + i) * .12); m.rotation.y = t * (1 + i); }); C.flareLight.intensity = X.night * 5200 * (1 + .08 * Math.sin(t * 5.1) + .05 * Math.sin(t * 8.3 + 1)); }   // it breathes like fire; it never jumps
   C.near = d2(X.focusPos(), C.pos) < 40;
   updateBlast(dt);
 }

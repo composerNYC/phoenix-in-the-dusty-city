@@ -5,4 +5,4 @@ export * as SURF from './surface.js?v=3';   // prep(mesh, tier), soften(root), f
 export * as KIT from './campkit.js?v=1';   // init(h), make(kind, params), gather(root, scene)
 export * as LM from './landmarks.js?v=1';  // man(ctx), temple(ctx), centerCamp(ctx), camp(ctx)
 export * as POST from './post.js?v=3';      // install(ctx)
-export const FIRE = null;     // fire.js      fire(options), smoke(options), poofs(ctx), puffs(ctx), flares(ctx), skyFlares(ctx), trail(ctx), motes(ctx)
+export * as FIRE from './fire.js?v=1';     // fire(o), smoke(o), breath, jet, torch, tick, heat

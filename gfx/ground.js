@@ -28,8 +28,8 @@ export function cracks() {
 }
 export function paint(sh, o) {
   const b = new THREE.Color(o.base), v = `vec3( ${b.r.toFixed(4)}, ${b.g.toFixed(4)}, ${b.b.toFixed(4)} )`;
-  sh.uniforms.lkNight = U.lkNight; if (o.cracks) sh.uniforms.gNet = { value: cracks() };
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float lkNight;uniform vec3 fxGround, fxGroundSh;${o.cracks ? 'uniform sampler2D gNet;' : ''}\nfloat gFar = 1.;`)
+  sh.uniforms.lkNight = U.lkNight; if (o.cracks) Object.assign(sh.uniforms, { lkWet: U.lkWet, lkRain: U.lkTime, lkSky: U.lkSky, lkTop: U.lkTop }); if (o.cracks) sh.uniforms.gNet = { value: cracks() };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float lkNight;uniform vec3 fxGround, fxGroundSh;${o.cracks ? 'uniform sampler2D gNet; uniform float lkWet, lkRain; uniform vec3 lkSky, lkTop;' : ''}\nfloat gFar = 1.;`)
     .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('DirectionalLight directionalLight;', 'vec3 gPoint = reflectedLight.directDiffuse;\n\tDirectionalLight directionalLight;'))
     .replace('#include <opaque_fragment>', `{
 	vec3 gUp = ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz, patt = diffuseColor.rgb / ${v}, pos = cameraPosition + vFogRay; patt = mix( vec3( dot( patt, vec3( .333 ) ) ), patt, .8 );
@@ -47,6 +47,13 @@ export function paint(sh, o) {
 	vec3 mud = patt * mix( vec3( 1. ), patt, lkNight ), cool = mix( vec3( 1. ), vec3( .80, .84, 1.12 ), lkNight );
 	c += gPoint * mud * cool * mix( 1., .42, lkNight );
 	if ( fxLFk.x > 0. ) c += fxPool( pos.xz ) * cool * mud * ( fxLFk.x * mix( .30, .50, lit ) );   // a shadow at night is a dark place in the pool, not a yellow one
+	${o.cracks ? `// rain: the dust turns to dark mud, water gathers in the low places and mirrors the sky and the lights; it dries from the edges in
+	if ( lkWet > .003 ) { float low = texture2D( fxNoise, pos.xz * .021 + .13 ).r * .62 + texture2D( fxNoise, pos.xz * .083 + .4 ).r * .38, damp = smoothstep( .0, .35, lkWet + ( low - .5 ) * .5 * ( 1. - lkWet ) );
+	  float pw = lkWet * .52 + low - 1.02, pud = smoothstep( .0, .045, pw ) * ( 1. - smoothstep( 90., 220., gDist ) ); c = mix( c, c * mix( vec3( .60, .50, .50 ), vec3( .74, .70, .78 ), lkNight ), damp );
+	  c *= 1. - .22 * smoothstep( - .07, 0., pw ) * lkWet;   // a soaked rim
+	  if ( pud > .002 ) { vec3 V = normalize( vFogRay ); float up = clamp( - V.y, 0., 1. ), fr = .18 + .66 * pow( 1. - up, 3. ), rp = sin( pos.x * 9. + lkRain * 7. ) * sin( pos.z * 8. - lkRain * 5.3 ) * .06;
+	    vec3 sky = mix( lkSky, lkTop, clamp( up * 1.1 + rp, 0., 1. ) ) * mix( vec3( .74, .86, 1.02 ), vec3( 1.5 ), lkNight ); vec2 far = V.xz / max( length( V.xz ), .001 ); vec3 L = vec3( 0. ); if ( fxLFk.x > 0. ) L = ( fxPool( pos.xz + far * ( 2.5 + rp * 8. ) ) + fxPool( pos.xz + far * ( 6.5 + rp * 14. ) ) + fxPool( pos.xz + far * ( 12. + rp * 20. ) ) ) * fxLFk.x * .42;
+	    c = mix( c, mix( c * .72, sky, fr ) + L * fr, pud ); } }` : ''}
 	outgoingLight = c;
 	}
 	#include <opaque_fragment>`);

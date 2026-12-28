@@ -1,0 +1,86 @@
+[
+ {
+  "file": "stadenco.js",
+  "find": "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';\n",
+  "replace": "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';\nimport * as VFX from './gfx/vfx.js?v=4';\nimport { OLD as VFX_OLD } from './gfx/look.js?v=4';\n",
+  "why": "G36: the shared effect pools"
+ },
+ {
+  "file": "stadenco.js",
+  "find": "for (const q of bus.co2 || []) { toWorld(q[0], q[1], q[2], _e);\n      emit(",
+  "replace": "for (const q of bus.co2 || []) { toWorld(q[0], q[1], q[2], _e);\n      if (!VFX_OLD) { for (let i = 0; i < 9 * power; i++) VFX.puff({ x: _e.x, y: _e.y, z: _e.z, vx: R(-1, 1) + back[0] * R(0, 3), vy: R(13, 23), vz: R(-1, 1) + back[1] * R(0, 3), size: .7, to: 4.2, life: R(1, 1.7), a: .5, r: .92, g: .96, b: 1, late: i * .035, air: true }); } else emit(",
+  "why": "G36: the CO2 jets are columns of mist that take the light, not round dots"
+ },
+ {
+  "file": "stadenco.js",
+  "find": "for (const q of bus.confetti || []) { toWorld(q[0], q[1], q[2], _e);\n      emit(",
+  "replace": "for (const q of bus.confetti || []) { toWorld(q[0], q[1], q[2], _e);\n      if (!VFX_OLD) { for (let i = 0; i < 260 * power; i++) { const c = CONF[(Math.random() * CONF.length) | 0]; VFX.confetti(_e.x, _e.y, _e.z, back[0] * R(6, 22) + R(-8, 8), R(10, 26), back[1] * R(6, 22) + R(-8, 8), R(6, 9), { r: c[0], g: c[1], b: c[2] }, .02); } } else emit(",
+  "why": "G36: slips of paper that tumble, catch the light and stay lying for a moment"
+ },
+ {
+  "file": "fort.js",
+  "find": "function confetti(x, y, z, n, spd, cols) {\n",
+  "replace": "function confetti(x, y, z, n, spd, cols) {\n  if (!VFX_OLD) { for (let k = 0; k < n * 1.6; k++) { const a = R(0, TAU), u = R(-.2, 1), s = R(.3, 1) * (spd || 8) * 1.5; _c.set(pick(cols || CONF)); VFX.confetti(x, y, z, Math.cos(a) * Math.sqrt(1 - u * u) * s, u * s + 4, Math.sin(a) * Math.sqrt(1 - u * u) * s, R(3, 5), _c, y > 1.5 ? 0 : Math.max(0, y - .5)); } return; }\n",
+  "why": "G36: tumbling paper instead of square dots"
+ },
+ {
+  "file": "fort.js",
+  "find": "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';\n",
+  "replace": "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';\nimport * as VFX from './gfx/vfx.js?v=4';\nimport { OLD as VFX_OLD } from './gfx/look.js?v=4';\n",
+  "why": "G36: the shared effect pools"
+ },
+ {
+  "file": "clubs.js",
+  "find": "function confetti(c, k) {\n",
+  "replace": "function confetti(c, k) {\n  if (!CONF_OLD) { for (let i = 0; i < CONF * (.3 + .7 * k); i++) { const p = toWorld(c, R(-6.5, 6.5), R(4.6, 6.6), R(-5, 8)); VFX.confetti(p.x, p.y, p.z, R(-1.2, 1.2), R(-.5, 1), R(-1.2, 1.2), R(6, 9), c.cols[i % 3], .03); } return; }\n",
+  "why": "G36: paper that flutters down on the dancers and lies on the floor for a moment"
+ },
+ {
+  "file": "clubs.js",
+  "find": "import { SAFE } from './gfx/look.js?v=4';\n",
+  "replace": "import { SAFE, OLD as CONF_OLD } from './gfx/look.js?v=4';\nimport * as VFX from './gfx/vfx.js?v=4';\n",
+  "why": "G36: the shared effect pools"
+ },
+ {
+  "file": "friday.js",
+  "find": "p.done = true; p.set(1); splash(p.pos, 9, 2.6);",
+  "replace": "p.done = true; p.set(1); splash(p.pos, 9, 2.6); if (X.W.sys && X.W.sys.ripple) X.W.sys.ripple(V(p.pos.x, X.groundHeight(p.pos.x, p.pos.z), p.pos.z), 6);",
+  "why": "G34: a grey patch blooms back into colour with a ripple"
+ },
+ {
+  "file": "playa.js",
+  "find": "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';\n",
+  "replace": "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';\nimport * as FIRE from './gfx/fire.js?v=1';\nimport { OLD as FIRE_OLD } from './gfx/look.js?v=4';\n",
+  "why": "G33: the shared flames"
+ },
+ {
+  "file": "playa.js",
+  "find": "const s = glow([0xff4a1a, 0xff8a1f, 0xffd27a][i % 3], 4, .8); f.add(s);",
+  "replace": "const s = glow([0xff4a1a, 0xff8a1f, 0xffd27a][i % 3], 4, .8); f.add(s); if (!FIRE_OLD) s.visible = false;",
+  "why": "G33: the Great Campfire burns with tongues instead of round glows (the random draws stay)"
+ },
+ {
+  "file": "playa.js",
+  "find": "const sk = []; for (let i = 0; i < 14; i++)",
+  "replace": "if (!FIRE_OLD) FIRE.torch({ x: p.x, y: 1.2, z: p.z }, 12, .6); const sk = []; for (let i = 0; i < 14; i++)",
+  "why": "G33: the Great Campfire"
+ },
+ {
+  "file": "playa.js",
+  "find": "fire.add(s); return s; })).flat();",
+  "replace": "fire.add(s); if (!FIRE_OLD) { s.visible = false; if (!k) arms.push(FIRE.torch(s, 3.2, .55)); } return s; })).flat();",
+  "why": "G33: a flame at the end of every arm of the Fire Octopus"
+ },
+ {
+  "file": "playa.js",
+  "find": "let roar = 0; const fire = new THREE.Group(),",
+  "replace": "let roar = 0; const arms = [], fire = new THREE.Group(),",
+  "why": "G33: Fire Octopus"
+ },
+ {
+  "file": "playa.js",
+  "find": "b = roar > 0 ? 3.2 : 1; for (const s of F) {",
+  "replace": "b = roar > 0 ? 3.2 : 1; for (const a of arms) a.size += ((roar > 0 ? 9 : 3.2) - a.size) * Math.min(1, dt * 5); for (const s of F) {",
+  "why": "G33: the lever makes all eight roar"
+ }
+]

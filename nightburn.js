@@ -252,8 +252,8 @@ function buildDepot() {
   fd.lamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0xff2a10, emissiveIntensity: 0 })); fd.lamp.position.set(0, 2.42, -.95); g.add(fd.lamp);
   X.scene.add(g); fd.g = g; X.obstacles.push({ x: p.x, z: p.z, r: 1.4 });
   fd.carryMesh = canMesh(); fd.carryMesh.visible = false;
-  // a second, taller fire just for the gas-can burn (the story burn has its own)
-  fd.extra = X.makeFire(0, 0, 21, 125, 1300);
+  // a second, taller fire just for the gas-can burn (the story burn has its own); the flames of gfx/fire.js grow by themselves instead
+  if (!X.FIRE) fd.extra = X.makeFire(0, 0, 21, 125, 1300);
 }
 // the story owns the Man only during its two Man missions and while its own burn is still going (it used to be forever: REVIEW 13)
 const storyBurning = () => isFinite(X.MB) && X.state.time < X.MB + 3;

@@ -77,6 +77,8 @@ export const later = (fn, ms = 2800) => setTimeout(fn, ms);
 export function prize(karma, why, money, what, gun) { if (karma) X().addKarma(karma, why); if (money) X().earn(money, what); if (gun) K.winGun(gun); }
 export const ally = id => { if (!F().allies.includes(id)) F().allies.push(id); };
 export const has = id => F().allies.includes(id);
+// colour comes back to a grey place: rings of paint run outward and it splashes
+export function ripple(p, r = 4) { const s = X().W.sys; if (s && s.ripple) s.ripple(V(p.x, X().groundHeight(p.x, p.z), p.z), r); }
 export function cheer(p, n = 8) { for (let i = 0; i < n; i++) setTimeout(() => X().burst(p.x + R(-35, 35), R(35, 80), p.z + R(-35, 35), pick(PAINT)), i * 220); }
 // shove Phoenix (or the ride) away from a point
 export function shove(p, k, up = 0) {

@@ -4,11 +4,12 @@
 // export initWeapons(api)                 api: { glowMap? }
 // export WEAPONS, START_WEAPON           each weapon has .ammo { mag, spare, max, reload, pack, price }
 // export buildGun(id) -> { g, muzzle, update(dt, t, firing, heat) }   (origin = grip, barrel +Z, meters)
-// export createWeaponSystem(scene, camera) -> { fire, beam, update, muzzleFlash, vent, splat, clear, stats }
+// export createWeaponSystem(scene, camera) -> { fire, beam, update, muzzleFlash, vent, splat, ripple, clear, stats }
 // export weaponSound(id, audioCtx, destination, kind)
 // export hitEffectSprite(effect) -> THREE.Sprite   (sprite.userData.update(dt, t) animates it)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=4';
+import { SAFE, OLD } from './gfx/look.js?v=4';
+import * as VFX from './gfx/vfx.js?v=4';
 import { buildGun3D } from './gunkit.js?v=5';
 import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=5';
 
@@ -321,6 +322,20 @@ function decalAtlas() {
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   });
 }
+// the same pictures as a landscape: alpha = where there is paint, the rest = how thick it lies (round shoulders, thick middle). Tile 0 is a fat blob with
+// arms that end in drops. The rows are turned over, because this picture is not flipped on its way to the card like a canvas is
+function paintAtlas() {
+  return tex('paintAtlas', () => {
+    const N = 512, src = decalAtlas().image, [c, x] = cnv(N, N); x.drawImage(src, 0, 0); x.clearRect(0, 0, 256, 256); x.save(); x.beginPath(); x.rect(0, 0, 256, 256); x.clip(); x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = 'round';
+    x.beginPath(); for (let i = 0; i <= 80; i++) { const a = i / 80 * TAU, r = 60 + 9 * Math.sin(a * 5 + 1) + 6 * Math.sin(a * 8 + 2.2) + 4 * Math.sin(a * 13); x.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } x.fill();
+    for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + R(-.2, .2), l = R(78, 104), w = R(9, 17), d = R(7, 14); x.beginPath(); const px = -Math.sin(a), py = Math.cos(a), X0 = 128 + Math.cos(a) * 48, Y0 = 128 + Math.sin(a) * 48, X1 = 128 + Math.cos(a) * l, Y1 = 128 + Math.sin(a) * l; x.moveTo(X0 + px * w, Y0 + py * w); x.quadraticCurveTo((X0 + X1) / 2 + px * 3, (Y0 + Y1) / 2 + py * 3, X1 + px * d * .5, Y1 + py * d * .5); x.lineTo(X1 - px * d * .5, Y1 - py * d * .5); x.quadraticCurveTo((X0 + X1) / 2 - px * 3, (Y0 + Y1) / 2 - py * 3, X0 - px * w, Y0 - py * w); x.fill(); x.beginPath(); x.arc(X1, Y1, d, 0, TAU); x.fill(); }
+    for (let i = 0; i < 16; i++) { const a = R(0, TAU), r = R(86, 118); x.beginPath(); x.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, R(2.5, 7), 0, TAU); x.fill(); } x.restore();
+    const im = x.getImageData(0, 0, N, N).data, a = new Float32Array(N * N), h = new Float32Array(N * N), out = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) a[i] = h[i] = im[i * 4 + 3] / 255;
+    const blur = w => { const t = new Float32Array(N * N); for (const [sx, sy] of [[1, N], [N, 1]]) { const from = sx === 1 ? h : t, to = sx === 1 ? t : h; for (let k = 0; k < N; k++) { let sum = 0; for (let j = -w; j < N; j++) { if (j + w < N) sum += from[k * sy + (j + w) * sx]; if (j - w - 1 >= 0) sum -= from[k * sy + (j - w - 1) * sx]; if (j >= 0) to[k * sy + j * sx] = sum / (2 * w + 1); } } } };
+    blur(5); blur(5); blur(3); for (let y = 0; y < N; y++) for (let X0 = 0; X0 < N; X0++) { const i = y * N + X0, o = ((N - 1 - y) * N + X0) * 4, e = Math.max(0, h[i] * 2 - .9), v = 255 * Math.min(1, Math.max(0, Math.sqrt(Math.min(1, e)))); out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = a[i] * 255; }
+    const t = new THREE.DataTexture(out, N, N, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  });
+}
 const DECAL_STYLE = { paint: 0, dots: 1, glitter: 2, sun: 3 };
 
 // ============================================================ comic & effect sprites
@@ -478,7 +493,23 @@ export function createWeaponSystem(scene, camera) {
     sh.fragmentShader = 'uniform float uTime; varying float vFade; varying float vGl;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.a *= vFade;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vGl * (.25 + .9*step(.93, fract(sin(dot(floor(vMapUv*180.), vec2(12.9898,78.233)))*43758.5453 + uTime*.7)));`);
   };
-  decMat.customProgramCacheKey = () => 'weaponDecal';
+  if (!OLD) { // paint with body: a raised rim, a darker edge, a wet gloss that dries, and it pops out of a drop when it lands
+    decMat.map = paintAtlas(); decMat.roughness = .34; decMat.envMapIntensity = .35; const flat = decMat.onBeforeCompile;
+    decMat.onBeforeCompile = (sh) => { flat(sh);
+      sh.vertexShader = sh.vertexShader.replace('varying float vFade;', 'varying float vFade; varying float vWet;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float ag = uTime - iBirth, g = clamp( ag / .20, 0., 1. ); transformed.xz *= mix( .25, 1., 1. - pow( 1. - g, 3. ) ) + .10 * sin( g * 3.14159 ); vWet = 1. - smoothstep( 3., 16., ag ); }`);
+      sh.fragmentShader = sh.fragmentShader.replace('varying float vFade;', 'varying float vFade; varying float vWet; float pH = 0.; vec3 pN = vec3( 0., 1., 0. );').replace('#include <map_fragment>', `vec4 pT = texture2D( map, vMapUv ); pH = pT.r; diffuseColor.a *= smoothstep( .35, .65, pT.a ); if ( diffuseColor.a < .01 ) discard;
+      diffuseColor.rgb *= mix( .58, 1.06, smoothstep( .05, .50, pH ) );`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float det = dot( sx, r1 ); vec2 dh = vec2( dFdx( pH ), dFdy( pH ) ) * .085; normal = normalize( abs( det ) * normal - sign( det ) * ( dh.x * r1 + dh.y * r2 ) ); pN = normal; }`)
+        .replace('totalEmissiveRadiance += diffuseColor.rgb * vGl', `
+      #if NUM_DIR_LIGHTS > 0
+      { vec3 h = normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ); float s = max( dot( pN, h ), 0. ); totalEmissiveRadiance += min( directionalLights[ 0 ].color, vec3( 3. ) ) * ( smoothstep( .955, .985, s ) * .20 + pow( s, 14. ) * .05 ) * ( .45 + .55 * vWet ); }
+      #endif
+      totalEmissiveRadiance += diffuseColor.rgb * vGl`);
+    };
+  }
+  decMat.customProgramCacheKey = () => OLD ? 'weaponDecal' : 'weaponDecal2';
   const decMesh = new THREE.InstancedMesh(decGeo, decMat, DEC); decMesh.frustumCulled = false; decMesh.receiveShadow = true; decMesh.renderOrder = 1;
   decMesh.setColorAt(0, _c1.set(0xffffff));
   _m1.makeScale(0, 0, 0); for (let i = 0; i < DEC; i++) decMesh.setMatrixAt(i, _m1);
@@ -493,6 +524,10 @@ export function createWeaponSystem(scene, camera) {
     _v1.copy(point); if (normalUp && normalUp.isVector3) _v1.addScaledVector(normalUp, .02); else _v1.y += .025 + (i % 7) * .002;
     _m1.compose(_v1, _q1, _s1.set(s, 1, s * R(.8, 1.2))); decMesh.setMatrixAt(i, _m1); decMesh.setColorAt(i, _c1.set(color));
     decBirth[i] = time; decTile[i] = tile;
+    if (!OLD && s > .3) {   // a coloured mist and a few flecks jump off where it lands
+      const k = Math.min(1.6, s), m = 1.15; VFX.puff({ x: point.x, y: point.y + .18 * k, z: point.z, vx: R(-.4, .4), vy: .7, vz: R(-.4, .4), size: .55 * k, to: 1.7 * k, life: R(.45, .75), a: .34, r: _c1.r * m, g: _c1.g * m, b: _c1.b * m });
+      for (let j = 0; j < 4; j++) { const a = R(0, TAU); VFX.confetti(point.x, point.y + .1, point.z, Math.cos(a) * R(1.5, 3.4), R(3, 5.5), Math.sin(a) * R(1.5, 3.4), R(.7, 1.2), _c1, point.y); }
+    }
     decMesh.instanceMatrix.needsUpdate = true; decMesh.instanceColor.needsUpdate = true; decGeo.attributes.iBirth.needsUpdate = true; decGeo.attributes.iTile.needsUpdate = true;
   }
 
@@ -504,6 +539,8 @@ export function createWeaponSystem(scene, camera) {
   const rings = Array.from({ length: 8 }, () => { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }); const o = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 48).rotateX(-PI / 2), m); o.visible = false; o.renderOrder = 3; root.add(o); return { o, m, life: 0, age: 0, r: 1, col: new THREE.Color() }; });
   let ringCur = 0;
   const spawnRing = (p, r, color, life = .45, bright = 2) => { const k = rings[ringCur]; ringCur = (ringCur + 1) % rings.length; k.o.position.copy(p); k.o.position.y += .08; k.r = r; k.life = life; k.age = 0; k.col.set(color).multiplyScalar(Math.min(bright, 1.3)); k.o.visible = true; };
+  // colour coming back: three rings of paint run outward one after the other
+  const ripple = (p, r = 4, cols = PAL.splat) => { for (let i = 0; i < 3; i++) setTimeout(() => spawnRing(p, r * (1 - i * .18), cols[(i * 2 + (r * 7 | 0)) % cols.length], .4, 1.2), i * 110); };
   // ---- slowed-time bubbles (the Mirage)
   const timeMat = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -1026,7 +1063,7 @@ export function createWeaponSystem(scene, camera) {
     beamS.on = false; beamS.a = 0; beamMesh.visible = false;
   }
 
-  return { fire, beam, update, muzzleFlash, vent, splat, clear, stats, root, get liveProjectiles() { return alive; } };
+  return { fire, beam, update, muzzleFlash, vent, splat, ripple, clear, stats, root, get liveProjectiles() { return alive; } };
 }
 
 // ============================================================ sound (WebAudio synth, no files)

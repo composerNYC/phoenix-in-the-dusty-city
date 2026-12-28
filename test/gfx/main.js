@@ -74,9 +74,12 @@ app.whenReady().then(async () => {
     await js(`__game.openPause()`); await sleep(1000); await shot('ui-06-pause');
     console.log('ERRORS', JSON.stringify(errs.slice(0, 40))); app.quit(); return;
   }
-  for (const tod of TODS) {
-  const list = VIEWS.filter((v, i) => !(/^moon/.test(v.name) && tod !== TODS[TODS.length - 1]) && (process.env.ONLY ? process.env.ONLY.split(',').includes(v.name) : !v.only && (half === 'A' ? i % 2 === 0 : i % 2 === 1)) && !(v.skip || []).includes(tod));
-  for (const s of list) {
+  const AT = /@/.test(process.env.ONLY || '');
+  for (const tod0 of AT ? [TODS[0]] : TODS) {
+  const list = VIEWS.filter((v, i) => !(/^moon/.test(v.name) && tod0 !== TODS[TODS.length - 1]) && (process.env.ONLY ? process.env.ONLY.split(',').includes(v.name) : !v.only && (half === 'A' ? i % 2 === 0 : i % 2 === 1)) && !(v.skip || []).includes(tod0));
+  // ONLY=burn@night,storm-front@day,bike-dust@gold: several times of day in one run, in the order asked for
+  if (AT) { list.length = 0; for (const o of process.env.ONLY.split(',')) { const [n, t] = o.split('@'), v = VIEWS.find(v => v.name === n); if (v) list.push(Object.assign({}, v, { tod: t || TODS[0] })); else console.log('NO VIEW', n); } }
+  for (const s of list) { const tod = s.tod || tod0;
     const r = await js(prep(s, TIMES[tod])); console.log('ARRIVE', s.name, ((Date.now() - T0) / 1000).toFixed(1) + ' s');
     await sleep(+process.env.WAIT || s.wait || 3800); if (s.after) { await js(s.after); await sleep(1200); }
     // AB=1 (needs QUERY='?gfxkeep'): one frozen moment drawn with the batches and without them; prints how many pixels differ and saves both and the difference
@@ -89,6 +92,7 @@ app.whenReady().then(async () => {
       await js('delete performance.now;__game.state.paused=false;0'); await sleep(500); continue;
     }
     // HOURS=18.2,18.6,19: the same view at each of these hours, pictures only
+    if (process.env.NOMEASURE) { if (s.kick) { await js(s.kick); await sleep(s.kickWait || 200); } for (let i = 1; i < +(process.env.SEQ || 1); i++) { await shot(`${tod}-${s.name}-s${i}`); await sleep(+process.env.GAP || s.gap || 220); } await shot(`${tod}-${s.name}`); if (s.end) await js(s.end); continue; }   // NOMEASURE=1: pictures only
     if (process.env.HOURS) { for (const h of process.env.HOURS.split(',')) { await js(`__game.state.time=${h};0`); await sleep(1600); await shot(`${s.name}-${h}`); } continue; }
     const m = await js(MEASURE);
     if (process.env.TRACE) {   // what the page's main thread does besides the game's own code (layout, painting, garbage): total ms per frame by event
@@ -109,7 +113,10 @@ app.whenReady().then(async () => {
       const wall = (P.endTime - P.startTime) / 1000, frames = (await js('0'), wall / m.ms), top = (O, n) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => (v / frames).toFixed(2) + '  ' + k).join('\n');
       console.log('SELF ms/frame\n' + top(S, 70) + '\nTOTAL ms/frame\n' + top(T, 170)); void f0; void f1;
     }
-    console.log('SHOT', ((Date.now() - T0) / 1000).toFixed(1) + ' s'); await shot(`${tod}-${s.name}`);
+    // a view's kick starts something short-lived; SEQ=6 saves that many pictures in a row (GAP or the view's gap in ms apart) to judge the motion
+    if (s.kick) { await js(s.kick); await sleep(s.kickWait || 200); }
+    if (process.env.SEQ) for (let i = 1; i < +process.env.SEQ; i++) { await shot(`${tod}-${s.name}-s${i}`); await sleep(+process.env.GAP || s.gap || 220); }
+    console.log('SHOT', ((Date.now() - T0) / 1000).toFixed(1) + ' s'); await shot(`${tod}-${s.name}`); if (s.end) await js(s.end);
     console.log('ROW', JSON.stringify(Object.assign({ view: s.name, tod, ok: r, gpuMem: mem() }, m)));
   }
   }
