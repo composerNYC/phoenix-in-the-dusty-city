@@ -75,7 +75,7 @@ html,body{height:100%;margin:0;background:#140a22;overflow:hidden}
 #loader.wait .what{font:400 clamp(24px,4vmin,36px)/1.2 'Rubik Dirt','Rubik',system-ui,sans-serif;animation:ldWait 1.6s ease-in-out infinite}
 #loader.lit .bird{animation:ldRise .95s cubic-bezier(.5,0,.8,.4) forwards}
 #loader.lit .flash{animation:ldFlash 1s ease-out forwards}
-body.calm #loader.lit .flash{animation-name:ldCalm}body.calm #loader .em{animation-duration:9s!important}
+body.calm #loader.lit .flash,#loader.gentle.lit .flash{animation-name:ldCalm}body.calm #loader .em{animation-duration:9s!important}
 #loader.lit .dark{opacity:1}
 #loader.lit .ldtext{opacity:0;transition:opacity .25s}
 #loader.failed .halo,#loader.failed .em,#loader.failed .pct,#loader.failed .tip{display:none}

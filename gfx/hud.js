@@ -152,7 +152,7 @@ function setFlash(on) {
 }
 // the first launch, before the opening film (it has fire and fast colours too): full lights or softer ones? Then done()
 export function askFlash(done) {
-  const el = $('#first'); if (!el) return done(); const calm = X.settings.flash === 'reduced', pick = on => { el.hidden = true; setFlash(on); done(); };
+  const el = $('#first'); if (!el) return done(); const calm = X.settings.flash === 'reduced', pick = on => { el.hidden = true; try { setFlash(on); } catch (e) { console.warn('flash setting', e); } finally { done(); } };
   $('#firstFull').onclick = () => pick(false); $('#firstCalm').onclick = () => pick(true); for (const [id, main] of [['#firstFull', !calm], ['#firstCalm', calm]]) $(id).classList.toggle('ghost', !main);
   el.hidden = false; $(calm ? '#firstCalm' : '#firstFull').focus({ preventScroll: true });
 }
@@ -175,6 +175,6 @@ export function init(ctx) {
   // on a touch screen a tap on a mission ticket opens it again
   const tl = $('#tl'); if (tl) tl.addEventListener('pointerdown', e => { const q = e.target.closest('.quest'), k = q && tickets.get(q); if (k) k.open = T > k.open ? T + CAPS.mission : T - 1; });
   last = performance.now();
-  setInterval(() => { const t = performance.now(), dt = Math.min(.5, (t - last) / 1000); last = t; if (document.hidden) return; try { step(dt); } catch (e) { console.warn('hud', e); } }, 200);
+  setInterval(() => { const t = performance.now(), dt = Math.min(.5, (t - last) / 1000); last = t; if (document.hidden) { fpsF = 0; return; } try { step(dt); } catch (e) { console.warn('hud', e); } }, 200);
 }
 export const _dbg = { K, tickets, get T() { return T; }, skip(s) { T += s; }, forget() { used = {}; } };

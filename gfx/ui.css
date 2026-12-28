@@ -473,14 +473,23 @@ body.touch #gps b{white-space:normal;font-size:13px;line-height:1.2}
   body.touch #tl{top:calc(58px + env(safe-area-inset-top,0px));width:calc(100vw - 150px)}
   body.touch #purse{margin-bottom:148px}body.touch #tr>:is(#wantedbox,.tag){margin-right:0}
   body.touch #tl .quest p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-  body.touch:has(#wantedbox.looking) #tl .quest p,body.touch:has(.tag.show) #tl .quest p,body.touch:has(#gps:not([hidden])) #tl .quest p,body.touch.bossfight #tl .quest p{display:none}   /* only the title while something else needs the room */
-  body.touch #topc,body.touch:has(#gps:not([hidden])) #topc,body.touch.bossfight #topc{top:calc(330px + env(safe-area-inset-top,0px));width:calc(100vw - 32px)}
+  /* only the title while something else needs the room (the :has() rules stand alone, see above) */
+  body.touch.bossfight #tl .quest p{display:none}
+  body.touch:has(#wantedbox.looking) #tl .quest p,body.touch:has(.tag.show) #tl .quest p,body.touch:has(#gps:not([hidden])) #tl .quest p{display:none}
+  body.touch #topc,body.touch.bossfight #topc{top:calc(330px + env(safe-area-inset-top,0px));width:calc(100vw - 32px)}
+  body.touch:has(#gps:not([hidden])) #topc{top:calc(330px + env(safe-area-inset-top,0px));width:calc(100vw - 32px)}
   body.touch #toasts .toast:nth-last-child(n+3){display:none}
   body.touch #gps,body.touch #bossbar{top:calc(262px + env(safe-area-inset-top,0px));min-width:0;max-width:calc(100vw - 32px)}
   body.touch .ttop{top:auto;bottom:calc(196px + env(safe-area-inset-bottom,0px));left:auto;right:16px;transform:none}
   body.touch #botc{left:16px;right:16px;bottom:calc(240px + env(safe-area-inset-bottom,0px))}
   body.touch #speedo{right:auto;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(158px + env(safe-area-inset-bottom,0px))}
 }
+/* a narrow phone on its side: Phone, Map and Pause stand right of the purse, not on it */
+@media (max-width:780px) and (orientation:landscape){
+  body.touch .ttop{left:calc(300px + env(safe-area-inset-left,0px));transform:none;gap:6px}body.touch .ttop button{padding:0 9px}
+}
+/* a very low one: the speedometer moves over the stick, away from the Rangers and tags on the right */
+@media (max-height:400px) and (orientation:landscape){body.touch #speedo{right:auto;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(158px + env(safe-area-inset-bottom,0px))}}
 /* a phone on its side: panels use the width */
 @media (max-height:480px){
   #pause .card{max-width:760px;grid-template-columns:1fr auto;align-items:end;background-size:100% 52px,auto;padding:12px 22px 14px}

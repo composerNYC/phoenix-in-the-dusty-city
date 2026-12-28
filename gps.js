@@ -175,7 +175,7 @@ function places() {
   const L = [], add = (cat, id, name, icon, col, pos, o) => { if (pos) L.push(Object.assign({ cat, id, name, icon, col, pos: { x: pos.x, z: pos.z }, r: 10 }, o)); };
   const { RG, GIVERS, JOB_INFO } = X;
   add('main', 'man', 'The Man', '🔥', '#ffb35a', X.clockPos(6, 36), { major: 1, r: 18, sub: 'the center of everything' });
-  add('main', 'temple', 'The Temple', '🛕', '#e8c890', X.TEMPLE, { major: 1, r: 20, sub: '12:00, out on the playa' });
+  add('main', 'temple', 'The Temple', '🛕', '#e8c890', X.state.templeBurnt ? { x: X.TEMPLE.x, z: X.TEMPLE.z + 40 } : X.TEMPLE, { major: 1, r: 20, sub: '12:00, out on the playa' });
   add('main', 'stadium', 'Stone Stadium', '⚽', '#57c26a', X.STADIUM.pos, { major: 1, r: 34, sub: 'soccer field · the Stone Cup' });
   add('main', 'camp', 'Camp Lost Unicorn', '🦄', '#ff8fcf', X.CAMP, { major: 1, r: 14, sub: 'your camp · 7:15 & Dune' });
   add('main', 'center', 'Center Camp', '☕', '#e6dcc3', X.CENTER, { major: 1, r: 20, sub: '6:00 & Esplanade' });

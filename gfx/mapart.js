@@ -141,7 +141,7 @@ export function letters(ctx, S, k, cx, cz) {
   ctx.font = `400 ${Math.round(19 * dpr * f)}px 'Rubik Dirt', Rubik, sans-serif`;
   if (z > .34) for (let t = 2; t <= 10; t++) write(t + ':00', ...at(t, 469), 5);
   if (X.BIG) for (let t = 1; t <= 12; t++) write(t + ':00', ...at(t, X.BIG.R1 + 40), 5);
-  if (z > .6 && X.WALKIN) { ctx.font = `700 ${Math.round(12 * dpr * f)}px Rubik, system-ui, sans-serif`; write('Walk-in Camping', ...at(6, X.WALKIN.r1 + 22), 4); }
+  if (z > .55 && X.WALKIN) { ctx.font = `700 ${Math.round(12 * dpr * f)}px Rubik, system-ui, sans-serif`; write('Walk-in Camping', ...at(6, X.WALKIN.r1 + 22), 4); }
   const names = X.STREETS.concat(X.BIG && z > .45 ? X.BIG.STREETS : []), hs = z > 1.1 ? [5.75, 2.25, 9.75] : [5.75];
   ctx.font = `700 ${Math.round(12 * dpr)}px Rubik, system-ui, sans-serif`;
   if (z > .4) names.forEach(([name, r], i) => { if (z < .75 && i % 2) return; for (const t of hs) { const [x, y] = at(t, r); let a = t / 12 * TAU - Math.PI; while (a > Math.PI / 2) a -= Math.PI; while (a < -Math.PI / 2) a += Math.PI; ctx.save(); ctx.translate(x, y); ctx.rotate(a); if (x > -60 && y > -40 && x < S + 60 && y < S + 40) { ctx.lineWidth = 4 * dpr; ctx.strokeText(name, 0, 0); ctx.fillText(name, 0, 0); } ctx.restore(); } });
