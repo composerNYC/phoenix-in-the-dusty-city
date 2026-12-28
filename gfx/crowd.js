@@ -116,12 +116,13 @@ let S = null;   // what this file remembers about everyone
 export function build(ctx) {
   X = ctx; const n = X.folk.length, W = 11, T = new Float32Array(n * W * 4), kind = new Uint8Array(n), kindN = [0, 0, 0, 0, 0], F32 = () => new Float32Array(n), U8 = () => new Uint8Array(n); let nHead = 0, nHat = 0, nMask = 0;
   const tints = X.tints.map(c => new THREE.Color(c)), skins = X.skins.map(c => new THREE.Color(c)), scale = KINDS.map(k => X.templ[k].scale), white = new THREE.Color(1, 1, 1);
-  S = { n, kind, scale, add: U8(), mask: U8(), clip: U8().fill(255), prev: F32(), blend: F32(), ph: F32(), sp: F32(), lx: F32(), lz: F32(), seen: F32().fill(-9), rate: F32(), dance: U8(), stand: U8(), r0: F32(), r1: F32(), mix: F32() };
+  S = { n, kind, scale, tall: F32().fill(1), add: U8(), mask: U8(), clip: U8().fill(255), prev: F32(), blend: F32(), ph: F32(), sp: F32(), lx: F32(), lz: F32(), seen: F32().fill(-9), rate: F32(), dance: U8(), stand: U8(), r0: F32(), r1: F32(), mix: F32() };
   X.folk.forEach((f, i) => {
     const k = kind[i] = Math.floor(h01(i, 1) * 5), tint = j => tints[Math.floor(h01(i, j) * tints.length)], put = (s, c, worn) => { const o = (i * W + s) * 4; T[o] = c.r; T[o + 1] = c.g; T[o + 2] = c.b; T[o + 3] = worn ? 1 : 0; }; kindN[k]++;
     const odd = f.head > 0, own = k >= 1 && k <= 3 && !odd && h01(i, 5) < .74, bare = !odd && !own && k !== 4, extra = bare ? { 1: 1, 3: 2, 4: 3, 6: 4 }[f.hat] || 0 : 0, skin = skins[f.skin];
     put(0, white, h01(i, 6) < .4); put(1, tint(2), 1); put(2, tint(3), h01(i, 7) < .8); put(3, tint(4), own); put(4, skin, 1); put(5, skin, !odd); put(6, f.glow, 1); put(7, white, 1); put(8, odd ? tint(2) : tint(4), 1);
     const H = D.figures[k].head, half = H.w / 2, m = f.mask >= 0 && !odd, w = H.w * .82, o = (i * W + 9) * 4; T.set([(H.y[0] + H.y[1]) / 2, (H.z[0] + H.z[1]) / 2, half, odd ? f.head - 1 : extra - 1, (H.y[0] + H.y[1]) / 2 + w * 1.12 * .04, H.z[1] + .015 / scale[k], w, Math.max(0, f.mask)], o);
+    if (k === 3 && !own) S.tall[i] = 1.3;   // the mage is measured with the tall hat on and is a small person: without it, as tall as the others (as Phoenix is)
     S.add[i] = odd ? 1 : extra ? 2 : 0; S.mask[i] = m ? 1 : 0; if (odd) nHead++; if (extra) nHat++; if (m) nMask++;
     S.ph[i] = h01(i, 8); S.rate[i] = .88 + h01(i, 9) * .24; S.dance[i] = Math.floor(h01(i, 10) * 4); S.stand[i] = h01(i, 11) < .5 ? 0 : 1;
   });
@@ -167,12 +168,12 @@ export function cull(c) {
   for (let i = 0; i < n; i++) {
     if (!c.active(i)) continue; const x = c.X[i], z = c.Z[i], dd = (x - cp.x) ** 2 + up + (z - cp.z) ** 2; if (dd > max) continue;
     _sp.center.set(x, 1, z); _sp.radius = 1.6; const seen = _fr.intersectsSphere(_sp), shade = cast && dd < sh && (seen || dd < 625); if (!seen && !shade) continue;   // someone behind the camera can still throw a shadow into the picture
-    move(i, x, z, c.mode[i], c.cheer[i] > 0, t); const k = S.kind[i], y = c.size[i] * S.scale[k], co = Math.cos(c.H[i]) * y, si = Math.sin(c.H[i]) * y;
+    move(i, x, z, c.mode[i], c.cheer[i] > 0, t); const k = S.kind[i], y = c.size[i] * S.scale[k] * S.tall[i], co = Math.cos(c.H[i]) * y, si = Math.sin(c.H[i]) * y;
     if (seen) { const l = dd < d0 ? 0 : dd < d1 ? 1 : 2; push(body[l][k], i, x, z, co, si, y); if (S.add[i]) push(S.add[i] === 1 ? heads : hats, i, x, z, co, si, y); if (S.mask[i] && dd < mr) push(masks, i, x, z, co, si, y); if (l === 2) continue; }
     if (shade) S.near[k][S.nearN[k]++] = i;
   }
   for (const im of meshes) im.userData.crowd.n = im.userData.crowd.sh;
-  for (let k = 0; k < 5; k++) for (let j = 0; j < S.nearN[k]; j++) { const i = S.near[k][j], y = c.size[i] * S.scale[k]; push(body[2][k], i, c.X[i], c.Z[i], Math.cos(c.H[i]) * y, Math.sin(c.H[i]) * y, y); }
+  for (let k = 0; k < 5; k++) for (let j = 0; j < S.nearN[k]; j++) { const i = S.near[k][j], y = c.size[i] * S.scale[k] * S.tall[i]; push(body[2][k], i, c.X[i], c.Z[i], Math.cos(c.H[i]) * y, Math.sin(c.H[i]) * y, y); }
   for (const im of meshes) { const u = im.userData.crowd, w = u.sh; im.count = u.n; im.visible = w > 0 || warm > 0; if (!w) continue; for (const [a, k] of [[im.instanceMatrix, 16], [u.who, 4]]) { a.clearUpdateRanges(); a.addUpdateRange(0, w * k); a.needsUpdate = true; } }
   if (warm > 0) warm--;   // the first pictures (behind the loading screen) make every shader, also of lists nobody is in yet
 }
