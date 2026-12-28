@@ -20,7 +20,7 @@ export function dome(me) {
   const u = { op: { value: 0 }, uT: VFX.CLOCK, uLow: V3(), uHigh: V3(), uSun: V3(), uSunC: V3() };
   me.material = own({ side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform sampler2D uNoise; uniform float op, uT; uniform vec3 uLow, uHigh, uSun, uSunC; varying vec3 vD;
-void main() { vec3 d = normalize( vD ); float y = max( d.y, 0. ), an = atan( d.x, d.z ) / 6.2832;
+void main() { vec3 d = normalize( vD ); float y = max( d.y, 0. ), an = atan( d.x, d.z + 1e-5 ) / 6.2832;
   float n = texture2D( uNoise, vec2( an * 2. - uT * .012, y * .55 - uT * .004 ) ).r * .6 + texture2D( uNoise, vec2( an * 1. - uT * .026, y * .9 + .4 ) ).a * .4;
   float up = smoothstep( .015, .75, y + ( n - .45 ) * .5 * smoothstep( .0, .12, y ) ); vec3 c = mix( uLow, uHigh, up );
   float s = max( dot( d, uSun ), 0. ); c += uSunC * ( pow( s, 7. ) * .30 + smoothstep( .9975, .9990, s ) * .30 ) * ( .7 + .6 * n );
@@ -42,7 +42,7 @@ void main() { float u = position.x, v = position.y, seed = iL * 3.7, h = ( 118. 
 const FFS = `uniform sampler2D uNoise; uniform float uT, uK; uniform vec3 uLit, uMid, uDark; uniform vec2 uL; varying vec4 vP; varying vec2 vW;
 #include <common>
 #include <fog_pars_fragment>
-float bil( vec2 p ) { float a = texture2D( uNoise, p ).r, b = texture2D( uNoise, p * 2.3 + .37 ).r; return 1. - abs( a * 2. - 1. ) * .9 - abs( b * 2. - 1. ) * .35; }
+float bil( vec2 p ) { float a = texture2D( uNoise, p ).r, b = texture2D( uNoise, p * 2.3 + .37 ).r; return min( abs( a - .5 ) * 3.4, 1. ) * .72 + min( abs( b - .5 ) * 3.4, 1. ) * .34; }   // round heaps with creases between them
 void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 9. ) * .0020 + vec2( vP.w * .31, - uT * .006 ); float h = bil( p ), e = bil( p + uL * .022 );
   float edge = vP.z + ( .55 - h ) * .34, a = ( 1. - smoothstep( .74, .92, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
   float k = clamp( .48 + ( h - e ) * 2.2 + ( vP.z - .42 ) * 1.0, 0., 1. ); k = mix( k, smoothstep( .36, .64, k ), .35 );

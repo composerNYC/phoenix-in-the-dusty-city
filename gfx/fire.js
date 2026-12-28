@@ -67,7 +67,12 @@ void main() {
   vec3 toCam = cameraPosition - ( base + axis * h * .5 ), side = cross( axis, toCam ); float sl = length( side ); side = sl > 1e-3 ? side / sl : vec3( 1., 0., 0. );
   axis = normalize( axis + vec3( viewMatrix[ 0 ].y, viewMatrix[ 1 ].y, viewMatrix[ 2 ].y ) * .30 );
   float tt = uT * sway, bend = ( sin( tt * 1.9 + seed * 44. - v * 2.6 ) * .30 * v * v + sin( tt * 1.13 + seed * 71. ) * .34 * v * v * v ) * min( w * 1.5, h * .42 );
-  float body = mix( .74, 1., smoothstep( 0., .26, v ) ) * mix( 1., pow( max( 1. - v, 0. ), .62 ), smoothstep( .18, 1., v ) );
+  #ifdef JET
+    float foot_ = sqrt( smoothstep( 0., .34, v ) );   // a drop with a round end, not cut off flat
+  #else
+    float foot_ = mix( .74, 1., smoothstep( 0., .26, v ) );
+  #endif
+  float body = foot_ * mix( 1., pow( max( 1. - v, 0. ), .62 ), smoothstep( .18, 1., v ) );
   vec3 P = base + axis * h * v + side * ( u * w * .5 * ( body + .10 ) + bend );
   vec4 mvPosition = viewMatrix * vec4( P, 1. ); gl_Position = projectionMatrix * mvPosition;
   vU = vec2( u, v ); vF = vec4( seed, burnt, h, clamp( w * .35, .08, 3. ) );
@@ -117,7 +122,7 @@ export function fire(o) {
     if (f.intensity <= 0 && f.k < .003) { if (me.visible) { me.visible = false; light.intensity = 0; f.alive = false; f.k = 0; } return; }
     f.k += (f.intensity - f.k) * Math.min(1, dt * 1.6); f.alive = true; me.visible = true;
     const want = Math.round(q().fire * (calm ? .7 : 1)); if (want !== n) { n = want; for (let i = 0; i < N; i++) A[i * 4 + 1] = i / n; geo.attributes.iA.needsUpdate = true; geo.instanceCount = n; }
-    const t = performance.now() * .001, breath = SAFE.flame(t * (calm ? .55 : .8), .16, o.x); mat.uniforms.uFire.value.set(f.k, o.radius, H, pace);
+    const t = CLOCK.value, breath = SAFE.flame(t * (calm ? .55 : .8), .16, o.x); mat.uniforms.uFire.value.set(f.k, o.radius, H, pace);
     light.intensity = f.k * (calm ? 8200 : 11900) * breath; f.glow = f.k * breath;
     // embers: a steady stream that rides the hot air up and out
     ember += dt * Math.min(1.3, f.k) * (calm ? 9 : 46) * Math.min(1, q().particles / 2000); const far = o.camera.position.distanceToSquared(light.position) > 900 * 900; if (far) ember = 0;
@@ -144,8 +149,8 @@ varying vec2 vUvA; varying vec4 vS; varying vec2 vDn, vKy;   // vS: how thick, h
 #include <fog_pars_vertex>
 void main() {
   float p = fract( uT / uTurn + iA.x ), cyc = floor( uT / uTurn + iA.x ), a = fract( sin( ( iA.x * 91. + cyc ) * 12.9898 ) * 43758.5453 ) * 6.2832, up = ( 1. - pow( 1. - p, 1.45 ) ) * uAt.w * 17.;
-  float on = smoothstep( iA.y * .8, iA.y * .8 + .25, uPow ), s = uAt.w * mix( 1.15, 5.2, pow( p, .75 ) ) * iA.z;
-  vec3 c = vec3( uAt.x + cos( a ) * uAt.w * ( .45 + p * .9 ), uAt.y + up, uAt.z + sin( a ) * uAt.w * ( .45 + p * .9 ) ); c.xz += uWind * ( up + up * up * .0042 );
+  float on = smoothstep( iA.y * .8, iA.y * .8 + .25, uPow ), s = uAt.w * mix( 1.5, 5.6, pow( p, .75 ) ) * iA.z;
+  vec3 c = vec3( uAt.x + cos( a ) * uAt.w * ( .35 + p * .8 ), uAt.y + up, uAt.z + sin( a ) * uAt.w * ( .35 + p * .8 ) ); c.xz += uWind * ( up + up * up * .0042 );
   float r = iA.w + ( iA.x - .5 ) * p * 2.2, C = cos( r ), S = sin( r ); vec2 q = position.xy * s; vec4 mvPosition = viewMatrix * vec4( c, 1. ); mvPosition.xy += vec2( C * q.x - S * q.y, S * q.x + C * q.y ); gl_Position = projectionMatrix * mvPosition;
   float id = floor( iA.x * 3.99 ); vUvA = ( uv + vec2( mod( id, 2. ), floor( id / 2. ) ) ) * .5;
   // where 'down' and the key light are, seen from the turned picture
@@ -154,28 +159,28 @@ void main() {
   #include <fog_vertex>
 }`;
 const SFS = `
-uniform sampler2D map; uniform vec3 uLit, uDark, uHot; varying vec2 vUvA, vDn, vKy; varying vec4 vS;
+uniform sampler2D map; uniform vec3 uLit, uDark, uHot; uniform float uThick; varying vec2 vUvA, vDn, vKy; varying vec4 vS;
 #include <common>
 #include <fog_pars_fragment>
 void main() {
-  vec4 t = texture2D( map, vUvA ); float cut = vS.w * .26, a = smoothstep( cut, cut + .42, t.a ) * vS.x; if ( a < .006 ) discard;
-  vec2 n = t.rg * 2. - 1.; float k = smoothstep( -.25, .8, dot( n, vKy ) + .22 ), g = smoothstep( -.15, .75, dot( n, vDn ) + .12 );
-  vec3 c = mix( uDark, uLit, mix( k, smoothstep( .38, .62, k ), .5 ) ) * ( .80 + .36 * t.b );
-  float h = vS.y * mix( g, smoothstep( .30, .58, g ), .6 ) + vS.y * vS.y * .35; c = mix( c, uHot * vec3( 1., .62 + .38 * h, .6 + .4 * h ), clamp( h, 0., 1. ) );
+  vec4 t = texture2D( map, vUvA ); float cut = vS.w * .18, a = smoothstep( cut, cut + .75, t.a * ( .30 + .85 * smoothstep( .04, .62, t.b ) ) ) * vS.x; if ( a < .006 ) discard;   // thick in the middle, nothing at the rim: the heaps melt into one another
+  vec2 n = t.rg * 2. - 1.; float k = smoothstep( -.6, .95, dot( n, vKy ) + .15 ), g = smoothstep( -.5, .9, dot( n, vDn ) + .10 );
+  vec3 c = mix( uDark, uLit, k ) * ( .86 + .24 * t.b );
+  float h = vS.y * g * ( .55 + .45 * t.b ) + vS.y * vS.y * .35; c = mix( c, uHot * vec3( 1., .62 + .38 * h, .6 + .4 * h ), clamp( h, 0., 1. ) );
   gl_FragColor = vec4( c, 1. );
   #include <fog_fragment>
-  gl_FragColor.a = a * .92;
+  gl_FragColor.a = a * uThick;
 }`;
 export function smoke(o) {
   const N = 40, geo = new THREE.InstancedBufferGeometry(), A = new Float32Array(N * 4); geo.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
   for (let i = 0; i < N; i++) A.set([(i * .61803) % 1, 0, R(.85, 1.2), R(0, TAU)], i * 4); geo.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
-  const u = Object.assign({}, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uT: CLOCK, uPow: { value: 0 }, uTurn: { value: o.calm ? 30 : 21 }, uAt: { value: new THREE.Vector4(o.x, o.base * (o.calm ? 1.1 : .62), o.z, o.radius * 1.3) }, uWind: { value: WIND.clone().multiplyScalar(3.4) }, uKey: { value: new THREE.Vector3(0, 1, 0) }, map: { value: VFX.puffPicture() }, uLit: { value: new THREE.Vector3() }, uDark: { value: new THREE.Vector3() }, uHot: { value: new THREE.Vector3() } });
+  const u = Object.assign({}, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uT: CLOCK, uPow: { value: 0 }, uTurn: { value: o.calm ? 30 : 21 }, uAt: { value: new THREE.Vector4(o.x, o.base * (o.calm ? 1.7 : .62), o.z, o.radius * (o.calm ? 1.6 : 1.3)) }, uThick: { value: o.calm ? .72 : .66 }, uWind: { value: WIND.clone().multiplyScalar(3.4) }, uKey: { value: new THREE.Vector3(0, 1, 0) }, map: { value: VFX.puffPicture() }, uLit: { value: new THREE.Vector3() }, uDark: { value: new THREE.Vector3() }, uHot: { value: new THREE.Vector3() } });
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: SVS, fragmentShader: SFS, transparent: true, depthWrite: false, fog: true }); m.onBeforeCompile = sh => VFX.air(sh); m.userData.fxWrapped = true; const me = mesh(geo, m, 'fire smoke', 2); o.scene.add(me);
   let n = 0; const s = { intensity: 0, alive: false, k: 0, update(dt) {
     if (s.intensity <= .02 && s.k < .02) { me.visible = false; s.alive = false; return; }
-    s.k += (Math.min(1, s.intensity * 1.6) - s.k) * Math.min(1, dt * .28); s.alive = true; me.visible = true; u.uPow.value = s.k;
+    s.k += (Math.min(1, s.intensity * 1.6) - s.k) * Math.min(1, dt * .45); s.alive = true; me.visible = true; u.uPow.value = s.k;
     const want = [12, 20, 28, 38][q().level]; if (want !== n) { n = want; for (let i = 0; i < N; i++) A[i * 4 + 1] = i / n; geo.attributes.iA.needsUpdate = true; geo.instanceCount = n; }
-    const d = E.day, S = AIR.fxShade.value, K = E.key, k = Math.min(1, s.intensity) * SAFE.flame(performance.now() * .001 * .7, .14, 5);
+    const d = E.day, S = AIR.fxShade.value, K = E.key, k = Math.min(1, s.intensity) * SAFE.flame(CLOCK.value * .7, .14, 5);
     u.uKey.value.copy(E.keyDir); u.uLit.value.set(.046 + .40 * d * (.6 + .4 * K.r), .040 + .36 * d * (.6 + .4 * K.g), .078 + .34 * d * (.6 + .4 * K.b)); u.uDark.value.set(.010 + .17 * d + S.r * .10, .008 + .13 * d + S.g * .10, .020 + .15 * d + S.b * .10);
     const hot = k * (.30 + .70 * E.night) * (o.calm ? .75 : 1), warm = (.06 + hot) * E.night;   // at night the whole column is a warm brown that stands out from the sky, brightest underneath
     u.uLit.value.x += .30 * warm; u.uLit.value.y += .135 * warm; u.uLit.value.z += .115 * warm; u.uDark.value.x += .115 * warm; u.uDark.value.y += .040 * warm; u.uDark.value.z += .055 * warm; u.uHot.value.set(1.05 * hot + .10 * d, .33 * hot + .05 * d, .085 * hot + .03 * d);
@@ -200,15 +205,17 @@ export function breath(x, y, z, k = 1) {
   if (q().level > 0) for (let i = 0; i < 2; i++) VFX.puff({ x, y: y + (6.5 + i * 2) * k, z, vx: R(-.6, .9), vy: R(1.8, 3), vz: R(-.6, .6), size: 1.7 * k, to: 4.6 * k, life: R(1.8, 2.6), a: .26, r: .20, g: .16, b: .20, late: .45 + i * .12, air: true });
 }
 export function torch(at, size = 1, wide = .62) { const t = { at, size, wide, on: 1, seed: (lit.length * .37) % 1 }; lit.push(t); return t; }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), near = [], byDist = (a, b) => a.d - b.d;
 export function tick(cam) {
   if (!jets) return; jets.me.visible = jetEnd > CLOCK.value;
   if (jetHi >= 0) { for (const k in jets.at) VFX.send(jets.at[k], jetLo, jetHi); jetLo = 1e9; jetHi = -1; }
   let n = 0; const A = torches.at.iA.array, B = torches.at.iB.array;
-  for (const t of lit) { if (n > TORCHES - 3) break; if (!(t.on > .01)) continue; if (t.at.isObject3D) { _v.setFromMatrixPosition(t.at.matrixWorld); let o = t.at.parent, v = true; while (o) { v = v && o.visible; o = o.parent; } if (!v) continue; } else _v.set(t.at.x, t.at.y, t.at.z);
-    const d = _v.distanceTo(cam), far = 70 + t.size * 60; if (d > far) continue; const s = t.size * Math.min(1, (far - d) / 12);
+  near.length = 0; for (const t of lit) { if (!(t.on > .01)) continue; if (t.at.isObject3D) { _v.setFromMatrixPosition(t.at.matrixWorld); let o = t.at.parent, v = true; while (o) { v = v && o.visible; o = o.parent; } if (!v) continue; } else _v.set(t.at.x, t.at.y, t.at.z);
+    const d = _v.distanceTo(cam), far = 70 + t.size * 60; if (d > far) continue; t.d = d; t.x = _v.x; t.y = _v.y; t.z = _v.z; near.push(t); }
+  if (near.length * 3 > TORCHES) near.sort(byDist);   // too many: the far ones wait
+  for (const t of near) { if (n > TORCHES - 3) break; const d = t.d, far = 70 + t.size * 60, s = t.size * Math.min(1, (far - d) / (far * .15));
     // three tongues: a tall one, a wide low one, a small wild one
-    for (let j = 0; j < 3; j++) { const k = n++ * 4, w = [1, 1.15, .55][j] * t.wide * s, h = [1.25, .78, 1.0][j] * s, a = t.seed * 9 + j * 2.1; A[k] = (t.seed + j * .31) % 1; A[k + 1] = w; A[k + 2] = h; A[k + 3] = t.on; B[k] = _v.x + Math.cos(a) * .13 * j * s * t.wide; B[k + 1] = _v.y; B[k + 2] = _v.z + Math.sin(a) * .13 * j * s * t.wide; } }
+    for (let j = 0; j < 3; j++) { const k = n++ * 4, w = [1, 1.15, .55][j] * t.wide * s, h = [1.25, .78, 1.0][j] * s, a = t.seed * 9 + j * 2.1; A[k] = (t.seed + j * .31) % 1; A[k + 1] = w; A[k + 2] = h; A[k + 3] = t.on; B[k] = t.x + Math.cos(a) * .13 * j * s * t.wide; B[k + 1] = t.y; B[k + 2] = t.z + Math.sin(a) * .13 * j * s * t.wide; } }
   torches.me.visible = n > 0; torches.g.instanceCount = n; if (n) for (const k of ['iA', 'iB']) { const a = torches.at[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
 }
 // a cloud of points as billows: every point is a lump of smoke or fire from the puff picture, turned its own way, lit from the side the light is on

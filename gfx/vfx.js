@@ -187,7 +187,7 @@ void main() {
   vec4 a = viewMatrix * vec4( p0, 1. ), b = viewMatrix * vec4( p1, 1. ), mvPosition = b; vec2 d = b.xy - a.xy; float l = length( d ), w = max( size, - b.z * uPx ); vec2 dir = l > 1e-4 ? d / l : vec2( 0., 1. );
   mvPosition.xyz = mix( a.xyz, b.xyz, uv.y ); mvPosition.xy += dir * ( uv.y - .5 ) * w * 2. + vec2( dir.y, - dir.x ) * position.x * 2. * w; gl_Position = projectionMatrix * mvPosition;
   vL = l / w; vU = vec2( position.x * 2., uv.y * ( vL + 2. ) - 1. );   // measured in half widths, so both ends are round however short it is
-  vec3 col = iC.rgb; float f = ( 1. - k * k ) * smoothstep( 0., .06, age );
+  vec3 col = iC.rgb; float f = ( 1. - k * k ) * smoothstep( 0., .10, age );
   if ( kind > 2.5 ) { col = mix( vec3( 1.15, .66, .16 ), vec3( .95, .24, .03 ), smoothstep( .1, .5, k ) ); col = mix( col, vec3( .55, .05, .03 ), smoothstep( .5, 1., k ) ); }
   else if ( kind > .5 && kind < 1.5 ) col = mix( col, vec3( 1.2, .55, .12 ), k * .8 );
   vC = vec4( col, f * min( 1., size / max( - b.z * uPx, 1e-4 ) + .35 ) );
@@ -206,10 +206,12 @@ export function ember(x, y, z, vx, vy, vz, life, size = .08) { if (sparks) spark
 export function spark(x, y, z, vx, vy, vz, life, c, kind = 2, size = .1, late = 0) { if (sparks) sparks.put(W(x, y, z, CLOCK.value + late, vx, vy, vz, life, c.r, c.g, c.b, kind + Math.min(.49, size * .5))); }
 
 // one burst. shape: 0 a ball, 1 a willow of long gold tails, 2 a ring with a small ball in it, 3 a palm of thick arms, 4 a heart, 5 a star. The last two always face the camera
-const _w = new THREE.Color(), _g = new THREE.Color(1.25, .72, .20), _r = new THREE.Vector3(), _u = new THREE.Vector3();
-export const SHAPES = 6;
+const _w = new THREE.Color(), _white = new THREE.Color(1, 1, 1), _g = new THREE.Color(1.25, .72, .20), _r = new THREE.Vector3(), _u = new THREE.Vector3();
+export const SHAPES = 6; let shell = -99;
+export const show = () => clamp((shell + 3.4 - CLOCK.value) / 1.2, 0, 1);   // 1 while fireworks fill the sky (nightburn.js dims its sky writing for them)
 export function firework(x, y, z, c, shape = Math.floor(rnd() * SHAPES), k = 1) {
-  if (!sparks) return; const n = Math.round([44, 74, 118, 150][q().level] * (shape === 3 ? .62 : 1)), big = 30 * k; _w.copy(c).lerp(new THREE.Color(1, 1, 1), .55); const e = X.camera.matrixWorld.elements; _r.set(e[0], 0, e[2]).normalize(); _u.set(0, 1, 0); const tilt = rnd() * TAU, ty = rnd() * 1.2;
+  if (!sparks) return; if (y > 45) shell = CLOCK.value; k *= 1 + .8 * clamp((Math.hypot(x - X.camera.position.x, y - X.camera.position.y, z - X.camera.position.z) - 90) / 190, 0, 1);   // far shells are bigger ones, as at a real show
+  const n = Math.round([44, 74, 118, 150][q().level] * (shape === 3 ? .62 : 1)), big = 30 * k; _w.copy(c).lerp(_white, .55); const e = X.camera.matrixWorld.elements; _r.set(e[0], 0, e[2]).normalize(); _u.set(0, 1, 0); const tilt = rnd() * TAU, ty = rnd() * 1.2;
   for (let i = 0; i < n; i++) {
     let dx, dy, dz, s = big * (.93 + rnd() * .12), life = 1.5 + rnd() * .5, kind = 0, col = c, size = .74 * k; const h = Math.acos(1 - 2 * (i + .5) / n), a = i * 2.39996 + tilt; dx = Math.sin(h) * Math.cos(a); dy = Math.cos(h); dz = Math.sin(h) * Math.sin(a);   // evenly spread over a ball
     if (shape === 0) { if (i % 3 === 0) { s *= .52; col = _w; } }
@@ -230,11 +232,11 @@ attribute vec4 iP, iV, iC; uniform float uT; uniform vec3 uKey; uniform vec2 uTi
 void main() {
   float age = uT - iP.w, k = age / iV.w; if ( k < 0. || k >= 1. ) { gl_Position = vec4( 2., 2., 2., 1. ); return; }
   float s = fract( iP.x * 7.13 + iP.z * 3.7 + iP.w * 11.3 + iV.x ), e = ( 1. - exp( - 2.1 * age ) ) / 2.1, fall = 1.1 + s * 1.1; vec3 p = iP.xyz + iV.xyz * e; p.y -= fall * ( age - e ); float hang = min( 1., age * .7 );
-  p.xz += vec2( sin( age * ( 2.1 + s * 2. ) + s * 40. ), cos( age * ( 1.7 + s * 2.3 ) + s * 23. ) ) * .42 * hang; float floorY = iC.w, land = smoothstep( .35, 0., p.y - floorY );
+  p.xz += vec2( sin( age * ( 2.1 + s * 2. ) + s * 40. ), cos( age * ( 1.7 + s * 2.3 ) + s * 23. ) ) * .42 * hang; float floorY = iC.w, land = 1. - smoothstep( 0., .35, p.y - floorY );
   float a = age * ( 4. + s * 5. ) + s * 30., b = age * ( 1.3 + s * 2. ) + s * 11.; a = mix( a, floor( a / 6.2832 ) * 6.2832, land ); vec3 X = vec3( cos( b ), 0., sin( b ) ), Y = vec3( - sin( b ) * cos( a ), sin( a ), cos( b ) * cos( a ) ), N = cross( X, Y );
-  p.y = max( p.y, floorY + .03 + s * .02 ); float sz = ( .10 + s * .06 ) * ( 1. - smoothstep( .86, 1., k ) ); p += X * position.x * sz * 1.5 + Y * position.y * sz;
+  p.y = max( p.y, floorY + .03 + s * .02 ); float sz = ( .15 + s * .09 ) * ( 1. - smoothstep( .86, 1., k ) ); p += X * position.x * sz * 1.5 + Y * position.y * sz;
   vec4 mvPosition = viewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mvPosition; float l = abs( dot( N, uKey ) ); vC = iC.rgb * mix( uTint.y, uTint.x, .25 + .75 * l );
-  if ( fxLFk.x > 0. ) { vec2 nu = ( p.xz - fxLFw.xy ) * fxLFw.z; if ( max( abs( nu.x ), abs( nu.y ) ) < .48 ) { vec3 L = texture2D( fxLFn, nu + .5 ).rgb * fxLFk.x; vC += iC.rgb * ( L + dot( L, vec3( .3 ) ) ) * ( .4 + .6 * l ); } vC += iC.rgb * .22; }
+  if ( fxLFk.x > 0. ) { vec2 nu = ( p.xz - fxLFw.xy ) * fxLFw.z; if ( max( abs( nu.x ), abs( nu.y ) ) < .48 ) { vec3 L = texture2D( fxLFn, nu + .5 ).rgb * fxLFk.x; vC += iC.rgb * ( L + dot( L, vec3( .3 ) ) ) * ( .4 + .6 * l ); } }
   #include <fog_vertex>
 }`;
 const PAPER_FS = `varying vec3 vC;
@@ -255,7 +257,7 @@ void main() {
   vec3 sp = uGo * ( .8 + .4 * iA.w ), p = mod( iA.xyz * uBox + uOff, uBox ) - uBox * .5, e = abs( p ) / uBox * 2.; p += cameraPosition; if ( uHow.w > 0. ) p.y = pow( iA.y, 2.2 ) * uHow.w + .04;
   vec3 a = p, b = p + sp * uHow.x; float up = min( a.y, b.y ); vec3 m = mix( a, b, uv.y ), side = normalize( cross( b - a, cameraPosition - m ) + 1e-5 ); float dist = distance( m, cameraPosition );
   m += side * position.x * max( uHow.y, dist * .0011 ); vec4 mvPosition = viewMatrix * vec4( m, 1. ); gl_Position = projectionMatrix * mvPosition;
-  vU = vec2( position.x * 2., uv.y ); vK = ( 1. - smoothstep( .7, 1., max( e.x, e.z ) ) ) * smoothstep( .8, 3., dist ) * step( .0, up ) * uHow.z;
+  vU = vec2( position.x * 2., uv.y ); vK = ( 1. - smoothstep( .7, 1., max( e.x, e.z ) ) ) * smoothstep( 1.6, 6., dist ) * step( .0, up ) * uHow.z;
   #include <fog_vertex>
 }`;
 const FALL_FS = `uniform vec4 uCol; varying vec2 vU; varying float vK;
@@ -283,7 +285,7 @@ function weatherTick() {
   const c = X.camera.position, T = CLOCK.value, lv = q().level, on = (m, k) => { m.visible = k > .02; m.geometry.instanceCount = Math.round(m.userData.most * [.22, .45, .8, 1][lv]); return m.visible; };
   const go = (m) => { const u = m.material.uniforms, g = u.uGo.value, b = u.uBox.value; u.uOff.value.set(wrap(g.x * T - c.x, b.x), wrap(g.y * T - c.y, b.y), wrap(g.z * T - c.z, b.z)); };
   const k = lerp(.16, .86, E.day);
-  if (on(rainM, rainK)) { go(rainM); const u = rainM.material.uniforms; u.uHow.value.z = rainK; u.uCol.value.set(k * .92 + .05, k * .98 + .07, k * 1.06 + .14, .50 + .10 * E.night); }
+  if (on(rainM, rainK)) { go(rainM); const u = rainM.material.uniforms; u.uHow.value.z = rainK; u.uCol.value.set(k * .92 + .05, k * .98 + .07, k * 1.06 + .14, .42 + .18 * E.night); }
   if (lv < 1) dropM.visible = false; else if (on(dropM, rainK) ) { const u = dropM.material.uniforms; u.uCam.value.set(c.x, c.z); u.uK.value = rainK; u.uCol.value.set(k * .95 + .08, k + .10, k * 1.05 + .18, .55); if (c.y > 25) dropM.visible = false; }
   if (on(sandM, sandK)) { go(sandM); const u = sandM.material.uniforms; u.uHow.value.z = sandK; const h = E.haze; u.uCol.value.set(h.r * 1.75 + .05, h.g * 1.7 + .04, h.b * 1.55 + .03, .50); }
 }
@@ -329,8 +331,8 @@ function start() {
   const tint = { value: new THREE.Vector2(1, .6) }, key = V3(0, 1, 0);
   puffs = new Pool('puffs', 700, ['iP', 'iV', 'iS', 'iC'], PUFF_VS, PUFF_FS, { map: { value: puffPicture() }, uKey: key, uLit: V3(), uDark: V3(), uGlow: V3(), uTint: tint }, { order: 1 });
   sparks = new Pool('sparks', 4200, ['iP', 'iV', 'iC'], SPARK_VS, SPARK_FS, { uPx: { value: .001 } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide, order: 4 });
-  papers = new Pool('confetti', 1600, ['iP', 'iV', 'iC'], PAPER_VS, PAPER_FS, { uKey: key, uTint: tint }, { side: THREE.DoubleSide, transparent: false, depthWrite: true });
-  rainM = streaks('rain', 1500, FALL_VS, FALL_FS, { uBox: V3(34, 22, 34), uOff: V3(), uGo: V3(-4.2, -23, -1.2), uHow: V4(.055, .017, 0, 0), uCol: V4(1, 1, 1, 1) });
+  papers = new Pool('confetti', 1600, ['iP', 'iV', 'iC'], PAPER_VS, PAPER_FS, { uKey: key, uTint: { value: new THREE.Vector2(1, .66) } }, { side: THREE.DoubleSide, transparent: false, depthWrite: true });
+  rainM = streaks('rain', 1500, FALL_VS, FALL_FS, { uBox: V3(34, 22, 34), uOff: V3(), uGo: V3(-4.2, -23, -1.2), uHow: V4(.045, .008, 0, 0), uCol: V4(1, 1, 1, 1) });
   sandM = streaks('blown sand', 900, FALL_VS, FALL_FS, { uBox: V3(40, 40, 40), uOff: V3(), uGo: V3(19, .3, 6.5), uHow: V4(.06, .022, 0, 5), uCol: V4(1, 1, 1, 1) });
   dropM = streaks('splashes', 420, DROP_VS, DROP_FS, { uCam: { value: new THREE.Vector2() }, uK: { value: 0 }, uCol: V4(1, 1, 1, 1) });
 }
@@ -338,8 +340,10 @@ export function tick(dt) {
   if (!X) return; if (!puffs) start(); CLOCK.value += dt > 1 ? dt : Math.min(dt, .1);   // a big step (the opening uses one) clears the sky
   const Q = q(); puffs.room = [120, 260, 520, 700][Q.level]; sparks.room = [900, 1800, 3400, 4200][Q.level]; papers.room = [300, 700, 1300, 1600][Q.level];
   const u = puffs.u, g = E.ground0, s = E.groundSh, k = Math.min(1, E.keyK / Math.PI), low = E.low || 0; u.uKey.value.copy(E.keyDir);
-  u.uLit.value.set(g.r * 1.10 + E.key.r * k * .07, g.g * 1.09 + E.key.g * k * .07, g.b * 1.10 + E.key.b * k * .07); u.uDark.value.set(lerp(s.r, g.r, .35), lerp(s.g, g.g, .32), lerp(s.b, g.b, .32)); u.uGlow.value.set(E.key.r, E.key.g, E.key.b).multiplyScalar(k * (.10 + .55 * low) * (E.sunUp ? 1 : .25));
-  u.uTint.value.set(lerp(.30, 1, E.day), lerp(.17, .66, E.day)); sparks.u.uPx.value = Math.tan(X.camera.fov * Math.PI / 360) / Math.max(1, X.height ? X.height() : 900) * 1.9;
+  const up = lerp(1.10, 1.28, E.day), kk = k * lerp(.07, .12, E.day), dk = lerp(.33, .16, E.day);   // by day clearly lighter than the ground on one side and darker on the other, or it cannot be seen on it
+  u.uLit.value.set(g.r * up + E.key.r * kk, g.g * up + E.key.g * kk, g.b * up + E.key.b * kk); u.uDark.value.set(lerp(s.r, g.r, dk), lerp(s.g, g.g, dk), lerp(s.b, g.b, dk)); u.uGlow.value.set(E.key.r, E.key.g, E.key.b).multiplyScalar(k * (.10 + .55 * low) * (E.sunUp ? 1 : .25));
+  u.uTint.value.set(lerp(.30, 1, E.day), lerp(.17, .66, E.day)); papers.u.uTint.value.set(lerp(.80, 1, E.day), lerp(.54, .66, E.day));   // paper keeps its colour at night, or nobody sees it
+  sparks.u.uPx.value = Math.tan(X.camera.fov * Math.PI / 360) / Math.max(1, X.height ? X.height() : 900) * 1.9;
   weatherTick(); puffs.flush(); sparks.flush(); papers.flush();
 }
 export const moving = () => puffs ? { puffs: puffs.me.visible, sparks: sparks.me.visible, papers: papers.me.visible, clock: +CLOCK.value.toFixed(1) } : null;
