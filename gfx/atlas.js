@@ -71,13 +71,13 @@ function blit(C, src, sl, sk, dst, dl, dk) {
 }
 function slot(C) {
   for (let i = 0; i < C.n; i++) if (!C.slots[i]) return i;
-  const cap = CAP[C.i];
+  const cap = CAP[C.i], oldest = age => { let b = -1, bu = frame - age; for (let i = 0; i < C.n; i++) if (C.slots[i].used < bu) { bu = C.slots[i].used; b = i; } if (b >= 0) release(C.slots[b]); return b; };
+  if (C.n >= cap / 2) { const b = oldest(1800); if (b >= 0) return b; }   // half full: a picture nobody has seen for half a minute makes room before the array grows
   if (C.n < cap) {   // a longer array, with the old layers copied over
     const n = Math.min(cap, Math.max(8, C.n * 2)), g = storage(C, n), old = C.glT; if (old) { for (let l = 0; l < C.n; l++) if (C.slots[l]) for (let k = 0; k < C.levels; k++) blit(C, old, l, k, g, l, k); gl.deleteTexture(old); }
     const p = R.properties.get(C.t); p.__webglTexture = g; p.__webglInit = true; C.glT = g; const l = C.n; C.n = n; return l;
   }
-  let b = -1, bu = frame - 240; for (let i = 0; i < C.n; i++) if (C.slots[i].used < bu) { bu = C.slots[i].used; b = i; }
-  if (b >= 0) release(C.slots[b]); return b;
+  return oldest(240);
 }
 // outside a render only (it uses its own framebuffers): pack what was asked for, a few pictures a frame
 export function flush(ms) {

@@ -15,7 +15,7 @@ import { famOf } from './surface.js?v=2';
 const KEEP = /[?&]gfxkeep/.test(location.search);   // tests: keep the JavaScript copies, so bypass(true) can draw everything the old way
 export const K_MAX = 16;          // glow strengths are stored per vertex as 0..1 of this
 const ROW = 32;                   // numbers per drawn thing: 4x4 matrix, color+roughness, glow+metal, flags/array/layer/cutout, picture scale and offset
-const PAGE_V = 900000, PAGE_I = 1600000, MAX_PAGES = 28;   // 32 bytes a corner (40 with picture coordinates) + 4 per index: about 36 MB a page
+const PAGE_V = 900000, PAGE_I = 1600000, MAX_PAGES = 28, FULL_HOUSE = 18;   // 32 bytes a corner (40 with picture coordinates) + 4 per index: about 36 MB a page
 let R = null, gl = null, X = null, off = false, frame = 0, ready = false, loading = false;
 export const root = new THREE.Group(); root.name = 'batches'; root.matrixAutoUpdate = false;
 export const pages = [], own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -129,9 +129,9 @@ class Page {
 }
 const take = (F, n) => { for (let i = 0; i < F.length; i++) { const f = F[i]; if (f[1] >= n) { const s = f[0]; f[0] += n; f[1] -= n; if (!f[1]) F.splice(i, 1); return s; } } return -1; };
 const give = (F, s, n) => { let i = 0; while (i < F.length && F[i][0] < s) i++; F.splice(i, 0, [s, n]); if (i + 1 < F.length && s + n === F[i + 1][0]) { F[i][1] += F[i + 1][1]; F.splice(i + 1, 1); } if (i && F[i - 1][0] + F[i - 1][1] === s) { F[i - 1][1] += F[i][1]; F.splice(i, 1); } };
-function space(nv, ni, uv) {
+function space(nv, ni, uv, more = true) {   // more: a new page may be opened
   for (const p of pages) { if (p.uv !== uv) continue; const v = take(p.fv, nv); if (v < 0) continue; const i = take(p.fi, ni); if (i < 0) { give(p.fv, v, nv); continue; } return { p, v, i }; }
-  if (pages.length >= MAX_PAGES) return null; const k = uv ? .3 : 1, p = new Page(Math.max(PAGE_V * k | 0, nv), Math.max(PAGE_I * k | 0, ni), uv); pages.push(p); return { p, v: take(p.fv, nv), i: take(p.fi, ni) };
+  if (!more || pages.length >= MAX_PAGES) return null; const k = uv ? .3 : 1, p = new Page(Math.max(PAGE_V * k | 0, nv), Math.max(PAGE_I * k | 0, ni), uv); pages.push(p); return { p, v: take(p.fv, nv), i: take(p.fi, ni) };
 }
 const U = v => v <= 0 ? 0 : v >= 1 ? 65535 : v * 65535 + .5 | 0;
 const Q8 = v => v <= 0 ? 0 : v >= 1 ? 255 : Math.sqrt(v) * 255 + .5 | 0;   // colors in 8 bits, finer in the dark (the shader squares them)
@@ -141,7 +141,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 // color per vertex ('emis'), 4 fuse.js format (fCol, fEm, fK), 5 artkit.js paint (color, uv = finish, lit)
 function store(g, kind, flat, uv) {
   const A = g.attributes, P = A.position, ix = flat && kind !== 4 ? null : g.index, src = flat && kind !== 4 && g.index ? g.index : null, n = src ? src.count : P.count, ni = ix ? ix.count : n; if (!n || !P.array && !P.data || P.array && !P.array.length) return null;
-  const s = space(n, ni, uv) || sweep() && space(n, ni, uv); if (!s) return 0; const at = src ? i => src.getX(i) : i => i;
+  const roomy = pages.length < FULL_HOUSE, s = space(n, ni, uv, roomy) || sweep() && space(n, ni, uv, false) || space(n, ni, uv); if (!s) return 0; const at = src ? i => src.getX(i) : i => i;
   const pos = P.array instanceof Float32Array && P.itemSize === 3 && !src && !P.isInterleavedBufferAttribute ? P.array.subarray(0, n * 3) : (() => { const q = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = at(i); q[i * 3] = P.getX(j); q[i * 3 + 1] = P.getY(j); q[i * 3 + 2] = P.getZ(j); } return q; })();
   const nor = new Int32Array(n), N = A.normal;
   if (flat && kind !== 4) for (let i = 0; i + 2 < n; i += 3) { _a.fromArray(pos, i * 3); _b.fromArray(pos, i * 3 + 3).sub(_a); _c.fromArray(pos, i * 3 + 6).sub(_a); _b.cross(_c).normalize(); nor[i] = nor[i + 1] = nor[i + 2] = N10(_b.x, _b.y, _b.z); }
@@ -184,9 +184,9 @@ function send() {
   }
   up.length = 0; upN = 0;
 }
-// every page is full: let go of shapes that nothing has drawn for a while and that can be taken again
+// from the 18th page on, room is made before another page is opened: shapes that nothing has drawn for half a minute (ten seconds when no page is left) and that can be taken again are let go
 const taken = new Set(); let swept = -1e9;
-function sweep() { if (frame - swept < 120) return false; swept = frame; let n = 0; for (const r of taken) if (!r.g._gone && frame - r.used > 600) { n++; gone({ target: r.g }); } return n > 0; }
+function sweep() { if (frame - swept < 120) return false; swept = frame; const age = pages.length < MAX_PAGES ? 1800 : 600; let n = 0; for (const r of taken) if (!r.g._gone && frame - r.used > age) { n++; gone({ target: r.g }); } return n > 0; }
 // one record per shape, with up to one copy per kind. _bt.no = this shape changes all the time, leave it alone
 function shapeOf(g, kind, flat, tex, hold) {
   const uv = !!tex; let G = g._bt; if (!G) { G = g._bt = { k: {}, no: false, ver: vers(g) }; g.addEventListener('dispose', gone); }
