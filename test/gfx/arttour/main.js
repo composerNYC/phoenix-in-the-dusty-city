@@ -1,5 +1,6 @@
 // The art track in the real game, day and night, in one offscreen run: blasters in hand, art cars, the three gardens, DJ Stadenco's bus.
 // usage: RUNNER=arttour [ONLY=guns,cars,pieces,mirage,bus,hash] [TODS=day,night] [GFX=high] OUT=shots-tour test/gfx/run.sh   (never shows a window)
+for (const e of ['uncaughtException', 'unhandledRejection']) process.on(e, x => { console.log('RUNNER FAILED', x && x.stack || x); require('electron').app.exit(1); });   // a runner that stays up after a mistake keeps the lock
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path');
 const E = process.env, OUT = path.join(__dirname, '..', '..', E.OUT || 'shots-tour'); fs.mkdirSync(OUT, { recursive: true });

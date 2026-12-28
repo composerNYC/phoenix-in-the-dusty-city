@@ -1,5 +1,6 @@
 // Offscreen character stills. usage: RUNNER=people JOBS=file.json OUT=shots-people test/gfx/run.sh   (never opens a window)
 // JOBS: [{"name":"turn","tod":"noon","chars":[...],"cam":[x,y,z],"look":[x,y,z],"fov":30}, {"name":"x","eval":"js"}]; size: W, H
+for (const e of ['uncaughtException', 'unhandledRejection']) process.on(e, x => { console.log('RUNNER FAILED', x && x.stack || x); require('electron').app.exit(1); });   // a runner that stays up after a mistake keeps the lock
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', '..', process.env.OUT || 'shots-people'); fs.mkdirSync(OUT, { recursive: true }); app.setPath('userData', path.join(__dirname, '..', 'ud-people')); if (app.dock) app.dock.hide();
 const sleep = ms => new Promise(r => setTimeout(r, ms));

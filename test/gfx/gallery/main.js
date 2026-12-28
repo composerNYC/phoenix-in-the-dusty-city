@@ -1,5 +1,6 @@
 // Offscreen contact sheets of the art modules, under the game's own light, day and night. Never shows a window.
 // usage: RUNNER=gallery WHAT=cars:cubist,mask|cars2:|masters:|dali:|guns: [COLS=3 CW=560 CH=420 TOD=both|day|night YAW=.7 ZOOM=1 ROW=1] OUT=shots-art NAME=x test/gfx/run.sh
+for (const e of ['uncaughtException', 'unhandledRejection']) process.on(e, x => { console.log('RUNNER FAILED', x && x.stack || x); require('electron').app.exit(1); });   // a runner that stays up after a mistake keeps the lock
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs'), path = require('path');
 const E = process.env, OUT = path.join(__dirname, '..', '..', E.OUT || 'shots-art'); fs.mkdirSync(OUT, { recursive: true });
