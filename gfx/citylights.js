@@ -18,8 +18,8 @@ export function init(ctx) {
   const lampAt = new Set(X.lamps.map(l => Math.round(l.pos.x) + ',' + Math.round(l.pos.z)));
   strings(X.bulbPos, X.bulbCol.map((v, i) => { const k = i - i % 3; return lampAt.has(Math.round(X.bulbPos[k]) + ',' + Math.round(X.bulbPos[k + 2])) ? 0 : v; }), 4, 4.5, .2);
   strings(X.tents.bulbPos, X.tents.bulbCol, 4, 3.4, .13);
-  // the tents of the Giant City are lanterns in their own colour
-  X.farTents((x, z, c) => { const m = Math.max(c.r, c.g, c.b) || 1; _c.setRGB(c.r / m, c.g / m, c.b / m).lerp(WARM, .35); LF.add(x, z, _c, 6.5, .15); });
+  // the tents of the Giant City are lanterns in their own colour; the pool lies before the door (eachTent)
+  X.farTents((x, z, c) => { const m = Math.max(c.r, c.g, c.b) || 1; _c.setRGB(c.r / m, c.g / m, c.b / m).lerp(WARM, .45); LF.add(x, z, _c, 6, .3); });
   for (const c of X.soundCamps) if (c.colors) { const s = Math.sin(c.rot || 0), k = Math.cos(c.rot || 0), at = (dx, dz, col, r, p) => LF.add(c.pos.x + dx * k + dz * s, c.pos.z - dx * s + dz * k, col, r, p); at(-9, 9, c.colors[0], c.club ? 18 : 34, c.club ? .22 : .42); at(9, 9, c.colors[1 % c.colors.length], c.club ? 18 : 34, c.club ? .22 : .42); at(0, 24, c.colors[2 % c.colors.length], c.club ? 14 : 30, .2); }
   LF.add(X.TEMPLE.x, X.TEMPLE.z, 0xffcf92, 38, .26); LF.add(X.LAKE.cx, X.LAKE.cz, 0x35d6c8, 230, .16);
   // whatever else glows and does not move: signs, clubs, shops, the Fort

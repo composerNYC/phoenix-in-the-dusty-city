@@ -6,6 +6,7 @@
 // hides or changes color drops out of the fused copy and draws itself from then on.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
+import { OLD } from './gfx/look.js?v=4';
 
 const NEAR = 25;                  // closer than this (meters from the prop's edge) the original parts are drawn
 const K_MAX = 16;                 // glow strengths are stored as 0..1 of this
@@ -183,14 +184,14 @@ function fuseBaked() {
   const B = new Map(), id = new THREE.Matrix4();
   for (const b of G.baked) {
     const o = b.m; if (!o.isMesh || !o.geometry.attributes.normal) continue; const p = plain(o.material); if (!p) continue;
-    const key = b.tier + '|' + (b.cell !== undefined ? b.cell : Math.floor(b.c.x / 80) + ':' + Math.floor(b.c.z / 80)) + '|' + o.material.side + '|' + o.castShadow;
+    const key = b.tier + '|' + (b.cell !== undefined ? b.cell : Math.floor(b.c.x / 80) + ':' + Math.floor(b.c.z / 80)) + '|' + (OLD || b.tier === 'big' || b.tier === 'far' ? o.material.side : 'any') + '|' + o.castShadow;   // near things: one mesh for both kinds of paint, one-sided or two-sided
     if (!B.has(key)) B.set(key, []); B.get(key).push({ b, p });
   }
   for (const L of B.values()) {
     if (L.length < 2) continue;
     const geos = L.map(({ b, p }) => { const g = shape(b.m, id, false, b.m.material.flatShading); paint(g, b.m, b.m.material, p); return g; });
     const mg = mergeGeometries(geos, false); if (!mg) continue; mg.computeBoundingSphere();
-    const o0 = L[0].b.m, m = new THREE.Mesh(mg, fusedMat(o0.material.side)); m.castShadow = o0.castShadow; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
+    const o0 = L[0].b.m, m = new THREE.Mesh(mg, fusedMat(L.some(l => l.b.m.material.side === THREE.DoubleSide) ? THREE.DoubleSide : o0.material.side)); m.castShadow = o0.castShadow; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
     for (const { b } of L) { G.scene.remove(b.m); b.m.geometry.dispose(); G.baked.splice(G.baked.indexOf(b), 1); }
     G.scene.add(m); G.baked.push({ m, c: mg.boundingSphere.center, r: mg.boundingSphere.radius, tier: L[0].b.tier, cell: L[0].b.cell });
   }
