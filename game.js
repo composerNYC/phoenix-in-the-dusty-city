@@ -2297,6 +2297,7 @@ function buildSoundCamps(extra){
       g.add(M(G.box,truss,14.3,.3,.3,0,7.5,1.2),M(G.box,truss,14.3,.3,.3,0,7.5,-5.5),M(G.box,truss,.3,.3,7,-7,7.5,-2.2),M(G.box,truss,.3,.3,7,7,7.5,-2.2));
       g.add(M(G.box,neon(d.colors[1],.9),14,.1,.1,0,7.2,1.35),M(G.box,neon(d.colors[2],.9),14,.1,.1,0,6.6,1.35));
     }
+    if(!LOOKS.OLD)CLUBS.dressStage(g,d,{M,G,mat,neon});
     place({g,obs},d.pos.x,d.pos.z,rot);
     const c=Object.assign({},d,{rot,dancers:[],on:false,far:!!extra});
     const lz=new THREE.Vector3(0,d.bus?6.5:7.2,d.bus?1.6:-1).applyAxisAngle(new THREE.Vector3(0,1,0),rot).add(d.pos);
