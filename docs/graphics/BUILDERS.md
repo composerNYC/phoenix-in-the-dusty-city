@@ -24,3 +24,14 @@ Read `docs/graphics/PLAN.md` sections 2, 4 (rules + your items), 5, 6.2 and appe
 - **Timing is only worth reading when `probe` in the ROW line is about 16.4** (a hot, busy or empty Mac gives slow numbers). Limits on High at 2160x1350 (`PR=1.5`), art cars pinned: 22 ms median and 900 calls now, 20 ms and 700 at the end. The Man has almost no room: about 21 ms.
 - **Battery:** check `pmset -g batt` before a test run. Under 25% and discharging: keep coding and commit often, but do not start Electron.
 - The owner decided (2026-12-27): Phoenix is a person with a golden beak mask, burners have natural proportions.
+
+## Rules added on 2026-12-28 (they override PLAN.md where the two differ)
+- **The owner's taste.** Offered a tall, realistic cast, the owner chose the original short figures with big heads: "cooler and cuter". Build everything to fit them: chunky, rounded, toy-like, clear silhouettes, strong colour. Improve what is there; a place or landmark a player knows must still be recognised at once. No realism for its own sake.
+- **People** are the original KayKit figures (`makeCharacter`) and the crowd in `gfx/crowd.js`. `gfx/people.js`, `peoplekit.js` and `phoenix.js` load only with `?people=new`; do not build on them. Doors, seats, booths and beds are sized for a figure about 1.8 m tall with a head about 0.8 m wide.
+- **Lamps:** `lamp()` from `gfx/lamps.js`, never `new THREE.PointLight`. All lamps share six real lights; a place gets most of its light from light-field pools and glow.
+- **Flashes** only through `LOOKS.SAFE`. **Smoothstep** edges in rising order. Texture units stay under 16.
+- **Budgets on High at PR 1.5:** 20 ms is the target and 22 ms the limit at camp street, burners-close and the Man, day and night. Triangles at camp street are over budget (3.6 to 3.8 M against 3.2 M): new shapes must not add to a view that is over budget, so replace and thin instead of adding.
+- **Cache tags:** do not change any `?v=`; list the modules you changed. New modules start at `?v=1`. The integrator raises them after a merge.
+- **Several builders work at once,** each in its own worktree and branch, sharing one test lock. In `game.js` and `index.html` change only the lines you need and do not reformat.
+- **Power:** heavy test runs only when `pmset -g batt` says AC Power or the battery is above 35%. Timings count only on AC with `probe` about 16.4. Commit after every step that works.
+- **Pictures:** before and after with the same names, day and night, in your own OUT folder. Look at them yourself and fix what looks weak before you report.
