@@ -50,8 +50,7 @@ import * as HUD from './gfx/hud.js?v=2';
 import * as MENU from './gfx/menu.js?v=2';
 import * as PEOPLE from './gfx/people.js?v=2';
 import * as PHX from './gfx/phoenix.js?v=2';
-const OLD_PEOPLE=/[?&]look=old\b/.test(location.search); // the old figures, for before/after pictures
-const FIRST_PHX=!/[?&]phoenix=new\b/.test(location.search); // the owner's choice (12-27): Phoenix stays the short figure with the big head and the orange beak; ?phoenix=new shows the tall one of gfx/phoenix.js
+const OLD_PEOPLE=!/[?&]people=new\b/.test(location.search); // the owner's choice (12-27): everyone is the short figure with the big head, Phoenix too; ?people=new shows the tall ones of gfx/people.js and gfx/phoenix.js
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -491,7 +490,7 @@ function lazyEuler(o){const e=o.rotation,q=o.quaternion;let stale=false;q._onCha
 function makeCharacter(o){
   o=o||{};
   const kind=o.kind||pick(KINDS);const t=TEMPL[kind];
-  if(!OLD_PEOPLE&&!(o.bird&&FIRST_PHX)){ // the same draws in the same order as below, so the city is unchanged; the look comes from gfx/people.js and gfx/phoenix.js
+  if(!OLD_PEOPLE){ // the same draws in the same order as below, so the city is unchanged; the look comes from gfx/people.js and gfx/phoenix.js
     const d={kind,body:o.body!=null?o.body:pick(TINTS),cape:o.cape!=null?o.cape:pick(TINTS),hat:o.hat!=null?o.hat:pick(TINTS),skin:o.skin!=null?o.skin:pick(SKIN_TONES),mask:-1,neon:null};
     if(o.mask!==false&&(o.mask!=null||rnd()<.38))d.mask=o.mask!=null?o.mask:Math.floor(rnd()*MASK_N);
     if(o.neon!==false)d.neon=o.neon||pick(NEONS);
@@ -547,10 +546,10 @@ function attachBird(c,o){
     const beak=new THREE.Mesh(new THREE.ConeGeometry(hw*.12,hw*.38,10),beakM);beak.rotation.x=Math.PI/2+.3;beak.position.set(0,hb.min.y+hh*.34,hb.max.z+hw*.1);beak.castShadow=true;beak.userData.cGeo=beak.userData.cMat=1;g.add(beak);head.attach(beak);
     if(o.crest){
       // where the top of the hair is under each feather, so the crest grows out of the head instead of hovering over it
-      const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),crestY=(z,y)=>{if(OLD_PEOPLE)return y;ray.set(new THREE.Vector3(0,hb.max.y+1,z),down);const h=ray.intersectObject(hm,false)[0];return h?h.point.y-hw*.27:y-hw*.2;};   // the head sinks about .2 of its width when the idle clip takes over from the bind pose
+      const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),crestY=(z,y)=>{if(LOOKS.OLD)return y;ray.set(new THREE.Vector3(0,hb.max.y+1,z),down);const h=ray.intersectObject(hm,false)[0];return h?h.point.y-hw*.27:y-hw*.2;};   // the head sinks about .2 of its width when the idle clip takes over from the bind pose
       // a flame crest that runs front to back over the top of the head and sweeps back, like a cockatoo's
       m.traverse(x=>{if(x.isMesh&&/Hat/.test(x.name))x.visible=false;});
-      const cf=hw*(OLD_PEOPLE?.28:.33),cl=hw*(OLD_PEOPLE?.62:.5);   // first feather, length of the row
+      const cf=hw*(LOOKS.OLD?.28:.33),cl=hw*(LOOKS.OLD?.62:.5);   // first feather, length of the row
       for(let i=0;i<6;i++){const k=i/5;const f=new THREE.Mesh(featherGeo,neon(FIRE_COLS[[0,1,0,2,3,4][i]],.9));f.material.side=THREE.DoubleSide;
         const len=hw*(.55+Math.sin(k*Math.PI)*.55+(1-k)*.1);f.scale.set(hw*.75,len,1);f.position.set((i%2?.02:-.02)*hw,crestY(cz+cf-k*cl,hb.max.y-hw*.1-k*hw*.08),cz+cf-k*cl);f.rotation.set(-.25-k*1.05,Math.PI/2,0);
         g.add(f);head.attach(f);c.crest.push({f,len,ph:i*1.7});}
