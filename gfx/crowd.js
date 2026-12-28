@@ -72,7 +72,9 @@ void crowdPose( out vec3 P, out vec3 N ) {
   P = vec3( dot( a, vec4( P, 1. ) ), dot( b, vec4( P, 1. ) ), dot( c, vec4( P, 1. ) ) ); N = normalize( vec3( dot( a.xyz, N ), dot( b.xyz, N ), dot( c.xyz, N ) ) );
   if ( tint.a < .5 ) P = vec3( 0. );   // not worn: every corner in one place, nothing is drawn
   col = mix( col / 12.92, pow( ( col + .055 ) / 1.055, vec3( 2.4 ) ), step( .04045, col ) );
-  vCC = col * tint.rgb; vCG = vec3( 0. ); if ( slot == 6 ) { vCG = tint.rgb * uNeon; vCC = tint.rgb * .25; } else if ( slot == 7 ) vCG = vCC * uNeon * .28;
+  // cloth takes its colour from the person, and only the drawing (seams, folds, trims) from the painted costume: a tint over dark brown paint can only be dark brown
+  if ( slot >= 1 && slot <= 3 || slot == 8 ) { float l = dot( col, vec3( .30, .55, .15 ) ); col = mix( col * 1.5, vec3( mix( .30, 1.12, smoothstep( .0, .62, pow( l, .55 ) ) ) ), .84 ); }
+  vCC = col * tint.rgb; vCG = vec3( 0. ); if ( slot == 6 ) { vCG = tint.rgb * uNeon * 1.35; vCC = tint.rgb * .6; } else if ( slot == 7 ) vCG = vCC * uNeon * .28;
 }`;
 function patch(depth) {
   return function (sh) {
@@ -92,7 +94,7 @@ function patch(depth) {
 // the main characters' own material settings (loadAssets: roughness .75), so shade, dust, haze and the pools of the night fall on both alike
 function material(defs, u, rough = .75) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: rough, metalness: 0, side: THREE.DoubleSide }); m.name = 'crowd'; m.userData.fxWrapped = true; m.userData.u = u; m.defines = Object.assign({}, m.defines, { CROWD_HEAD: D.head.toFixed(1) }, defs);
-  m.onBeforeCompile = patch(false); m.customProgramCacheKey = () => 'crowd2' + Object.keys(defs).join(); return m;
+  m.onBeforeCompile = patch(false); m.customProgramCacheKey = () => 'crowd3' + Object.keys(defs).join(); return m;
 }
 
 // ================================================================ building
@@ -112,16 +114,20 @@ function make(name, geo, mat, cap) {
   cap = Math.max(1, cap); const im = new THREE.InstancedMesh(geo, mat, cap); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const w = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); w.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aWho', w); im.userData.crowd = { who: w, n: 0, sh: 0 }; X.scene.add(im); meshes.push(im); return im;
 }
+// festival colours, two by two: [body, cape and hat]. The pair comes from the person's number, half of the time the other way round, so
+// neighbours differ and nobody clashes with himself
+const FEST = [['#FF4FA8', '#FFD23F'], ['#2FC6F0', '#FF6B35'], ['#FFC93A', '#8A4FE8'], ['#FF7A2E', '#2ED6B4'], ['#9B6BFF', '#FF9AC8'], ['#36D8A0', '#FF4F78'], ['#F4452F', '#FFE3A8'], ['#FFF0D2', '#FF4FA8'], ['#4F86FF', '#FFE14A'], ['#B8F03C', '#6A4FE0'],
+  ['#FF8FC0', '#38C8E8'], ['#E83CA0', '#A8F0E0'], ['#FFA63C', '#E03C62'], ['#6FE0F8', '#F8F4E8'], ['#C78BFF', '#FFC24A'], ['#FF5E57', '#4FD8E8'], ['#F6D6A0', '#2F9BE8'], ['#4FCF6A', '#FFB0D0']];
 let S = null;   // what this file remembers about everyone
 // ctx: { scene, fxUniforms, templ: TEMPL, tints, skins, maskAtlas, folk: [{ head, hat, skin (number), glow (Color), mask }] }: folk comes from buildCrowd's own draws
 export function build(ctx) {
   X = ctx; const n = X.folk.length, W = 11, T = new Float32Array(n * W * 4), kind = new Uint8Array(n), kindN = [0, 0, 0, 0, 0], F32 = () => new Float32Array(n), U8 = () => new Uint8Array(n); let nHead = 0, nHat = 0, nMask = 0;
-  const tints = X.tints.map(c => new THREE.Color(c)), skins = X.skins.map(c => new THREE.Color(c)), scale = KINDS.map(k => X.templ[k].scale), white = new THREE.Color(1, 1, 1);
+  const skins = X.skins.map(c => new THREE.Color(c)), scale = KINDS.map(k => X.templ[k].scale), white = new THREE.Color(1, 1, 1);
   S = { n, kind, scale, tall: F32().fill(1), add: U8(), mask: U8(), clip: U8().fill(255), prev: F32(), blend: F32(), ph: F32(), sp: F32(), lx: F32(), lz: F32(), seen: F32().fill(-9), rate: F32(), dance: U8(), stand: U8(), r0: F32(), r1: F32(), mix: F32() };
   X.folk.forEach((f, i) => {
-    const k = kind[i] = Math.floor(h01(i, 1) * 5), tint = j => tints[Math.floor(h01(i, j) * tints.length)], put = (s, c, worn) => { const o = (i * W + s) * 4; T[o] = c.r; T[o + 1] = c.g; T[o + 2] = c.b; T[o + 3] = worn ? 1 : 0; }; kindN[k]++;
-    const odd = f.head > 0, own = k >= 1 && k <= 3 && !odd && h01(i, 5) < .74, bare = !odd && !own && k !== 4, extra = bare ? { 1: 1, 3: 2, 4: 3, 6: 4 }[f.hat] || 0 : 0, skin = skins[f.skin];
-    put(0, white, h01(i, 6) < .4); put(1, tint(2), 1); put(2, tint(3), h01(i, 7) < .8); put(3, tint(4), own); put(4, skin, 1); put(5, skin, !odd); put(6, f.glow, 1); put(7, white, 1); put(8, odd ? tint(2) : tint(4), 1);
+    const k = kind[i] = Math.floor(h01(i, 1) * 5), put = (s, c, worn) => { const o = (i * W + s) * 4; T[o] = c.r; T[o + 1] = c.g; T[o + 2] = c.b; T[o + 3] = worn ? 1 : 0; }; kindN[k]++;
+    const pr = FEST[Math.floor(h01(i, 2) * FEST.length)], fl = h01(i, 3) < .5 ? 1 : 0, wild = h01(i, 4) < .3 ? FEST[Math.floor(h01(i, 12) * FEST.length)] : pr, wear = [new THREE.Color(pr[fl]), new THREE.Color(pr[1 - fl]), new THREE.Color(wild[1 - fl])]; const odd = f.head > 0, own = k >= 1 && k <= 3 && !odd && h01(i, 5) < .74, bare = !odd && !own && k !== 4, extra = bare ? { 1: 1, 3: 2, 4: 3, 6: 4 }[f.hat] || 0 : 0, skin = skins[f.skin];
+    put(0, white, h01(i, 6) < .4); put(1, wear[0], 1); put(2, wear[1], h01(i, 7) < .8); put(3, wear[2], own); put(4, skin, 1); put(5, skin, !odd); put(6, f.glow, 1); put(7, white, 1); put(8, odd ? wear[0] : wear[2], 1);
     const H = D.figures[k].head, half = H.w / 2, m = f.mask >= 0 && !odd, w = H.w * .82, o = (i * W + 9) * 4; T.set([(H.y[0] + H.y[1]) / 2, (H.z[0] + H.z[1]) / 2, half, odd ? f.head - 1 : extra - 1, (H.y[0] + H.y[1]) / 2 + w * 1.12 * .04, H.z[1] + .015 / scale[k], w, Math.max(0, f.mask)], o);
     if (k === 3 && !own) S.tall[i] = 1.3;   // the mage is measured with the tall hat on and is a small person: without it, as tall as the others (as Phoenix is)
     S.add[i] = odd ? 1 : extra ? 2 : 0; S.mask[i] = m ? 1 : 0; if (odd) nHead++; if (extra) nHat++; if (m) nMask++;

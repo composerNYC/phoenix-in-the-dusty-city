@@ -243,7 +243,7 @@ void main(){
 // ---------------------------------------------------------------- color grade
 export const GRADE_FRAG = `
 uniform sampler2D tDiffuse; uniform float uTime, uVig, uWarm, uSat, uDream, uContrast, uCA, uHurt, uAlert, uShimmer, uHorizon, uRays, uGrain;
-uniform vec3 uShadowTint, uHighTint, uRayCol; uniform vec2 uSunUV, uAspect;
+uniform vec3 uShadowTint, uHighTint, uRayCol; uniform vec2 uSunUV, uAspect; uniform vec4 uHeat; // uHeat: where on screen (xy), how big, how strong
 uniform float uTrip, uPulse; // magic mushrooms (trip.js): how far into the trip (0..1), and the beat
 vec3 hueRot(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }
 uniform vec3 uShock; uniform float uShockAmt, uPunch; // Crude Awakening: the blast dome's rim on screen (xy centre, z radius), and the punch as the wave goes by
@@ -253,6 +253,9 @@ void main(){
   // midday heat shimmer: the far playa just under the horizon wobbles
   if (uShimmer > 0.001) { float below = uHorizon - vUv.y; float w = smoothstep(-0.004, 0.006, below) * (1. - smoothstep(0.01, 0.06, below));
     uv.x += sin(vUv.y * 900. + uTime * 7.) * sin(vUv.y * 310. - uTime * 3.1) * 0.0011 * w * uShimmer; }
+  // hot air over a great fire: what is behind it swims upward
+  if (uHeat.w > 0.001) { vec2 d = (vUv - uHeat.xy) * uAspect / uHeat.z; d.y *= d.y > 0. ? .62 : 1.25; float k = 1. - smoothstep(.25, 1., length(d));
+    if (k > 0.) { float y = (vUv.y - uHeat.y) / uHeat.z, x = d.x; uv += vec2(sin(y * 17. - uTime * 5.1 + x * 5.) + .6 * sin(y * 31. - uTime * 7.9 - x * 9.), .5 * sin(x * 15. + y * 9. - uTime * 4.3)) * .0021 * min(1., uHeat.z * 4.) * k * uHeat.w; } }
   // the shockwave: the air bends along the edge of the blast dome, and the whole picture jolts when the wave passes
   float shockGlow = 0.;
   if (uShockAmt > 0.001) { vec2 d = (uv - uShock.xy) * uAspect; float L = length(d); float e = (L - uShock.z) / (.018 + uShock.z * .06);
