@@ -12,7 +12,7 @@
 // Draw calls: at most 5 kinds x 3 levels, odd heads and hats near and far, masks; and 5 for the shadows on High and Ultra.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
-let D = null, X = null, meshes = [], body = null, adds = null, masks = null, whoTex = null, uni = null, level = 2, cast = true, LAST = 0, warm = 3;
+let D = null, X = null, meshes = [], body = null, adds = null, masks = null, whoTex = null, uni = null, level = 2, cast = true, LAST = 0;
 export let on = false;                     // the new crowd is in the scene
 const TAU = Math.PI * 2, KINDS = ['rogue', 'barbarian', 'knight', 'mage', 'hooded'], BLEND = .25;
 // where each level ends, in metres at the game's normal lens: Low, Medium, High, Ultra
@@ -108,7 +108,7 @@ function maskGeometry() {
   attr(g, 'aCol', new Uint8Array(p.count * 4).fill(0), 4, true); return g;
 }
 function make(name, geo, mat, cap) {
-  cap = Math.max(1, cap); const im = new THREE.InstancedMesh(geo, mat, cap); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.count = 0; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  cap = Math.max(1, cap); const im = new THREE.InstancedMesh(geo, mat, cap); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const w = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); w.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aWho', w); im.userData.crowd = { who: w, n: 0, sh: 0 }; X.scene.add(im); meshes.push(im); return im;
 }
 let S = null;   // what this file remembers about everyone
@@ -175,8 +175,8 @@ export function cull(c) {
   }
   for (const im of meshes) im.userData.crowd.n = im.userData.crowd.sh;
   for (let k = 0; k < 5; k++) for (let j = 0; j < S.nearN[k]; j++) { const i = S.near[k][j], y = c.size[i] * S.scale[k] * S.tall[i]; push(body[2][k], i, c.X[i], c.Z[i], Math.cos(c.H[i]) * y, Math.sin(c.H[i]) * y, y); }
-  for (const im of meshes) { const u = im.userData.crowd, w = u.sh; im.count = u.n; im.visible = w > 0 || warm > 0; if (!w) continue; for (const [a, k] of [[im.instanceMatrix, 16], [u.who, 4]]) { a.clearUpdateRanges(); a.addUpdateRange(0, w * k); a.needsUpdate = true; } }
-  if (warm > 0) warm--;   // the first pictures (behind the loading screen) make every shader, also of lists nobody is in yet
+  for (const im of meshes) { const u = im.userData.crowd, w = u.sh; im.count = u.n; if (!w) continue; for (const [a, k] of [[im.instanceMatrix, 16], [u.who, 4]]) { a.clearUpdateRanges(); a.addUpdateRange(0, w * k); a.needsUpdate = true; } }
+  // empty lists stay visible: they draw nothing, but gfx/walk.js chooses what to draw before this runs, so a list that came back would miss a picture (and all shaders get made behind the loading screen)
 }
 // how much is drawn right now (tests): [people, triangles in the picture, triangles in the shadows, lists in use]
 export function stats() { if (!on) return null; let p = 0, a = 0, b = 0, l = 0; for (const im of meshes) { const u = im.userData.crowd, t = im.geometry.index.count / 3; if (u.n) l++; a += u.n * t; if (im.castShadow) b += u.sh * t; if (/\d$/.test(im.name)) p += u.n; } return { people: p, tris: Math.round(a), shadowTris: Math.round(b), lists: l, levels: body && body.map(L => L.reduce((s, im) => s + im.userData.crowd.n, 0)) }; }
