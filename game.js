@@ -526,7 +526,7 @@ function makeCharacter(o){
   const c={g,model:m,mixer:null,actions:{},cur:null,lock:0,acc:0,kind,wings};g.userData.char=c;
   if(o.bird)attachBird(c,o); // measures the head and hides the hat under a crest, so it comes before the parts are joined
   // body, head, arms, legs, hat and cape become one skinned mesh (one draw call instead of eight). Not for people with a part the story still needs (cull:false)
-  if(o.cull!==false){try{mergeCharacterParts(m,kind);}catch(e){console.warn('character merge',kind,e);}}
+  if(o.cull!==false||o.bird){try{mergeCharacterParts(m,kind);}catch(e){console.warn('character merge',kind,e);}}
   g.updateMatrixWorld(true);
   // let the renderer skip characters that are off screen: bounds from the posed skin, padded for every animation (lying down, dancing)
   if(o.cull!==false)m.traverse(x=>{if(!x.isSkinnedMesh)return;try{x.skeleton.update();x.computeBoundingSphere();const b=x.boundingSphere;if(b&&isFinite(b.radius)&&b.radius>0){b.radius=b.radius*1.6+.4;x.frustumCulled=true;}}catch(_){x.frustumCulled=false;}});
