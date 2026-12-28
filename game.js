@@ -48,9 +48,8 @@ import * as LK from './lake.js?v=3';
 import * as HB from './harry.js?v=3';
 import * as HUD from './gfx/hud.js?v=2';
 import * as MENU from './gfx/menu.js?v=2';
-import * as PEOPLE from './gfx/people.js?v=2';
-import * as PHX from './gfx/phoenix.js?v=2';
-const OLD_PEOPLE=!/[?&]people=new\b/.test(location.search); // the owner's choice (12-27): everyone is the short figure with the big head, Phoenix too; ?people=new shows the tall ones of gfx/people.js and gfx/phoenix.js
+const OLD_PEOPLE=!/[?&]people=new\b/.test(location.search); // the owner's choice (12-27): everyone is the short figure with the big head, Phoenix too; ?people=new shows the tall ones
+let PEOPLE=null,PHX=null; // gfx/people.js and gfx/phoenix.js: the tall people. Loaded (loadAssets) only when they are asked for; without them nothing of theirs runs
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -392,7 +391,7 @@ async function loadAssets(onProgress){
   await Promise.all([
     ...Object.entries(CHAR_FILES).map(async([k,f])=>{
       const g=await loadGLB(f);const s=g.scene;
-      s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=4;o.material.roughness=.75;}});
+      s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=4;o.material.roughness=.75;o.material.userData.fam=9;}});
       s.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(s);
       TEMPL[k]={scene:s,scale:1.8/(box.max.y-box.min.y)};
       for(const a of g.animations)CLIPS[a.name]=a;
@@ -407,7 +406,7 @@ async function loadAssets(onProgress){
       tick();
     }),
   ]);
-  if(!OLD_PEOPLE)PEOPLE.init({templ:TEMPL.rogue.scene,clips:CLIPS});
+  if(!OLD_PEOPLE){[PEOPLE,PHX]=await Promise.all([import('./gfx/people.js?v=2'),import('./gfx/phoenix.js?v=2')]);PEOPLE.init({templ:TEMPL.rogue.scene,clips:CLIPS});}
 }
 function carModel(f){const c=CARS[f];const g=new THREE.Group();const s=c.scene.clone(true);s.scale.setScalar(c.scale);s.position.y=-c.minY*c.scale;if(c.alongX)s.rotation.y=Math.PI/2;g.add(s);shadowAll(g);return g;}
 
@@ -415,28 +414,32 @@ function carModel(f){const c=CARS[f];const g=new THREE.Group();const s=c.scene.c
 const MASK_N=8;
 const maskAtlas=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');for(let i=0;i<MASK_N;i++)playaMask(g,(i%4)*256,Math.floor(i/4)*256,256,i);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})();
 const maskMats=[];
-function maskMaterial(i){if(!maskMats[i]){const c=document.createElement('canvas');c.width=c.height=256;playaMask(c.getContext('2d'),0,0,256,i);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;maskMats[i]=new THREE.MeshStandardMaterial({map:t,alphaTest:.5,side:THREE.DoubleSide,roughness:.55});}return maskMats[i];}
+function maskMaterial(i){if(!maskMats[i]){const c=document.createElement('canvas');c.width=c.height=256;playaMask(c.getContext('2d'),0,0,256,i);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;maskMats[i]=new THREE.MeshStandardMaterial({map:t,alphaTest:.5,side:THREE.DoubleSide,roughness:.55});maskMats[i].userData.fam=9;}return maskMats[i];}
 const headBoxes={};
+const maskGeos={}; // one mask shape per kind of head
 function attachMask(g,m,kind,idx){
   const head=m.getObjectByName('head');if(!head)return;
   let hb=headBoxes[kind];
   if(!hb){let hm=null;m.traverse(x=>{if(x.isMesh&&/Head/.test(x.name)&&!hm)hm=x;});if(!hm)return;hb=headBoxes[kind]=new THREE.Box3().setFromObject(hm);}
   const w=(hb.max.x-hb.min.x)*.82,h=w*1.12;
-  const geo=new THREE.PlaneGeometry(w,h,6,6);const pa=geo.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i)/w;pa.setZ(i,-x*x*w*.55);}geo.computeVertexNormals();
-  const mk=new THREE.Mesh(geo,maskMaterial(idx));mk.position.set(0,(hb.min.y+hb.max.y)/2+h*.04,hb.max.z+.015);mk.castShadow=true;mk.userData.cGeo=1;g.add(mk);head.attach(mk);
+  let geo=maskGeos[kind];if(!geo){geo=maskGeos[kind]=new THREE.PlaneGeometry(w,h,6,6);const pa=geo.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i)/w;pa.setZ(i,-x*x*w*.55);}geo.computeVertexNormals();}
+  const mk=new THREE.Mesh(geo,maskMaterial(idx));mk.position.set(0,(hb.min.y+hb.max.y)/2+h*.04,hb.max.z+.015);mk.castShadow=true;g.add(mk);head.attach(mk);
 }
 
 // ================= characters =================
 const tintCache={};
 // One skinned mesh per character. The KayKit parts share one texture atlas, so the merged shape is built once per kind
-// (and per set of visible parts) and each character only gets a material with its five tint colors.
-const charGeoCache={},charMatCache={};
-const charSlot=n=>/Body|Leg/.test(n)?1:/Cape/.test(n)?2:/Hat|Helmet/.test(n)?3:/Head|Arm/.test(n)?4:0;
+// (and per set of visible parts) and each character only gets a material with its tint colors, one for each sort of part. A part in plain cloth (o.flat) leaves the
+// atlas out: the fourth number of its tint is 1.
+// Everything a person wears belongs to family 9 of the light model (gfx/shade.js): it keeps its own colors in the shade and takes no dust.
+const charGeoCache={},charMatCache={},clothMats={};
+const charSlot=n=>/Body/.test(n)?1:/Cape/.test(n)?2:/Hat|Helmet/.test(n)?3:/Head/.test(n)?4:/Leg/.test(n)?5:/Arm/.test(n)?6:0;
+const clothMat=color=>{let m=clothMats[color];if(!m){m=clothMats[color]=new THREE.MeshStandardMaterial({color,roughness:.9,metalness:0});m.userData.fam=9;m.userData.cloth=1;}return m;};
 function mergeCharacterParts(m,kind){
   m.updateMatrixWorld(true);
   const sk=[];m.traverse(x=>{if(x.isSkinnedMesh&&x.visible)sk.push(x);});if(sk.length<2)return;
-  const base=sk[0],bones=base.skeleton.bones,map=base.material.map;
-  const okMat=mt=>mt&&!Array.isArray(mt)&&mt.isMeshStandardMaterial&&mt.map===map&&!mt.transparent&&mt.side===base.material.side&&!Object.prototype.hasOwnProperty.call(mt,'onBeforeCompile');
+  const base=sk[0],bones=base.skeleton.bones,paint=(sk.find(q=>q.material.map)||base).material,map=paint.map;
+  const okMat=mt=>mt&&!Array.isArray(mt)&&(mt.userData.cloth||mt.isMeshStandardMaterial&&mt.map===map&&!mt.transparent&&mt.side===paint.side&&!Object.prototype.hasOwnProperty.call(mt,'onBeforeCompile'));if(!map)return;
   for(const q of sk){if(q.skeleton.bones.length!==bones.length||q.skeleton.bones.some((b,i)=>b!==bones[i])||!q.bindMatrix.equals(base.bindMatrix)||q.parent!==base.parent||!q.matrix.equals(base.matrix)||!okMat(q.material)||!q.geometry.attributes.skinIndex||!q.geometry.attributes.normal||!q.geometry.attributes.uv)return;}
   const rigid=[];m.traverse(x=>{if(x.isMesh&&!x.isSkinnedMesh&&x.visible&&!x.children.length&&okMat(x.material)&&bones.includes(x.parent)&&x.geometry.attributes.normal&&x.geometry.attributes.uv)rigid.push(x);});
   const parts=[...sk,...rigid];const gkey=kind+'|'+parts.map(q=>q.name+(q.isSkinnedMesh?'s':'r')).join(',');
@@ -458,13 +461,14 @@ function mergeCharacterParts(m,kind){
     geo=charGeoCache[gkey]=mergeGeometries(list,false)||null;
   }
   if(!geo)return;
-  const cols=[0,1,2,3,4].map(()=>null);for(const q of parts){const k=charSlot(q.name);if(!cols[k])cols[k]=q.material.color;}
-  const tint=cols.map(c=>c?c.clone():new THREE.Color(1,1,1));const mkey=base.material.map.uuid+'|'+tint.map(c=>c.getHexString()).join('');
+  const tint=[0,1,2,3,4,5,6].map(()=>new THREE.Vector4(1,1,1,0));for(const q of parts){const c=q.material.color;tint[charSlot(q.name)].set(c.r,c.g,c.b,q.material.userData.cloth?1:0);}
+  const mkey=map.uuid+'|'+tint.map(c=>c.toArray().map(v=>v.toFixed(3)).join()).join(';');
   let mat=charMatCache[mkey];
-  if(!mat){mat=base.material.clone();mat.color.set(0xffffff);mat.userData.tint=tint;mat.userData.fxWrapped=true;
-    mat.onBeforeCompile=function(sh){fxUniforms(sh);sh.uniforms.uTint={value:this.userData.tint};
+  if(!mat){mat=paint.clone();mat.color.set(0xffffff);mat.userData.tint=tint;mat.userData.fam=9;mat.userData.fxWrapped=true;
+    mat.onBeforeCompile=function(sh){fxUniforms(sh,this);sh.uniforms.uTint={value:this.userData.tint};
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float part;varying float vPart;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPart=part;');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint[5];varying float vPart;').replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( diffuse*uTint[int(vPart+.5)], opacity );');};
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uTint[7];varying float vPart;').replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 pTint=uTint[int(vPart+.5)];vec4 diffuseColor = vec4( diffuse*pTint.rgb, opacity );')
+        .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuse*pTint.rgb,pTint.w);').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.9,pTint.w);');};
     mat.customProgramCacheKey=()=>'char-tint';charMatCache[mkey]=mat;}
   const mesh=new THREE.SkinnedMesh(geo,mat);mesh.name='CharacterMerged';mesh.position.copy(base.position);mesh.quaternion.copy(base.quaternion);mesh.scale.copy(base.scale);
   mesh.castShadow=base.castShadow;mesh.receiveShadow=base.receiveShadow;base.parent.add(mesh);mesh.bind(base.skeleton,base.bindMatrix);
@@ -487,6 +491,7 @@ function disposeCharacter(c){
 // anyone reads. For bones they are worked out only when somebody asks for .rotation.
 function lazyEuler(o){const e=o.rotation,q=o.quaternion;let stale=false;q._onChange(()=>{stale=true;});
   Object.defineProperty(o,'rotation',{configurable:true,enumerable:true,get(){if(stale){stale=false;e.setFromQuaternion(q,undefined,false);}return e;}});}
+const BELT=new THREE.TorusGeometry(.36,.025,6,24),VEST=new THREE.TorusGeometry(.33,.05,6,20); // one shape for everybody's glowing belt, one for every Ranger's stripe
 function makeCharacter(o){
   o=o||{};
   const kind=o.kind||pick(KINDS);const t=TEMPL[kind];
@@ -502,7 +507,7 @@ function makeCharacter(o){
     if(!x.isMesh)return;x.frustumCulled=false;
     const n=x.name;
     // flat: plain cloth in exactly these colors (the Greyscale jumpsuits); the tints below multiply the painted costume
-    if(o.flat&&/Body|Leg|Arm|Cape|Hat|Helmet/.test(n))x.material=mat(/Cape/.test(n)?cape:/Hat|Helmet/.test(n)?hat:/Leg/.test(n)&&o.legs!=null?o.legs:body,{roughness:.9});
+    if(o.flat&&/Body|Leg|Arm|Cape|Hat|Helmet/.test(n))x.material=clothMat(/Cape/.test(n)?cape:/Hat|Helmet/.test(n)?hat:/Leg/.test(n)&&o.legs!=null?o.legs:body);
     else if(/Body|Leg/.test(n))x.material=tintMat(x.material,body);
     else if(/Cape/.test(n))x.material=tintMat(x.material,cape);
     else if(/Hat|Helmet/.test(n))x.material=tintMat(x.material,hat);
@@ -513,20 +518,19 @@ function makeCharacter(o){
   if(o.mask!==false&&(o.mask!=null||rnd()<.38))attachMask(g,m,kind,o.mask!=null?o.mask:Math.floor(rnd()*MASK_N));
   if(o.neon!==false&&hips){
     const hp=new THREE.Vector3();hips.getWorldPosition(hp);
-    const belt=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,6,24),neon(o.neon||pick(NEONS)));
-    belt.rotation.x=Math.PI/2;belt.position.set(0,hp.y+.02,0);belt.userData.cGeo=1;g.add(belt);hips.attach(belt);
+    const belt=new THREE.Mesh(BELT,neon(o.neon||pick(NEONS)));
+    belt.rotation.x=Math.PI/2;belt.position.set(0,hp.y+.02,0);g.add(belt);hips.attach(belt);
   }
   const wings=o.wings&&chest?attachWings(g,chest,o.bird):null;
-  // everyone but Phoenix: body, head, arms, legs, hat and cape become one skinned mesh (one draw call instead of eight)
-  if(o.cull!==false&&!o.bird){try{mergeCharacterParts(m,kind);}catch(e){console.warn('character merge',kind,e);}}
+  const c={g,model:m,mixer:null,actions:{},cur:null,lock:0,acc:0,kind,wings};g.userData.char=c;
+  if(o.bird)attachBird(c,o); // measures the head and hides the hat under a crest, so it comes before the parts are joined
+  // body, head, arms, legs, hat and cape become one skinned mesh (one draw call instead of eight). Not for people with a part the story still needs (cull:false)
+  if(o.cull!==false){try{mergeCharacterParts(m,kind);}catch(e){console.warn('character merge',kind,e);}}
   g.updateMatrixWorld(true);
   // let the renderer skip characters that are off screen: bounds from the posed skin, padded for every animation (lying down, dancing)
   if(o.cull!==false)m.traverse(x=>{if(!x.isSkinnedMesh)return;try{x.skeleton.update();x.computeBoundingSphere();const b=x.boundingSphere;if(b&&isFinite(b.radius)&&b.radius>0){b.radius=b.radius*1.6+.4;x.frustumCulled=true;}}catch(_){x.frustumCulled=false;}});
   m.traverse(b=>{if(b.isBone)lazyEuler(b);});
-  const mixer=new THREE.AnimationMixer(m);
-  const c={g,model:m,mixer,actions:{},cur:null,lock:0,acc:0,kind,wings};g.userData.char=c;
-  if(o.bird)attachBird(c,o);
-  return c;
+  c.mixer=new THREE.AnimationMixer(m);return c;
 }
 // Phoenix is a fiery bird-person: beak, flame crest (unless a costume hat covers it), tail feathers, big wings, a touch taller
 const featherGeo=(()=>{const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(.12,.35,0,1);sh.quadraticCurveTo(-.12,.35,0,0);return new THREE.ShapeGeometry(sh,8);})();
@@ -541,7 +545,7 @@ function attachBird(c,o){
   if(head&&hb){
     const hw=hb.max.x-hb.min.x,cy=(hb.min.y+hb.max.y)/2,cz=(hb.min.z+hb.max.z)/2;
     // beak: a short golden hook on the face
-    const beakM=new THREE.MeshStandardMaterial({color:0xffb020,emissive:0xff7a00,emissiveIntensity:.35,roughness:.35,metalness:.2});
+    const beakM=new THREE.MeshStandardMaterial({color:0xffb020,emissive:0xff7a00,emissiveIntensity:.35,roughness:.35,metalness:.2});beakM.userData.fam=9;
     const hh=hb.max.y-hb.min.y;
     const beak=new THREE.Mesh(new THREE.ConeGeometry(hw*.12,hw*.38,10),beakM);beak.rotation.x=Math.PI/2+.3;beak.position.set(0,hb.min.y+hh*.34,hb.max.z+hw*.1);beak.castShadow=true;beak.userData.cGeo=beak.userData.cMat=1;g.add(beak);head.attach(beak);
     if(o.crest){
@@ -3715,7 +3719,7 @@ function makeRanger(swat){
   const officer=!swat&&rnd()<.25;
   const c=swat?makeSwatLook():makeCharacter({mask:false,kind:officer?'knight':'rogue',body:0xd9c690,cape:0xb39a5e,hat:officer?0x8a7a4a:0xc9b57c,neon:0xffa21a});
   // khaki vest stripe + radio antenna so they read as Rangers from far away
-  if(!swat&&OLD_PEOPLE){const vest=new THREE.Mesh(new THREE.TorusGeometry(.33,.05,6,20),neon(0xffa21a,.6));vest.rotation.x=Math.PI/2;vest.position.y=.74;c.g.add(vest);
+  if(!swat&&OLD_PEOPLE){const vest=new THREE.Mesh(VEST,neon(0xffa21a,.6));vest.rotation.x=Math.PI/2;vest.position.y=.74;c.g.add(vest);
     const ant=M(G.cyl,mat(0x222222),.012,.5,.012,.18,2.05,-.12);c.g.add(ant);}
   const q=iconSprite('?','#ffd23f'),ex=iconSprite('!','#ff3b2e');q.visible=ex.visible=false;c.g.add(q,ex);
   scene.add(c.g);

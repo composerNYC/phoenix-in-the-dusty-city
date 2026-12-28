@@ -37,7 +37,7 @@ function build() {
 let crest = null;
 function settleCrest(c) {
   crest = []; if (!c.crest || !c.crest.length) return; c.g.updateMatrixWorld(true);
-  const f = c.crest[Math.floor(c.crest.length / 2)].f, p = f.getWorldPosition(new THREE.Vector3()), ray = new THREE.Raycaster(p, new THREE.Vector3(0, -1, 0), 0, 1), body = []; c.model.traverse(m => { if (m.isMesh && m.visible && /Head/.test(m.name)) body.push(m); });
+  const f = c.crest[Math.floor(c.crest.length / 2)].f, p = f.getWorldPosition(new THREE.Vector3()), ray = new THREE.Raycaster(p, new THREE.Vector3(0, -1, 0), 0, 1), body = []; c.model.traverse(m => { if (m.isMesh && m.visible && /Head|Merged/.test(m.name)) body.push(m); });
   let hit = null; try { hit = ray.intersectObjects(body, false)[0]; } catch (_) {} if (!hit || hit.distance < .08) return;
   for (const k of c.crest) { const o = k.f, w = o.getWorldPosition(new THREE.Vector3()); crest.push([o, o.position.clone()]); w.y -= hit.distance + .05; o.position.copy(o.parent.worldToLocal(w)); }
 }

@@ -76,7 +76,7 @@ function material(which) {
 		if ( btBit( 1 ) ) diffuseColor.rgb *= px.rgb;
 		if ( btBit( 2 ) ) btEm *= px.rgb;
 	}
-	diffuseColor.rgb *= vBCol.rgb;${ OLD ? '' : ' if ( vFam > 7.5 ) { float b = btBrush( vBPos ); diffuseColor.rgb *= b; btEm *= b; }' } vec3 btFlat = diffuseColor.rgb;`)
+	diffuseColor.rgb *= vBCol.rgb;${ OLD ? '' : ' if ( vFam > 7.5 && vFam < 8.5 ) { float b = btBrush( vBPos ); diffuseColor.rgb *= b; btEm *= b; }' } vec3 btFlat = diffuseColor.rgb;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vBCol.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vBEm.a;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += btEm;')
       .replace('#include <opaque_fragment>', 'if ( btBit( 4 ) ) outgoingLight = btFlat;\n#include <opaque_fragment>');

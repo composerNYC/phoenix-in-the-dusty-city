@@ -9,6 +9,7 @@
 // The values are uniforms in LOOKS.AIR (gfx/look.js), one set for the whole game. ?look=old leaves all of this out.
 // Families: 0 work it out from the material, 1 cloth, 2 wood, 3 gloss paint, 4 bare metal, 5 soft, 6 plaster, 7 glow.
 //   8 painted by hand (artkit.js, in a batch): as FX_NO_DUST.
+//   9 a person: no dust, no brush work, and like 8 only a little of the shade's own colour goes into theirs, so a face stays a face.
 //   A mesh in a batch carries its own (gfx/batch.js); any other material: material.userData.fam (uniform fxFam).
 // Opt-outs (material.defines): FX_NO_DUST no dust and no brush work (people, art cars: painted by hand), FX_NO_RIM, FX_GROUND the playa.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
