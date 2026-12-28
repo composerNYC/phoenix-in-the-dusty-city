@@ -29,6 +29,7 @@ import { thin } from './gfx/thin.js?v=3';
 import * as GROUNDP from './gfx/ground.js?v=3';
 import * as SKYP from './gfx/sky.js?v=3';
 import * as AIRP from './gfx/air.js?v=3';
+import * as AF from './gfx/airfield.js?v=1';
 import * as GX from './gfx/index.js?v=4'; // the overhaul's builders plug in there; null = the old code
 import * as BC from './bigcity.js?v=11';
 import * as IN from './intro.js?v=4';
@@ -2957,7 +2958,7 @@ function collectClock(c){
 function dreamText(){const s=state.dream;if(s.stage===0)return null;if(s.stage===1){const n=dali.clocks.filter(c=>c.got).length;return n>=7?'All sundials found. Take them to the Oracle Radio out past the Temple at 11:30.':`Find the sleepy sundials: ${n} of 7. They are purple on your map.`;}return null;}
 
 // ================= clouds =================
-let cloudMesh=null;
+let cloudMesh=null,lowClouds=null;
 function cloudTexture(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
   for(let i=0;i<22;i++){const x=R(60,196),y=R(80,180),r=R(30,70);const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);}
   return new THREE.CanvasTexture(c);}
@@ -3024,14 +3025,15 @@ function buildClouds(){
   const m=new THREE.ShaderMaterial({uniforms:{map:{value:cloudTexture2()},uColor:{value:new THREE.Color(1,1,1)},uShadow:{value:new THREE.Color(.7,.74,.82)},uOpacity:{value:.9},uSunV:{value:new THREE.Vector3(0,1,0)},uGlow:{value:new THREE.Color(1,.9,.7)}},transparent:true,depthWrite:false,
     vertexShader:'attribute vec3 aOff;attribute float aScale;attribute float aRot;attribute float aShade;varying vec2 vUv;varying float vFade;varying float vShade;varying vec3 vView;void main(){vUv=uv;vShade=aShade;vec4 mv=viewMatrix*vec4(aOff,1.);float c=cos(aRot*.1),s=sin(aRot*.1);vec2 q=vec2(position.x*1.6,position.y);mv.xy+=vec2(q.x*c-q.y*s,q.x*s+q.y*c)*aScale;vView=mv.xyz;float d=-mv.z;vFade=smoothstep(25.,180.,d)*(1.-smoothstep(3800.,5600.,d));gl_Position=projectionMatrix*mv;}',
     fragmentShader:'uniform sampler2D map;uniform vec3 uColor;uniform vec3 uShadow;uniform vec3 uSunV;uniform vec3 uGlow;uniform float uOpacity;varying vec2 vUv;varying float vFade;varying float vShade;varying vec3 vView;void main(){vec4 t=texture2D(map,vUv);float a=t.a*vFade*uOpacity;if(a<.01)discard;float top=clamp((vUv.y-.25)*1.6,0.,1.);vec3 col=mix(uShadow,uColor,top*vShade*(.75+.25*t.a));float fw=pow(max(dot(normalize(vView),uSunV),0.),5.);col+=uGlow*fw*(.35+(1.-t.a)*1.6);gl_FragColor=vec4(col,min(a,1.));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
-  cloudMesh=new THREE.Mesh(geo,m);cloudMesh.frustumCulled=false;cloudMesh.renderOrder=3;scene.add(cloudMesh);
+  cloudMesh=new THREE.Mesh(geo,m);cloudMesh.frustumCulled=false;cloudMesh.renderOrder=3;scene.add(cloudMesh);if(!LOOKS.OLD)lowClouds=AF.deck(scene,cloudMesh);
 }
 const CLD={day:new THREE.Color(1.05,1.05,1.08),dayS:new THREE.Color(.68,.72,.82),dusk:new THREE.Color(1.15,.7,.5),duskS:new THREE.Color(.45,.35,.5),night:new THREE.Color(.1,.11,.17),nightS:new THREE.Color(.04,.045,.08)};
 const _sunV=new THREE.Vector3();
-function updateClouds(day,dusk,dust){if(!cloudMesh)return;const u=cloudMesh.material.uniforms;u.uSunV.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);u.uGlow.value.setRGB(.55+dusk*.7,.5+dusk*.15,.42-dusk*.2).multiplyScalar(Math.max(day,dusk)*(1-dust));u.uColor.value.copy(CLD.night).lerp(CLD.day,day).lerp(CLD.dusk,dusk*.7);u.uShadow.value.copy(CLD.nightS).lerp(CLD.dayS,day).lerp(CLD.duskS,dusk*.7);u.uOpacity.value=(.55+day*.35)*(1-dust*.8);if(!LOOKS.OLD)SKYP.clouds(LOOKS.E,u.uColor.value,u.uShadow.value,u.uGlow.value);}
+function updateClouds(day,dusk,dust){if(!cloudMesh)return;const u=cloudMesh.material.uniforms;u.uSunV.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);u.uGlow.value.setRGB(.55+dusk*.7,.5+dusk*.15,.42-dusk*.2).multiplyScalar(Math.max(day,dusk)*(1-dust));u.uColor.value.copy(CLD.night).lerp(CLD.day,day).lerp(CLD.dusk,dusk*.7);u.uShadow.value.copy(CLD.nightS).lerp(CLD.dayS,day).lerp(CLD.duskS,dusk*.7);u.uOpacity.value=(.55+day*.35)*(1-dust*.8);if(!LOOKS.OLD)SKYP.clouds(LOOKS.E,u.uColor.value,u.uShadow.value,u.uGlow.value);if(lowClouds)lowClouds(camera.position.y);}
 
 // ================= airplane, airport =================
 function buildPlane(){
+  if(!LOOKS.OLD){const p=AF.plane({glow:glowMats,neon});shadowAll(p.g);return p;}
   const g=new THREE.Group();const white=mat(0xf2f0ea,{roughness:.35,metalness:.25}),red=mat(0xc8463a,{roughness:.4}),dark=mat(0x22262c,{roughness:.15,metalness:.3}),blk=mat(0x161616);
   const f=M(G.cyl,white,1.3,13,1.3,0,2.4,0);f.rotation.x=Math.PI/2;g.add(f);
   const nose=M(G.cone6,white,1.3,2.6,1.3,0,2.4,7.8);nose.rotation.x=Math.PI/2;g.add(nose);
@@ -3050,7 +3052,7 @@ const airport={};
 function buildAirport(){
   const h=4.8;const a=h/12*TAU;const dir=new THREE.Vector3(Math.sin(a),0,-Math.cos(a));
   const c=document.createElement('canvas');c.width=64;c.height=512;const x=c.getContext('2d');x.fillStyle='#7d776c';x.fillRect(0,0,64,512);x.fillStyle='#f2efe8';for(let y=10;y<512;y+=48)x.fillRect(29,y,6,26);x.fillRect(3,0,4,512);x.fillRect(57,0,4,512);
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  const tex=LOOKS.OLD?new THREE.CanvasTexture(c):AF.runwayTex();tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
   const run=new THREE.Mesh(new THREE.PlaneGeometry(22,190),new THREE.MeshStandardMaterial({map:tex,roughness:.9}));run.rotation.x=-Math.PI/2;run.rotation.z=-a;
   const mid=dir.clone().multiplyScalar(560);run.position.set(mid.x,.04,mid.z);run.receiveShadow=true;scene.add(run);
   airport.dir=dir;airport.heading=Math.atan2(dir.x,dir.z);airport.park=dir.clone().multiplyScalar(478);
@@ -3058,10 +3060,11 @@ function buildAirport(){
   const amb=buildPlane();amb.g.visible=false;amb.g.rotation.order='YXZ';scene.add(amb.g);ambientSky.plane=amb;
   // windsock, hangar shade and sign
   const side=new THREE.Vector3(dir.z,0,-dir.x);const ws=airport.park.clone().addScaledVector(side,16);
-  const wg=new THREE.Group();wg.add(M(G.cyl,mat(0x9a9ea3,{metalness:.7}),.07,6,.07,0,3,0));const sock=M(G.cone6,mat(0xff6b35,{roughness:.8}),.45,2.4,.45,0,5.6,1.2);sock.rotation.x=Math.PI/2;wg.add(sock);place({g:wg,obs:[[0,0,.3]]},ws.x,ws.z,R(0,TAU));
+  const wg=new THREE.Group();wg.add(M(G.cyl,mat(0x9a9ea3,{metalness:.7}),.07,6,.07,0,3,0));const sock=M(G.cone6,mat(0xff6b35,{roughness:.8}),.45,2.4,.45,0,5.6,1.2);sock.rotation.x=Math.PI/2;if(LOOKS.OLD)wg.add(sock);place({g:wg,obs:[[0,0,.3]]},ws.x,ws.z,R(0,TAU));
   const hp=airport.park.clone().addScaledVector(side,-22);const hs=shade(14,10);place(hs,hp.x,hp.z,airport.heading);
   const signTex=(()=>{const c2=document.createElement('canvas');c2.width=512;c2.height=128;const g2=c2.getContext('2d');g2.fillStyle='#14202c';g2.fillRect(0,0,512,128);g2.strokeStyle='#46f1ff';g2.lineWidth=8;g2.strokeRect(6,6,500,116);g2.fillStyle='#eaf6ff';g2.font='800 46px Rubik, system-ui, sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText('PLAYA AIRPORT',256,50);g2.font='600 26px Rubik, system-ui, sans-serif';g2.fillText('jump plane · skydives all day',256,94);const t=new THREE.CanvasTexture(c2);t.colorSpace=THREE.SRGBColorSpace;return t;})();
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));const sp=airport.park.clone().addScaledVector(dir,-14).addScaledVector(side,-8);sign.position.set(sp.x,3.6,sp.z);sign.rotation.y=airport.heading+Math.PI;scene.add(sign);
+  if(!LOOKS.OLD)AF.dress(scene,{dir,park:airport.park,heading:airport.heading,sock:ws,hangar:hp},{glow:glowMats,neon});
   airport.pilotPos=airport.park.clone().addScaledVector(side,-4.5).addScaledVector(dir,-3);
 }
 
