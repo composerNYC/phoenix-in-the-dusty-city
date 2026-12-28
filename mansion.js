@@ -8,6 +8,7 @@
 // game.js calls build(ctx) once after the city is built, update(dt) every frame and late() after the player has moved.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { lamp } from './gfx/lamps.js?v=3';
+import * as LF from './gfx/lightfield.js?v=3';
 import { OLD } from './gfx/look.js?v=4';
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
@@ -105,6 +106,19 @@ const waterTex = () => tex(256, 256, (g, w) => {
   g.fillStyle = '#2fb8d0'; g.fillRect(0, 0, w, w); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   g.strokeStyle = 'rgba(220,255,255,.55)'; g.lineWidth = 2.5; for (let i = 0; i < 40; i++) { const x = r() * w, y = r() * w, rr = 10 + r() * 26; g.beginPath(); g.ellipse(x, y, rr, rr * .6, r() * 3, 0, TAU); g.stroke(); }
 }, [2, 1]);
+// moving light on water: bright threads where three slow waves meet. One small piece of shader for the pool and for the light round it
+const CAUST = `float cWeb(vec2 p,float t){vec2 q=p;float c=0.;for(int i=0;i<3;i++){float f=float(i);q+=vec2(sin(q.y*1.3+t*(.7+.2*f)+f*2.),cos(q.x*1.2-t*(.6+.13*f)+f))*.55;c+=1./(.35+abs(sin(q.x*1.6+f)+cos(q.y*1.7-f))*3.2);}return smoothstep(1.1,4.6,c);}`;
+const cTime = { value: 0 };
+function caustic(m) {
+  m.onBeforeCompile = s => { s.uniforms.cT = cTime; s.vertexShader = 'varying vec2 cP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncP=position.xy;');
+    s.fragmentShader = 'uniform float cT;varying vec2 cP;\n' + CAUST + '\n' + s.fragmentShader.replace('#include <map_fragment>', `float cw=cWeb(cP*1.25,cT);vec2 ce=vec2(${POOL.hw.toFixed(2)},${POOL.hd.toFixed(2)})-abs(cP);float ed=min(ce.x,ce.y);
+      diffuseColor.rgb=mix(vec3(.02,.42,.56),vec3(.16,.80,.80),smoothstep(1.6,.1,ed)*.6+cw*.35);diffuseColor.rgb+=vec3(.55,.75,.62)*cw;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,1.,1.),smoothstep(.16+.05*sin(cP.x*5.+cT*1.6)*cos(cP.y*4.-cT),.04,ed)*.8);diffuseColor.a=.86;`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=.55+2.2*cw;'); };
+}
+let shimM = null;
+const shimmer = () => shimM = new THREE.ShaderMaterial({ uniforms: { cT: cTime, k: { value: .3 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  vertexShader: 'varying vec2 cP;void main(){cP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform float cT,k;varying vec2 cP;${CAUST}void main(){vec2 d=max(abs(cP)-vec2(${(POOL.hw + .45).toFixed(2)},${(POOL.hd + .45).toFixed(2)}),0.);float r=length(d);float a=smoothstep(2.5,.1,r)*step(.001,r);gl_FragColor=vec4(vec3(.35,.85,.9)*cWeb(cP*1.1+.3,cT*.8)*a*k,1.);}` });
 const frondTex = () => tex(128, 512, (g, w, h) => {
   g.clearRect(0, 0, w, h); g.strokeStyle = '#3d7a2a'; g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke();
   for (let y = 12; y < h - 10; y += 9) { const k = Math.sin(y / h * Math.PI) * .95 + .05, L = w * .48 * k; g.strokeStyle = y % 18 ? '#3f9a3a' : '#2f8030'; g.lineWidth = 4;
@@ -257,6 +271,7 @@ export function build(ctx) {
     const pavilion = (cx, cz, hw, hd, h, k, peaks) => {
       const fm = new THREE.MeshStandardMaterial({ map: fabric(k, [2, 2]), side: THREE.DoubleSide, roughness: .85 });
       const vm = new THREE.MeshStandardMaterial({ map: valance(k), side: THREE.DoubleSide, alphaTest: .5, transparent: false, roughness: .85 });
+      if (!OLD) for (const [m, q] of [[fm, .5], [vm, .6]]) { m.emissive.setHex(0xffc08a); m.emissiveMap = m.map; m.emissiveIntensity = 0; m.userData.glow = q; }   // lamps behind cloth
       const y0 = F + h;
       for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [0, -hd], [0, hd]]) { if (!x && hw < 3) continue; cyl(big, wood, .09, h, cx + x, F + h / 2, cz + z); cyl(big, gold, .13, .3, cx + x, F + h - .2, cz + z); obs(cx + x, cz + z, .25, F + 6, F); }
       const pw = hw * 2 / peaks;
@@ -303,7 +318,11 @@ export function build(ctx) {
       plane(big, poolTile, P0.hw * 2, P0.hd * 2, P0.x, .05, P0.z, -Math.PI / 2);
       const wt = waterTex(); H.water = wt;
       const wm = new THREE.MeshStandardMaterial({ map: wt, color: 0xbff4ff, roughness: .08, metalness: .2, emissive: 0x0b6f86, emissiveIntensity: .5, transparent: true, opacity: .82, depthWrite: false });
+      if (!OLD) caustic(wm);
       plane(dyn, wm, P0.hw * 2, P0.hd * 2, P0.x, P0.water, P0.z, -Math.PI / 2);
+      if (!OLD) { // the water's light dances on the tiles round the pool and up the walls beside it
+        const lm = shimmer(); plane(dyn, lm, P0.hw * 2 + 6, P0.hd * 2 + 6, P0.x, .075, P0.z, -Math.PI / 2).renderOrder = 2;
+        for (const k of [-1, 1]) LF.add(toWorld(k * 4, 0, P0.z).x, toWorld(k * 4, 0, P0.z).z, 0x5fe0ff, 7, .7); for (const [x, z] of [[-3, 8.2], [3, 8.2], [-8, -5], [8, -5], [0, 10.5]]) { const p = toWorld(x, 0, z); LF.add(p.x, p.z, 0xffa850, 5, .9); } }
       // the fountain: a marble basin on a fluted column, a little one above it, and the water falling
       cyl(big, marble, .32, 1.5, P0.x, .75, P0.z); cyl(big, rimM, .95, .22, P0.x, 1.52, P0.z); cyl(big, marble, 1.02, .06, P0.x, 1.64, P0.z); cyl(big, marble, .16, .8, P0.x, 2.05, P0.z); cyl(big, teal, .45, .14, P0.x, 2.45, P0.z); cyl(big, gold, .1, .4, P0.x, 2.7, P0.z, G.sph);
       obs(P0.x, P0.z, 1.05, 2.8);
@@ -386,6 +405,7 @@ export function update(dt) {
   const f = X.focusPos(), P = X.P, d = Math.hypot(f.x - H.pos.x, f.z - H.pos.z), vis = d < 130 && !P.sky;
   H.dyn.visible = d < 260; if (H.winM) H.winM.emissiveIntensity = .15 + X.night * 1.4;
   if (H.bulbs) H.bulbs.material.opacity = .45 + X.night * .55;
+  cTime.value = clock; if (shimM) shimM.uniforms.k.value = .12 + .4 * X.night;
   if (H.lamps) H.lamps.forEach((l, i) => { l.intensity = X.night * (i < 2 ? 9 : 13); });
   if (H.dyn.visible) for (const fn of anim) fn(clock, dt);
   const q = d < 25 ? local(P.pos.x, P.pos.z) : null, dancing = P.dancing && d < 30;

@@ -7,6 +7,10 @@
 // game.js calls build(ctx) once after the city is built, update(dt) every frame, late(dt) after the lights are set.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
+import { OLD } from './gfx/look.js?v=4';
+import * as LF from './gfx/lightfield.js?v=3';
+import { slabs, turn, lantern, merge } from './gfx/placekit.js?v=1';
+
 const T = .3, DOOR = 1.5, DOOR_H = 3, FRONT_R = 245;   // wall, half door width, door height, the front wall's distance from the Man
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -152,6 +156,7 @@ function shell(s) {
   g.add(M(G.box, dark, signW + .3, signH + .25, .25, 0, sy, f - .1)); plane(g, signW, signH, lamp(sign(1), 1.25), 0, sy, f + .04);
   plane(g, signW * .7, signH * .7, lamp(sign(0), 1), 0, H * .62, -f - .02, 0, Math.PI);
   plane(s.small, 1.5, .56, lamp(tex(256, 96, (x, w, h) => { x.fillStyle = '#0b070d'; x.fillRect(0, 0, w, h); x.strokeStyle = css(s.neon[1]); x.lineWidth = 8; x.strokeRect(8, 8, w - 16, h - 16); x.shadowColor = x.fillStyle = css(s.neon[0]); x.shadowBlur = 16; x.textAlign = 'center'; x.textBaseline = 'middle'; fitText(x, 'OPEN', 62, 900, w / 2, h * .54, w - 40); })), hw - 1.5, 2.55, f + .02);
+  facade(s, f, W, sy, signH);
   // doormat and planters
   g.add(M(G.box, mat(s.a, { roughness: 1 }), DOOR * 2 + .4, .04, 2.6, 0, .02, f + 1.3));
   for (const k of [-1, 1]) { const x = k * (DOOR + .75), z = f + .6; s.small.add(M(G.box, trim, .7, .6, .7, x, .3, z), M(G.sph, mat(0x4f9a4a, { roughness: .9 }), .48, .5, .48, x, .95, z)); for (let i = 0; i < 5; i++) s.small.add(M(G.sph, neon(s.neon[i % 3], .6), .07, .07, .07, x + Math.sin(i * 2.1) * .42, 1 + (i % 3) * .14, z + Math.cos(i * 2.1) * .42)); solid(s, x, z, .42); }
@@ -164,12 +169,33 @@ function shell(s) {
   for (const k of [-1, 1]) solidRow(s, k * (DOOR + r), hd + .15, k * hw, hd + .15, r);
 }
 
+// the outside, the storybook way: a curvy gable behind the sign with fat bulbs along its edge, a striped onion turret on each front corner,
+// a row of round tiles under the roof, and warm light falling out of the windows onto the playa
+function facade(s, f, W, sy, signH) {
+  if (OLD) return; const { M, mat, neon, G } = X, g = s.big, { H } = s, add = (geo, m, x, y, z, ry) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = true; g.add(o); return o; };
+  const top = sy + signH / 2 + .35, hw = W / 2 - .2, pts = [], n = 22, y0 = H + .3; pts.push([-hw, y0]);
+  const edge = u => { const a = Math.abs(u), k = Math.cos(Math.min(1, a / .72) * Math.PI) * .5 + .5; return y0 + .55 + (top - y0 + .1) * Math.pow(k, .62) + .32 * Math.abs(Math.sin(u * Math.PI * 4)) * (1 - k); };
+  for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; pts.push([+(u * hw).toFixed(3), +edge(u).toFixed(3)]); } pts.push([hw, y0]);
+  add(slabs(pts.slice().reverse(), .34, .1), lantern(s.a, .3), 0, 0, f - .42);
+  const bulbs = []; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; bulbs.push([G.sph.type ? new THREE.SphereGeometry(.13, 8, 6) : G.sph, u * (hw - .1), edge(u) + .06, 0]); } add(merge(bulbs), neon(0xffd890, 1), 0, 0, f - .24);
+  for (const k of [-1, 1]) { const x = k * (s.hw + .1), z = f - .35;
+    add(turn([[.62, 0], [.62, .15], [.5, .3], [.5, 1.5], [.72, 1.7], [.72, 1.85]], 14), mat(s.trim, { roughness: .6 }), x, H + .25, z);
+    add(turn([[.62, 0], [.92, .5], [.9, .95], [.5, 1.5], [.16, 1.95], [.07, 2.5], [0, 2.55]], 12), lantern(k < 0 ? s.a : s.b, .55), x, H + 2.05, z); add(new THREE.SphereGeometry(.17, 10, 8), neon(s.neon[1], 1), x, H + 4.65, z); }
+  // round tiles in the blank band over the awning
+  const c = [[], [], []], m = Math.round((W - 1.2) / .95), y = (H + 3.65) / 2; for (let i = 0; i < m; i++) c[i % 3].push([new THREE.CylinderGeometry(.3, .34, .14, 14), -(W - 1.2) / 2 + (i + .5) * (W - 1.2) / m, y, 0, 1, 1, 1, Math.PI / 2, 0, 0]);
+  if (H > 4) c.forEach((l, i) => add(merge(l), lantern([s.a, s.b, s.trim][i], .45), 0, 0, f + .04));
+  for (const k of [-1, 1]) { const p = toWorld(s, k * (DOOR + s.hw) / 2, 0, f + 2.4); LF.add(p.x, p.z, s.light, s.hw * .75, 1); }
+}
 // floor, wall panels, ceiling lamps: shared by every room
 function dressRoom(s, floorTex, wallTex, lampCol) {
   const { M, G, mat, neon } = X, g = s.small, { hw, hd, H } = s;
-  plane(g, hw * 2, hd * 2, paint(floorTex, { roughness: .45 }), 0, .03, 0, -Math.PI / 2);
-  const wm = paint(wallTex, { roughness: .85 });
+  // at night the room glows by itself, so its colours are seen through the glass from the Esplanade
+  const warm = (m, k) => { if (!OLD) { m.emissive.setHex(s.light); m.emissiveMap = m.map; m.emissiveIntensity = 0; m.userData.glow = k; } return m; };
+  plane(g, hw * 2, hd * 2, warm(paint(floorTex, { roughness: .45 }), .22), 0, .03, 0, -Math.PI / 2);
+  const wm = warm(paint(wallTex, { roughness: .85 }), .42);
   plane(g, hd * 2, H, wm, -hw + .02, H / 2, 0, 0, Math.PI / 2); plane(g, hd * 2, H, wm, hw - .02, H / 2, 0, 0, -Math.PI / 2); plane(g, hw * 2, H, wm, 0, H / 2, -hd + .02);
+  if (!OLD) { // a painted ceiling: soft rays in the shop's two colours
+    const cm = warm(paint(tex(512, 512, (x, w) => { x.fillStyle = css(s.wall); x.fillRect(0, 0, w, w); for (let i = 0; i < 24; i++) { x.fillStyle = css(i % 2 ? s.a : s.trim); x.globalAlpha = .34; x.beginPath(); x.moveTo(256, 256); x.arc(256, 256, 400, i / 24 * TAU, (i + 1) / 24 * TAU); x.fill(); } x.globalAlpha = 1; x.fillStyle = css(s.b); x.beginPath(); x.arc(256, 256, 54, 0, TAU); x.fill(); }), { roughness: .9 }), .34); plane(g, hw * 2, hd * 2, cm, 0, H - .03, 0, Math.PI / 2); }
   for (const k of [-1, 1]) g.add(M(G.box, neon(s.neon[0], .6), .05, .06, hd * 2, k * (hw - .05), H - .12, 0)); g.add(M(G.box, neon(s.neon[0], .6), hw * 2, .06, .05, 0, H - .12, -hd + .05));
   if (lampCol) for (const x of [-hw * .55, hw * .55]) for (const z of [-hd * .3, hd * .5]) g.add(M(G.cyl, mat(0x2a2224), .02, .7, .02, x, H - .35, z), M(G.cone6, mat(s.trim, { roughness: .5 }), .34, .3, .34, x, H - .78, z), M(G.sph, neon(lampCol, 1), .15, .15, .15, x, H - .95, z));
 }
