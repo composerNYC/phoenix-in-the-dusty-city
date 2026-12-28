@@ -185,7 +185,7 @@ void main() {
   vec3 p1 = at( age, drag, g ), p0 = at( age - tail * ( .4 + .6 * k ), drag, g );
   if ( kind > 2.5 ) { float s = iP.x + iP.z * 3.; vec3 w = vec3( sin( age * 2.3 + s * 5. ), 0., cos( age * 1.9 + s * 7. ) ) * age * .55; p1 += w; p0 += w * .97; }
   vec4 a = viewMatrix * vec4( p0, 1. ), b = viewMatrix * vec4( p1, 1. ), mvPosition = b; vec2 d = b.xy - a.xy; float l = length( d ), w = max( size, - b.z * uPx ); vec2 dir = l > 1e-4 ? d / l : vec2( 0., 1. );
-  mvPosition.xyz = mix( a.xyz, b.xyz, uv.y ); mvPosition.xy += dir * ( uv.y - .5 ) * w * 2. + vec2( - dir.y, dir.x ) * position.x * 2. * w; gl_Position = projectionMatrix * mvPosition;
+  mvPosition.xyz = mix( a.xyz, b.xyz, uv.y ); mvPosition.xy += dir * ( uv.y - .5 ) * w * 2. + vec2( dir.y, - dir.x ) * position.x * 2. * w; gl_Position = projectionMatrix * mvPosition;
   vU = vec2( position.x * 2., uv.y );
   vec3 col = iC.rgb; float f = ( 1. - k * k ) * smoothstep( 0., .06, age );
   if ( kind > 2.5 ) { col = mix( vec3( 1.7, 1.05, .30 ), vec3( 1.4, .36, .05 ), smoothstep( .1, .5, k ) ); col = mix( col, vec3( .55, .05, .03 ), smoothstep( .5, 1., k ) ); }
@@ -211,11 +211,11 @@ export const SHAPES = 6;
 export function firework(x, y, z, c, shape = Math.floor(rnd() * SHAPES), k = 1) {
   if (!sparks) return; const n = Math.round([44, 74, 118, 150][q().level] * (shape === 3 ? .62 : 1)), big = 30 * k; _w.copy(c).lerp(new THREE.Color(1, 1, 1), .55); const e = X.camera.matrixWorld.elements; _r.set(e[0], 0, e[2]).normalize(); _u.set(0, 1, 0); const tilt = rnd() * TAU, ty = rnd() * 1.2;
   for (let i = 0; i < n; i++) {
-    let dx, dy, dz, s = big * (.93 + rnd() * .12), life = 1.5 + rnd() * .5, kind = 0, col = c, size = .66 * k; const h = Math.acos(1 - 2 * (i + .5) / n), a = i * 2.39996 + tilt; dx = Math.sin(h) * Math.cos(a); dy = Math.cos(h); dz = Math.sin(h) * Math.sin(a);   // evenly spread over a ball
+    let dx, dy, dz, s = big * (.93 + rnd() * .12), life = 1.5 + rnd() * .5, kind = 0, col = c, size = .52 * k; const h = Math.acos(1 - 2 * (i + .5) / n), a = i * 2.39996 + tilt; dx = Math.sin(h) * Math.cos(a); dy = Math.cos(h); dz = Math.sin(h) * Math.sin(a);   // evenly spread over a ball
     if (shape === 0) { if (i % 3 === 0) { s *= .52; col = _w; } }
-    else if (shape === 1) { s *= .80; life = 2.3 + rnd() * .8; kind = 1; col = _g; size = .50 * k; }
+    else if (shape === 1) { s *= .80; life = 2.3 + rnd() * .8; kind = 1; col = _g; size = .42 * k; }
     else if (shape === 2) { if (i % 4 === 0) { s *= .38; col = _w; } else { const b = i / n * TAU; dx = Math.cos(b) * Math.cos(tilt) - Math.sin(b) * Math.sin(ty) * Math.sin(tilt); dy = Math.sin(b) * Math.cos(ty); dz = Math.cos(b) * Math.sin(tilt) + Math.sin(b) * Math.sin(ty) * Math.cos(tilt); } }
-    else if (shape === 3) { const arm = i % 9, b = arm / 9 * TAU + tilt, up = .25 + .5 * ((arm * 7) % 9) / 9, l = Math.hypot(1, up); dx = Math.cos(b) / l; dy = up / l; dz = Math.sin(b) / l; s = big * (.35 + .85 * rnd()); kind = 1; size = .80 * k; life = 1.6 + rnd() * .7; }
+    else if (shape === 3) { const arm = i % 9, b = arm / 9 * TAU + tilt, up = .25 + .5 * ((arm * 7) % 9) / 9, l = Math.hypot(1, up); dx = Math.cos(b) / l; dy = up / l; dz = Math.sin(b) / l; s = big * (.35 + .85 * rnd()); kind = 1; size = .62 * k; life = 1.6 + rnd() * .7; }
     else { const b = i / n * TAU; let px, py; if (shape === 4) { const q2 = Math.sin(b); px = q2 * q2 * q2; py = (13 * Math.cos(b) - 5 * Math.cos(2 * b) - 2 * Math.cos(3 * b) - Math.cos(4 * b)) / 16 + .1; } else { const m = (b / TAU * 5 + .5) % 1, l = .42 + .62 * Math.abs(m - .5) * 2; px = Math.sin(b + Math.PI / 5 * 0) * l; py = Math.cos(b) * l; }
       if (i % 7 === 0) { px *= .5; py *= .5; col = _w; } dx = _r.x * px; dy = py; dz = _r.z * px; s = big * .92; life = 1.7 + rnd() * .25; }
     spark(x, y, z, dx * s, dy * s, dz * s, life, col, kind, size);
@@ -275,7 +275,7 @@ void main() {
 }`;
 const DROP_FS = `uniform vec4 uCol; varying vec3 vU; varying float vK; void main() { float r = length( vU.xy ), a = vU.z < .5 ? smoothstep( .62, .82, r ) * ( 1. - smoothstep( .86, 1., r ) ) : 1. - smoothstep( .6, 1., r ); a *= vK * uCol.a; if ( a < .01 ) discard; gl_FragColor = vec4( uCol.rgb, a ); }`;
 let rainM = null, dropM = null, sandM = null, rainK = 0, sandK = 0;
-function streaks(name, n, vs, fs, uniforms) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(QUAD, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = rnd(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = FAR; g.instanceCount = n; const m = shaded(name, g, vs, fs, uniforms); m.renderOrder = 4; m.userData.most = n; return m; }
+function streaks(name, n, vs, fs, uniforms) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(QUAD, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = rnd(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = FAR; g.instanceCount = n; const m = shaded(name, g, vs, fs, uniforms, { side: THREE.DoubleSide }); m.renderOrder = 4; m.userData.most = n; return m; }
 const V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), V4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 export function weather(o) { rainK = o.rain; sandK = o.sand; }
 const wrap = (v, b) => ((v % b) + b) % b;
@@ -328,7 +328,7 @@ export function beamGeometry() { const g = new THREE.BufferGeometry(); g.setAttr
 function start() {
   const tint = { value: new THREE.Vector2(1, .6) }, key = V3(0, 1, 0);
   puffs = new Pool('puffs', 700, ['iP', 'iV', 'iS', 'iC'], PUFF_VS, PUFF_FS, { map: { value: puffPicture() }, uKey: key, uLit: V3(), uDark: V3(), uGlow: V3(), uTint: tint }, { order: 1 });
-  sparks = new Pool('sparks', 4200, ['iP', 'iV', 'iC'], SPARK_VS, SPARK_FS, { uPx: { value: .001 } }, { blending: THREE.AdditiveBlending, order: 4 });
+  sparks = new Pool('sparks', 4200, ['iP', 'iV', 'iC'], SPARK_VS, SPARK_FS, { uPx: { value: .001 } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide, order: 4 });
   papers = new Pool('confetti', 1600, ['iP', 'iV', 'iC'], PAPER_VS, PAPER_FS, { uKey: key, uTint: tint }, { side: THREE.DoubleSide, transparent: false, depthWrite: true });
   rainM = streaks('rain', 1500, FALL_VS, FALL_FS, { uBox: V3(34, 22, 34), uOff: V3(), uGo: V3(-4.2, -23, -1.2), uHow: V4(.055, .017, 0, 0), uCol: V4(1, 1, 1, 1) });
   sandM = streaks('blown sand', 900, FALL_VS, FALL_FS, { uBox: V3(40, 40, 40), uOff: V3(), uGo: V3(19, .3, 6.5), uHow: V4(.06, .022, 0, 5), uCol: V4(1, 1, 1, 1) });
