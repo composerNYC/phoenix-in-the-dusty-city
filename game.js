@@ -51,6 +51,7 @@ import * as MENU from './gfx/menu.js?v=2';
 import * as PEOPLE from './gfx/people.js?v=2';
 import * as PHX from './gfx/phoenix.js?v=2';
 const OLD_PEOPLE=/[?&]look=old\b/.test(location.search); // the old figures, for before/after pictures
+const FIRST_PHX=!/[?&]phoenix=new\b/.test(location.search); // the owner's choice (12-27): Phoenix stays the short figure with the big head and the orange beak; ?phoenix=new shows the tall one of gfx/phoenix.js
 installFX();
 
 const $ = s => document.querySelector(s);
@@ -490,7 +491,7 @@ function lazyEuler(o){const e=o.rotation,q=o.quaternion;let stale=false;q._onCha
 function makeCharacter(o){
   o=o||{};
   const kind=o.kind||pick(KINDS);const t=TEMPL[kind];
-  if(!OLD_PEOPLE){ // the same draws in the same order as below, so the city is unchanged; the look comes from gfx/people.js and gfx/phoenix.js
+  if(!OLD_PEOPLE&&!(o.bird&&FIRST_PHX)){ // the same draws in the same order as below, so the city is unchanged; the look comes from gfx/people.js and gfx/phoenix.js
     const d={kind,body:o.body!=null?o.body:pick(TINTS),cape:o.cape!=null?o.cape:pick(TINTS),hat:o.hat!=null?o.hat:pick(TINTS),skin:o.skin!=null?o.skin:pick(SKIN_TONES),mask:-1,neon:null};
     if(o.mask!==false&&(o.mask!=null||rnd()<.38))d.mask=o.mask!=null?o.mask:Math.floor(rnd()*MASK_N);
     if(o.neon!==false)d.neon=o.neon||pick(NEONS);
@@ -545,10 +546,13 @@ function attachBird(c,o){
     const hh=hb.max.y-hb.min.y;
     const beak=new THREE.Mesh(new THREE.ConeGeometry(hw*.12,hw*.38,10),beakM);beak.rotation.x=Math.PI/2+.3;beak.position.set(0,hb.min.y+hh*.34,hb.max.z+hw*.1);beak.castShadow=true;beak.userData.cGeo=beak.userData.cMat=1;g.add(beak);head.attach(beak);
     if(o.crest){
+      // where the top of the hair is under each feather, so the crest grows out of the head instead of hovering over it
+      const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),crestY=(z,y)=>{if(OLD_PEOPLE)return y;ray.set(new THREE.Vector3(0,hb.max.y+1,z),down);const h=ray.intersectObject(hm,false)[0];return h?h.point.y-hw*.27:y-hw*.2;};   // the head sinks about .2 of its width when the idle clip takes over from the bind pose
       // a flame crest that runs front to back over the top of the head and sweeps back, like a cockatoo's
       m.traverse(x=>{if(x.isMesh&&/Hat/.test(x.name))x.visible=false;});
+      const cf=hw*(OLD_PEOPLE?.28:.33),cl=hw*(OLD_PEOPLE?.62:.5);   // first feather, length of the row
       for(let i=0;i<6;i++){const k=i/5;const f=new THREE.Mesh(featherGeo,neon(FIRE_COLS[[0,1,0,2,3,4][i]],.9));f.material.side=THREE.DoubleSide;
-        const len=hw*(.55+Math.sin(k*Math.PI)*.55+(1-k)*.1);f.scale.set(hw*.75,len,1);f.position.set((i%2?.02:-.02)*hw,hb.max.y-hw*.1-k*hw*.08,cz+hw*.28-k*hw*.62);f.rotation.set(-.25-k*1.05,Math.PI/2,0);
+        const len=hw*(.55+Math.sin(k*Math.PI)*.55+(1-k)*.1);f.scale.set(hw*.75,len,1);f.position.set((i%2?.02:-.02)*hw,crestY(cz+cf-k*cl,hb.max.y-hw*.1-k*hw*.08),cz+cf-k*cl);f.rotation.set(-.25-k*1.05,Math.PI/2,0);
         g.add(f);head.attach(f);c.crest.push({f,len,ph:i*1.7});}
     }
   }
@@ -565,7 +569,7 @@ function updatePhoenixLook(dt){
     c.flapT=(c.flapT||0)+dt*freq;const tk=armed()&&!air?1:0;c.tuck=(c.tuck||0)+(tk-(c.tuck||0))*Math.min(1,dt*7); // wings tuck in behind him while he holds a gun, so you can see it
     for(const w of c.wingSides){w.rotation.z=w.userData.s*(base+amp*Math.sin(c.flapT)*(1-c.tuck*.7)-c.tuck*.25);w.scale.setScalar(1-c.tuck*.5);}}
   // embers drift off Phoenix, more when he runs, none while hidden or riding the plane
-  if(!P.hidden&&!(P.ride&&P.ride.drop)&&!P.flying){c.emberT-=dt;if(c.emberT<=0){const sp=Math.hypot(P.vel.x,P.vel.z);c.emberT=sp>5?.05:.16;const f=c.g.position;if(OLD_PEOPLE)emitTrail(f.x-Math.sin(P.heading)*.3,f.y+1.9,f.z-Math.cos(P.heading)*.3,.55);else{const s=c.emberS=-(c.emberS||1);emitTrail(f.x-Math.sin(P.heading)*.5+Math.cos(P.heading)*s*.62,f.y+.95,f.z-Math.cos(P.heading)*.5-Math.sin(P.heading)*s*.62,.55);};}}
+  if(!P.hidden&&!(P.ride&&P.ride.drop)&&!P.flying){c.emberT-=dt;if(c.emberT<=0){const sp=Math.hypot(P.vel.x,P.vel.z);c.emberT=sp>5?.05:.16;const f=c.g.position;if(!c.dusty)emitTrail(f.x-Math.sin(P.heading)*.3,f.y+1.9,f.z-Math.cos(P.heading)*.3,.55);else{const s=c.emberS=-(c.emberS||1);emitTrail(f.x-Math.sin(P.heading)*.5+Math.cos(P.heading)*s*.62,f.y+.95,f.z-Math.cos(P.heading)*.5-Math.sin(P.heading)*s*.62,.55);};}}
 }
 function attachWings(g,chest,big){
   const cp=new THREE.Vector3();chest.getWorldPosition(cp);
@@ -594,8 +598,8 @@ const ANIM={idle:'Idle',dance:'Cheer',ride:'Sit_Chair_Idle',bike:OLD_PEOPLE?'Sit
 function animPerson(c,mode,dt,speed){
   if(c.lock>0){c.lock-=dt;c.mixer.update(dt);return;}
   if(mode==='walk'){if(speed>.3){if(speed>3)play(c,'Running_A',.2,clamp(speed/6.5,.8,1.75));else play(c,'Walking_A',.2,clamp(speed/1.6,.6,1.6));}else play(c,'Idle');}
-  else if(mode==='bike'&&!OLD_PEOPLE)play(c,'Ride_Bike',.22,clamp(Math.abs(speed)/7,.02,2.2));
-  else play(c,ANIM[mode]||'Idle');
+  else if(mode==='bike'&&c.dusty)play(c,'Ride_Bike',.22,clamp(Math.abs(speed)/7,.02,2.2));
+  else play(c,mode==='bike'?'Sit_Chair_Idle':ANIM[mode]||'Idle');
   c.mixer.update(dt);
 }
 function oneShot(c,name,dur){play(c,name,.12);c.lock=dur;}
@@ -5464,7 +5468,7 @@ async function boot(data){
     HUD.init({state,P,settings,saveSettings,applySettings,touch,night:()=>night,frames:()=>frameNo});applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
     window.__game={HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
-    window.__game.EG=EG;window.__game.FU=FU;window.__game.BT=BT;window.__game.VFX=VFX;window.__game.WALK=WALK;window.__game.LOOKS=LOOKS;Object.assign(window.__game,{LOOK,SC,toggleLook,scoped,handleKey,setArmDist(d){armDist=d;}});window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.HB=HB;window.__game.FIND=FIND;window.__game.GPS=GPS;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
+    window.__game.mk=makeCharacter;window.__game.playClip=play;window.__game.EG=EG;window.__game.FU=FU;window.__game.BT=BT;window.__game.VFX=VFX;window.__game.WALK=WALK;window.__game.LOOKS=LOOKS;Object.assign(window.__game,{LOOK,SC,toggleLook,scoped,handleKey,setArmDist(d){armDist=d;}});window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.HB=HB;window.__game.FIND=FIND;window.__game.GPS=GPS;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
