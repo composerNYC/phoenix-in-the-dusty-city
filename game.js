@@ -3108,7 +3108,7 @@ function toggleFly(){
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,3);}
 }
 const TR_N=700;const trPos=new Float32Array(TR_N*3),trCol=new Float32Array(TR_N*3),trLife=new Float32Array(TR_N),trVel=new Float32Array(TR_N*3);let trCur=0,trGeo=null;
-function initTrail(){trGeo=new THREE.BufferGeometry();trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3));trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3));const pts=new THREE.Points(trGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.45:.13,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(nap(fxPts('trail',pts),trLife));}
+function initTrail(){trGeo=new THREE.BufferGeometry();trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3));trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3));const pts=new THREE.Points(trGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.45:.13,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(nap(pts,trLife));}
 function emitTrail(x,y,z,k){if(FIRE){const r=Math.random;VFX.ember(x+r()*.5-.25,y+r()*.5-.25,z+r()*.5-.25,r()*1.2-.6,.3+r()*1.3,r()*1.2-.6,(.6+r()*.5)*k,.045+r()*.05);return;}if(!trGeo)return;const i=trCur;trCur=(trCur+1)%TR_N;trPos[i*3]=x+R(-.25,.25);trPos[i*3+1]=y+R(-.25,.25);trPos[i*3+2]=z+R(-.25,.25);trVel[i*3]=R(-.6,.6);trVel[i*3+1]=R(.2,1.4);trVel[i*3+2]=R(-.6,.6);trLife[i]=R(.5,.9)*k;}
 function updateTrail(dt){if(!trGeo||FIRE)return;for(let i=0;i<TR_N;i++){if(trLife[i]<=0){trCol[i*3]=trCol[i*3+1]=trCol[i*3+2]=0;continue;}trLife[i]-=dt;const l=Math.max(0,trLife[i]);for(let j=0;j<3;j++)trPos[i*3+j]+=trVel[i*3+j]*dt;trCol[i*3]=2.2*Math.min(1,l*2);trCol[i*3+1]=1.3*l*l;trCol[i*3+2]=.3*Math.max(0,l-.5);}trGeo.attributes.position.needsUpdate=true;trGeo.attributes.color.needsUpdate=true;}
 function updateFlight(dt,inp){
@@ -4459,7 +4459,7 @@ function flareTexture(){const c=document.createElement('canvas');c.width=c.heigh
 function initFlares(){
   FL.pos=new Float32Array(FL.max*3);FL.col=new Float32Array(FL.max*3);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(FL.pos,3));geo.setAttribute('color',new THREE.BufferAttribute(FL.col,3));
-  FL.pts=new THREE.Points(geo,new THREE.PointsMaterial({size:LOOKS.OLD?5:2.3,map:flareTexture(),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));FL.pts.frustumCulled=false;FL.pts.renderOrder=5;scene.add(FL.pts=fxPts('flares',FL.pts));
+  FL.pts=new THREE.Points(geo,new THREE.PointsMaterial({size:LOOKS.OLD?5:2.3,map:flareTexture(),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));FL.pts.frustumCulled=false;FL.pts.renderOrder=5;scene.add(FL.pts);
   const add=(x,y,z,c,s)=>FL.static.push([x,y,z,new THREE.Color(c),s||1]);
   for(const l of lamps)add(l.pos.x,3.05,l.pos.z,0xffb35a,.6);
   for(const h of [12,3,9])for(let r=40;r<(h===12?170:ESP-6);r+=32){const p=clockPos(h+.06,r);add(p.x+Math.cos(-h/12*TAU)*.8,3.05,p.z-Math.sin(-h/12*TAU)*.8,0xffb35a,.6);}
@@ -4485,7 +4485,7 @@ function updateFlares(t){
 const skyFlares={list:[],t:2};
 const SF_N=1600;const sfPos=new Float32Array(SF_N*3),sfCol=new Float32Array(SF_N*3),sfLife=new Float32Array(SF_N),sfVel=new Float32Array(SF_N*3),sfBase=new Float32Array(SF_N*3);let sfCur=0,sfGeo=null;
 const FLARE_COLS=[0xff2a2a,0xff2fd6,0x39ff6a,0xffffff,0xffb020,0x46f1ff].map(c=>new THREE.Color(c));
-function initSkyFlares(){sfGeo=new THREE.BufferGeometry();sfGeo.setAttribute('position',new THREE.BufferAttribute(sfPos,3));sfGeo.setAttribute('color',new THREE.BufferAttribute(sfCol,3));const p=new THREE.Points(sfGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.9:.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(nap(fxPts('skyFlares',p),sfLife));}
+function initSkyFlares(){sfGeo=new THREE.BufferGeometry();sfGeo.setAttribute('position',new THREE.BufferAttribute(sfPos,3));sfGeo.setAttribute('color',new THREE.BufferAttribute(sfCol,3));const p=new THREE.Points(sfGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.9:.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(nap(p,sfLife));}
 function emitSpark(x,y,z,c,vy,life){if(FIRE){const r=Math.random;VFX.spark(x,y,z,r()*1.6-.8,vy+r()-.5,r()*1.6-.8,life,c,2,.10);return;}const i=sfCur;sfCur=(sfCur+1)%SF_N;sfPos[i*3]=x;sfPos[i*3+1]=y;sfPos[i*3+2]=z;sfVel[i*3]=R(-.8,.8);sfVel[i*3+1]=vy+R(-.5,.5);sfVel[i*3+2]=R(-.8,.8);sfLife[i]=life;sfBase[i*3]=c.r;sfBase[i*3+1]=c.g;sfBase[i*3+2]=c.b;}
 function launchFlare(){
   const f=focusPos();const a=R(0,TAU),r=R(40,320);let o=new THREE.Vector3(f.x+Math.cos(a)*r,1,f.z+Math.sin(a)*r);if(Math.hypot(o.x,o.z)>FENCE_IN-20)o=clockPos(R(2,10),R(260,440)).setY(1);
