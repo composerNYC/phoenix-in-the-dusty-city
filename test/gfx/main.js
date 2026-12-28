@@ -12,7 +12,8 @@ const GFX = process.env.GFX || 'high', PR = +(process.env.PR || 1.5);
 const VIEWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'views.json'), 'utf8'));
 const TIMES = { dawn: 7, day: 13, gold: 17.45, dusk: 18.7, night: 23 };
 const batch = (process.env.BATCH || 'dayA');
-const tod = batch.replace(/[AB]$/, ''), half = batch.slice(-1);
+// TODS=day,night: the same list of views at each of these times in one run (the Moon has no hour: only in the last round)
+const TODS = process.env.TODS ? process.env.TODS.split(',') : [batch.replace(/[AB]$/, '')], half = batch.slice(-1);
 const MEASURE = `new Promise(res=>{const g=__game,r=g.renderer,gl=r.getContext();r.info.autoReset=false;r.info.reset();
  const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
  const dts=[],calls=[],tris=[],cpu=[],gpu=[];let last=performance.now();const t0=last;let first=true;
@@ -73,7 +74,8 @@ app.whenReady().then(async () => {
     await js(`__game.openPause()`); await sleep(1000); await shot('ui-06-pause');
     console.log('ERRORS', JSON.stringify(errs.slice(0, 40))); app.quit(); return;
   }
-  const list = VIEWS.filter((v, i) => (process.env.ONLY ? process.env.ONLY.split(',').includes(v.name) : !v.only && (half === 'A' ? i % 2 === 0 : i % 2 === 1)) && !(v.skip || []).includes(tod));
+  for (const tod of TODS) {
+  const list = VIEWS.filter((v, i) => !(/^moon/.test(v.name) && tod !== TODS[TODS.length - 1]) && (process.env.ONLY ? process.env.ONLY.split(',').includes(v.name) : !v.only && (half === 'A' ? i % 2 === 0 : i % 2 === 1)) && !(v.skip || []).includes(tod));
   for (const s of list) {
     const r = await js(prep(s, TIMES[tod])); console.log('ARRIVE', s.name, ((Date.now() - T0) / 1000).toFixed(1) + ' s');
     await sleep(+process.env.WAIT || s.wait || 3800); if (s.after) { await js(s.after); await sleep(1200); }
@@ -109,6 +111,7 @@ app.whenReady().then(async () => {
     }
     console.log('SHOT', ((Date.now() - T0) / 1000).toFixed(1) + ' s'); await shot(`${tod}-${s.name}`);
     console.log('ROW', JSON.stringify(Object.assign({ view: s.name, tod, ok: r, gpuMem: mem() }, m)));
+  }
   }
   console.log('ERRORS', JSON.stringify(errs.slice(0, 40)));
   app.quit();

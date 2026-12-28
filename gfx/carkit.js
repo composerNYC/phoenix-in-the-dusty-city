@@ -89,24 +89,6 @@ const _a = new THREE.Color(), _b = new THREE.Color(), mix = (a, b, t) => _a.set(
 // draws on a flank that leans in by k per metre above y0
 function lean(s, e, W, k, draw, y0 = 1.2) { const V = s.vert; s.vert = function (m, p, n, c) { return V.call(this, m, [e * (W / 2 - Math.max(0, p[1] - y0) * k) + p[0], p[1], p[2]], n, c); }; try { draw(); } finally { delete s.vert; } }
 
-// the jump plane: a fat round toy with a sunny tail. Same size as the old one: nose at +Z 9, wing 18 m at y 3.75, dark door at x -1.33, z -2.2
-export function plane(o = {}) {
-  if (!H) return null; const s = new Shape(), w = gloss(CREAM), r = gloss(o.color ?? 0xff5a4a), y = gloss(0xffc23d), b = gloss(0x18b3c4), dk = plain(0x3a2a34), st = steel(0xd8d2c8), X = TAU / 4;
-  s.at(0, 2.4, 0, 0, X); s.lathe(w, [[.5, -6.6], [1.02, -4.4], [1.32, -2], [1.38, 5.6]], 14, 0, 0, 0, false); s.lathe(r, [[.06, -9.7], [.3, -9.1], [.5, -6.6]], 12, 0, 0, 0, false); s.lathe(r, [[1.38, 5.6], [1.36, 6.6], [1.16, 7.9], [.8, 8.7]], 14, 0, 0, 0, false); s.lathe(y, [[1.4, 5.5], [1.44, 5.6], [1.44, 5.95], [1.4, 6.05]], 14, 0, 0, 0, false); s.lathe(dk, [[.8, 8.7], [.5, 8.82], [0, 8.84]], 14); s.at();
-  for (const e of [-1, 1]) { const F = frame(e * 1.375, 0, 0, e * X), u = z => e > 0 ? -z : z;
-    for (const [m, v, q] of [[r, 1.95, 1.28], [y, 1.66, 1.12]]) s.box(m, .1, .22, 9.4, e * q, v, .9, .03);
-    for (let k = 0; k < 6; k++) { const z = -.9 + k * 1.05; s.disc(st, F, u(z), 2.75, .36, .0, 10); s.disc(std(GLASS, 3, { roughness: .2, metalness: .1 }), F, u(z), 2.75, .28, .02, 10); s.disc(std(SKY, 3, { roughness: .25, metalness: 0 }), F, u(z) - .08, 2.84, .09, .03, 6); }
-    s.bar(st, [e * 1.1, 1.75, 1.3], [e * 4.9, 3.68, 1.1], .1, .1, 6); s.bar(st, [e * 1.0, 1.9, 2.5], [e * 1.75, .62, 2.6], .11, .1, 6); s.bar(dk, [e * 1.52, .5, 2.6], [e * 1.98, .5, 2.6], .5, .5, 12, 1); s.bar(y, [e * 1.98, .5, 2.6], [e * 2.03, .5, 2.6], .24, .18, 8, 1); s.box(r, .56, .34, 1.1, e * 1.75, .96, 2.6, .12);
-    s.box(w, 7.6, .34, 2.6, e * 3.8, 3.75, 1, .14); s.box(r, 1.0, .38, 2.7, e * 8.1, 3.75, 1, .16); s.box(y, .34, .37, 2.66, e * 7.3, 3.75, 1, .1); s.ball(H.neon(e > 0 ? 0x5dff8a : 0xff4a4a, 1), .13, .11, .2, e * 8.66, 3.78, 1.6, 0); s.box(w, 2.6, .24, 1.6, e * 1.5, 2.75, -8.1, .1); s.box(r, .5, .27, 1.66, e * 2.7, 2.75, -8.1, .11); s.box(b, 2.9, .06, .5, e * 3.6, 3.95, .1); }
-  s.box(w, 1.5, .5, 2.9, 0, 3.72, 1, .14); s.box(r, .3, 2.7, 1.9, 0, 4.0, -8.2, .13, 0, -.24); for (const e of [-1, 1]) { const F = frame(e * .16, 0, 0, e * X), c = e > 0 ? 8.3 : -8.3; s.disc(y, F, c, 4.35, .46, .01, 12); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, q = d => [c + Math.cos(a + d) * .54, 4.35 + Math.sin(a + d) * .54]; s.poly(y, F, [q(-.2), [c + Math.cos(a) * .78, 4.35 + Math.sin(a) * .78], q(.2)], .01); } }
-  s.box(w, 2.0, .9, 2.0, 0, 3.4, 4.5, .3); glassOn(s, 5.6, 3.3, 5.0, 3.95, 1, .86, .74, .0);
-  for (const e of [-1, 1]) pane(s, frame(e * 1.0, 0, 4.5, e * X), [[-.6, 3.3], [.6, 3.3], [.5, 3.72], [-.5, 3.72]], .02);
-  s.box(dk, .1, 1.7, 1.3, -1.36, 2.3, -2.2); for (const z of [-2.92, -1.48]) s.box(y, .16, 1.86, .14, -1.37, 2.32, z, .03); s.box(y, .16, .14, 1.58, -1.37, 3.24, -2.2, .03); s.box(st, .5, .1, 1.3, -1.6, 1.38, -2.2, .03);
-  s.bar(st, [0, 1.4, 6.6], [0, .5, 6.75], .1, .1, 6); s.bar(dk, [-.17, .42, 6.75], [.17, .42, 6.75], .42, .42, 12, 2);
-  const g = s.build(), p = new Shape(); p.at(0, 0, 0, 0, X); p.lathe(y, [[.42, -.1], [.36, .2], [.18, .48], [0, .56]], 10, 0, 0, 0, false); p.at(); for (let k = 0; k < 3; k++) { p.at(0, 0, .08, 0, 0, k / 3 * TAU); p.box(dk, .3, 1.35, .09, 0, .95, 0, .04); p.box(y, .31, .3, .1, 0, 1.72, 0, .04); } p.at();
-  const prop = p.build(); prop.position.set(0, 2.4, 9.0); g.add(prop); g.userData.prop = prop; g.userData.tris = [s.tris, p.tris]; return g;
-}
-
 let count = 0;
 export function make(type, o = {}) {
   if (!H || !BODY[type]) return null; const h = rng(o.seed ?? hash(++count, 41)), a = PAINT[type], c = o.color ?? a[Math.floor(h() * a.length) % a.length], s = new Shape(), f = new Shape(); BODY[type](s, f, c, h, o);

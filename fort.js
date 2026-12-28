@@ -7,7 +7,9 @@
 // Progress lives in state.story.fort, so the save format does not change. Math.random only, never the seeded rnd().
 // Local frame: F0 = clockPos(7.2, 1500), +Z looks at the Man; local(lx, lz) turns a spot on the base into the world.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=4';
+import { SAFE, OLD } from './gfx/look.js?v=4';
+import * as LF from './gfx/lightfield.js?v=3';
+import { rng as dice, turn, slabs, puff } from './gfx/placekit.js?v=1';
 import * as FV from './fortvehicles.js?v=7';
 const { Kit, G, slab, fin, mats, textTex, camoTex, triplanar } = FV;
 
@@ -54,13 +56,51 @@ const DYN = {};   // things that move: radar, beacon, flag, Hangar 51 door …
 const obs = (lx, lz, r) => { const p = local(lx, lz); const o = { x: p.x, z: p.z, r }; X.obstacles.push(o); return o; };
 function obsLine(x0, z0, x1, z1, step, r) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / step)); const out = []; for (let i = 0; i <= n; i++) out.push(obs(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, r)); return out; }
 
+// pastel slabs with soft joints, tyre dust and a few splashes of paint: 24 m a tile, tinted by the colour of each piece of ground
+function panels() {
+  const t = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), r = dice(91), W = 1024; x.fillStyle = '#f6f2f4'; x.fillRect(0, 0, W, W);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = 232 + r() * 23 | 0; x.fillStyle = `rgb(${v},${v - 4},${v - 2})`; x.fillRect(i * 256, j * 256, 256, 256); }
+    x.strokeStyle = 'rgba(120,90,130,.42)'; x.lineWidth = 5; for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 256, 0); x.lineTo(i * 256, W); x.moveTo(0, i * 256); x.lineTo(W, i * 256); x.stroke(); }
+    const spot = (a, b, s, c) => { for (const o of [-W, 0, W]) for (const q of [-W, 0, W]) { const g = x.createRadialGradient(a + o, b + q, 0, a + o, b + q, s); g.addColorStop(0, `rgba(${c})`); g.addColorStop(1, `rgba(${c.replace(/[\d.]+$/, '0')})`); x.fillStyle = g; x.fillRect(a + o - s, b + q - s, s * 2, s * 2); } };
+    for (let i = 0; i < 40; i++) spot(r() * W, r() * W, 40 + r() * 120, r() < .5 ? '255,226,186,.4' : '150,110,160,.16');
+    for (let i = 0; i < 9; i++) { const a = 90 + r() * (W - 180), b = 90 + r() * (W - 180), s = 14 + r() * 26; x.fillStyle = ['#ff8fbe', '#7fe0d6', '#ffe08a', '#bda0f6'][i % 4]; x.beginPath(); for (let j = 0; j <= 30; j++) { const q = j / 30 * TAU, rr = s * (.8 + .28 * Math.sin(q * 5 + i)); x.lineTo(a + Math.cos(q) * rr, b + Math.sin(q) * rr); } x.fill(); for (let j = 0; j < 6; j++) { const q = r() * TAU, d = s * (1.3 + r() * .7); x.beginPath(); x.arc(a + Math.cos(q) * d, b + Math.sin(q) * d, 2 + r() * 5, 0, TAU); x.fill(); } }
+    return c; })()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+// the toy box: everything here only decorates posts, roofs and paint that were there before
+function dressFort(k, { flat, FZ }) {
+  const ORB = new THREE.SphereGeometry(1, 9, 6), C = [0xff5f9e, 0x35d0bd, 0xffd23f, 0x9a6cf4], cream = 0xfff1dc, add = (b, g, o) => k.add(b, g, o), T = (r, t, s = 20) => new THREE.TorusGeometry(r, t, 7, s);
+  // the runway: candy kerbs, a string of round lights with pools under them, big suns at both ends
+  for (let x = -300; x < 300; x += 12) for (const z of [-25.4, 5.4]) flat('paint', x, x + 12, z - .55, z + .55, ((x + 300) / 12) % 2 ? 0xff5f9e : cream, .055);
+  for (let x = -300, i = 0; x <= 300; x += 30, i++) for (const z of [-25.6, 5.6]) { add('glow', ORB, { x, y: .75, z, sx: .42, sy: .42, sz: .42, col: [0xffd890, 0xff8ac4, 0x7ae8ff][i % 3], k: 1.3 }); add('plain', G.cyl, { x, y: .2, z, sx: .3, sy: .5, sz: .3, col: cream }); const p = local(x, z); LF.add(p.x, p.z, [0xffc870, 0xff70b4, 0x60d8ff][i % 3], 13, 1); }
+  for (const s of [-1, 1]) { const cx = s * 240; add('paint', new THREE.CircleGeometry(8, 36), { x: cx, y: .052, z: -10, rx: -PI / 2, col: 0xffd23f }); add('paint', new THREE.CircleGeometry(5.6, 36), { x: cx, y: .058, z: -10, rx: -PI / 2, col: 0xff7a4a }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; add('paint', new THREE.CircleGeometry(1.7, 3), { x: cx + Math.cos(a) * 10.4, y: .055, z: -10 - Math.sin(a) * 10.4, rx: -PI / 2, rz: a, col: 0xffd23f }); } }
+  // masts: striped socks and a round lamp, with a wide pool of light
+  for (const [x, z] of [[-130, 46], [-50, 46], [50, 46], [130, 46], [-250, 46], [250, 46], [-110, -38], [0, -38], [110, -38], [-75, -105], [75, -105]]) {
+    for (let i = 0; i < 5; i++) add('plain', G.cyl, { x, y: .5 + i * .8, z, sx: .26, sy: .8, sz: .26, col: i % 2 ? cream : C[0] }); add('plain', turn([[1.3, 0], [1.2, .35], [.7, .9], [0, 1.1]], 16), { x, y: 10, z, col: C[1] }); add('glow', ORB, { x, y: 9.9, z, sx: .75, sy: .6, sz: .75, col: 0xffe0a8, k: 1.5 }); const p = local(x, z); LF.add(p.x, p.z, 0xffd090, 17, 1.15);
+  }
+  // the gate: a drum hat with a gold band and a feather of paint on each pillar, a row of scallops over the arch
+  for (const s of [-1, 1]) { const x = s * 14; add('plain', turn([[2.2, 0], [2.45, .1], [2.45, .6], [1.9, .7], [1.8, 3.4], [2.1, 3.9], [0, 4.1]], 18), { x, y: 13, z: FZ, col: s < 0 ? C[0] : C[1] }); for (const y of [13.9, 16.4]) add('plain', T(1.92, .2), { x, y, z: FZ, rx: PI / 2, col: C[2] }); add('glow', turn([[0, 0], [.75, .5], [.95, 1.3], [.5, 2.4], [0, 3.1]], 12), { x, y: 17, z: FZ, col: s < 0 ? 0xffd23f : 0xff70b4, k: .95 }); const p = local(x, FZ + 3); LF.add(p.x, p.z, s < 0 ? 0xff70b4 : 0x60e0d0, 12, 1.1); }
+  for (let i = 0; i < 15; i++) add('plain', G.cyl, { x: -14 + i * 2, y: 10.2, z: FZ, rx: PI / 2, sx: 1, sy: 2.5, sz: .85, col: C[i % 4] });
+  // barracks: a coloured rim, a round window over the door, two chimneys like candy sticks
+  [-180, -150, -120, -90].forEach((x, i) => { for (const z of [90.8, 109.2]) { add('plain', new THREE.TorusGeometry(5.05, .38, 7, 26, PI), { x, z, col: C[i] }); } add('plain', T(.75, .16), { x, y: 3.7, z: 90.75, col: C[(i + 2) % 4] }); add('glow', G.disc, { x, y: 3.7, z: 90.7, ry: PI, sx: .7, sy: .7, col: 0xffc870, k: 1 }); for (let j = 0; j < 4; j++) add('plain', G.cyl, { x: x + 2, y: 4.5 + j * .55, z: 103, sx: .42, sy: .55, sz: .42, col: j % 2 ? cream : C[0] }); const p = local(x, 87); LF.add(p.x, p.z, 0xffb860, 9, .9); });
+  // the tower: candy rings, a round hat brim, balls along the roof's edge (the flat roof stays free to stand on)
+  for (let i = 0; i < 5; i++) add('plain', G.box, { x: 250, y: 2.2 + i * 4, z: 96, sx: 5.3, sy: .9, sz: 5.3, col: C[i % 4] }); add('plain', T(5.2, .42, 28), { x: 250, y: 24.1, z: 96, rx: PI / 2, col: C[0] }); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; add(i % 2 ? 'glow' : 'plain', ORB, { x: 250 + Math.cos(a) * 5.35, y: 24.1, z: 96 + Math.sin(a) * 5.35, sx: .5, sy: .5, sz: .5, col: C[i % 4], k: 1 }); }
+  add('glow', new THREE.CylinderGeometry(4.35, 3.9, 2.2, 16, 1, true), { x: 250, y: 22.2, z: 96, col: 0xffc070, k: .55 }); { const p = local(250, 96); LF.add(p.x, p.z, 0x60d8ff, 16, 1.1); }
+  // hangars: a fat coloured hoop, bulbs round the mouth, warm light inside
+  [-225, -165, 165, 225].forEach((x, i) => { add('plain', new THREE.TorusGeometry(22, .9, 8, 40, PI), { x, y: 0, z: 41.6, sy: 15 / 22, col: C[i] }); for (let j = 0; j <= 16; j++) { const a = j / 16 * PI; add('glow', ORB, { x: x + Math.cos(a) * 22, y: Math.sin(a) * 15, z: 40.6, sx: .42, sy: .42, sz: .42, col: 0xffe0a0, k: 1.2 }); } add('glow', new THREE.CircleGeometry(12, 28, 0, PI), { x, y: .1, z: 74.6, ry: PI, sy: .62, col: 0xffb050, k: .32 }); for (const z of [50, 64]) { const p = local(x, z); LF.add(p.x, p.z, 0xffb060, 16, 1.1); } });
+  // the canteen's cupcake: a frilly paper cup and swirls of icing
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; add('plain', G.cyl8, { x: -40 + Math.cos(a) * 1.75, y: 5.8, z: 100 + Math.sin(a) * 1.75, sx: .24, sy: 2.4, sz: .24, col: i % 2 ? cream : C[0] }); } for (const [r, y, q, c] of [[2.05, 7.2, .6, 0xffe0ee], [1.5, 8.05, .5, 0xffb8d6], [.9, 8.75, .42, 0xffe0ee]]) add('plain', T(r, q), { x: -40, y, z: 100, rx: PI / 2, col: c }); { const p = local(-34, 100); LF.add(p.x, p.z, 0xff80b8, 10, 1.1); }
+  // helipads and the tank yard get their own colours of light
+  for (const [i, x] of [-75, -25, 25, 75].entries()) { const p = local(x, -62); LF.add(p.x, p.z, [0x60d8ff, 0xff70b4][i % 2], 14, .85); } for (const x of [-150, -105]) { const p = local(x, -100); LF.add(p.x, p.z, 0xffb060, 13, .9); }
+  for (const x of [-160, -95, -127.5]) for (const z of [-107, -93]) for (let i = 0; i < 6; i++) add('plain', G.cyl, { x, y: .4 + i * .8, z, sx: .32, sy: .8, sz: .32, col: i % 2 ? cream : C[1] });
+}
+
 function buildBase() {
   AT.c = document.createElement('canvas'); AT.c.width = AT.W; AT.c.height = AT.H; AT.g = AT.c.getContext('2d');
   const k = new Kit();
   const flat = (bucket, x0, x1, z0, z1, col, y) => k.add(bucket, G.plane, { x: (x0 + x1) / 2, y: y || .03, z: (z0 + z1) / 2, rx: -PI / 2, sx: x1 - x0, sy: z1 - z0, col });
   const box = (b, x, y, z, sx, sy, sz, col, o) => k.add(b, G.box, Object.assign({ x, y, z, sx, sy, sz, col }, o || {}));
   const cyl = (b, x, y, z, r, h, col, o) => k.add(b, G.cyl, Object.assign({ x, y, z, sx: r, sy: h, sz: r, col }, o || {}));
-  const CONC = 0x9d978b, ASPH = 0x35353d, WHITE = 0xf2efe6, YEL = 0xffd23f, METAL = 0x8f959e, DARK = 0x2b2d36;
+  const CONC = OLD ? 0x9d978b : 0xe6c6ae, ASPH = OLD ? 0x35353d : 0x745c8c, WHITE = 0xf2efe6, YEL = 0xffd23f, METAL = OLD ? 0x8f959e : 0xc9c2e0, DARK = OLD ? 0x2b2d36 : 0x4a3560;
 
   // ---- ground: runway, aprons, the road in, the parade square, the tank yard
   flat('ground', -308, 308, -26, 6, ASPH, .03);
@@ -69,7 +109,7 @@ function buildBase() {
   flat('ground', -228, 214, -84, -40, CONC, .028);
   flat('ground', -40, 40, -40, -26, CONC, .028);
   flat('ground', -5, 5, 45, 176, CONC, .03);
-  flat('ground', -34, 34, 86, 114, 0xb7b0a0, .036);
+  flat('ground', -34, 34, 86, 114, OLD ? 0xb7b0a0 : 0xffd9a0, .036);
   flat('ground', -168, -88, -116, -84, 0x8a6a48, .026);
   flat('ground', 132, 168, -110, -80, CONC, .03);
   // runway paint: centreline, edge lines, piano keys at both ends
@@ -83,6 +123,7 @@ function buildBase() {
   flat('paint', -70, 70, -110.6, -109.4, YEL, .05);   // the firing line
   for (let x = -66; x <= 66; x += 12) flat('paint', x - 2, x + 2, -109.2, -108.6, 0xff4fa8, .05);
 
+  if (!OLD) dressFort(k, { flat, box, cyl, FZ: 120 });
   // ---- runway edge lights + threshold lights (glow)
   for (let x = -300; x <= 300; x += 30) for (const z of [-25.6, 5.6]) box('glow', x, .3, z, .5, .5, .5, 0xfff2c0, { k: 1.4 });
   for (const s of [-1, 1]) for (let z = -24; z <= 4; z += 4) box('glow', s * 306, .3, z, .5, .5, .5, s < 0 ? 0x2aff6a : 0xff2a3a, { k: 1.4 });
@@ -207,17 +248,17 @@ function buildBase() {
 
   // ---- merge everything into a few meshes, placed in the local frame
   const M = mats();
-  const camoMat = new THREE.MeshStandardMaterial({ map: camoTex(), vertexColors: true, roughness: .8 });
-  const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
-  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .7 });
-  const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const camoMat = FV.glows(new THREE.MeshStandardMaterial({ map: camoTex(), vertexColors: true, roughness: OLD ? .8 : .6 }), .26);
+  const plain = FV.glows(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: OLD ? .8 : .6 }), .24);
+  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: OLD ? .7 : .2 });
+  const ground = new THREE.MeshStandardMaterial({ map: OLD ? null : panels(), vertexColors: true, roughness: .95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   AT.tex = new THREE.CanvasTexture(AT.c); AT.tex.colorSpace = THREE.SRGBColorSpace; AT.tex.anisotropy = 8;
   const sign = new THREE.MeshStandardMaterial({ map: AT.tex, emissiveMap: AT.tex, emissive: 0xffffff, emissiveIntensity: .2, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const link = new THREE.MeshStandardMaterial({ map: linkTex(), alphaTest: .5, side: THREE.DoubleSide, roughness: .4, metalness: .6, color: 0xc9ced6 });
   NIGHT.sign = sign;
   const inner = new THREE.Group(); inner.position.copy(F0); inner.rotation.y = ROT; inner.name = 'fort-static';
-  for (const [b, m, cs] of [['camo', camoMat, .12], ['plain', plain], ['metal', metal], ['ground', ground], ['paint', paint], ['glow', M.glow], ['sign', sign], ['link', link]]) {
+  for (const [b, m, cs] of [['camo', camoMat, .12], ['plain', plain], ['metal', metal], ['ground', ground, OLD ? 0 : 1 / 24], ['paint', paint], ['glow', M.glow], ['sign', sign], ['link', link]]) {
     const mesh = k.mesh(b, m, cs); if (!mesh) continue;
     mesh.receiveShadow = b !== 'glow' && b !== 'link'; mesh.castShadow = b === 'camo' || b === 'plain' || b === 'metal';
     inner.add(mesh);
@@ -298,7 +339,8 @@ function smokeMat() {
       void main(){float age=uTime-birth;vec4 mv=modelViewMatrix*vec4(position+vec3(0.,age*.35,0.),1.);float k=clamp(age/uLife,0.,1.);
       vA=(age<0.||age>uLife)?0.:(1.-k)*(1.-k)*smoothstep(0.,.25,age)*clamp(1.-(-mv.z)/3200.,0.,1.);
       gl_PointSize=min(psize*(1.+age*.1)*uScale/max(1.,-mv.z),256.);gl_Position=projectionMatrix*mv;vCol=color;if(vA<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
-    fragmentShader: `varying vec3 vCol;varying float vA;void main(){vec2 c=gl_PointCoord-.5;float d=dot(c,c)*4.;if(d>1.)discard;gl_FragColor=vec4(vCol,vA*(1.-d)*.8);}`,
+    fragmentShader: `varying vec3 vCol;varying float vA;void main(){vec2 c=gl_PointCoord-.5;float d=dot(c,c)*4.;${OLD ? 'if(d>1.)discard;gl_FragColor=vec4(vCol,vA*(1.-d)*.8);' : `// a puff of paint: round edge, lit from above, the shade side in its own deeper colour
+        float e=1.-smoothstep(.45,1.,d);float l=smoothstep(-.42,.38,-c.y+.22*(1.-d));vec3 k=mix(vCol*vCol*.75+vCol*.12,mix(vCol,vec3(1.),.42),l);gl_FragColor=vec4(k,vA*e*.92);`}}`,
   });
 }
 // ---- bubbles from the Double Scoop
@@ -866,7 +908,7 @@ export function update(dt) {
   }
   if (bubble && (bubbleT -= dt) <= 0) { general.g.remove(bubble); bubble.material.map && bubble.material.map.dispose(); bubble.material.dispose(); bubble = null; }
   // signs glow a little brighter at night
-  nightK = X.night || 0; NIGHT.sign.emissiveIntensity = .18 + nightK * .45; if (NIGHT.canvas) NIGHT.canvas.emissiveIntensity = .1 + nightK * .25;
+  nightK = X.night || 0; FV.night(nightK); NIGHT.sign.emissiveIntensity = .18 + nightK * .45; if (NIGHT.canvas) NIGHT.canvas.emissiveIntensity = .1 + nightK * .25;
   mats().glow.color.setScalar(1 + nightK * 1.4);
   for (const m of MU) m.mesh.material.emissiveIntensity = .06 + nightK * .3;
   // 7 PM: the flyby crosses the Man if Phoenix is close

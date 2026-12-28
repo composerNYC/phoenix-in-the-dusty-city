@@ -10,7 +10,10 @@
 // carWall(v, dt) for every other vehicle; flycar.js gets deepWater(p).
 // The ride protocol is the same as fort.js: P.ride = { big:true, update(dt,inp), prompt(), exit() }. Math.random only.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=4';
+import { SAFE, AIR, OLD } from './gfx/look.js?v=4';
+import * as LF from './gfx/lightfield.js?v=3';
+import * as VFX from './gfx/vfx.js?v=4';
+import { tube, turn, puff, merge, lantern, rng, BALL } from './gfx/placekit.js?v=1';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -156,6 +159,7 @@ function buildWater() {
   Object.assign(U, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {
     uT: { value: 0 }, uW: { value: WK.map((k, i) => new THREE.Vector4(WDX[i], WDZ[i], k, WOM[i])) }, uA: { value: WA.map((a, i) => new THREE.Vector3(a, WH[i], WPH[i])) },
     top: S.top, horizon: S.horizon, sunDir: S.sunDir, sunCol: S.sunCol, sunVis: S.sunVis, moonDir: S.moonDir, moonVis: S.moonVis, uNight: S.uNight,
+    fxLFn: AIR.fxLFn, fxLFf: AIR.fxLFf, fxLFw: AIR.fxLFw, fxLFk: AIR.fxLFk,
     uL: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -1e4, 0)) }, uLC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   });
   const NL = lowGfx ? 4 : 8;
@@ -172,7 +176,7 @@ void main(){vec2 p=position.xz;vec3 Pp=surfP(p,aE);vec3 Px=surfP(p+vec2(.9,0.),a
   #include <fog_vertex>
 }`,
     fragmentShader: `uniform float uT,sunVis,moonVis,uNight;uniform vec3 top,horizon,sunDir,sunCol,moonDir;uniform vec3 uL[8];uniform vec3 uLC[8];
-varying vec3 vW,vN;varying float vFoam,vDepth,vE;
+varying vec3 vW,vN;varying float vFoam,vDepth,vE;uniform sampler2D fxLFn,fxLFf;uniform vec4 fxLFw;uniform vec3 fxLFk;
 #include <fog_pars_fragment>
 const vec2 LC=vec2(${CX.toFixed(1)},${CZ.toFixed(1)});
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -189,34 +193,49 @@ void main(){
 #endif
   float ndv=max(dot(N,V),0.);float fres=.02+.98*pow(1.-ndv,5.);
   vec3 Rf=reflect(-V,N);Rf.y=abs(Rf.y);
-  vec3 sky=mix(horizon,top,pow(clamp(Rf.y,0.,1.),.55));
-  float day=1.-uNight;
-  vec3 shal=vec3(.02,.42,.40),deep=vec3(.004,.06,.14);
-  vec3 body=mix(shal,deep,smoothstep(.4,6.5,vDepth));
-  vec3 amb=mix(vec3(.04,.05,.11),vec3(.75,.85,1.),day);
+  // the sky in the water: its own two sides (fxFogFar: the side away from the sun)
+  vec3 hz=mix(fxFogFar,horizon,smoothstep(-.8,.7,dot(normalize(Rf.xz+1e-5),fxAzim)));vec3 sky=mix(hz,top,pow(clamp(Rf.y,0.,1.),.55));
+  float day=1.-uNight,low=smoothstep(.25,.9,sunCol.r/max(sunCol.b,.02)*.33);
+  // painted water: pale jade over the sand, turquoise, teal, and a deep blue-green in the middle
+  vec3 body=mix(mix(vec3(.30,.78,.66),vec3(.030,.56,.54),smoothstep(.05,.9,vDepth)),mix(vec3(.008,.27,.36),vec3(.005,.085,.20),smoothstep(3.2,7.,vDepth)),smoothstep(.8,3.8,vDepth));
+  vec3 amb=mix(vec3(.085,.115,.22),vec3(.72,.82,.95),day);
   float ndl=max(dot(N,sunDir),0.);
-  vec3 col=body*(amb*.6+sunCol*sunVis*ndl*.45);
+  vec3 col=body*(amb*.62+sunCol*sunVis*(.12+ndl*.42));
+  col+=uNight*body*vec3(.10,.24,.30);
+  // nets of light on the sand under the shallows
+#if LOW==0
+  if(vDepth<2.8&&df>.01){float ca=0.;vec2 p=vW.xz*.8;for(int i=0;i<3;i++){float a=float(i)*2.1;p+=.45*vec2(sin(p.y*1.7+uT*.7+a),cos(p.x*1.5-uT*.6+a));ca+=1.-abs(sin(dot(p,vec2(cos(a),sin(a)))*1.5+uT*.8));}
+   ca=pow(ca/3.,6.)*(1.-smoothstep(.5,2.8,vDepth))*df;col+=body*ca*(sunCol*sunVis*1.9+uNight*vec3(.25,.55,.7)*.5);}
+#endif
   // light through the thin top of a swell
-  col+=shal*sunCol*sunVis*pow(max(dot(V,-sunDir),0.),3.)*vFoam*.9;
+  col+=vec3(.03,.50,.44)*sunCol*sunVis*pow(max(dot(V,-sunDir),0.),3.)*vFoam*.9;
   col=mix(col,sky,clamp(fres,0.,1.)*.75);
   col+=sunCol*sunVis*(pow(max(dot(Rf,sunDir),0.),700.)*40.+pow(max(dot(Rf,sunDir),0.),60.)*.35);
-  col+=vec3(.7,.8,1.)*moonVis*pow(max(dot(Rf,moonDir),0.),250.)*5.;
-  for(int i=0;i<NL;i++){vec3 L=uL[i]-vW;float d=length(L);L/=d;float s=pow(max(dot(Rf,L),0.),40.);col+=uLC[i]*s*(90./(60.+d*d*.008));}
+  // the moon lays a road of glitter on the water, on her side of it, however high she stands
+  {vec2 mh=normalize(moonDir.xz+1e-5);float az=max(dot(normalize(-V.xz+1e-5),mh),0.),gl=0.;if(moonVis>.01&&az>.78)gl=vn(vW.xz*vec2(1.6,1.6)+uT*vec2(.7,-.5))*vn(vW.xz*3.7-uT*vec2(.9,.6));
+   float road=pow(az,26.)*smoothstep(.55,.05,V.y);col+=vec3(.62,.78,1.)*moonVis*(road*(.05+2.*smoothstep(.36,.66,gl))+pow(max(dot(Rf,moonDir),0.),250.)*5.);}
+  // lamps, bulbs and neon stand on the water as long shaking streaks
+  for(int i=0;i<NL;i++){vec3 L=uL[i]-vW;float d=length(L);vec2 lh=normalize(L.xz+1e-5),vh=normalize(-V.xz+1e-5);float s=pow(max(dot(normalize(vh+N.xz*.55),lh),0.),220.)*smoothstep(-.02,.10,d*.5-abs(L.y)*.2)*clamp((d-1.)*.12,0.,1.);
+    if(s>.004)s*=(.55+.9*smoothstep(.35,.7,vn(vec2(dot(vW.xz,lh)*1.1-uT*1.2,dot(vW.xz,vec2(-lh.y,lh.x))*.5))))*(70./(60.+d*d*.012));col+=uLC[i]*(s+.05/(1.+d*d*.02));}
+  // the light field: every pool on the shore spills onto the water beside it
+  if(fxLFk.x>0.){vec2 q=vW.xz+N.xz*2.5,nu=(q-fxLFw.xy)*fxLFw.z,e=abs(nu);float fr=smoothstep(.42,.5,max(e.x,e.y));vec3 L=texture2D(fxLFf,q*fxLFw.w+.5).rgb*fr;if(fr<1.)L+=texture2D(fxLFn,nu+.5).rgb*(1.-fr);col+=(L/(1.+.75*max(L.r,max(L.g,L.b))))*fxLFk.x*(.035+.62*body+.10*fres);}
   // foam: on the crests, along the shore, and the whirlpool's spiral arms
-  vec2 d=vW.xz-LC;float rc=length(d),ang=atan(d.y,d.x);
+  vec2 d=vW.xz-LC;float rc=length(d);
   float nz=vn(vW.xz*.45+vec2(uT*.3,0.))*.6+vn(vW.xz*1.3-uT*.2)*.4;
   float foam=vFoam*smoothstep(.5,.85,nz)*.8;
-  foam+=(1.-smoothstep(1.5,8.,vE))*smoothstep(.3,.8,.5+.5*sin(vE*1.4-uT*1.8+nz*3.))*.85*step(-1.,vE);
+  // three soft lines that roll in one behind the other and thin out into lace, and a bright lip where the water ends
+  float sh=0.;if(vE<14.){float lace=vn(vW.xz*2.6+uT*.25)*.55+vn(vW.xz*6.1-uT*.3)*.45;for(int i=0;i<3;i++){float f=fract(uT*.075+float(i)/3.),at=mix(11.,-.6,f)+(nz-.5)*2.6;float w=mix(.35,1.15,f);sh=max(sh,smoothstep(w,w*.25,abs(vE-at))*smoothstep(0.,.25,f)*(1.-smoothstep(.86,1.,f))*smoothstep(.75-.55*f,.95-.35*f,lace+.32));}}
+  float lip=1.-smoothstep(.15,1.1+nz*.9,vE);foam=max(foam,max(sh*.95,lip*.9)*step(-1.6,vE));
   float wm=1.-smoothstep(${(RW * .7).toFixed(1)},${(RW * 1.9).toFixed(1)},rc);
-  float arm=smoothstep(.62,.97,sin(3.*ang+rc*.22-2.6*uT+nz*1.4))*smoothstep(3.,10.,rc)*(.55+.45*nz);
+  float arm=0.;if(wm>0.)arm=smoothstep(.62,.97,sin(3.*atan(d.y,d.x)+rc*.22-2.6*uT+nz*1.4))*smoothstep(3.,10.,rc)*(.55+.45*nz);
   float sf=arm*wm;foam=max(foam,sf*.75);
   foam=clamp(foam,0.,1.);
-  vec3 fc=vec3(.92,.96,1.)*(amb*.85+sunCol*sunVis*.45);
-  col=mix(col,fc,foam*.85);
+  vec3 fc=vec3(.95,.98,1.)*(amb*.85+sunCol*sunVis*.45);
+  col=mix(col,fc,foam*.88);
   col*=1.-.6*exp(-pow(rc/16.,2.));
-  // night: the whirlpool glows (bioluminescence), the crests sparkle a little
-  col+=uNight*(sf*vec3(.15,1.,.85)*1.8+vec3(.2,.6,1.)*vFoam*smoothstep(.75,.95,nz)*.6);
-  float a=mix(.5,.97,smoothstep(.15,3.2,vDepth));a=max(a,clamp(fres,0.,1.));a=max(a,foam);
+  // night: the whirlpool, the crests and the edge of the water glow (bioluminescence)
+  col+=uNight*(sf*vec3(.15,1.,.85)*1.8+vec3(.2,.6,1.)*vFoam*smoothstep(.75,.95,nz)*.6+vec3(.10,.95,.85)*(sh*.55+lip*.35+exp(-max(vE,0.)*.35)*.05));
+  float a=mix(.42,.97,smoothstep(.10,2.6,vDepth));a=max(a,clamp(fres,0.,1.));a=max(a,foam);
   gl_FragColor=vec4(col,a);
   #include <fog_fragment>
 }`,
@@ -227,7 +246,7 @@ void main(){
 
 function basinMesh() {
   const NR = lowGfx ? 48 : 84, NS = lowGfx ? 112 : 180, col = new Float32Array((NR + 1) * NS * 3);
-  const sand = new THREE.Color(0xf0dcb0), dune = new THREE.Color(0xd9c296), wet = new THREE.Color(0xa88e66), mid = new THREE.Color(0x7b8a66), deep = new THREE.Color(0x2a3e3e), c = new THREE.Color();
+  const sand = new THREE.Color(0xffdf9e), dune = new THREE.Color(0xf3c983), wet = new THREE.Color(0xc2925a), mid = new THREE.Color(0x9fb487), deep = new THREE.Color(0x2a4a4c), c = new THREE.Color();
   const g = polarGrid(NR, NS, (u, a) => Math.max(.4, Math.pow(u, 1.12) * (shoreR(a) + 26)), e => bedOf(e), (k, e, x, z) => {
     if (e < -.6) { c.copy(sand); const n = .5 + .25 * Math.sin(x * .21 + z * .13) * Math.sin(z * .17 - x * .07) + .25 * Math.sin(x * .9 + z * 1.3) * Math.sin(z * .7 - x * 1.1); c.multiplyScalar(.9 + .14 * n); c.lerp(dune, sstep(-6, -25, e)); } else if (e < 2.5) c.copy(wet).lerp(sand, sstep(2.5, -.6, e));
     else { const d = -bedOf(e); c.copy(mid).lerp(wet, sstep(3, .4, d)); c.lerp(deep, sstep(2.5, 7, d)); }
@@ -238,13 +257,27 @@ function basinMesh() {
   bm0.onBeforeCompile = sh => {   // fine sand grain and wind ripples, drawn per pixel (the mesh is coarse)
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW=(modelMatrix*vec4(transformed,1.)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;float sh21(vec2 p){p=fract(p*vec2(233.34,851.73));p+=dot(p,p+23.45);return fract(p.x*p.y);}float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh21(i),sh21(i+vec2(1,0)),f.x),mix(sh21(i+vec2(0,1)),sh21(i+vec2(1,1)),f.x),f.y);}')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n  {float n=sn(vSW*.08)*.5+sn(vSW*.31)*.3+sn(vSW*1.7)*.2;float rip=.5+.5*sin(vSW.x*1.9+vSW.y*.7+sn(vSW*.15)*6.);diffuseColor.rgb*=.86+n*.22+rip*.05;}');
+      .replace('#include <common>', '#include <common>\nuniform float uT,uNight;' + GLSL_SHAPE)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  float wetK=0.;{vec2 lc=vSW-vec2(${CX.toFixed(1)},${CZ.toFixed(1)});float e=lakeR(lc)-length(lc),far=length(vFogRay),close=1.-smoothstep(16.,60.,far);if(e>34.)wetK=1.;else{   // the bed under deep water is not seen: no fine work there
+    float n=sn(vSW*.08)*.5+sn(vSW*.31)*.3+sn(vSW*1.7)*.2,wob=sn(vSW*.15)*6.+sn(vSW*.5)*1.6;
+    // dunes of the wind: one side of each ripple in the light, the other in warm shade
+    float r=vSW.x*2.3+vSW.y*.9+wob,sl=cos(r)*smoothstep(-.2,.6,sin(r*.5+n*3.)+.5);
+    diffuseColor.rgb*=.80+n*.34;diffuseColor.rgb*=1.+sl*.13*close;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,.90,.86),smoothstep(.45,.75,sn(vSW*.045+4.)));
+    float g=sh21(floor(mod(vSW*34.,211.)));diffuseColor.rgb*=1.+(g-.5)*.16*(1.-smoothstep(4.,16.,far));
+    // bits of shell
+    {vec2 q=vSW*1.35,i=floor(q);float k=sh21(i+3.);vec2 o=vec2(sh21(i+11.),sh21(i+23.))*.7+.15;float b=length((fract(q)-o)*vec2(1.,1.5));diffuseColor.rgb=mix(diffuseColor.rgb,k>.95?vec3(1.,.50,.42):vec3(1.,.93,.84),step(.86,k)*smoothstep(.085,.055,b)*close*step(e,-1.5));}
+    // the wet band breathes with the waves; a last thread of foam stays on it
+    float tide=2.6+.9*sin(uT*.47+sn(vSW*.12)*4.)+n*1.4;wetK=smoothstep(-tide,-tide+1.1,e);diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.56,.52),wetK*(1.-smoothstep(1.,5.,e)));
+    float th=smoothstep(.34,.10,abs(e+tide-.55+(sn(vSW*1.9)-.5)*.6))*smoothstep(.35,.6,sn(vSW*4.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.94),th*.75*step(e,.6));diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,.80,1.04),uNight);}}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.24,wetK);');
+    sh.uniforms.uT = U.uT; sh.uniforms.uNight = U.uNight;
   };
   bm0.customProgramCacheKey = () => 'lake-sand';
   const m = new THREE.Mesh(g, bm0); m.receiveShadow = true; X.scene.add(m);
   // the dry beach beyond: sand fading into the playa
   const NS2 = lowGfx ? 128 : 220, NR2 = 9, pos = new Float32Array((NR2 + 1) * NS2 * 3), cc = new Float32Array((NR2 + 1) * NS2 * 4), idx = [];
-  const s2 = new THREE.Color(0xd9c296);
+  const s2 = new THREE.Color(0xf3c983);
   for (let i = 0; i <= NR2; i++) for (let j = 0; j < NS2; j++) {
     const a = j / NS2 * TAU, u = i / NR2, wob = 4 * Math.sin(a * 9 + 1.3) + 3 * Math.sin(a * 23 + .4), r = shoreR(a) + 23 + u * (26 + wob), k = i * NS2 + j;
     pos[k * 3] = CX + Math.cos(a) * r; pos[k * 3 + 1] = .05; pos[k * 3 + 2] = CZ + Math.sin(a) * r;
@@ -400,26 +433,21 @@ const LIGHTS = [];   // reflection lights on the water: {x,y,z, col:Color, k}
 let bulbs = null, torches = null, palmMat = null;
 function shorePoint(a, off, out) { const r = shoreR(a) + off; out.x = CX + Math.cos(a) * r; out.z = CZ + Math.sin(a) * r; return out; }
 const nearDock = (x, z, m) => { dL(x, z, _dl); return _dl.u > -20 - m && _dl.u < 70 && Math.abs(_dl.w) < 24 + m; };
-function palmGeo() {
-  const K = new Kit(), H = 8.5, n = 9;
-  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(.2, H * .5, 0), new THREE.Vector3(1.4, H, 0));
-  const trunk = new THREE.TubeGeometry(curve, 10, .26, 7, false);
-  { const p = trunk.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color(0x7a5a3a), b = new THREE.Color(0x5a3f28); for (let i = 0; i < p.count; i++) { const k = (Math.sin(p.getY(i) * 5) * .5 + .5); _cc.copy(a).lerp(b, k); c[i * 3] = _cc.r; c[i * 3 + 1] = _cc.g; c[i * 3 + 2] = _cc.b; } trunk.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-  K.add('p', trunk);
-  for (let i = 0; i < n; i++) {   // fronds: a bent tapering strip each
-    const a = i / n * TAU + .3, L = R(3.6, 4.6), seg = 6, pos = [], col = [];
-    const cA = new THREE.Color(0x2f8a3a), cB = new THREE.Color(0x7ab84a);
-    for (let s = 0; s < seg; s++) {
-      const t0 = s / seg, t1 = (s + 1) / seg, w0 = .55 * Math.sin(Math.max(.15, t0) * PI) + .05, w1 = .55 * Math.sin(t1 * PI) + .02;
-      const y0 = -1.9 * t0 * t0 + .6 * t0, y1 = -1.9 * t1 * t1 + .6 * t1;
-      const q = [[-w0, y0, t0 * L], [w0, y0, t0 * L], [w1, y1, t1 * L], [-w1, y1, t1 * L]];
-      for (const v of [q[0], q[1], q[2], q[0], q[2], q[3]]) { pos.push(v[0], v[1] - Math.abs(v[0]) * .25, v[2]); _cc.copy(cA).lerp(cB, t0); col.push(_cc.r, _cc.g, _cc.b); }
-    }
-    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); fg.computeVertexNormals();
-    K.add('p', fg, { x: 1.4, y: H, z: 0, ry: a, rx: -.15 });
+function palmGeo() {   // a thick ringed trunk that leans, and nine big spoon-shaped fronds
+  const H = 8.2, g0 = tube([[0, -.1, 0], [.1, H * .33, 0], [.55, H * .7, 0], [1.4, H, 0]], .42, 22, 8, .62), L = [], pos = [], col = [];
+  { const g = g0.clone(), p = g.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color(0xc8935c), b = new THREE.Color(0x8a5a38);
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = .5 + .5 * Math.sin(y * 6.4), cx = 1.4 * Math.pow(clamp(y / H, 0, 1), 1.9); p.setX(i, cx + (p.getX(i) - cx) * (1 + k * .16)); p.setZ(i, p.getZ(i) * (1 + k * .16)); _cc.copy(b).lerp(a, k); c.set([_cc.r, _cc.g, _cc.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); L.push([g]); }
+  const n = 9, seg = 8, cA = new THREE.Color(0x159a52), cB = new THREE.Color(0x8fe04e), cR = new THREE.Color(0xe2d072), tri = (A, B, C, k0, k1, k2) => { for (const [v, k] of [[A, k0], [B, k1], [C, k2]]) { pos.push(...v); _cc.copy(cA).lerp(cB, clamp(k, 0, 1)); if (k < 0) _cc.copy(cR); col.push(_cc.r, _cc.g, _cc.b); } }, G = rng(77);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + G() * .25, len = 3.7 + G() * 1.2, up = i % 2 ? 1.05 : .55, ca = Math.cos(a), sa = Math.sin(a), at = (t, w, dy) => { const y = up * 1.5 * t - 3.1 * t * t + dy, z = t * len * (1 - .12 * t); return [1.4 + sa * z + ca * w, H + .1 + y, ca * z - sa * w]; };
+    // one smooth, spoon-shaped leaf with a folded rib: two rows of quads
+    const wd = t => 1.02 * Math.pow(Math.sin(PI * Math.min(1, .1 + t * .9)), .8);
+    for (let j = 0; j < seg; j++) { const t0 = j / seg, t1 = (j + 1) / seg, m0 = at(t0, 0, .06), m1 = at(t1, 0, .06), k0 = .15 + t0 * .6, k1 = .15 + t1 * .6;
+      for (const sd of [-1, 1]) { const w0 = wd(t0), w1 = wd(t1), o = at(t0, sd * w0, -w0 * .34), q = at(t1, sd * w1, -w1 * .34); if (sd > 0) { tri(m0, q, o, k0 + .35, k1, k0); tri(m0, m1, q, k0 + .35, k1 + .35, k1); } else { tri(m0, o, q, k0 + .35, k0, k1); tri(m0, q, m1, k0 + .35, k1, k1 + .35); } } }
   }
-  for (let i = 0; i < 3; i++) K.add('p', GB.sph, { x: 1.4 + Math.cos(i * 2.1) * .3, y: H - .35, z: Math.sin(i * 2.1) * .3, sx: .2, sy: .2, sz: .2, col: 0x4a3220 });
-  return mergeGeometries(K.b.p, false);
+  const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); f.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); f.computeVertexNormals(); L.push([f]);
+  const nut = new THREE.IcosahedronGeometry(.27, 1); for (let i = 0; i < 4; i++) L.push([nut, 1.4 + Math.cos(i * 1.6) * .34, H - .3, Math.sin(i * 1.6) * .34, 1, 1.1, 1, 0, 0, 0, i % 2 ? 0x8a5a34 : 0x6a4426]);
+  return merge(L);
 }
 function reedGeo() {
   const K = new Kit();
@@ -453,7 +481,7 @@ function buildDecor() {
     const grove = Math.floor(Math.random() * 14), a = grove / 14 * TAU + R(-.12, .12) + .2, off = R(-24, -5);
     shorePoint(a, -off, pt); if (nearDock(pt.x, pt.z, 6)) continue;
     let ok = true; for (let i = 0; i < np; i++) { palms.getMatrixAt(i, m4); ps.setFromMatrixPosition(m4); if (Math.hypot(ps.x - pt.x, ps.z - pt.z) < 4.5) { ok = false; break; } } if (!ok) continue;
-    const s = R(.8, 1.3); q.setFromAxisAngle(up, R(0, TAU)); m4.compose(ps.set(pt.x, 0, pt.z), q, sc.set(s, s * R(.85, 1.2), s)); palms.setMatrixAt(np++, m4); obs.push({ x: pt.x, z: pt.z, r: .4 });
+    const s = R(.8, 1.3); q.setFromAxisAngle(up, R(0, TAU)); m4.compose(ps.set(pt.x, 0, pt.z), q, sc.set(s, s * R(.85, 1.2), s)); palms.setColorAt(np, _cc.setHSL(.24 + R(-.06, .06), .25, R(.86, .98))); palms.setMatrixAt(np++, m4); obs.push({ x: pt.x, z: pt.z, r: .4 });
   }
   palms.count = np; palms.instanceMatrix.needsUpdate = true; palms.computeBoundingSphere(); X.scene.add(palms);
   // ---- reeds along the waterline
@@ -473,9 +501,9 @@ function buildDecor() {
     M(GB.cone4, thatch, 2.6, 1.3, 2.6, 0, 3.2, 0, g).rotation.y = PI / 4;
     const cur = mat(pickOf(sail), { roughness: .9, side: THREE.DoubleSide });
     for (const s of [-1, 1]) M(GB.box, cur, .04, 2.2, .9, s * 1.42, 1.4, -1.0, g);
-    M(GB.box, white, 2.4, .35, 2.2, 0, .18, -.2, g); M(GB.box, mat(0xf4e3c3), 2.3, .12, 2.1, 0, .41, -.2, g);
+    M(GB.box, white, 2.4, .35, 2.2, 0, .18, -.2, g); M(GB.box, mat(0xf4e3c3), 2.3, .12, 2.1, 0, .41, -.2, g); for (const [x, c] of [[-.7, 0xff8fb8], [0, 0xffd23f], [.7, 0x46d6e0]]) M(BALL, mat(c, { roughness: .95 }), .42, .3, .2, x, .72, -1.05, g); M(BALL, X.neon(0xffb35a, .9), .2, .26, .2, 0, 2.35, -.2, g); LF.add(pt.x, pt.z, 0xffb35a, 7, .34);
     for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * 2.6 + R(-.3, .3), 0, 2.6); l.rotation.y = R(-.3, .3); g.add(l); M(GB.box, white, .7, .22, 1.9, 0, .28, 0, l); M(GB.box, white, .7, .1, .8, 0, .62, -.85, l).rotation.x = -.6; M(GB.box, mat(pickOf(sail)), .6, .05, 1.0, 0, .42, .35, l); }
-    const um = new THREE.Group(); um.position.set(0, 0, 4.6); g.add(um); M(GB.cyl, white, .04, 2.6, .04, 0, 1.3, 0, um); M(GB.cone, mat(pickOf(sail), { side: THREE.DoubleSide }), 1.6, .6, 1.6, 0, 2.55, 0, um);
+    const um = new THREE.Group(); um.position.set(0, 0, 4.6); g.add(um); M(GB.cyl, white, .04, 2.6, .04, 0, 1.3, 0, um); parasol(M, um, 0, 2.6, 0, 1.75, pickOf(sail.slice(0, 3)), 0xfff6e4, mat);
     (Math.abs(da) > 1 ? small : big).add(g); obs.push({ x: pt.x, z: pt.z, r: 1.9 });
   }
   // ---- the tiki bar, by the dock
@@ -531,9 +559,54 @@ function buildDecor() {
   for (let a = DOCK.a - 1.6; a <= DOCK.a + 1.6; a += .3) { shorePoint(a, 16, pt); if (nearDock(pt.x, pt.z, 4)) continue; M(GB.cyl, dark, .07, 2.2, .07, pt.x, 1.1, pt.z, small); tp.push(pt.x, 2.7, pt.z); }
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3));
     torches = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.3, map: X.glowMap, color: 0xff9a3a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); X.scene.add(torches); }
-  // ---- a little island of rocks and two palms to swim to, off the far shore
+  beachLife(M, mat, neon, big, small);
   X.scene.add(big, small); const root = new THREE.Group(); root.add(big, small); X.bakeStatic(root);
 }
+// everything that makes it a beach: rocks, shells, towels, a sand castle, a flamingo float, fires, and lotus lanterns on the water at night
+let lotus = null, flamingo = null; const LOTUS = [], FIRES = [], FLAM = { x: 0, z: 0, h: 0 };
+function beachLife(M, mat, neon, big, small) {
+  const G = rng(4711), pt = { x: 0, z: 0 }, at = (a, off) => { shorePoint(a, off, pt); return pt; }, grp = (a, off, ry, lod) => { at(a, off); const g = new THREE.Group(); g.position.set(pt.x, 0, pt.z); g.rotation.y = ry == null ? Math.atan2(CX - pt.x, CZ - pt.z) : ry; (lod || small).add(g); return g; };
+  // sun-warmed boulders, half in the water
+  const rock = [puff(1, 2, 3, .16), puff(1, 2, 8, .2), puff(1, 1, 5, .16)], tones = [0xd8a27a, 0xc48a6c, 0xe3b98c, 0xb98290];
+  for (let i = 0; i < 26; i++) { const a = G() * TAU; for (let k = 0; k < 3; k++) { at(a + (G() - .5) * .035, G() * 7 - 3); if (nearDock(pt.x, pt.z, 6)) continue; const r = (k ? .45 : .95) * (.7 + G() * .6), o = M(rock[(i + k) % 3], mat(tones[(i + k) % 4], { roughness: .92 }), r * 1.25, r * .8, r, pt.x, bedOf(edge(pt.x, pt.z)) + r * .22, pt.z, small); o.rotation.y = G() * 6; } }
+  // shells and starfish as big as cushions
+  const star = new THREE.CylinderGeometry(1, 1, .3, 10); { const p = star.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), q = Math.round(Math.atan2(x, z) / (TAU / 10)); if (Math.hypot(x, z) > .5 && ((q % 2) + 2) % 2) { p.setX(i, x * .42); p.setZ(i, z * .42); } } star.computeVertexNormals(); }
+  for (let i = 0; i < 40; i++) { at(DOCK.a + (G() - .5) * 3, 3 + G() * 9); if (nearDock(pt.x, pt.z, 1)) continue; const k = i % 3, r = .28 + G() * .22; if (k < 2) M(star, mat([0xff7a5c, 0xff9ec2, 0xffc14d][i % 3], { roughness: .8 }), r, r * .5, r, pt.x, .06, pt.z, small).rotation.y = G() * 6; else { const g = new THREE.Group(); g.position.set(pt.x, .02, pt.z); g.rotation.y = G() * 6; small.add(g); for (let j = -2; j <= 2; j++) M(BALL, mat(j % 2 ? 0xffe3cf : 0xffb9a0, { roughness: .6 }), .09, .12, .3, j * .1, .08, -Math.abs(j) * .04, g).rotation.y = j * .24; } }
+  // towels, a ball, a surfboard fence
+  const cloth = [0xff4fa8, 0x46d6e0, 0xffd23f, 0x9b6bff, 0x2ee59d, 0xff7a3a];
+  for (let i = 0; i < 9; i++) { const g = grp(DOCK.a + (i < 5 ? .13 : -.66) + i * .075, 7.8 + G() * 3, null); if (nearDock(g.position.x, g.position.z, 1)) continue; g.rotation.y += (G() - .5) * .8; for (let j = 0; j < 5; j++) M(GB.box, mat(j % 2 ? 0xfff6e4 : cloth[i % 6], { roughness: .95 }), 1.25, .05, .46, 0, .05, -.92 + j * .46, g); M(BALL, mat(cloth[(i + 2) % 6]), .42, .13, .2, 0, .16, -.85, g); }
+  for (const da of [.2, -.2]) { const g = grp(DOCK.a + da, 20, null, big); M(GB.box, mat(0xa87446), 5.4, .16, .16, 0, 1.5, 0, g); for (const x of [-2.6, 2.6]) M(GB.cyl, mat(0x8a5a34), .12, 1.8, .12, x, .9, 0, g); for (let j = 0; j < 5; j++) { const b = M(BALL, mat(cloth[(j + (da > 0 ? 0 : 3)) % 6], { roughness: .3 }), .36, 1.55, .09, -2 + j, 1.5, .2, g); b.rotation.x = -.14; const t = M(BALL, mat(0xfff6e4, { roughness: .3 }), .09, 1.35, .1, -2 + j, 1.5, .215, g); t.rotation.x = -.14; } }
+  // the sand castle, as tall as Phoenix (nothing to bump into: the world's collisions stay as they were)
+  { const g = grp(DOCK.a + .34, 11, null, big), sand = mat(0xf2c980, { roughness: 1 }), dk = mat(0xd9a866, { roughness: 1 }), tower = (x, z, r, h, c) => { M(turn([[r * 1.25, 0], [r, .2], [r * .92, h - .25], [r * 1.2, h - .1], [r * 1.2, h + .2], [r * .8, h + .22], [0, h + .24]], 14), sand, 1, 1, 1, x, 0, z, g); for (let i = 0; i < 6; i++) { const q = i / 6 * TAU; M(GB.box, sand, .24, .28, .24, x + Math.sin(q) * r, h + .32, z + Math.cos(q) * r, g).rotation.y = q; } M(turn([[r * .85, 0], [r * .5, .7], [0, 1.4]], 12), mat(c), 1, 1, 1, x, h + .2, z, g); M(GB.cyl, dk, .03, .7, .03, x, h + 1.8, z, g); M(GB.box, mat(0xffd23f), .5, .28, .03, x + .26, h + 1.98, z, g); };
+    M(turn([[3.3, 0], [2.9, .35], [2.6, .5], [0, .55]], 22), dk, 1, 1, 1, 0, 0, 0, g); tower(-1.7, 1.2, .5, 1.5, 0xff7a5c); tower(1.7, 1.2, .5, 1.5, 0x46d6e0); tower(-1.5, -1.3, .55, 1.9, 0x9b6bff); tower(1.5, -1.3, .55, 1.9, 0xff4fa8); tower(0, -.3, .8, 3, 0xffb02e); for (const z of [1.2, -1.3]) M(GB.box, sand, 3, 1.4, .4, 0, .8, z, g); for (const x of [-1.6, 1.6]) M(GB.box, sand, .4, 1.4, 2.4, x, .8, 0, g); M(BALL, mat(0x5a3a26), .36, .6, .14, 0, .75, 1.38, g); g.scale.setScalar(.5); }
+  // two fires on the sand, with driftwood to sit on
+  for (const da of [-.33, .47]) { const g = grp(DOCK.a + da, 8.5, null); for (let i = 0; i < 8; i++) { const q = i / 8 * TAU; M(rock[i % 3], mat(0x9c7f86, { roughness: .95 }), .26, .2, .24, Math.sin(q) * .8, .1, Math.cos(q) * .8, g); } for (let i = 0; i < 4; i++) { const l = M(GB.cyl, mat(0x7a4e30), .1, 1.1, .1, 0, .3, 0, g); l.rotation.set(.9, i * PI / 2, 0, 'YXZ'); } M(BALL, neon(0xff7a2a, .8), .34, .2, .34, 0, .18, 0, g); for (const q of [.6, 2.4, 4.4]) { const l = M(GB.cyl, mat(0xb08a64), .24, 1.8, .24, Math.sin(q) * 2.4, .24, Math.cos(q) * 2.4, g); l.rotation.set(0, q, PI / 2, 'YXZ'); } FIRES.push({ x: g.position.x, z: g.position.z }); LF.add(g.position.x, g.position.z, 0xff8a3a, 15, .55); LIGHTS.push({ x: g.position.x, y: 1.2, z: g.position.z, col: new THREE.Color(0xff8a2a), k: 1.3 }); }
+  // the flamingo: a float as big as a car, moored off the beach. It lights up from inside at night
+  { const pink = lantern(0xff6fae, 1.8), dkp = lantern(0xff4a94, 1.6), g = flamingo = new THREE.Group(), add = (geo, m, ...r) => { const o = M(geo, m, ...r, g); o.castShadow = true; return o; };
+    add(new THREE.TorusGeometry(1.75, .72, 10, 26).rotateX(PI / 2), pink, 1, 1, 1.12, 0, .3, 0); add(tube([[0, .5, 1.7], [0, 1.6, 2.6], [0, 3, 2.35], [0, 4, 1.7], [0, 4.7, 2.1], [0, 4.7, 2.9]], .42, 20, 9, .95), pink, 1, 1, 1, 0, 0, 0); add(BALL, pink, .62, .58, .74, 0, 4.72, 2.75); add(tube([[0, 0, 0], [0, .02, .5], [0, -.32, .85]], .27, 8, 8, .5), mat(0xfff2e0), 1, 1, 1, 0, 4.62, 3.2); add(BALL, mat(0x1a1026, { roughness: .2 }), .2, .2, .26, 0, 4.24, 4.1); for (const s of [-1, 1]) { add(BALL, mat(0x1a1026, { roughness: .2 }), .1, .14, .1, s * .54, 4.85, 2.95); add(BALL, neon(0xffffff, .5), .04, .05, .04, s * .6, 4.9, 3.02); add(BALL, dkp, .5, .75, 1.25, s * 2.2, 1.1, -.4).rotation.set(-.5, s * .25, s * -.3); } add(tube([[0, .6, -1.9], [0, 1.3, -2.7], [0, 2.1, -2.7]], .5, 8, 8, .3), dkp, 1, 1, 1, 0, 0, 0);
+    at(DOCK.a - .3, -9); FLAM.x = pt.x; FLAM.z = pt.z; FLAM.h = Math.atan2(pt.x - CX, pt.z - CZ) + .7; g.position.set(pt.x, 0, pt.z); g.rotation.set(0, FLAM.h, 0, 'YXZ'); X.scene.add(g); LIGHTS.push({ x: pt.x, y: 2.4, z: pt.z, col: new THREE.Color(0xff5fa2), k: 1.2 }); }
+  // paper lotuses with a light in them
+  { const L = []; for (const [n, r, y, t, c] of [[8, .62, .05, 1.15, 0xffb7d8], [7, .5, .16, .75, 0xffe0ee]]) for (let i = 0; i < n; i++) L.push([BALL, 0, 0, 0, .17, .05, .36, 0, 0, 0, c, i / n * TAU + r, r, y, t]);
+    const petals = L.map(l => { const g = new THREE.SphereGeometry(1, 6, 4); g.scale(l[4], l[5], l[6]); g.translate(0, 0, .3); g.rotateX(-(1.35 - l[14]) * .9); g.rotateY(l[11]); g.translate(0, l[13], 0); return [g, 0, 0, 0, 1, 1, 1, 0, 0, 0, l[10]]; }); petals.push([new THREE.IcosahedronGeometry(.19, 1), 0, .3, 0, 1, 1.2, 1, 0, 0, 0, 0xffe9a0]);
+    const n = lowGfx ? 40 : 110, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, emissive: 0xffffff, emissiveIntensity: 0 }); m.userData.fam = 5; m.defines = { FX_NO_DUST: '' }; m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance*=vColor.rgb*vColor.rgb;'); }; m.customProgramCacheKey = () => 'lake-lotus';
+    lotus = new THREE.InstancedMesh(merge(petals), m, n); lotus.frustumCulled = false; lotus.receiveShadow = false; const tint = [0xff8ac0, 0xffc46a, 0x7ff0e0, 0xc79bff, 0xffffff].map(c => new THREE.Color(c));
+    for (let i = 0; i < n; i++) { const a = DOCK.a + (G() - .5) * 2.7, off = 2.4 + Math.pow(G(), 1.6) * 20; at(a, -off); if (nearDock(pt.x, pt.z, -4)) { pt.x = CX + Math.cos(DOCK.a + PI + G() * 2 - 1) * (R0 * .85); pt.z = CZ + Math.sin(DOCK.a + PI + G() * 2 - 1) * (R0 * .85); } const c = tint[i % 5]; LOTUS.push({ x: pt.x, z: pt.z, s: .8 + G() * .7, ph: G() * 6, c }); lotus.setColorAt(i, c); if (i % 3 === 0) LF.add(pt.x, pt.z, c, 5, .3); }
+    X.scene.add(lotus); }
+  if (!OLD) { for (let i = 0; i + 2 < bulbs.geometry.attributes.position.count; i += 4) { const p = bulbs.geometry.attributes.position, c = bulbs.geometry.attributes.color; LF.add(p.getX(i), p.getZ(i), _cc.setRGB(c.getX(i), c.getY(i), c.getZ(i)).clone(), 7.5, .30); } const q = torches.geometry.attributes.position; for (let i = 0; i < q.count; i++) LF.add(q.getX(i), q.getZ(i), 0xff9a4a, 11, .42);
+    for (let u = 0; u <= 56; u += 14) { dW(u, 0, pt); LF.add(pt.x, pt.z, 0xffcf92, 12, .45); } }
+}
+const _lm = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _le = new THREE.Euler(), _ls = new THREE.Vector3(), _lp = new THREE.Vector3();
+function floatThings(night) {
+  if (flamingo) { const y = surfY(FLAM.x, FLAM.z); flamingo.position.y = y; flamingo.rotation.set(Math.sin(T * .9) * .06, FLAM.h + Math.sin(T * .17) * .35, Math.cos(T * .7) * .07); }
+  if (!lotus) return; const c = X.camera.position; lotus.visible = Math.hypot(c.x - CX, c.z - CZ) < R0 + 260; if (!lotus.visible) return; lotus.material.emissiveIntensity = .12 + 1.5 * sstep(.25, .7, night);
+  for (let i = 0; i < LOTUS.length; i++) { const l = LOTUS[i], x = l.x + Math.sin(T * .13 + l.ph) * 1.1, z = l.z + Math.cos(T * .11 + l.ph) * 1.1; _lm.compose(_lp.set(x, surfY(x, z) + .03, z), _lq.setFromEuler(_le.set(Math.sin(T + l.ph) * .08, l.ph + T * .05, Math.cos(T * .8 + l.ph) * .08)), _ls.setScalar(l.s)); lotus.setMatrixAt(i, _lm); } lotus.instanceMatrix.needsUpdate = true;
+}
+// a small fire: a few soft flames that breathe (SAFE.flame) and a glow
+VFX.each(() => {
+  if (!X || !lakeNear || !FIRES.length) return; const n = sstep(.1, .6, X.night), c = X.camera.position;
+  for (const f of FIRES) { if (Math.hypot(f.x - c.x, f.z - c.z) > 160) continue; for (let i = 0; i < 6; i++) { const q = (T * .9 + i / 6) % 1, w = SAFE.flame(T, .2, i); VFX.glow(f.x + Math.sin(i * 2.4 + T) * .16, .3 + q * 1.35, f.z + Math.cos(i * 2.4 + T * .8) * .16, (1 - q * .72) * 1.05 * w, FCOL[q < .35 ? 0 : q < .7 ? 1 : 2], (1 - q) * 1.1); } VFX.glow(f.x, .9, f.z, 4.6, FCOL[1], .10 + .22 * n); }
+});
+const FCOL = [0xffd060, 0xff8a2a, 0xe03a1c].map(c => new THREE.Color(c));
 let _checker = null;
 function checkerMat() { if (_checker) return _checker; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 64 / 6, y * 16, 64 / 6 + 1, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (_checker = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: .8 })); }
 function signMesh(text, col, w, h) {
@@ -547,6 +620,8 @@ function signMesh(text, col, w, h) {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
 }
 const signMats = [];
+// a parasol in eight wedges, two colours, with a frill
+function parasol(M, g, x, y, z, r, c1, c2, mat) { for (let i = 0; i < 8; i++) { const w = new THREE.CylinderGeometry(.06, 1, .52, 3, 1, true, i / 8 * TAU, TAU / 8), f = new THREE.CylinderGeometry(1, 1.03, .13, 3, 1, true, i / 8 * TAU, TAU / 8).translate(0, -.32, 0), m = mat(i % 2 ? c1 : c2, { roughness: .9, side: THREE.DoubleSide }); M(w, m, r, r * .7, r, x, y, z, g); M(f, m, r, r * .7, r, x, y, z, g); } M(BALL, mat(c1), .12, .14, .12, x, y + r * .2, z, g); }
 
 // road signs pointing to the lake (from the Temple's side of the deep playa and from the Man's road)
 function roadSigns() {
@@ -1168,6 +1243,7 @@ export function update(dt) {
   }
   updateRace(dt);
   if (near) boatsSeparate();
+  if (near) floatThings(night);
   if (near) { updateParticles(dt); updateCourse(T); } else spMesh.visible = foMesh.visible = false;   // nobody near the lake: nothing of it to re-send to the graphics card
   if (foamMat) { foamMat.uniforms.uDay.value = .35 + .65 * (1 - night); }
   if (bulbs) bulbs.material.opacity = sstep(.25, .6, night);

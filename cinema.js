@@ -15,6 +15,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 let X = null;
+import { OLD } from './gfx/look.js?v=4';
+import * as LF from './gfx/lightfield.js?v=3';
+import { slabs, turn, tube, pleats, painted, merge as bits } from './gfx/placekit.js?v=1';
+
 const TAU = Math.PI * 2;
 const R = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -62,7 +66,7 @@ function build() {
   const red = X.mat(0x9a1530, { roughness: .8 }), gold = X.mat(0xd9a441, { roughness: .3, metalness: .8 });
 
   // --- the floor: a red carpet up the middle and a darker patch under the seats
-  const pad = new THREE.Mesh(new THREE.PlaneGeometry(52, 40), X.mat(0xb89a72, { roughness: 1 })); pad.rotation.x = -Math.PI / 2; pad.position.set(0, .02, 4); pad.receiveShadow = true; root.add(pad);
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(52, 40), OLD ? X.mat(0xb89a72, { roughness: 1 }) : rugs()); pad.rotation.x = -Math.PI / 2; pad.position.set(0, .02, 4); pad.receiveShadow = true; root.add(pad);
   const carpet = new THREE.Mesh(new THREE.PlaneGeometry(3, 76), X.mat(0xa3122e, { roughness: .95 })); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, .04, -6); carpet.receiveShadow = true; root.add(carpet);
 
   // --- the screen: frame, backing, lattice legs, curtains, the poster on the back
@@ -147,7 +151,10 @@ function build() {
     const pos = [], col = [];
     for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; pos.push(...a, p[0], p[1], z - .3, q[0], q[1], z - .3); col.push(1, .95, .8, .25, .3, .45, .25, .3, .45); }
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    parts.beam = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    if (!OLD) { // round, so its edges can be soft: 32 sides from the lens to an oval inside the screen
+      const P2 = [], N2 = [], I2 = [], q = 32, sx = w * .5, sy = h * .5, zz = z - .4; for (const e of [0, 1]) for (let i = 0; i <= q; i++) { const t = i / q * Math.PI * 2, c = Math.cos(t), d = Math.sin(t); P2.push(e * sx * c + (1 - e) * .3 * c, a[1] + (y - a[1]) * e + d * (e ? sy : .3), a[2] + (zz - a[2]) * e); const l = Math.hypot(c / sx, d / sy); N2.push(c / sx / l, d / sy / l, -.25); }
+      for (let i = 0; i < q; i++) I2.push(i, i + 1, i + q + 1, i + 1, i + q + 2, i + q + 1); bg.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3)); bg.deleteAttribute('color'); bg.setIndex(I2); }
+    parts.beam = new THREE.Mesh(bg, OLD ? new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }) : hazeBeam(...a));
     parts.beam.visible = false; root.add(parts.beam);
     ob(0, z0, 2);
     // a little ladder
@@ -217,6 +224,7 @@ function build() {
     } catch (e) { console.warn('popcorn vendor', e); }
   }
 
+  if (!OLD) palace(root);
   X.scene.add(root); parts.root = root;
 
   // --- the evening audience: twelve film fans (never in the front-row middle seat)
@@ -227,6 +235,44 @@ function build() {
       c.g.visible = false; X.scene.add(c.g); parts.aud.push({ c, seat: null, t: R(0, 3) });
     } catch (e) { console.warn('audience', e); break; }
   }
+}
+
+// ---- the picture palace round it all: a gold shell over the screen, two candy columns with onion tops, a red pelmet, paper lanterns down the
+// aisle, and a floor of rugs. The columns stand where the curtains already stop you; the lanterns hang from thin hooks beside the seats.
+function rugs() {
+  const R2 = canvasTex(1664, 1280), g = R2.g, k = 32, P = [['#c8385a', '#ffc24a', '#5a2a6a', '#fff0d0'], ['#2a8a9a', '#ffd88a', '#c8385a', '#fff0d0'], ['#e8843a', '#6a2a5a', '#ffd88a', '#fff0d0'], ['#6a3a9a', '#ff9ab0', '#2a8a9a', '#fff0d0']];
+  g.fillStyle = '#d99a62'; g.fillRect(0, 0, 1664, 1280);
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) { const x = i < 2 ? 14 + i * 384 : 894 + (i - 2) * 384, y = 14 + j * 254, w = 368, h = 236, c = P[(i * 3 + j) % 4]; g.save(); g.beginPath(); g.roundRect(x, y, w, h, 18); g.clip(); g.fillStyle = c[0]; g.fillRect(x, y, w, h); g.strokeStyle = c[1]; g.lineWidth = 12; g.strokeRect(x + 16, y + 16, w - 32, h - 32); g.strokeStyle = c[2]; g.lineWidth = 6; g.strokeRect(x + 32, y + 32, w - 64, h - 64);
+    for (let q = 0; q < 3; q++) { const cx = x + w * (.25 + q * .25), cy = y + h / 2, s = q === 1 ? 62 : 40; for (const [m, col] of [[1, c[1]], [.68, c[2]], [.38, c[3]]]) { g.fillStyle = col; g.beginPath(); for (let a = 0; a < 16; a++) { const r = s * m * (a % 2 ? .74 : 1), t = a / 16 * TAU; g.lineTo(cx + Math.cos(t) * r, cy + Math.sin(t) * r); } g.fill(); } }
+    g.fillStyle = 'rgba(255,236,200,.05)'; for (let q = 0; q < h; q += 6) g.fillRect(x, y + q, w, 2); g.restore(); }
+  return new THREE.MeshStandardMaterial({ map: R2.t, roughness: 1 });
+}
+function palace(root) {
+  const { w, h, y, z } = SCR, gold = 0xffc23c, solid = [], glowing = [], top = y + h / 2 + .6; parts.night = [];
+  const mesh = (list, m, sh) => { const o = new THREE.Mesh(bits(list), m); o.castShadow = !!sh; o.receiveShadow = true; root.add(o); if (m.userData.night) parts.night.push(m.userData.night); return o; };
+  // the shell: seven rounded rays, alternating, with a star in front
+  for (let i = -4; i <= 4; i++) { const a = i / 4 * 1.28, L = 6.4 - Math.abs(i) * .55; (i % 2 ? glowing : glowing).push([slabs([[-.55, 0], [-1.05, L * .72], [-.8, L * .92], [0, L], [.8, L * .92], [1.05, L * .72], [.55, 0]], .7, .2), 0, top - .4, z + .55 + Math.abs(i) * .04, 1, 1, 1, 0, 0, -a, [0xffc23c, 0xff5a7a, 0xffe6b0, 0x35c4c0][Math.abs(i) % 4]]); }
+  const star = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? .85 : 1.9; star.push([+(Math.cos(a) * r).toFixed(3), +(Math.sin(a) * r).toFixed(3)]); } glowing.push([slabs(star, .7, .2), 0, top + 1.3, z - .15, 1, 1, 1, 0, 0, 0, 0xfff0b0]);
+  solid.push([new THREE.CapsuleGeometry(.5, w + 3, 4, 10), 0, top + .1, z - .05, 1, 1, 1, 0, 0, Math.PI / 2, gold]);
+  for (const s of [-1, 1]) { const x = s * (w / 2 + 3.9), zz = z + .4;
+    solid.push([turn([[1.5, 0], [1.6, .5], [1.2, .9], [1.0, 1.2], [1.0, 11.6], [1.3, 12], [1.7, 12.6], [1.7, 13]], 18), x, 0, zz, 1, 1, 1, 0, 0, 0, 0xffe2c0]);
+    for (let i = 0; i < 5; i++) glowing.push([new THREE.TorusGeometry(1.06, .26, 7, 20), x, 2.3 + i * 2.1, zz, 1, 1, 1, Math.PI / 2, 0, 0, i % 2 ? 0x35c4c0 : 0xff5a7a]);
+    glowing.push([turn([[1.2, 0], [1.75, .9], [1.65, 1.8], [.9, 2.9], [.3, 3.7], [.12, 4.6], [0, 4.7]], 14), x, 13, zz, 1, 1, 1, 0, 0, 0, s < 0 ? 0xff5a7a : 0x35c4c0], [new THREE.SphereGeometry(.4, 12, 9), x, 18, zz, 1, 1, 1, 0, 0, 0, gold]); }
+  mesh(solid, painted(0, .1), true); mesh(glowing, painted(.02, .75), true);
+  const pel = new THREE.Mesh(pleats(w + 1.4, 1.7, 20, .13, 0), X.mat(0xc81e44, { roughness: .8, side: THREE.DoubleSide })); pel.position.set(0, top - .3, z - .35); root.add(pel);
+  // lanterns down the aisle
+  const post = [], lan = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const x = s * 2.35, zz = -13.6 + i * 7; post.push([tube([[x, 0, zz], [x, 2.5, zz], [x - s * .12, 2.95, zz], [x - s * .5, 3.05, zz], [x - s * .72, 2.85, zz]], .055, 14, 6), 0, 0, 0, 1, 1, 1, 0, 0, 0, 0x5a2a4a], [turn([[.3, 0], [.22, .12], [.08, .2]], 10), x, 0, zz, 1, 1, 1, 0, 0, 0, gold]); const c = [0xffb04a, 0xff7a6a, 0xffd86a][i % 3]; lan.push([turn([[0, -.36], [.2, -.34], [.36, -.12], [.36, .12], [.2, .34], [0, .36]], 12), x - s * .72, 2.42, zz, 1, 1, 1, 0, 0, 0, c]); const p = W3(x, 0, zz); LF.add(p.x, p.z, c, 5.5, .85); }
+  mesh(post, painted(0, .05)); mesh(lan, painted(.2, 1.0));
+  for (const [x, zz, r, k] of [[0, 30, 15, .9], [-10, 24, 12, .55], [10, 24, 12, .55]]) { const p = W3(x, 0, zz); LF.add(p.x, p.z, 0x9ac4ff, r, k); }
+  for (const s of [-1, 1]) for (const zz of [-12, 6, 22]) { const p = W3(s * 21, 0, zz); LF.add(p.x, p.z, zz === 6 ? 0xff7ab0 : 0xffa24a, 12, .8); }
+}
+// the projector's light seen in the dust: soft at the sides, brightest at the lens, slow swirls of dust drifting through
+function hazeBeam(lx, ly, lz) {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { opacity: { value: 0 }, t: { value: 0 }, L: { value: new THREE.Vector3(lx, ly, lz) }, D: { value: new THREE.Vector3(0, SCR.y, SCR.z) } },
+    vertexShader: 'varying vec3 vP,vW,vN;void main(){vP=position;vN=normalMatrix*normal;vec4 w=modelViewMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*w;}',
+    fragmentShader: `uniform float opacity,t;uniform vec3 L,D;varying vec3 vP,vW,vN;float h(vec2 p){return fract(sin(dot(p,vec2(12.7,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){float u=clamp((vP.z-L.z)/(D.z-L.z),0.,1.);float d=.55*n(vP.xz*.35+vec2(t*.12,-t*.2)+vP.y*.4)+.45*n(vP.xy*.9+vec2(-t*.18,t*.07)+vP.z*.5);float k=mix(1.5,.42,pow(u,.5))*(.45+.9*d);k*=smoothstep(.4,5.,-vW.z)*smoothstep(1.,.55,u*.9)*pow(abs(dot(normalize(vN),normalize(vW))),1.6)*1.7;gl_FragColor=vec4(vec3(.80,.88,1.)*k*opacity,1.);}` });
+  Object.defineProperty(m, 'opacity', { get() { return m.uniforms.opacity.value; }, set(v) { if (m.uniforms) m.uniforms.opacity.value = v; } }); return m;
 }
 
 function drawCartSign(g) {
@@ -800,7 +846,8 @@ export function update(dt) {
     sb.userData.base.forEach((b, i) => sb.setColorAt(i, c.copy(b).multiplyScalar(k))); sb.instanceColor.needsUpdate = true;
   }
   const playing = S.mode === 'video' ? !!(S.vEl && !S.vEl.paused) : !S.paused;
-  parts.beam.visible = n > .05 && playing; if (parts.beam.visible) parts.beam.material.opacity = (.05 + .008 * Math.sin(now * .013) * Math.sin(now * .0071)) * n;
+  parts.beam.visible = n > .05 && playing; if (parts.beam.visible) { parts.beam.material.opacity = (.05 + .008 * Math.sin(now * .013) * Math.sin(now * .0071)) * n * (OLD ? 1 : 3.2); if (!OLD) parts.beam.material.uniforms.t.value = now * .001; }
+  if (parts.night) for (const f of parts.night) f(n);
   parts.lens.material.color.setScalar(playing ? 1.6 : .3);
   for (const s of [-1, 1]) if (parts['reel' + s] && playing) parts['reel' + s].rotation.x += rdt * 2.4 * s;
   parts.screenMat.color.setScalar(S.mode === 'video' ? 0 : n > .4 ? .88 : 1);
