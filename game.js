@@ -3040,7 +3040,7 @@ function buildClouds(){
 }
 const CLD={day:new THREE.Color(1.05,1.05,1.08),dayS:new THREE.Color(.68,.72,.82),dusk:new THREE.Color(1.15,.7,.5),duskS:new THREE.Color(.45,.35,.5),night:new THREE.Color(.1,.11,.17),nightS:new THREE.Color(.04,.045,.08)};
 const _sunV=new THREE.Vector3();
-function updateClouds(day,dusk,dust){if(!cloudMesh)return;const u=cloudMesh.material.uniforms;u.uSunV.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);u.uGlow.value.setRGB(.55+dusk*.7,.5+dusk*.15,.42-dusk*.2).multiplyScalar(Math.max(day,dusk)*(1-dust));u.uColor.value.copy(CLD.night).lerp(CLD.day,day).lerp(CLD.dusk,dusk*.7);u.uShadow.value.copy(CLD.nightS).lerp(CLD.dayS,day).lerp(CLD.duskS,dusk*.7);u.uOpacity.value=(.55+day*.35)*(1-dust*.8);if(!LOOKS.OLD)SKYP.clouds(LOOKS.E,u.uColor.value,u.uShadow.value,u.uGlow.value);}
+function updateClouds(day,dusk,dust){if(!cloudMesh)return;const u=cloudMesh.material.uniforms;u.uSunV.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);u.uGlow.value.setRGB(.55+dusk*.7,.5+dusk*.15,.42-dusk*.2).multiplyScalar(Math.max(day,dusk)*(1-dust));u.uColor.value.copy(CLD.night).lerp(CLD.day,day).lerp(CLD.dusk,dusk*.7);u.uShadow.value.copy(CLD.nightS).lerp(CLD.dayS,day).lerp(CLD.duskS,dusk*.7);u.uOpacity.value=(.55+day*.35)*(1-Math.min(1,dust*(FIRE?1.2:.8)));if(!LOOKS.OLD)SKYP.clouds(LOOKS.E,u.uColor.value,u.uShadow.value,u.uGlow.value);}
 
 // ================= airplane, airport =================
 function buildPlane(){

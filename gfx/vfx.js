@@ -183,12 +183,12 @@ void main() {
   float age = uT - iP.w, k = age / iV.w; if ( k < 0. || k >= 1. ) { gl_Position = vec4( 2., 2., 2., 1. ); return; }
   float kind = floor( iC.w ), size = fract( iC.w ) * 2., drag = kind < .5 ? 1.35 : kind < 1.5 ? 1.05 : kind < 2.5 ? .7 : .35, g = kind < .5 ? 6.5 : kind < 1.5 ? 5. : kind < 2.5 ? 9. : -.6, tail = kind < .5 ? .16 : kind < 1.5 ? .55 : kind < 2.5 ? .05 : .07;
   vec3 p1 = at( age, drag, g ), p0 = at( age - tail * ( .4 + .6 * k ), drag, g );
-  if ( kind > 2.5 ) { float s = iP.x + iP.z * 3.; vec3 w = vec3( sin( age * 2.3 + s * 5. ), 0., cos( age * 1.9 + s * 7. ) ) * age * .55; p1 += w; p0 += w * .97; }
+  if ( kind > 2.5 ) { float s = iP.x + iP.z * 3.; vec3 w = vec3( sin( age * 2.3 + s * 5. ), 0., cos( age * 1.9 + s * 7. ) ) * age * .55; p1 += w; p0 += w * .97; size *= .45; }
   vec4 a = viewMatrix * vec4( p0, 1. ), b = viewMatrix * vec4( p1, 1. ), mvPosition = b; vec2 d = b.xy - a.xy; float l = length( d ), w = max( size, - b.z * uPx ); vec2 dir = l > 1e-4 ? d / l : vec2( 0., 1. );
   mvPosition.xyz = mix( a.xyz, b.xyz, uv.y ); mvPosition.xy += dir * ( uv.y - .5 ) * w * 2. + vec2( dir.y, - dir.x ) * position.x * 2. * w; gl_Position = projectionMatrix * mvPosition;
   vL = l / w; vU = vec2( position.x * 2., uv.y * ( vL + 2. ) - 1. );   // measured in half widths, so both ends are round however short it is
   vec3 col = iC.rgb; float f = ( 1. - k * k ) * smoothstep( 0., .06, age );
-  if ( kind > 2.5 ) { col = mix( vec3( 1.7, 1.05, .30 ), vec3( 1.4, .36, .05 ), smoothstep( .1, .5, k ) ); col = mix( col, vec3( .55, .05, .03 ), smoothstep( .5, 1., k ) ); }
+  if ( kind > 2.5 ) { col = mix( vec3( 1.15, .66, .16 ), vec3( .95, .24, .03 ), smoothstep( .1, .5, k ) ); col = mix( col, vec3( .55, .05, .03 ), smoothstep( .5, 1., k ) ); }
   else if ( kind > .5 && kind < 1.5 ) col = mix( col, vec3( 1.2, .55, .12 ), k * .8 );
   vC = vec4( col, f * min( 1., size / max( - b.z * uPx, 1e-4 ) + .35 ) );
   #include <fog_vertex>
@@ -197,7 +197,7 @@ const SPARK_FS = `varying vec2 vU; varying vec4 vC; varying float vL;
 #include <common>
 #include <fog_pars_fragment>
 void main() { float r = length( vec2( vU.x, vU.y - clamp( vU.y, 0., vL ) ) ), x = 1. - smoothstep( .35, 1., r ), along = clamp( ( vU.y + 1. ) / ( vL + 2. ), 0., 1. ), head = 1. - smoothstep( .3, 1.6, abs( vU.y - vL ) ); float a = x * smoothstep( - .1, .8, along ) * ( .45 + head ) * vC.a; if ( a < .004 ) discard;
-  vec3 c = mix( vC.rgb * 1.5, vec3( 1.9, 1.8, 1.6 ), head * x * x * .45 ); gl_FragColor = vec4( c, a );
+  vec3 c = mix( vC.rgb * 1.5, vec3( 1.9, 1.8, 1.6 ), head * x * x * ( vL < 1.2 ? .15 : .45 ) ); gl_FragColor = vec4( c, a );
   #ifdef USE_FOG
   gl_FragColor.a *= 1. - .40 * smoothstep( fogNear, fogFar, length( vFogRay ) );   // light carries through haze
   #endif
@@ -211,11 +211,11 @@ export const SHAPES = 6;
 export function firework(x, y, z, c, shape = Math.floor(rnd() * SHAPES), k = 1) {
   if (!sparks) return; const n = Math.round([44, 74, 118, 150][q().level] * (shape === 3 ? .62 : 1)), big = 30 * k; _w.copy(c).lerp(new THREE.Color(1, 1, 1), .55); const e = X.camera.matrixWorld.elements; _r.set(e[0], 0, e[2]).normalize(); _u.set(0, 1, 0); const tilt = rnd() * TAU, ty = rnd() * 1.2;
   for (let i = 0; i < n; i++) {
-    let dx, dy, dz, s = big * (.93 + rnd() * .12), life = 1.5 + rnd() * .5, kind = 0, col = c, size = .52 * k; const h = Math.acos(1 - 2 * (i + .5) / n), a = i * 2.39996 + tilt; dx = Math.sin(h) * Math.cos(a); dy = Math.cos(h); dz = Math.sin(h) * Math.sin(a);   // evenly spread over a ball
+    let dx, dy, dz, s = big * (.93 + rnd() * .12), life = 1.5 + rnd() * .5, kind = 0, col = c, size = .74 * k; const h = Math.acos(1 - 2 * (i + .5) / n), a = i * 2.39996 + tilt; dx = Math.sin(h) * Math.cos(a); dy = Math.cos(h); dz = Math.sin(h) * Math.sin(a);   // evenly spread over a ball
     if (shape === 0) { if (i % 3 === 0) { s *= .52; col = _w; } }
-    else if (shape === 1) { s *= .80; life = 2.3 + rnd() * .8; kind = 1; col = _g; size = .42 * k; }
+    else if (shape === 1) { s *= .80; life = 2.3 + rnd() * .8; kind = 1; col = _g; size = .60 * k; }
     else if (shape === 2) { if (i % 4 === 0) { s *= .38; col = _w; } else { const b = i / n * TAU; dx = Math.cos(b) * Math.cos(tilt) - Math.sin(b) * Math.sin(ty) * Math.sin(tilt); dy = Math.sin(b) * Math.cos(ty); dz = Math.cos(b) * Math.sin(tilt) + Math.sin(b) * Math.sin(ty) * Math.cos(tilt); } }
-    else if (shape === 3) { const arm = i % 9, b = arm / 9 * TAU + tilt, up = .25 + .5 * ((arm * 7) % 9) / 9, l = Math.hypot(1, up); dx = Math.cos(b) / l; dy = up / l; dz = Math.sin(b) / l; s = big * (.35 + .85 * rnd()); kind = 1; size = .62 * k; life = 1.6 + rnd() * .7; }
+    else if (shape === 3) { const arm = i % 9, b = arm / 9 * TAU + tilt, up = .25 + .5 * ((arm * 7) % 9) / 9, l = Math.hypot(1, up); dx = Math.cos(b) / l; dy = up / l; dz = Math.sin(b) / l; s = big * (.35 + .85 * rnd()); kind = 1; size = .88 * k; life = 1.6 + rnd() * .7; }
     else { const b = i / n * TAU; let px, py; if (shape === 4) { const q2 = Math.sin(b); px = q2 * q2 * q2; py = (13 * Math.cos(b) - 5 * Math.cos(2 * b) - 2 * Math.cos(3 * b) - Math.cos(4 * b)) / 16 + .1; } else { const m = (b / TAU * 5 + .5) % 1, l = .42 + .62 * Math.abs(m - .5) * 2; px = Math.sin(b + Math.PI / 5 * 0) * l; py = Math.cos(b) * l; }
       if (i % 7 === 0) { px *= .5; py *= .5; col = _w; } dx = _r.x * px; dy = py; dz = _r.z * px; s = big * .92; life = 1.7 + rnd() * .25; }
     spark(x, y, z, dx * s, dy * s, dz * s, life, col, kind, size);
