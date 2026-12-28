@@ -116,7 +116,7 @@ export function fire(o) {
   let n = 0, ember = 0; const f = { intensity: 0, alive: false, k: 0, x: o.x, z: o.z, H, R: o.radius, calm, update(dt) {
     if (f.intensity <= 0 && f.k < .003) { if (me.visible) { me.visible = false; light.intensity = 0; f.alive = false; f.k = 0; } return; }
     f.k += (f.intensity - f.k) * Math.min(1, dt * 1.6); f.alive = true; me.visible = true;
-    const want = q().fire; if (want !== n) { n = want; for (let i = 0; i < N; i++) A[i * 4 + 1] = i / n; geo.attributes.iA.needsUpdate = true; geo.instanceCount = n; }
+    const want = Math.round(q().fire * (calm ? .7 : 1)); if (want !== n) { n = want; for (let i = 0; i < N; i++) A[i * 4 + 1] = i / n; geo.attributes.iA.needsUpdate = true; geo.instanceCount = n; }
     const t = performance.now() * .001, breath = SAFE.flame(t * (calm ? .55 : .8), .16, o.x); mat.uniforms.uFire.value.set(f.k, o.radius, H, pace);
     light.intensity = f.k * (calm ? 8200 : 11900) * breath; f.glow = f.k * breath;
     // embers: a steady stream that rides the hot air up and out
@@ -174,7 +174,7 @@ export function smoke(o) {
   let n = 0; const s = { intensity: 0, alive: false, k: 0, update(dt) {
     if (s.intensity <= .02 && s.k < .02) { me.visible = false; s.alive = false; return; }
     s.k += (Math.min(1, s.intensity * 1.6) - s.k) * Math.min(1, dt * .28); s.alive = true; me.visible = true; u.uPow.value = s.k;
-    const want = q().level < 1 ? 14 : q().level < 2 ? 26 : 40; if (want !== n) { n = want; for (let i = 0; i < N; i++) A[i * 4 + 1] = i / n; geo.attributes.iA.needsUpdate = true; geo.instanceCount = n; }
+    const want = [12, 20, 28, 38][q().level]; if (want !== n) { n = want; for (let i = 0; i < N; i++) A[i * 4 + 1] = i / n; geo.attributes.iA.needsUpdate = true; geo.instanceCount = n; }
     const d = E.day, S = AIR.fxShade.value, K = E.key, k = Math.min(1, s.intensity) * SAFE.flame(performance.now() * .001 * .7, .14, 5);
     u.uKey.value.copy(E.keyDir); u.uLit.value.set(.046 + .40 * d * (.6 + .4 * K.r), .040 + .36 * d * (.6 + .4 * K.g), .078 + .34 * d * (.6 + .4 * K.b)); u.uDark.value.set(.010 + .17 * d + S.r * .10, .008 + .13 * d + S.g * .10, .020 + .15 * d + S.b * .10);
     const hot = k * (.30 + .70 * E.night) * (o.calm ? .75 : 1), warm = (.06 + hot) * E.night;   // at night the whole column is a warm brown that stands out from the sky, brightest underneath
