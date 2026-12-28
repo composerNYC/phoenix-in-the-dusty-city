@@ -5,15 +5,11 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
 MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-LOCK=/tmp/phoenix-gfx-electron.lock; W=0
-while ! mkdir "$LOCK" 2>/dev/null; do
-  P=$(cat "$LOCK/pid" 2>/dev/null || echo 0)
-  if [ "$P" != 0 ] && ! kill -0 "$P" 2>/dev/null; then rm -f "$LOCK/pid"; rmdir "$LOCK" 2>/dev/null; continue; fi
-  sleep 2; W=$((W+2)); [ $((W%60)) = 0 ] && echo "waiting for another test run ($W s)" >&2
-done
-echo $$ > "$LOCK/pid"
+# the system holds this lock for as long as descriptor 9 is open here, so a run that dies can never leave it behind
+exec 9>/tmp/phoenix-gfx-electron.flock
+perl -MFcntl=:flock -e 'open(F,">&=9") or die; if(!flock(F,LOCK_EX|LOCK_NB)){print STDERR "waiting for another test run\n"; flock(F,LOCK_EX) or die}' || exit 1
 PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"; export PORT
-python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 & SRV=$!
-trap 'kill $SRV 2>/dev/null; rm -f "$LOCK/pid"; rmdir "$LOCK" 2>/dev/null' EXIT
+python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 9>&- & SRV=$!
+trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
-"$MAIN/desktop/node_modules/.bin/electron" "test/gfx${RUNNER:+/$RUNNER}" 2>&1 | grep --line-buffered -vE '^[^E].*ERROR:|Security Warning|^$|Policy set|this app|For more info|electronjs|This warning|once the app'
+"$MAIN/desktop/node_modules/.bin/electron" "test/gfx${RUNNER:+/$RUNNER}" 2>&1 9>&- | grep --line-buffered -vE '^[^E].*ERROR:|Security Warning|^$|Policy set|this app|For more info|electronjs|This warning|once the app'

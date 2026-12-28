@@ -9,7 +9,6 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { SAFE, OLD as CONF_OLD } from './gfx/look.js?v=5';
 import * as VFX from './gfx/vfx.js?v=5';
 import { soft } from './gfx/air.js?v=4';
-import * as VFX from './gfx/vfx.js?v=5';
 import * as LF from './gfx/lightfield.js?v=4';
 import { tube, turn, pleats, puff, slabs, lantern, BALL, DOME } from './gfx/placekit.js?v=2';
 
