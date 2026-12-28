@@ -81,7 +81,7 @@ function patch(depth) {
     if (depth) sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 cwP, cwN; crowdPose( cwP, cwN ); vec3 transformed = cwP;');
     else {
       sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 cwP, cwN; crowdPose( cwP, cwN ); vec3 objectNormal = cwN;').replace('#include <begin_vertex>', 'vec3 transformed = cwP;');
-      const mask = !!this.defines.CROWD_MASK;   // the masks are cut out and have a material of their own; everyone else's stays whole
+      const mask = 'CROWD_MASK' in this.defines;   // the masks are cut out and have a material of their own; everyone else's stays whole
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCC; varying vec3 vCG;' + (mask ? 'varying vec3 vMask; uniform sampler2D uMasks;' : ''))
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', mask ? 'float mkI = floor( vMask.z + .5 ); vec4 mk = texture2D( uMasks, vec2( ( vMask.x + mod( mkI, 4. ) ) / 4., ( vMask.y + 1. - floor( mkI / 4. ) ) / 2. ) ); if ( mk.a < .5 ) discard; vec4 diffuseColor = vec4( mk.rgb, opacity );' : 'vec4 diffuseColor = vec4( vCC, opacity );')
         .replace('#include <emissivemap_fragment>', mask ? '#include <emissivemap_fragment>' : '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vCG;');
