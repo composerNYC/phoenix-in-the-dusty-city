@@ -17,7 +17,7 @@ function defaultApi() {
     glowMap: new THREE.CanvasTexture(c),
   };
 }
-const A = () => { if (!API) { API = defaultApi(); K.initKit(API); } return API; };
+const A = () => { if (!API) { API = defaultApi(); K.initKit(API, true); } return API; };
 export function initDali(api) { const d = defaultApi(); API = Object.assign(d, api || {}); if (!API.glowMap) API.glowMap = d.glowMap; K.initKit(API); }
 const neon = (c, k) => A().neon(c, k);
 const { put, quiet, rbox, PT, WD, CL, MT, grp, lampBall, hornTube, puffy, curvy, lathe, slab } = K;

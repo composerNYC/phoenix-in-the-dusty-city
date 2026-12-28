@@ -19,7 +19,8 @@ const PI = Math.PI, TAU = PI * 2;
 export const HUE = { pink: 0xff4fa8, cyan: 0x46f1ff, sun: 0xffd23f, lime: 0xb4ff39, violet: 0x9b6bff, flame: 0xff6b35, mint: 0x2ee59d, lantern: 0xffb35a };
 
 let neonRef = { emissiveIntensity: 1 }, API = null;
-export function initKit(api) { API = api; if (api && api.neon) neonRef = api.neon(0xffffff, 1); }
+export function initKit(api, standIn) { if (standIn && API) return; API = api;   // standIn: a module that was used before its init brings a plain neon of its own, which must not take the game's away
+  if (api && api.neon) neonRef = api.neon(0xffffff, 1); }
 export const kitReady = () => !!API;
 export const artNeon = (c, k = 1) => API.neon(c, k);
 

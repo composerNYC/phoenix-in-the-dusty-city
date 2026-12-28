@@ -35,6 +35,8 @@ function hull(g, w) {
   const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(out, 3)); return h;
 }
 
+const outline = list => { const g = merge(list), p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) for (let k = 3; k < 6; k++) { const v = p[i + k]; p[i + k] = p[i + k + 3]; p[i + k + 3] = v; } g.computeVertexNormals(); return g; };
+
 let C = null;   // geometries and materials are shared by every copy (hand, shop roof)
 function parts() {
   if (C) return C;
@@ -44,7 +46,7 @@ function parts() {
     deep: std(0xe89a00, { roughness: .45, metalness: .1 }),
     silver: std(0xf4f5fa, { roughness: .3, metalness: .12 }),
     black: new THREE.MeshStandardMaterial({ color: 0x07050d, roughness: .16, metalness: .25 }),
-    ink: new THREE.MeshBasicMaterial({ color: 0x0a0710, side: THREE.BackSide }),
+    ink: new THREE.MeshBasicMaterial({ color: 0x0a0710 }),   // its shapes are turned inside out (outline), so it is an ordinary front side and gfx/batch.js can draw them with the rest
     violet: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x8a2bff).multiplyScalar(1.5), side: THREE.BackSide }),
     glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9a3cff).multiplyScalar(1.8) }),
   };
@@ -78,12 +80,12 @@ function parts() {
   // the stock is drawn long and squeezed short, so it sits at Phoenix's shoulder and not out of his back
   const squeeze = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z < -.1) p.setZ(i, -.1 + (z + .1) * .6); } return g; };
   const G = { gold: merge(gold.map(g => squeeze(g))), deep: merge(deep.map(squeeze)), silver: merge(silver.map(squeeze)), spike: merge(spike), orb: new THREE.SphereGeometry(.088, 30, 22) };
-  G.ink = merge([hull(G.gold, .0042), hull(G.deep, .0042), hull(G.silver, .0042)]); G.spikeV = hull(G.spike, .0046); G.orbV = new THREE.SphereGeometry(.0945, 30, 22);
+  G.ink = outline([hull(G.gold, .0042), hull(G.deep, .0042), hull(G.silver, .0042)]); G.spikeV = hull(G.spike, .0046); G.orbV = new THREE.SphereGeometry(.0945, 30, 22);
   // floating rings, big to small toward the muzzle
-  G.rings = [[.3, .046, .03, .03], [.348, .04, .025, .026], [.392, .036, .02, .022], [.43, .034, .015, .018], [.463, .0335, .012, .015]].map(([z, r, w, d]) => { const g = merge([ringG(r, w, d)]); return { z, g, o: hull(g, .004) }; });
-  const link = merge([new THREE.TorusGeometry(.022, .0075, 5, 8).scale(.72, 1.25, 1)]); G.link = link; G.linkO = hull(link, .0035);
-  const big = merge([ringG(.03, .015, .02)]); G.big = big; G.bigO = hull(big, .0035);
-  const charm = merge([ringG(.012, .006, .008), ...[0, 1].map(i => put(new THREE.ConeGeometry(.008, .034, 4), 0, i ? -.032 : .032, 0, i ? PI : 0))]); G.charm = charm; G.charmO = hull(charm, .0028);
+  G.rings = [[.3, .046, .03, .03], [.348, .04, .025, .026], [.392, .036, .02, .022], [.43, .034, .015, .018], [.463, .0335, .012, .015]].map(([z, r, w, d]) => { const g = merge([ringG(r, w, d)]); return { z, g, o: outline([hull(g, .004)]) }; });
+  const link = merge([new THREE.TorusGeometry(.022, .0075, 5, 8).scale(.72, 1.25, 1)]); G.link = link; G.linkO = outline([hull(link, .0035)]);
+  const big = merge([ringG(.03, .015, .02)]); G.big = big; G.bigO = outline([hull(big, .0035)]);
+  const charm = merge([ringG(.012, .006, .008), ...[0, 1].map(i => put(new THREE.ConeGeometry(.008, .034, 4), 0, i ? -.032 : .032, 0, i ? PI : 0))]); G.charm = charm; G.charmO = outline([hull(charm, .0028)]);
   // the keyhole, lit from behind, on both ends of the scope
   { const s = new THREE.Shape(); s.absarc(0, .009, .0115, -PI * .28, PI * 1.28, false); s.lineTo(-.011, -.022); s.lineTo(.011, -.022); G.hole = new THREE.ShapeGeometry(s, 12); G.lens = new THREE.CircleGeometry(.037, 10); }
   // the swirl round the orb: three thin violet arcs

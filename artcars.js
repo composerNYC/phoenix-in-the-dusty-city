@@ -23,7 +23,7 @@ function defaultApi() {
     glowMap: makeGlowMap(),
   };
 }
-const A = () => { if (!API) { API = defaultApi(); initKit(API); } return API; };
+const A = () => { if (!API) { API = defaultApi(); initKit(API, true); } return API; };
 export function initArtCars(api) { const d = defaultApi(); API = Object.assign(d, api || {}); if (!API.glowMap) API.glowMap = d.glowMap; initKit(API); }
 const mat = (c, o) => A().mat(c, o);
 const neon = (c, k) => A().neon(c, k);
