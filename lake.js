@@ -160,9 +160,9 @@ function buildWater() {
     uT: { value: 0 }, uW: { value: WK.map((k, i) => new THREE.Vector4(WDX[i], WDZ[i], k, WOM[i])) }, uA: { value: WA.map((a, i) => new THREE.Vector3(a, WH[i], WPH[i])) },
     top: S.top, horizon: S.horizon, sunDir: S.sunDir, sunCol: S.sunCol, sunVis: S.sunVis, moonDir: S.moonDir, moonVis: S.moonVis, uNight: S.uNight,
     fxLFn: AIR.fxLFn, fxLFf: AIR.fxLFf, fxLFw: AIR.fxLFw, fxLFk: AIR.fxLFk,
-    uL: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -1e4, 0)) }, uLC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
+    uL: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -1e4, 0)) }, uLC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) }, uLn: { value: 0 },
   });
-  const NL = lowGfx ? 4 : 8;
+  const NL = lowGfx || q === 'medium' ? 4 : 8;
   Wmat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, fog: true, depthWrite: true, side: THREE.FrontSide,
     defines: { NL, LOW: lowGfx ? 1 : 0 },
@@ -175,7 +175,7 @@ void main(){vec2 p=position.xz;vec3 Pp=surfP(p,aE);vec3 Px=surfP(p+vec2(.9,0.),a
   vec4 mvPosition=viewMatrix*vec4(Pp,1.);gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
 }`,
-    fragmentShader: `uniform float uT,sunVis,moonVis,uNight;uniform vec3 top,horizon,sunDir,sunCol,moonDir;uniform vec3 uL[8];uniform vec3 uLC[8];
+    fragmentShader: `uniform float uT,sunVis,moonVis,uNight;uniform vec3 top,horizon,sunDir,sunCol,moonDir;uniform vec3 uL[8];uniform vec3 uLC[8];uniform int uLn;
 varying vec3 vW,vN;varying float vFoam,vDepth,vE;uniform sampler2D fxLFn,fxLFf;uniform vec4 fxLFw;uniform vec3 fxLFk;
 #include <fog_pars_fragment>
 const vec2 LC=vec2(${CX.toFixed(1)},${CZ.toFixed(1)});
@@ -194,7 +194,7 @@ void main(){
   float ndv=max(dot(N,V),0.);float fres=.02+.98*pow(1.-ndv,5.);
   vec3 Rf=reflect(-V,N);Rf.y=abs(Rf.y);
   // the sky in the water: its own two sides (fxFogFar: the side away from the sun)
-  vec3 hz=mix(fxFogFar,horizon,smoothstep(-.8,.7,dot(normalize(Rf.xz+1e-5),fxAzim)));vec3 sky=mix(hz,top,pow(clamp(Rf.y,0.,1.),.55));
+  vec3 hz=${OLD ? 'horizon' : 'mix(fxFogFar,horizon,smoothstep(-.8,.7,dot(normalize(Rf.xz+1e-5),fxAzim)))'};vec3 sky=mix(hz,top,pow(clamp(Rf.y,0.,1.),.55));
   float day=1.-uNight,low=smoothstep(.25,.9,sunCol.r/max(sunCol.b,.02)*.33);
   // painted water: pale jade over the sand, turquoise, teal, and a deep blue-green in the middle
   vec3 body=mix(mix(vec3(.30,.78,.66),vec3(.030,.56,.54),smoothstep(.05,.9,vDepth)),mix(vec3(.008,.27,.36),vec3(.005,.085,.20),smoothstep(3.2,7.,vDepth)),smoothstep(.8,3.8,vDepth));
@@ -213,10 +213,15 @@ void main(){
   col+=sunCol*sunVis*(pow(max(dot(Rf,sunDir),0.),700.)*40.+pow(max(dot(Rf,sunDir),0.),60.)*.35);
   // the moon lays a road of glitter on the water, on her side of it, however high she stands
   {vec2 mh=normalize(moonDir.xz+1e-5);float az=max(dot(normalize(-V.xz+1e-5),mh),0.),gl=0.;if(moonVis>.01&&az>.78)gl=vn(vW.xz*vec2(1.6,1.6)+uT*vec2(.7,-.5))*vn(vW.xz*3.7-uT*vec2(.9,.6));
-   float road=pow(az,26.)*smoothstep(.55,.05,V.y);col+=vec3(.62,.78,1.)*moonVis*(road*(.05+2.*smoothstep(.36,.66,gl))+pow(max(dot(Rf,moonDir),0.),250.)*5.);}
+   float road=pow(az,26.)*(1.-smoothstep(.05,.55,V.y));col+=vec3(.62,.78,1.)*moonVis*(road*(.05+2.*smoothstep(.36,.66,gl))+pow(max(dot(Rf,moonDir),0.),250.)*5.);}
   // lamps, bulbs and neon stand on the water as long shaking streaks
-  for(int i=0;i<NL;i++){vec3 L=uL[i]-vW;float d=length(L);vec2 lh=normalize(L.xz+1e-5),vh=normalize(-V.xz+1e-5);float s=pow(max(dot(normalize(vh+N.xz*.55),lh),0.),220.)*smoothstep(-.02,.10,d*.5-abs(L.y)*.2)*clamp((d-1.)*.12,0.,1.);
-    if(s>.004)s*=(.55+.9*smoothstep(.35,.7,vn(vec2(dot(vW.xz,lh)*1.1-uT*1.2,dot(vW.xz,vec2(-lh.y,lh.x))*.5))))*(70./(60.+d*d*.012));col+=uLC[i]*(s+.05/(1.+d*d*.02));}
+  // (uLn: how many of them are lit; they come sorted. A lamp only has a streak within about 12 degrees of the line of sight)
+  if(uLn>0){vec2 sh2=normalize(normalize(-V.xz+1e-5)+N.xz*.55);vec3 lm=vec3(0.);
+   for(int i=0;i<NL;i++){if(i>=uLn)break;vec3 L=uL[i]-vW;float dd=dot(L,L),s=0.;vec2 lh=L.xz*inversesqrt(max(dot(L.xz,L.xz),1e-6));float al=dot(sh2,lh);
+    if(al>.972){float d=sqrt(dd);s=pow(al,220.)*smoothstep(-.02,.10,d*.5-abs(L.y)*.2)*clamp((d-1.)*.12,0.,1.);
+     if(s>.004)s*=(.55+.9*smoothstep(.35,.7,vn(vec2(dot(vW.xz,lh)*1.1-uT*1.2,dot(vW.xz,vec2(-lh.y,lh.x))*.5))))*(70./(60.+dd*.012));}
+    lm+=uLC[i]*(s+.05/(1.+dd*.02));}
+   col+=lm/(1.+.55*max(lm.r,max(lm.g,lm.b)));}   // one lamp close by glitters, it does not burn a white patch
   // the light field: every pool on the shore spills onto the water beside it
   if(fxLFk.x>0.){vec2 q=vW.xz+N.xz*2.5,nu=(q-fxLFw.xy)*fxLFw.z,e=abs(nu);float fr=smoothstep(.42,.5,max(e.x,e.y));vec3 L=texture2D(fxLFf,q*fxLFw.w+.5).rgb*fr;if(fr<1.)L+=texture2D(fxLFn,nu+.5).rgb*(1.-fr);col+=(L/(1.+.75*max(L.r,max(L.g,L.b))))*fxLFk.x*(.035+.62*body+.10*fres);}
   // foam: on the crests, along the shore, and the whirlpool's spiral arms
@@ -224,7 +229,7 @@ void main(){
   float nz=vn(vW.xz*.45+vec2(uT*.3,0.))*.6+vn(vW.xz*1.3-uT*.2)*.4;
   float foam=vFoam*smoothstep(.5,.85,nz)*.8;
   // three soft lines that roll in one behind the other and thin out into lace, and a bright lip where the water ends
-  float sh=0.;if(vE<14.){float lace=vn(vW.xz*2.6+uT*.25)*.55+vn(vW.xz*6.1-uT*.3)*.45;for(int i=0;i<3;i++){float f=fract(uT*.075+float(i)/3.),at=mix(11.,-.6,f)+(nz-.5)*2.6;float w=mix(.35,1.15,f);sh=max(sh,smoothstep(w,w*.25,abs(vE-at))*smoothstep(0.,.25,f)*(1.-smoothstep(.86,1.,f))*smoothstep(.75-.55*f,.95-.35*f,lace+.32));}}
+  float sh=0.;if(vE<14.){float lace=vn(vW.xz*2.6+uT*.25)*.55+vn(vW.xz*6.1-uT*.3)*.45;for(int i=0;i<3;i++){float f=fract(uT*.075+float(i)/3.),at=mix(11.,-.6,f)+(nz-.5)*2.6;float w=mix(.35,1.15,f);sh=max(sh,(1.-smoothstep(w*.25,w,abs(vE-at)))*smoothstep(0.,.25,f)*(1.-smoothstep(.86,1.,f))*smoothstep(.75-.55*f,.95-.35*f,lace+.32));}}
   float lip=1.-smoothstep(.15,1.1+nz*.9,vE);foam=max(foam,max(sh*.95,lip*.9)*step(-1.6,vE));
   float wm=1.-smoothstep(${(RW * .7).toFixed(1)},${(RW * 1.9).toFixed(1)},rc);
   float arm=0.;if(wm>0.)arm=smoothstep(.62,.97,sin(3.*atan(d.y,d.x)+rc*.22-2.6*uT+nz*1.4))*smoothstep(3.,10.,rc)*(.55+.45*nz);
@@ -266,10 +271,10 @@ function basinMesh() {
     diffuseColor.rgb*=.80+n*.34;diffuseColor.rgb*=1.+sl*.13*close;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,.90,.86),smoothstep(.45,.75,sn(vSW*.045+4.)));
     float g=sh21(floor(mod(vSW*34.,211.)));diffuseColor.rgb*=1.+(g-.5)*.16*(1.-smoothstep(4.,16.,far));
     // bits of shell
-    {vec2 q=vSW*1.35,i=floor(q);float k=sh21(i+3.);vec2 o=vec2(sh21(i+11.),sh21(i+23.))*.7+.15;float b=length((fract(q)-o)*vec2(1.,1.5));diffuseColor.rgb=mix(diffuseColor.rgb,k>.95?vec3(1.,.50,.42):vec3(1.,.93,.84),step(.86,k)*smoothstep(.085,.055,b)*close*step(e,-1.5));}
+    {vec2 q=vSW*1.35,i=floor(q);float k=sh21(i+3.);vec2 o=vec2(sh21(i+11.),sh21(i+23.))*.7+.15;float b=length((fract(q)-o)*vec2(1.,1.5));diffuseColor.rgb=mix(diffuseColor.rgb,k>.95?vec3(1.,.50,.42):vec3(1.,.93,.84),step(.86,k)*(1.-smoothstep(.055,.085,b))*close*step(e,-1.5));}
     // the wet band breathes with the waves; a last thread of foam stays on it
     float tide=2.6+.9*sin(uT*.47+sn(vSW*.12)*4.)+n*1.4;wetK=smoothstep(-tide,-tide+1.1,e);diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.56,.52),wetK*(1.-smoothstep(1.,5.,e)));
-    float th=smoothstep(.34,.10,abs(e+tide-.55+(sn(vSW*1.9)-.5)*.6))*smoothstep(.35,.6,sn(vSW*4.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.94),th*.75*step(e,.6));diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,.80,1.04),uNight);}}`)
+    float th=(1.-smoothstep(.10,.34,abs(e+tide-.55+(sn(vSW*1.9)-.5)*.6)))*smoothstep(.35,.6,sn(vSW*4.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.98,.94),th*.75*step(e,.6));diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,.80,1.04),uNight);}}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.24,wetK);');
     sh.uniforms.uT = U.uT; sh.uniforms.uNight = U.uNight;
   };
@@ -1259,16 +1264,16 @@ export function update(dt) {
 }
 const _lc = new THREE.Color();
 function pickLights(night) {
-  const c = X.camera.position, NL = lowGfx ? 4 : 8, L = U.uL.value, LC = U.uLC.value;
+  const c = X.camera.position, g = X.settings.gfx, NL = lowGfx || g === 'low' || g === 'medium' ? 4 : 8, L = U.uL.value, LC = U.uLC.value;
   const cand = LIGHTS.map(l => [l, (l.x - c.x) ** 2 + (l.z - c.z) ** 2]); const ft = X.FTS.car;
   if (ft && edge(ft.pos.x, ft.pos.z) > -2) cand.push([{ x: ft.pos.x, y: ft.pos.y + 3, z: ft.pos.z, col: _lc.set(0x2ee5d0), k: 1.6, ft: true }, (ft.pos.x - c.x) ** 2 + (ft.pos.z - c.z) ** 2 - 900]);
   for (const b of boats) if (b.st === 'party' || b.rival) cand.push([{ x: b.pos.x, y: b.pos.y + 2, z: b.pos.z, col: b.glow, k: 1.2 }, (b.pos.x - c.x) ** 2 + (b.pos.z - c.z) ** 2]);
-  cand.sort((a, b) => a[1] - b[1]); L._ft = null;
+  cand.sort((a, b) => a[1] - b[1]); L._ft = null; U.uLn.value = night > .02 || OLD ? Math.min(NL, Wmat.defines.NL, cand.length) : 0;   // by day no lamp shows on the water: the loop does not run
   for (let i = 0; i < 8; i++) {
     const q = i < NL && cand[i] ? cand[i][0] : null;
     if (!q) { L[i].set(0, -1e4, 0); LC[i].set(0, 0, 0); continue; }
     L[i].set(q.x, q.y, q.z); if (q.ft) L._ft = i;
-    const k = q.k * (q.gate && RACE.on ? 2 : 1) * (.08 + night * 1.6); LC[i].set(q.col.r * k, q.col.g * k, q.col.b * k);
+    const k = q.k * (q.gate && RACE.on ? 2 : 1) * (OLD ? .08 + night * 1.6 : night * 1.68); LC[i].set(q.col.r * k, q.col.g * k, q.col.b * k);
   }
 }
 

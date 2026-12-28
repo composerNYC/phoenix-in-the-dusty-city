@@ -271,7 +271,7 @@ function hazeBeam(lx, ly, lz) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { opacity: { value: 0 }, t: { value: 0 }, L: { value: new THREE.Vector3(lx, ly, lz) }, D: { value: new THREE.Vector3(0, SCR.y, SCR.z) } },
     vertexShader: 'varying vec3 vP,vW,vN;void main(){vP=position;vN=normalMatrix*normal;vec4 w=modelViewMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*w;}',
     fragmentShader: `uniform float opacity,t;uniform vec3 L,D;varying vec3 vP,vW,vN;float h(vec2 p){return fract(sin(dot(p,vec2(12.7,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){float u=clamp((vP.z-L.z)/(D.z-L.z),0.,1.);float d=.55*n(vP.xz*.35+vec2(t*.12,-t*.2)+vP.y*.4)+.45*n(vP.xy*.9+vec2(-t*.18,t*.07)+vP.z*.5);float k=mix(1.5,.42,pow(u,.5))*(.45+.9*d);k*=smoothstep(.4,5.,-vW.z)*smoothstep(1.,.55,u*.9)*pow(abs(dot(normalize(vN),normalize(vW))),1.6)*1.7;gl_FragColor=vec4(vec3(.80,.88,1.)*k*opacity,1.);}` });
+      void main(){float u=clamp((vP.z-L.z)/(D.z-L.z),0.,1.);float d=.55*n(vP.xz*.35+vec2(t*.12,-t*.2)+vP.y*.4)+.45*n(vP.xy*.9+vec2(-t*.18,t*.07)+vP.z*.5);float k=mix(1.5,.42,pow(u,.5))*(.45+.9*d);k*=smoothstep(.4,5.,-vW.z)*(1.-smoothstep(.55,1.,u*.9))*pow(abs(dot(normalize(vN),normalize(vW))),1.6)*1.7;gl_FragColor=vec4(vec3(.80,.88,1.)*k*opacity,1.);}` });
   Object.defineProperty(m, 'opacity', { get() { return m.uniforms.opacity.value; }, set(v) { if (m.uniforms) m.uniforms.opacity.value = v; } }); return m;
 }
 

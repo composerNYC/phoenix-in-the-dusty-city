@@ -318,8 +318,8 @@ void main(){vec2 p=vL.xz;vec3 V=vL-vC;float far=length(V);V/=far;
   // the mirror
   vec2 rp=vec2(sin(p.x*3.1+p.y*1.7),cos(p.y*2.7-p.x*1.3))*.010+(vec2(h(floor(p*46.)),h(floor(p*46.)+7.))-.5)*.022;vec3 r=normalize(vec3(V.x+rp.x,-V.y,V.z+rp.y)),m=vec3(0.);
   if(r.z<0.){float t=(-14.94-p.y)/r.z;vec2 a=vec2(p.x+r.x*t,r.y*t),u=(a-vec2(0.,3.9))/vec2(12.6,4.6)+.5;if(abs(a.x)<12.&&a.y<7.){if(max(abs(u.x-.5),abs(u.y-.5))<.5)m=pic(u);else m=wash(a.x,a.y);}}
-  {float s=r.x<0.?-1.:1.,t=(s*11.94-p.x)/r.x,y=r.y*t,z=p.y+r.z*t;if(y<7.&&abs(z)<15.){m+=wash(z,y);float d=abs(z-(-5.+4.4*floor((z+5.)/4.4+.5)));m+=pal(floor((z+5.)/4.4+.5)/3.)*exp(-pow(y-4.6,2.)*9.)*smoothstep(1.9,1.2,d)*.9;}}
-  {float t=5.3/r.y;vec2 a=p+r.xz*t;float d=length(a-vec2(0.,${FLOOR.z.toFixed(1)}));${st ? 'm+=vec3(1.1,1.,.95)*smoothstep(1.1,.7,d);' : 'for(int i=0;i<3;i++)m+=pal(float(i)/3.)*exp(-pow((d-(4.4-1.4*float(i)))*3.2,2.))*(.5+.8*uP);'}}
+  {float s=r.x<0.?-1.:1.,t=(s*11.94-p.x)/r.x,y=r.y*t,z=p.y+r.z*t;if(y<7.&&abs(z)<15.){m+=wash(z,y);float d=abs(z-(-5.+4.4*floor((z+5.)/4.4+.5)));m+=pal(floor((z+5.)/4.4+.5)/3.)*exp(-(y-4.6)*(y-4.6)*9.)*(1.-smoothstep(1.2,1.9,d))*.9;}}
+  {float t=5.3/r.y;vec2 a=p+r.xz*t;float d=length(a-vec2(0.,${FLOOR.z.toFixed(1)}));${st ? 'm+=vec3(1.1,1.,.95)*(1.-smoothstep(.7,1.1,d));' : 'for(int i=0;i<3;i++){float rw=(d-(4.4-1.4*float(i)))*3.2;m+=pal(float(i)/3.)*exp(-rw*rw)*(.5+.8*uP);}'}}
   float f=1.-max(-V.y,0.);f=.10+.62*f*f*f;c+=min(m,vec3(1.6))*f*mix(.75,1.,seam);
   gl_FragColor=vec4(c,1.);}`;
 const WALL_FS = PIC.map(q => HEAD + q + 'void main(){vec2 e=abs(vUv-.5)*vec2(12.6,4.6);float r=length(max(e-vec2(5.8,1.8),0.));vec3 c=pic(vUv);gl_FragColor=vec4(mix(c,c0*1.4,smoothstep(.36,.42,r)),1.);if(r>.5)discard;}');
