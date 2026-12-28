@@ -21,7 +21,7 @@ export function init(ctx) {
   // the tents of the Giant City are lanterns in their own colour
   X.farTents((x, z, c) => { const m = Math.max(c.r, c.g, c.b) || 1; _c.setRGB(c.r / m, c.g / m, c.b / m).lerp(WARM, .35); LF.add(x, z, _c, 6.5, .15); });
   for (const c of X.soundCamps) if (c.colors) { const s = Math.sin(c.rot || 0), k = Math.cos(c.rot || 0), at = (dx, dz, col, r, p) => LF.add(c.pos.x + dx * k + dz * s, c.pos.z - dx * s + dz * k, col, r, p); at(-9, 9, c.colors[0], c.club ? 18 : 34, c.club ? .22 : .42); at(9, 9, c.colors[1 % c.colors.length], c.club ? 18 : 34, c.club ? .22 : .42); at(0, 24, c.colors[2 % c.colors.length], c.club ? 14 : 30, .2); }
-  LF.add(X.TEMPLE.x, X.TEMPLE.z, 0xffcf92, 46, .42); LF.add(X.LAKE.cx, X.LAKE.cz, 0x35d6c8, 230, .16);
+  LF.add(X.TEMPLE.x, X.TEMPLE.z, 0xffcf92, 38, .26); LF.add(X.LAKE.cx, X.LAKE.cz, 0x35d6c8, 230, .16);
   // whatever else glows and does not move: signs, clubs, shops, the Fort
   const moving = new Set([...X.artCars, ...X.vehicles].map(v => v.g)), skip = o => moving.has(o) || o.userData.char || o.userData.tile || o.isSkinnedMesh;
   const walk = o => { if (skip(o)) return; if (o.isMesh && !o.isInstancedMesh && o.matrixAutoUpdate !== false && !o.userData.baked) LF.harvest(o); for (const c of o.children) walk(c); };
