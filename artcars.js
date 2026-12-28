@@ -590,7 +590,7 @@ function buildWhiskers() {
   { put(G.cyl, brass, g, 0, deck + 2.2, -4.75).scale.set(.09, 4.4, .09); put(G.cyl, brass, g, 0, deck + 3.5, -4.75, 0, 0, PI / 2).scale.set(.06, 2.2, .06); lampBall(g, 0xff5a4a, .2, -1.1, deck + 3.5, -4.75, 1.2); lampBall(g, 0x2ee59d, .2, 1.1, deck + 3.5, -4.75, 1.2); lampBall(g, 0xffe9a8, .24, 0, deck + 4.5, -4.75, 1.4);
     for (const e of [[-1.1, deck + 3.5, -4.75], [1.1, deck + 3.5, -4.75]]) { const q = garland(e, [Math.sign(e[0]) * 1.6, deck + .9, 1.0], .35, 9); put(q.wire, dark, g); q.bulbs.forEach((b, i) => lampBall(g, [0xffd27a, 0x7fe8d8, 0xff8f6a][i % 3], .1, b.x, b.y - .08, b.z, 1.1)); } }
   return finishCar('mustache', g, {
-    deck, seat: [0, deck, .7], dancers: [[-.8, deck, -1.3], [.9, deck, -2.6], [-.5, deck, -3.9]],
+    deck, seat: [0, deck + .43, .7], dancers: [[-1.2, deck, -1.1], [.9, deck, -2.6], [-.5, deck, -3.9]],
     poofers: [[-1.15, deck, -4.0], [1.15, deck, -4.0]], spotColor: 0x5fe0d0, nightMats: nm, wheels, Rw, glowM, len: 12.4, height: 7.9, lights: [[0, .4, 6.4, 0xffc873, 4.5], [0, deck + 1.6, -2, 0xffc873, 1.6]],
     update(dt, t, ctx, night, sp) { head.rotation.y = .07 * Math.sin(t * .6); head.rotation.z = .035 * Math.sin(t * 1.1); head.position.y = 2.75 + .05 * Math.sin(t * 1.4); peri.rotation.y = 1.5 * Math.sin(t * .45) + .5 * Math.sin(t * 1.3); prop.rotation.z += dt * (1 + sp * .7); for (const { f, s } of flips) f.rotation.z = s * .18 * Math.sin(t * 1.7 + s); },
   });

@@ -782,7 +782,7 @@ function buildChalkDragon() {
   // the tail ends in a board rubber
   const tail = [grp(g, 0, 1.8, -5.9)]; put(hornTube([[0, 0, .3], [0, .1, -.4], [0, .55, -.95]], [.5, .3], 9, 12), bm, tail[0]); tail.push(grp(tail[0], 0, .55, -.95)); put(hornTube([[0, 0, 0], [0, .5, -.35], [0, 1.15, -.3]], [.3, .17], 9, 10), bm, tail[1]); const er = grp(tail[1], 0, 1.3, -.25); er.rotation.x = .3; put(rbox(1.15, .3, .5, .1), wood, er); put(rbox(1.1, .28, .48, .1), CL(0xf4efe4), er, 0, .26, 0); put(rbox(1.0, .06, .4, .03), CL(0xd4bef4), er, 0, .41, 0); for (let i = 0; i < 4; i++) stick(g, i + 2, .13, .6 - i * .05, 0, deck - .1, -4.35 - i * .42, -.5);
   return finishCar('haring', g, {
-    deck, seat: [0, deck, 3.7], dancers: [[-.7, deck, 2.4], [.7, deck, .2], [-.65, deck, -.9], [.6, deck, -1.5]],
+    deck, seat: [0, deck + .1, 3.6], dancers: [[-.7, deck, 2.4], [.7, deck, .2], [-.65, deck, -.9], [.6, deck, -1.5]],
     poofers: [[-1.2, deck, -4.6], [1.2, deck, -4.6]], spotColor: 0xa08aff, nightMats: nm, wheels, Rw, glowM, len: 12.0, height: 8.4, lights: [[2.8, 1.2, 0, 0x8a5aff, 4], [-2.8, 1.2, 0, 0x8a5aff, 4], [0, 4.2, 8, 0x8a7aff, 3]],
     update(dt, t) { neck.rotation.y = .16 * Math.sin(t * .6); neck.rotation.x = .04 * Math.sin(t * 1.2); head.rotation.y = .14 * Math.sin(t * .6 + .8); head.rotation.x = .05 * Math.sin(t * 1.2 + 1); jaw.rotation.x = .1 + .12 * Math.max(0, Math.sin(t * .9)); for (const { w, s } of wings) w.rotation.z = -s * (.1 + .1 * Math.sin(t * 1.3)); tail[0].rotation.y = .25 * Math.sin(t * .9); tail[1].rotation.y = .35 * Math.sin(t * .9 - .7); er.rotation.z = .25 * Math.sin(t * .9 - 1.3); },
   });

@@ -1,5 +1,5 @@
 // artcars0.js — the four first art cars of the city, rebuilt by hand: Disco Fish, the Dust Galleon, Neon Snail, Octopus Rex.
-// game.js calls buildFirstCar(type, { lasers }) from buildArtCar(). Same decks, seats, dancers, flame horns and light colours as ever.
+// game.js calls buildFirstCar(type, { lasers }) from buildArtCar(). Same decks, seats, flame horns and light colours as ever.
 // No random numbers here: the city is seeded, so nothing in this file may draw from it.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, tiles, barrelFn, ballFn, garland, lathe, grp, PT, WD, CL, MT, CHROME, BRASS, lampBall, railing, artNeon as neon } from './artkit.js?v=3';
@@ -44,7 +44,7 @@ function buildFish(o) {
   const ball = grp(g, 0, 8.05, -.6); put(BALL, MT(0x8a9ac0, .2), ball).scale.setScalar(.84); for (const [geo] of tiles(ballFn(.88, .88, .88), 16, 9, { gap: .05, lift: .03, puff: 0, seg: 1 })) put(geo, mirror, ball);
   put(hornTube([[-1.72, deck, -.6], [-1.6, 9.0, -.6], [0, 9.55, -.6], [1.6, 9.0, -.6], [1.72, deck, -.6]], .09, 26, 8, false), gold, g); post(g, gold, 0, 8.85, -.6, .7, .035);
   { const q = garland([-1.66, 8.6, -.6], [0, 6.15, 4.0], .5, 8), q2 = garland([1.66, 8.6, -.6], [0, 6.15, 4.0], .5, 8); for (const w of [q, q2]) { put(w.wire, PT(0x2a2050), g); w.bulbs.forEach((b, i) => lampBall(g, [0xffd23f, 0xff4fa8, 0x46f1ff][i % 3], .1, b.x, b.y - .08, b.z, 1.1)); } }
-  return finishCar('fish', g, { deck, seat: [0, deck, 1.2], dancers: [[-1, deck, -1.8], [1.1, deck, -2.2], [0, deck, -.8]], poofers: [[-1.3, deck, -2.4], [1.3, deck, -2.4]], spotColor: 0x46f1ff, wheels, Rw, glowM, len: 11, height: 9.6, lasers: o.lasers,
+  return finishCar('fish', g, { deck, seat: [0, deck, 1.2], dancers: [[-1, deck, -1.8], [1.1, deck, -2.0], [0, deck, -1.8]], poofers: [[-1.3, deck, -2.4], [1.3, deck, -2.4]], spotColor: 0x46f1ff, wheels, Rw, glowM, len: 11, height: 9.6, lasers: o.lasers,
     lights: [[0, 7.1, 1.6, 0xffe0f0, .9], [2.8, 4.2, 2, 0x9fdcff, 1.6], [-2.8, 4.2, 2, 0x9fdcff, 1.6], [2.8, 3.8, -2, 0xff7ac0, 2], [-2.8, 3.8, -2, 0xff7ac0, 2], [0, 4, 6.6, 0xffc0dc, 2.2]],
     update(dt, t, ctx, night, sp) { tail.rotation.y = (.3 + Math.min(.2, sp * .02)) * Math.sin(t * 2.6); ball.rotation.y += dt * 1.2; for (const { f, s } of side) f.rotation.z = s * .22 * Math.sin(t * 2.1 + .6); } });
 }
@@ -78,7 +78,7 @@ function buildGalleon() {
   for (const s of [-1, 1]) for (const [z, y] of [[5.4, 13.0], [-5.2, 13.0]]) { const q = garland([0, y, 0], [s * 1.6, 5.3, z], .5, 11); put(q.wire, dark, g); q.bulbs.forEach((b, i) => lampBall(g, i % 2 ? 0xffd27a : 0xff8fc4, .11, b.x, b.y - .1, b.z, 1.1)); }
   // the wheel, and speakers built like sea chests
   { const h = grp(g, 0, deck + 1.0, 4.7); post(g, dark, 0, deck, 4.7, 1, .12); put(new THREE.TorusGeometry(.5, .07, 7, 22), gold, h, 0, .1, -.1); for (let i = 0; i < 4; i++) put(CYL, gold, h, 0, .1, -.1, 0, 0, i * PI / 4).scale.set(.035, 1.4, .035); } speakers(g, deck, 2.4, 0x8a4a34, 0xffb35a);
-  return finishCar('galleon', g, { deck, seat: [0, deck, 3.8], dancers: [[-1.4, deck, -2], [1.3, deck, -3.4], [0, deck, 0], [1.5, deck, 1.5]], poofers: [[-1.9, 4.2, -4.9], [1.9, 4.2, -4.9]], spotColor: 0xff4fa8, wheels, Rw, glowM, len: 14, height: 17,
+  return finishCar('galleon', g, { deck, seat: [0, deck, 3.8], dancers: [[-1.4, deck, -2], [1.3, deck, -3.4], [.6, deck, .5], [1.5, deck, 1.5]], poofers: [[-1.9, 4.2, -4.9], [1.9, 4.2, -4.9]], spotColor: 0xff4fa8, wheels, Rw, glowM, len: 14, height: 17,
     lights: [[0, 5.6, 1.5, 0xffc873, 3], [0, 5.4, -3, 0xffc873, 3], [3.6, 2.8, 2, 0xff8fc4, 3], [-3.6, 2.8, 2, 0xff8fc4, 3], [3.6, 2.8, -3, 0xff8fc4, 3], [-3.6, 2.8, -3, 0xff8fc4, 3], [0, 6.2, 9.6, 0xffd27a, 3], [0, 4.4, -7.4, 0xffc873, 3], [0, 10.5, 3.6, 0xffc99a, 9], [0, 15.2, 3, 0xffc99a, 6], [0, 11, -3.2, 0xffa0c8, 7], [4, .9, 0, 0x9fe8f0, 3], [-4, .9, 0, 0x9fe8f0, 3]],
     update(dt, t) { sails.forEach((s, i) => { s.scale.z = 1 + .12 * Math.sin(t * 1.1 + i); }); flag.rotation.y = .5 + .35 * Math.sin(t * 1.9); } });
 }
@@ -126,7 +126,7 @@ function buildOcto() {
   // the driver's box: a little parlour in front of the king
   put(rbox(4.7, .24, 3.5, .1), PT(0x4a2a7a), g, 0, deck - .13, 3.1); for (let i = 0; i < 9; i++) put(rbox(.48, .06, 3.3, .025), WD(i % 2 ? 0xe0a868 : 0xcc9254), g, -2.0 + i * .5, deck - .01, 3.1); railing(g, [[-2.25, 1.7], [-2.25, 4.7], [2.25, 4.7], [2.25, 1.7]], deck, .6, gold, neon(0xff6b35, .9));
   for (let i = 0; i < 9; i++) put(slab(curvy([[-.24, 0], [.24, 0], [.2, -.34], [0, -.5], [-.2, -.34]], 18), .07, .025), PT([0xff8a34, 0xffd23f, 0xff5a94][i % 3]), g, -2.0 + i * .5, deck - .16, 4.92); speakers(g, deck, 2.0, 0x5a2f9a, 0xffb35a);
-  return finishCar('octo', g, { deck, seat: [0, deck, 3.4], dancers: [[-1.6, deck, 2.6], [1.7, deck, 2.8]], poofers: [[-2.1, deck, 4.3], [2.1, deck, 4.3]], spotColor: 0xff6b35, wheels, Rw, glowM, len: 12, height: 8.4,
+  return finishCar('octo', g, { deck, seat: [0, deck, 3.4], dancers: [[-1.6, deck, 3.0], [1.7, deck, 3.0]], poofers: [[-2.1, deck, 4.3], [2.1, deck, 4.3]], spotColor: 0xff6b35, wheels, Rw, glowM, len: 12, height: 8.4,
     lights: [[0, 4.2, 3.6, 0xffc0a0, 4], [3.6, 4.4, -1.5, 0xff9a6a, 3], [-3.6, 4.4, -1.5, 0xff9a6a, 3], [0, 4.6, -5.2, 0xff9a6a, 3], [0, 8.4, -.6, 0xffd9a0, 3], [4.6, 1.6, 1.2, 0xff8a5a, 2], [-4.6, 1.6, 1.2, 0xff8a5a, 2], [4.2, 1.6, -4.6, 0xff8a5a, 2], [-4.2, 1.6, -4.6, 0xff8a5a, 2]],
     update(dt, t) { head.scale.set(1 + .012 * Math.sin(t * 1.5), 1 + .02 * Math.sin(t * 1.5 + PI), 1 + .012 * Math.sin(t * 1.5)); arms.forEach((a, i) => { a.rotation.y = .07 * Math.sin(t * .9 + i * 1.7); a.rotation.x = .035 * Math.sin(t * 1.2 + i * 2.1); a.rotation.z = .035 * Math.cos(t * 1.05 + i * 1.3); }); } });
 }
