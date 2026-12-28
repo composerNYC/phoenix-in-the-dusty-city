@@ -260,7 +260,7 @@ void main(){
   float shockGlow = 0.;
   if (uShockAmt > 0.001) { vec2 d = (uv - uShock.xy) * uAspect; float L = length(d); float e = (L - uShock.z) / (.018 + uShock.z * .06);
     float k = exp(-e * e) * uShockAmt; uv -= d / max(L, 1e-4) / uAspect * k * .022; shockGlow = k; }
-  if (uPunch > 0.001) { vec2 q = uv - .5; uv = .5 + q * (1. - uPunch * (.05 + .015 * sin(uTime * 24.))); }
+  if (uPunch > 0.001) { vec2 q = uv - .5; uv = .5 + q * (1. - uPunch * (.05 + .015 * sin(uTime * 9.))); }
   // the trip: the picture breathes on the beat, swirls slowly round the middle and ripples like warm air
   if (uTrip > 0.001) { vec2 q = (uv - .5) * uAspect; float r = length(q);
     q *= 1. - uTrip * (.02 + uPulse * .03);
