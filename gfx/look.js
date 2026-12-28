@@ -184,7 +184,7 @@ function painted(E, h, elev, dust, rain, goggles) {
     E.sky.lerp(_a.copy(SPECIAL.burnShade).multiplyScalar(2.2), b * .6); E.ground.lerp(_a.copy(SPECIAL.burnKey).multiplyScalar(.12), b * .7); E.haze.lerp(_a.copy(SPECIAL.burnKey).multiplyScalar(.10), b * .55); E.horizon.lerp(_a.copy(SPECIAL.burnKey).multiplyScalar(.14), b * .55); E.farSky.lerp(_a.copy(SPECIAL.burnShade).multiplyScalar(1.6), b * .6); AIR.fxFogFar.value.lerp(E.haze, b * .6);
   }
   AIR.fxNearG.value.copy(E.ground0).multiplyScalar(num('close', h) * sun * calm * (1 - rain * .8));
-  E.sunCol.copy(E.key).multiplyScalar(E.sunUp ? .35 + .65 * sun : 0); E.sunFog.copy(E.key).multiplyScalar(num('inK', h) * (E.sunUp ? .4 + .6 * sun : moon) * (1 - dust * .7) * (1 - rain * .7));
+  E.sunCol.copy(E.key).multiplyScalar(E.sunUp ? .35 + .65 * sun : 0); E.sunFog.copy(E.key).multiplyScalar(num('inK', h) * (E.sunUp ? (.4 + .6 * sun) * step(-.05, .01, elev) : moon) * (1 - dust * .7) * (1 - rain * .7));
   pal('rim', h, E.rim).multiplyScalar(num('rim', h) * (1 - dust * .5));
   E.falloff = lerp(.0085, .0025, dust); E.fogNear = lerp(num('near', h), .5, dust); E.fogFar = lerp(num('far', h) * (1 - rain * .55), goggles ? 80 : 28, dust);
   E.motes.setRGB(.60, .47, .33).multiplyScalar(1 - rain * .45); E.stars *= .5; E.mount.copy(E.haze); E.ray.copy(E.key);

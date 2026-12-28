@@ -171,7 +171,7 @@ const FLOOR_FS = [
     vec3 c=pal(d*.07+uB*.03)*(.05+on*.5+sp*.45*uP);c+=pal(uB*.1)*uF*.8;c*=1.+uK*(uP-.3)*.4;
     gl_FragColor=vec4(c*edge+c0*.16*(1.-edge),1.);}`,
   HEAD + `void main(){vec2 g=vUv*8.,id=floor(g),f=abs(fract(g)-.5);float edge=1.-smoothstep(.43,.5,max(f.x,f.y));
-    float sb=uB/uN+.12,t=floor(sb),k1=mod(id.x+id.y+t,2.),ck=mix(1.-k1,k1,smoothstep(0.,.24,fract(sb)));vec3 c=pal(h(id+floor(t*.5))+.33*ck)*mix(.14,.5+.22*uP,mix(.5,ck,uC));c*=.75+.25*(1.-smoothstep(0.,.5,length(fract(g)-.5)));
+    float sb=uB/uN+.12,t=floor(sb),k1=mod(id.x+id.y+t,2.),ck=mix(1.-k1,k1,smoothstep(0.,.24,fract(sb)));vec3 c=mix(pal(h(id+floor(t*.5-.5))+.33*ck),pal(h(id+floor(t*.5))+.33*ck),smoothstep(0.,.24,fract(sb)))*mix(.14,.5+.22*uP,mix(.5,ck,uC));c*=.75+.25*(1.-smoothstep(0.,.5,length(fract(g)-.5)));
     c+=c1*uF*.8;gl_FragColor=vec4(c*edge,1.);}`,
 ];
 const WALL_FS = [
@@ -233,6 +233,9 @@ function people(c) {
 
 // ================= every frame =================
 // beats so far, from the music scheduler when it is playing this club's track, otherwise from the clock
+// the club's three colours in turn, x counting them: each slides into the next in the first `ease` of its time, no hard change
+const _sw = [0, 1, 2, 3, 4].map(() => new THREE.Color());
+function swatch(cols, x, out, ease) { const n = Math.floor(x), k = Math.min(1, (x - n) / ease), at = i => cols[(i % 3 + 3) % 3]; return out.copy(at(n - 1)).lerp(at(n), k * k * (3 - 2 * k)); }
 function beatNow(c) {
   const A = X.audio, bpm = X.STATIONS[c.station].bpm;
   if (A.ctx && A.beatT && A.station === c.station && A.musicLevel > .01 && Math.abs(A.ctx.currentTime - A.beatT) < 2) return Math.max(0, A.beatN + (A.ctx.currentTime - A.beatT) * bpm / 60);
@@ -250,7 +253,7 @@ export function update(dt) {
     // lights
     const dim = 1 - c.build * .6, sweep = b * .39;
     for (const q of c.beams) { q.b.rotation.y = Math.sin(sweep * .5 + q.ph) * .9; q.b.rotation.x = q.dir * (.35 + .3 * Math.sin(sweep + q.ph)); q.b.rotation.z = Math.sin(sweep * .7 + q.ph * 2) * .4; q.m.opacity = (.1 + .12 * pulse) * dim + c.flash * .2; }
-    if (c.rings) for (const q of c.rings) { q.h.position.y = 5.3 - q.i * .25 + Math.sin(b * .39 + q.i) * .35; q.h.rotation.x = Math.sin(b * .2 + q.i * .8) * .22; q.h.rotation.z = Math.cos(b * .17 + q.i) * .22; q.h.rotation.y = b * .05 * (q.i % 2 ? 1 : -1); q.m.color.copy(c.cols[(q.i + Math.floor(b / 4)) % 3]).multiplyScalar((.8 + 1.3 * pulse) * dim + c.flash * 2); }
+    if (c.rings) for (const q of c.rings) { q.h.position.y = 5.3 - q.i * .25 + Math.sin(b * .39 + q.i) * .35; q.h.rotation.x = Math.sin(b * .2 + q.i * .8) * .22; q.h.rotation.z = Math.cos(b * .17 + q.i) * .22; q.h.rotation.y = b * .05 * (q.i % 2 ? 1 : -1); q.m.color.copy(swatch(c.cols, q.i + b / 4, _sw[0], .125)).multiplyScalar((.8 + 1.3 * pulse) * dim + c.flash * 2); }
     if (c.ball) {
       const a0 = b * .1; c.ball.rotation.y = a0; const D = c.dots, by = 5.2, bz = FLOOR.z;
       for (let i = 0; i < DOTS; i++) { const [s, y, a] = c.dirs[i], dx = Math.cos(a + a0) * s, dz = Math.sin(a + a0) * s; // where this ray meets a wall, the floor or the ceiling
@@ -279,7 +282,7 @@ export function late(dt) {
   inK = clamp(inK + (cur ? dt : -dt) * 2.5, 0, 1); prevY = P.vehicle ? 0 : P.pos.y;
   const k = inK, c = c0, { hemi, sun, scene, bloom, headlight, lights } = X;
   if (k <= 0 || !c) { if (tinted) { tinted = false; headlight.color.setHex(0xffe2b8); } return; }
-  tinted = true; const b = c.beat || 0, pulse = c.pulse || 0, dim = 1 - c.build * .5, col = i => c.cols[((Math.floor(b / 2) + i) % 3 + 3) % 3];
+  tinted = true; const b = c.beat || 0, pulse = c.pulse || 0, dim = 1 - c.build * .5, col = i => swatch(c.cols, b / 2 + i, _sw[i], .25);
   hemi.intensity = lerp(hemi.intensity, .95 + .2 * pulse + c.flash * .5, k); hemi.color.lerp(_c.copy(col(0)).lerp(c.cols[1], .5), k * .6); hemi.groundColor.lerp(_c.copy(col(1)).multiplyScalar(.5), k);
   sun.intensity *= 1 - .94 * k; scene.environmentIntensity = lerp(scene.environmentIntensity, .08, k);
   scene.fog.near = lerp(scene.fog.near, 200, k); scene.fog.far = lerp(scene.fog.far, 1600, k);   // no dust storm indoors

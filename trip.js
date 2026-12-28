@@ -206,7 +206,7 @@ function beatPulse(t) {
     const st = X.STATIONS && X.STATIONS[A.station], bl = 60 / ((st && st.bpm) || 120), dt = A.ctx.currentTime - A.beatT;
     ph = ((dt / bl) % 1 + 1) % 1; n = (A.beatN || 0) * 4 + Math.floor(dt / bl);
   } else { ph = (t * 2) % 1; n = Math.floor(t * 2); }
-  const bps = ((X.STATIONS && A && X.STATIONS[A.station] && X.STATIONS[A.station].bpm) || 120) / 60; return { p: SAFE.beat(n + ph, bps), n };
+  const bps = ((X.STATIONS && A && X.STATIONS[A.station] && X.STATIONS[A.station].bpm) || 120) / 60; return { p: Math.pow(SAFE.beat(n + ph, bps), 1.6), n };
 }
 const PENTA = [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5];
 let clock = 0;

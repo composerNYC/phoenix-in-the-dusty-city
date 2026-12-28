@@ -798,7 +798,7 @@ function makeRangerDrone() {
     update(dt, t, ctx, night) {
       for (const r of rotors) r.rotation.y += dt * 40 * r.userData.dir;
       hov.position.y = .04 * Math.sin(t * 2.1); hov.rotation.z = .03 * Math.sin(t * 1.3); hov.rotation.x = .025 * Math.sin(t * 1.7);
-      const on = (t * 1.6 % 1) < .12; blinkM.emissiveIntensity = on ? 7 : .2; blinkS.material.opacity = on ? .6 + .4 * night : 0;
+      const on = SAFE.pulse(t, 1.6, .2); blinkM.emissiveIntensity = .2 + 6.8 * on; blinkS.material.opacity = on * (.6 + .4 * night);
       iris.position.x = .03 * Math.sin(t * .7);
       setBeam(cone, .25 + .75 * night);
     },
@@ -960,7 +960,7 @@ function makeRangerBlimp() {
     update(dt, t, ctx, night) {
       led.offset.x = (led.offset.x + dt * .045) % 1;
       for (const p of props) if (p.userData.pu) { p.userData.pu.position.x = .12 * Math.sin(t * 1.7 + p.position.x); p.userData.pu.position.y = -.1 + .06 * Math.cos(t * 2.3); } else p.rotation.z += dt * 20;
-      tail.material.opacity = (t * 1.1 % 1) < .1 ? 1 : 0;
+      tail.material.opacity = SAFE.pulse(t, 1.1, .2);
       setBeam(beam, .3 + .7 * night);
     },
   });
@@ -1037,7 +1037,7 @@ function makeRangerHeli() {
     update(dt, t, ctx, night) {
       rotor.rotation.y += dt * 26; tail.rotation.x += dt * 40;
       body.position.y = .08 * Math.sin(t * 1.9);
-      const on = (t * 1.3 % 1) < .14; bcnM.emissiveIntensity = on ? 8 : .3; bcn.material.opacity = on ? .5 + .5 * night : 0;
+      const on = SAFE.pulse(t, 1.3, .2); bcnM.emissiveIntensity = .3 + 7.7 * on; bcn.material.opacity = on * (.5 + .5 * night);
       setBeam(beam, .3 + .7 * night);
     },
   });
@@ -1247,8 +1247,8 @@ export function buildRangerOutpost() {
   return finish(g, {
     nm, sprites, strings, extras: { obs, spot: V(.6, 0, 1.0) },
     update(dt, t, ctx, night) {
-      wave(t); const on = (t * .8 % 1) < .5; beaconM.emissiveIntensity = on ? 4 : .2; beacon.material.opacity = on ? .3 + .7 * night : 0;
-      radioLed.emissiveIntensity = (t * 3 % 1) < .5 ? 2.5 : .3;
+      wave(t); const on = SAFE.pulse(t, .8, .5); beaconM.emissiveIntensity = .2 + 3.8 * on; beacon.material.opacity = on * (.3 + .7 * night);
+      radioLed.emissiveIntensity = .3 + 2.2 * SAFE.pulse(t, 3, .5);
     },
   });
 }

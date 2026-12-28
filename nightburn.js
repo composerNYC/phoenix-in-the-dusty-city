@@ -38,7 +38,7 @@ function saveMsgs() { try { localStorage.setItem(SKY_KEY, JSON.stringify(sc.msgs
 
 const SKY_VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const SKY_FRAG = `uniform sampler2D map;uniform float uReveal,uOp,uTime,uSeed;varying vec2 vUv;
-void main(){vec4 c=texture2D(map,vUv);float e=smoothstep(uReveal+.004,uReveal-.03,vUv.x);
+void main(){vec4 c=texture2D(map,vUv);float e=1.-smoothstep(uReveal-.03,uReveal+.004,vUv.x);
 float fl=.86+.14*sin(uTime*2.3+uSeed*7.)*sin(uTime*5.1+uSeed*3.);float head=(1.-smoothstep(0.,.06,abs(vUv.x-uReveal)))*step(uReveal,.999)*1.8;
 gl_FragColor=vec4(c.rgb*c.a*uOp*e*fl+vec3(1.,.95,.8)*c.a*head*uOp,1.);}`;
 

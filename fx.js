@@ -123,9 +123,15 @@ function hook() {
   // A material with an onBeforeCompile of its own gets the shared uniforms too, whenever it is made: fxWrapScene below only knows the ones
   // that are in the scene when it runs, and without its shadow picture (a sampler of its own kind) a shader does not draw at all.
   Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { return base; }, set(f) {
-    let g = f; Object.defineProperty(this, 'onBeforeCompile', { configurable: true, enumerable: true, get: () => g, set: v => { g = v; } });
-    if (this.userData && !this.userData.fxWrapped) { g = function (sh, r) { fxUniforms(sh, this); f.call(this, sh, r); }; g.toString = () => String(f); }
+    const wrap = f => { if (typeof f !== 'function' || this.userData && this.userData.fxWrapped) return f; const g = function (sh, r) { fxUniforms(sh, this); f.call(this, sh, r); }; g.toString = () => String(f); return g; };
+    let g = wrap(f); Object.defineProperty(this, 'onBeforeCompile', { configurable: true, enumerable: true, get: () => g, set: v => { g = wrap(v); } });
   } });
+  // three.js draws every shadow with one depth material and sets it up again whenever a skinned, an instanced and a plain shape take turns.
+  // One each for the first two ends that. A cut-out picture keeps three.js' own way (undefined), and whoever sets a depth material keeps it.
+  const depth = {}, own = k => depth[k] || (depth[k] = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), plain = m => m && !(m.alphaTest > 0 || m.alphaMap || m.displacementMap || m.clipShadows);
+  for (const [T, key] of [[THREE.SkinnedMesh, () => 'skin'], [THREE.InstancedMesh, o => o.instanceColor ? 'instC' : 'inst']])
+    Object.defineProperty(T.prototype, 'customDepthMaterial', { configurable: true, get() { const m = this.material; return (Array.isArray(m) ? m.every(plain) : plain(m)) && !this.morphTexture ? own(key(this)) : undefined; },
+      set(v) { Object.defineProperty(this, 'customDepthMaterial', { configurable: true, enumerable: true, writable: true, value: v }); } });
 }
 
 export function fxUniforms(shader, m) {
@@ -187,9 +193,9 @@ vec3 starryNight(vec3 d, float tm){
     float fi = float(i), r1 = fract(sin(fi * 12.9898) * 43758.55), r2 = fract(sin(fi * 78.233) * 24634.63);
     vec3 sp = normalize(vec3(sin(fi * 2.399 + r1), .12 + r2 * .75, cos(fi * 2.399 + r1)));
     float L = acos(clamp(dot(d, sp), -1., 1.)), sz = .012 + r1 * .014;
-    float rings = (sin(L * 260. - tm * 3. + fi) * .5 + .5) * smoothstep(sz * 6., sz * 1.5, L);
+    float rings = (sin(L * 260. - tm * 3. + fi) * .5 + .5) * (1. - smoothstep(sz * 1.5, sz * 6., L));
     col = mix(col, vec3(1., .86, .3), clamp(exp(-L / (sz * 2.2)) * .85 + rings * .3, 0., 1.));
-    col += vec3(1., .98, .78) * smoothstep(sz, sz * .35, L) * 1.6;
+    col += vec3(1., .98, .78) * (1. - smoothstep(sz * .35, sz, L)) * 1.6;
   }
   vec3 md = normalize(vec3(-.62, .5, .6));   // the crescent moon, top right of the painting
   float lm = acos(clamp(dot(d, md), -1., 1.)), lc = acos(clamp(dot(d, normalize(md + vec3(.03, .012, -.02))), -1., 1.));
