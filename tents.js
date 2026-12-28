@@ -9,6 +9,8 @@
 //   info      {shape:'round'|'rect', R | hw,hd, wallH, peak, kind, label}
 //   roofAt(lx,lz) height of the ceiling at a local point (for the camera), inside(lx,lz,m) footprint test
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import * as KIT from './gfx/campkit.js?v=1';   // the outsides (?look=old: the ones in here)
+import { OLD } from './gfx/look.js?v=4';
 
 export const TENT_KINDS = ['bell', 'yurt', 'dome', 'moroccan'];
 const DISCO = new THREE.IcosahedronGeometry(.16, 1);
@@ -78,7 +80,7 @@ function cylGeo(rt, rb, seg) { const k = rt.toFixed(3) + '|' + rb.toFixed(3) + '
 function cyl(m, rt, rb, h, x, y, z, parent, seg = 10) { const o = new THREE.Mesh(cylGeo(rt, rb, seg), m); o.scale.y = h; o.position.set(x, y, z); parent.add(o); return o; }
 const CIRCLE = new THREE.CircleGeometry(1, 28), PLANE = new THREE.PlaneGeometry(1, 1);
 function sph(m, sx, sy, sz, x, y, z, parent) { const o = new THREE.Mesh(SPH, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; }
-const BOX = new THREE.BoxGeometry(1, 1, 1), SPH = new THREE.SphereGeometry(1, 10, 7);
+const BOX = new THREE.BoxGeometry(1, 1, 1), SPH = OLD ? new THREE.SphereGeometry(1, 10, 7) : new THREE.SphereGeometry(1, 8, 5);
 // drop the triangles of a shell that sit in the doorway (centered on local +Z)
 function cutDoor(geo, half, doorH) {
   const g = geo.index ? geo.toNonIndexed() : geo; const p = g.attributes.position, n = p.count / 3; const keep = [];
@@ -230,6 +232,7 @@ export function buildTent(kind, rng, opts = {}) {
     const wallPanel = (w, x, z, ry) => { const o = new THREE.Mesh(PLANE, cloth); o.scale.set(w, wallH, 1); o.position.set(x, wallH / 2, z); o.rotation.y = ry; shell.add(o); };
     wallPanel(hw * 2, 0, -hd, 0); wallPanel(hd * 2, -hw, 0, Math.PI / 2); wallPanel(hd * 2, hw, 0, Math.PI / 2);
     const sideW = hw - doorW / 2; wallPanel(sideW, -(doorW / 2 + sideW / 2), hd, 0); wallPanel(sideW, doorW / 2 + sideW / 2, hd, 0);
+    if (OLD) {
     // gable roof, ridge along X
     const rg = new THREE.BufferGeometry(); const o = .25, X = hw + o, Z = hd + o, yE = wallH - .12;
     const v = [-X, yE, Z, X, yE, Z, X, peak, 0, -X, yE, Z, X, peak, 0, -X, peak, 0, X, yE, -Z, -X, yE, -Z, -X, peak, 0, X, yE, -Z, -X, peak, 0, X, peak, 0,
@@ -241,8 +244,9 @@ export function buildTent(kind, rng, opts = {}) {
     const post = mat(0x6b4a2a, { roughness: .7 });
     for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [-doorW / 2, hd], [doorW / 2, hd]]) cyl(post, .05, .05, wallH, x, wallH / 2, z, shell, 6);
     cyl(post, .05, .05, peak, -hw * .5, peak / 2, 0, shell, 6); cyl(post, .05, .05, peak, hw * .5, peak / 2, 0, shell, 6);
-    furn.push([-hw * .5, 0, .2], [hw * .5, 0, .2]);
     for (const s of [-1, 1]) { const flap = new THREE.Mesh(PLANE, cloth); flap.scale.set(.5, wallH * .9, 1); flap.position.set(s * (doorW / 2 + .22), wallH * .45, hd + .05); flap.rotation.y = s * .5; shell.add(flap); }
+    } else KIT.moroccan({ hw, hd, wallH, peak, door: doorW, color: roofC.color.getHex() }, shell);
+    furn.push([-hw * .5, 0, .2], [hw * .5, 0, .2]);
     // walls: circles along the rectangle, door gap on +Z
     const rr = .3, step = .42;
     for (let x = -hw; x <= hw + 1e-6; x += step) { wall.push([x, -hd, rr]); if (Math.abs(x) > doorW / 2 + rr * .9) wall.push([x, hd, rr]); }
@@ -269,9 +273,13 @@ export function buildTent(kind, rng, opts = {}) {
       col = C || pick(rng, [0xff6b35, 0x3a74b0, 0x2f8e70, 0xe0a03a, 0x6c4a9e, 0xd7263d, 0x46a0c8, 0x9bbf3a]); label = 'dome tent';
     }
     const doorHalf = Math.asin(Math.min(.9, .86 / R0));
-    const geo = cutDoor(lathe(profile, kind === 'dome' ? 30 : 32), doorHalf, doorH); // keeps the lathe's smooth normals
-    shell.add(new THREE.Mesh(geo, fabric(col)));
-    if (kind === 'bell') {
+    if (OLD) { const geo = cutDoor(lathe(profile, kind === 'dome' ? 30 : 32), doorHalf, doorH); // keeps the lathe's smooth normals
+    shell.add(new THREE.Mesh(geo, fabric(col))); }
+    const skin = (accent, accent2) => KIT.walkIn(kind, { R: R0, wallH, peak, half: doorHalf, color: col, accent, accent2 }, shell);
+    if (kind === 'bell' && !OLD) { furn.push([0, 0, .14]); skin(pick(rng, [0xd7263d, 0xffb52e, 0x3a74b0, 0xff4fa8])); lantern(rng, 0, wallH + .25, .25, interior, .6); }
+    else if (kind === 'yurt' && !OLD) { const a = pick(rng, [0xd2483a, 0x2f6f9f, 0x2f8e70, 0xe0a52e]); skin(a, pick(rng, [0xd7263d, 0x2b6cb0, 0xe9a23b, 0x2f8e70])); }
+    else if (kind === 'dome' && !OLD) { skin([0xffc23d, 0xff6b8a, 0x2fb6a8, 0xffffff, 0xff8a3c][Math.floor(R0 * 977) % 5]); lantern(rng, 0, peak - .55, 0, interior, .2); }
+    else if (kind === 'bell') {
       const pole = mat(0x8a6a44, { roughness: .7 }); cyl(pole, .05, .05, peak, 0, peak / 2, 0, shell, 8); furn.push([0, 0, .14]);
       // tied-back door flaps and a little pennant
       for (const s of [-1, 1]) { const f = new THREE.Mesh(PLANE, fabric(col)); f.scale.set(.45, wallH, 1); const a = s * (doorHalf + .1); f.position.set(Math.sin(a) * (R0 + .05), wallH / 2, Math.cos(a) * (R0 + .05)); f.rotation.y = a + s * .6; shell.add(f); }

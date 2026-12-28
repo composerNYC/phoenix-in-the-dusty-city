@@ -12,6 +12,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as MID from './playa.js?v=5';
 import { soft } from './gfx/air.js?v=3';
 import { thinning } from './gfx/thin.js?v=3';
+import * as KIT from './gfx/campkit.js?v=1';
 import { edge as lakeEdge } from './lake.js?v=4';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
@@ -241,13 +242,16 @@ function instanceSet(parts, cap, shadow, colored) {
   set.grow = () => alloc(set.cap * 2); alloc(cap); return set;
 }
 function addKit(k) { k.id = kits.length; kits.push(k); return k; }
+// the small parts (userData.lod 'small' or 'inner': ropes, lanterns, luggage) are drawn only as near as the furniture is
+const fine = g => { const f = new THREE.Group(), L = []; g.updateMatrixWorld(true); g.traverse(o => { if (o !== g && (o.userData.lod === 'small' || o.userData.lod === 'inner') && !L.some(p => { let q = o; while (q && q !== p) q = q.parent; return q; })) L.push(o); }); for (const o of L) f.attach(o); return f; };
 function makeKits() {
-  const T = X.TENTMOD;
+  const T = X.TENTMOD; KIT.set.still = true;
   const tent = (kind, seed, opts, w) => {
     const rng = X.mulberry32(seed), t = T.buildTent(kind, rng, opts), I = t.info, Rr = I.shape === 'round' ? I.R : Math.hypot(I.hw, I.hd);
+    const small = fine(t.shell); small.add(t.interior);
     const foot = I.shape === 'rect' ? I.hw + .25 : kind === 'bell' ? Rr + .9 : Rr + .1;
     const k = addKit({ tent: true, kind, w, info: I, R: Rr, foot, wall: t.wall.concat(t.furniture), bulbs: t.bulbs, roofAt: t.roofAt, inside: t.inside,
-      shell: instanceSet(flatten(t.shell, 1), 64, true, true), interior: instanceSet(flatten(t.interior, 1), 16, false, false) });
+      shell: instanceSet(flatten(t.shell, 1), 64, true, true), interior: instanceSet(flatten(small, 1), 16, false, true) });
     k.far = farShape(kind, I); (tentKits[kind] || (tentKits[kind] = [])).push(k);
   };
   if (T) {
@@ -257,18 +261,19 @@ function makeKits() {
     [[931, 3, 2.6], [932, 3.2, 2.7], [933, 3.1, 2.5], [937, 3.3, 2.8]].forEach(([s, hw, hd]) => tent('moroccan', s, { hw, hd }, .14));
   }
   // everything that is not a tent
-  const prop = (name, b, w, foot, far) => { const k = addKit({ name, w, foot, wall: b.obs || [], shell: instanceSet(flatten(b.g, 1), 16, true, false), far }); (propKits[name] || (propKits[name] = [])).push(k); return k; };
+  const prop = (name, b, w, foot, far) => { const f = fine(b.g), k = addKit({ name, w, foot, wall: b.obs || [], shell: instanceSet(flatten(b.g, 1), 16, true, false), interior: f.children.length ? instanceSet(flatten(f, 1), 16, false, false) : null, far }); (propKits[name] || (propKits[name] = [])).push(k); return k; };
   const box = (w, h, d, c, y) => ({ solid: 'box', w, h, d, c: new THREE.Color(c), y: y || 0 });
   const B = X.builders;
   for (let i = 0; i < 3; i++) { const b = B.hexayurt(); prop('camp', b, 1, 3.5, { solid: 'hex', r: b.obs[0][2], c: new THREE.Color(/[?&]look=old/.test(location.search) ? 0xd9dde0 : 0xefe0c6) }); }
   for (let i = 0; i < 2; i++) prop('camp', B.shade(6, 5), 1.2, 4.2, box(6.4, .12, 5.4, 0xc9ccd0, 2.65));
-  for (const f of ['van', 'delivery', 'suv', 'truck', 'sedan']) { const g = new THREE.Group(), c = X.carModel(f); g.add(c); const L = X.CAR_LEN[f]; prop('camp', { g, obs: [[0, -L * .28, 1.4], [0, L * .28, 1.4]] }, .5, L * .5 + .4, box(2, 1.9, L * .9, 0x9aa4ad, .2)); }
+  for (const f of ['van', 'delivery', 'suv', 'truck', 'sedan']) { const g = new THREE.Group(), c = X.carModel(f, { bare: false, seed: 31 + f.length }); g.add(c); const L = X.CAR_LEN[f]; prop('camp', { g, obs: [[0, -L * .28, 1.4], [0, L * .28, 1.4]] }, .5, L * .5 + .4, box(2, 1.9, L * .9, 0x9aa4ad, .2)); }
   prop('camp', B.burnBarrel(), .8, 1.2, null);
   for (const k of ['couch', 'lounge', 'rug', 'bikepile', 'banner', 'sign']) if (X.PR && X.PR.buildCampDecor) { const d = X.PR.buildCampDecor(k, 4242); prop('decor', { g: d.g, obs: d.obs || [] }, 1, 2.4, null); }
   for (let i = 0; i < 5; i++) prop('flag', B.flag(), 1, .5, null);
   prop('lamp', B.lampPost(false), 1, .4, null);
   // market stalls in five colors
   for (const [a, b] of [[0xff4fa8, 0xffffff], [0x46f1ff, 0x2a1250], [0xffd23f, 0xd7263d], [0x2ee59d, 0xfff2c0], [0xff6b35, 0x3a1408]]) prop('stall', stall(a, b), 1, 2.6, box(4, 2.8, 2.6, a, 0));
+  KIT.set.still = false;
 }
 function stall(a, b) {
   const g = new THREE.Group(), wood = mat(0x7a5532, { roughness: .8 });
@@ -286,9 +291,9 @@ function farShape(kind, I) {
   return { solid: 'round', rings, c: new THREE.Color(kind === 'dome' ? 0xffffff : kind === 'yurt' ? 0xe0d8c8 : 0xe2d6bc) };
 }
 function farGeo(f) {
-  const pos = [], nor = [], idx = [], quad = (a, b, c, d) => { const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); const o = pos.length / 3, L = d ? [a, b, c, d] : [a, b, c]; for (const v of L) { pos.push(...v); nor.push(...n); } idx.push(o, o + 1, o + 2); if (d) idx.push(o, o + 2, o + 3); };
+  const tone = [], pos = [], nor = [], idx = [], quad = (a, b, c, d) => { const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); const o = pos.length / 3, L = d ? [a, b, c, d] : [a, b, c]; for (const v of L) { pos.push(...v); nor.push(...n); } idx.push(o, o + 1, o + 2); if (d) idx.push(o, o + 2, o + 3); };
   if (f.solid === 'round') {
-    const S = 8; f.rings.forEach(([r, y], k) => { for (let i = 0; i < (r ? S : 1); i++) { const a = i / S * TAU; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); const up = k === 0 ? 0 : k === 1 ? .5 : 1; nor.push(Math.sin(a) * (1 - up), up, Math.cos(a) * (1 - up)); } });
+    const S = 8; f.rings.forEach(([r, y], k) => { for (let i = 0; i < (r ? S : 1); i++) { const a = i / S * TAU; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); const up = k === 0 ? 0 : k === 1 ? .5 : 1; if (!OLD_LOOK) tone.push(k === 1 && i % 2 ? .72 : k === 0 && i % 2 ? .86 : 1); nor.push(Math.sin(a) * (1 - up), up, Math.cos(a) * (1 - up)); } });
     for (let i = 0; i < S; i++) { const j = (i + 1) % S; idx.push(i, j, S + j, i, S + j, S + i, S + i, S + j, S * 2); }
   } else if (f.solid === 'gable') {
     const { hw: w, hd: d, h, p } = f; quad([-w, 0, d], [w, 0, d], [w, h, d], [-w, h, d]); quad([w, 0, -d], [-w, 0, -d], [-w, h, -d], [w, h, -d]); quad([w, 0, d], [w, 0, -d], [w, h, -d], [w, h, d]); quad([-w, 0, -d], [-w, 0, d], [-w, h, d], [-w, h, -d]);
@@ -298,7 +303,7 @@ function farGeo(f) {
   } else {
     const w = f.w / 2, d = f.d / 2, y0 = f.y, y1 = f.y + f.h; quad([-w, y0, d], [w, y0, d], [w, y1, d], [-w, y1, d]); quad([w, y0, -d], [-w, y0, -d], [-w, y1, -d], [w, y1, -d]); quad([w, y0, d], [w, y0, -d], [w, y1, -d], [w, y1, d]); quad([-w, y0, -d], [-w, y0, d], [-w, y1, d], [-w, y1, -d]); quad([-w, y1, d], [w, y1, d], [w, y1, -d], [-w, y1, -d]);
   }
-  return { pos, nor, idx };
+  return { pos, nor, idx, tone };   // tone: the gores of the cloth, as light and dark corners
 }
 
 // ================= planning the streets =================
@@ -350,6 +355,13 @@ function plan() {
 let spare = 0;
 function lamp(P, q, rot) { P.push([propKits.lamp[0].id, q.x, q.z, rot, 0]); const c = X.lampCol; X.bulbPos.push(q.x + Math.cos(rot) * .8, 3.05, q.z - Math.sin(rot) * .8); X.bulbCol.push(c.r, c.g, c.b); }
 
+// the doorways of a far tile: a lit arch on the side of the street, so the rows still read as rooms with people in them
+function doors(t) {
+  const pos = [], nor = [], col = [], idx = [], c = new THREE.Color(0xff9a4a);
+  for (const i of t.items) { const k = kits[iKit[i]], f = k.far; if (!f || !(k.tent || f.solid === 'hex')) continue; const z = (f.solid === 'round' ? f.rings[0][0] : f.solid === 'gable' ? f.hd : f.r * .87) + .06, C = iC[i], S = iS[i], o = pos.length / 3; for (const [x, y] of [[-.62, .05], [.62, .05], [.62, 1.45], [0, 1.95], [-.62, 1.45]]) { pos.push(iX[i] + x * C + z * S, y, iZ[i] - x * S + z * C); nor.push(S, 0, C); col.push(c.r, c.g, c.b); } idx.push(o, o + 1, o + 2, o, o + 2, o + 4, o + 4, o + 2, o + 3); }
+  if (!idx.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere(); drop(g);
+  const m = t.door = new THREE.Mesh(g, X.unifiedMat(neon(0xffffff, .45)).u); m.matrixAutoUpdate = false; m.visible = false; X.scene.add(m);
+}
 // one mesh per tile with every tent in it as a simple shape
 function buildTiles() {
   const geos = kits.map(k => k.far ? farGeo(k.far) : null), m = X.farMat;
@@ -360,12 +372,12 @@ function buildTiles() {
       const k = kits[iKit[i]], g = geos[k.id]; if (!g) continue; const c = iC[i], s = iS[i], x = iX[i], z = iZ[i], a = k.far.c, b = k.tent ? PAL[iCol[i]] : null, cr = a.r * (b ? b.r : 1), cg = a.g * (b ? b.g : 1), cb = a.b * (b ? b.b : 1), o = v;
       for (let e = 0; e < g.pos.length; e += 3, v++) {
         const px = g.pos[e], pz = g.pos[e + 2], nx = g.nor[e], nz = g.nor[e + 2], w = v * 3;
-        pos[w] = x + px * c + pz * s; pos[w + 1] = g.pos[e + 1]; pos[w + 2] = z - px * s + pz * c; nor[w] = nx * c + nz * s; nor[w + 1] = g.nor[e + 1]; nor[w + 2] = -nx * s + nz * c; col[w] = cr; col[w + 1] = cg; col[w + 2] = cb;
+        pos[w] = x + px * c + pz * s; pos[w + 1] = g.pos[e + 1]; pos[w + 2] = z - px * s + pz * c; nor[w] = nx * c + nz * s; nor[w + 1] = g.nor[e + 1]; nor[w + 2] = -nx * s + nz * c; const T1 = g.tone[e / 3] ?? 1; col[w] = cr * T1; col[w + 1] = cg * T1; col[w + 2] = cb * T1;
       }
       for (const e of g.idx) idx[q++] = o + e;
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); drop(geo);
-    const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; t.mesh = mesh; X.scene.add(mesh);
+    const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; t.mesh = mesh; X.scene.add(mesh); if (!OLD_LOOK) doors(t);
   }
 }
 
@@ -378,11 +390,11 @@ export function lod(force) {
   let nf = 0; const room = (34 * V + 10) ** 2;
   for (const t of tiles.values()) {
     const dx = Math.max(0, Math.abs(cp.x - t.x) - TILE / 2), dz = Math.max(0, Math.abs(cp.z - t.z) - TILE / 2), d = Math.hypot(dx, dz, Math.max(0, cp.y - 8));
-    t.near = d < (t.near ? near + 10 : near); if (t.mesh) t.mesh.visible = !t.near && d < fog; if (!t.near) continue;
+    t.near = d < (t.near ? near + 10 : near); if (t.mesh) t.mesh.visible = !t.near && d < fog; if (t.door) t.door.visible = !t.near && d < 420 * V; if (!t.near) continue;
     for (const i of t.items) {
       const k = kits[iKit[i]], S = k.shell; put(S, i); if (!k.interior) continue;
       const q = (iX[i] - cp.x) ** 2 + (iZ[i] - cp.z) ** 2 + cp.y * cp.y; if (q > room) continue; put(k.interior, i);
-      if (q < 900) for (const b of k.bulbs) { if (nf >= FAIRY) break; fairy.p[nf * 3] = iX[i] + b[0] * iC[i] + b[2] * iS[i]; fairy.p[nf * 3 + 1] = b[1]; fairy.p[nf * 3 + 2] = iZ[i] - b[0] * iS[i] + b[2] * iC[i]; const c = bulbColor(b[3]); fairy.c[nf * 3] = c.r; fairy.c[nf * 3 + 1] = c.g; fairy.c[nf * 3 + 2] = c.b; nf++; }
+      if (q < 900 && k.bulbs) for (const b of k.bulbs) { if (nf >= FAIRY) break; fairy.p[nf * 3] = iX[i] + b[0] * iC[i] + b[2] * iS[i]; fairy.p[nf * 3 + 1] = b[1]; fairy.p[nf * 3 + 2] = iZ[i] - b[0] * iS[i] + b[2] * iC[i]; const c = bulbColor(b[3]); fairy.c[nf * 3] = c.r; fairy.c[nf * 3 + 1] = c.g; fairy.c[nf * 3 + 2] = c.b; nf++; }
     }
   }
   for (const k of kits) for (const S of [k.shell, k.interior]) if (S) { for (const m of S.meshes) { m.count = S.n; m.visible = S.n > 0; } if (S.n) { S.mtx.needsUpdate = true; S.col.needsUpdate = true; } }

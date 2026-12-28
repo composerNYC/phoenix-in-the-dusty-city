@@ -241,7 +241,8 @@ function paintSplit(type, body) {
 }
 const cars = {};          // carId -> vehicle
 function buildCarModel(id) {
-  const g = X.carModel(id);
+  const g = X.carModel(id, { wrap: true, seed: 11 });
+  if (g.userData.paint) { const p = g.userData.paint; p.userData.orig = p.material; return { g, paint: p }; }   // made in code: the paint is a mesh of its own
   let body = null, most = -1;
   g.traverse(o => { if (o.isMesh && !/wheel/i.test(o.name) && !/wheel/i.test(o.parent && o.parent.name || '')) { const n = o.geometry.attributes.position.count; if (n > most) { most = n; body = o; } } });
   let paint = null;
