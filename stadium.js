@@ -94,7 +94,7 @@ function dressBowl({ box, addStatic, stone, stoneD, root, TIERS, tierH }) {
     for (let i = -4; i <= 4; i++) { [a, b] = at(i * .66, .1); tiles.push([slabs([[-.28, 0], [0, -.42], [.28, 0], [0, .42]], .16, .05), a, 7.1, b, 1, 1, 1, 0, ry, 0, [0x18b0b0, 0xff6f91, 0xffd23f][(i + 6) % 3]]); } };
   for (const s of [-1, 1]) { for (let x = -24; x <= 24; x += 6) face(x, s * 34.42, s > 0 ? 0 : Math.PI, x < 0 ? 0 : 1); for (const z of [-10.5, -3.5, 3.5, 10.5]) face(s * 47.42, z, s * Math.PI / 2, s < 0 ? 0 : 1); }
   put(inn, new THREE.MeshStandardMaterial({ color: 0x6a3a5c, roughness: 1 }), false); addStatic(merge(rims), stone); put(tiles, vc(.25), false);
-  const lan = [put(lights[0], glowy(0xffa040, .35, 1.9), false), put(lights[1], glowy(0x48d8ff, .35, 1.9), false)];
+  put(lights[0], glowy(0xffa040, .35, 1.9), false); put(lights[1], glowy(0x48d8ff, .35, 1.9), false);
   // fish-scale teeth along the back walls, and stone balls on the buttresses
   const teeth = [], balls = [], tooth = slabs([[-.8, 0], [-.8, .7], [-.5, 1.15], [0, 1.32], [.5, 1.15], [.8, .7], [.8, 0]], 1.1, .14);
   for (const s of [-1, 1]) { for (let x = -30; x <= 30; x += 2) { const near = [-26, -13, 13, 26].some(q => Math.abs(x - q) < 4.4); if (!near) teeth.push([tooth, x, 8.5, s * 33.7]); } for (let z = -16; z <= 16; z += 2) if (![-11, 11].some(q => Math.abs(z - q) < 4.4)) teeth.push([tooth, s * 46.7, 8.5, z, 1, 1, 1, 0, Math.PI / 2, 0]);
@@ -111,7 +111,7 @@ function dressBowl({ box, addStatic, stone, stoneD, root, TIERS, tierH }) {
   // bowls of fire on the trilithons: steady coloured flames, one shape
   const bowl = turn([[0, 0], [.5, .05], [.7, .3], [1.3, .75], [1.35, 1], [1.1, 1]], 14), fire = turn([[0, 0], [.75, .1], [.95, .55], [.6, 1.3], [.2, 2.1], [0, 2.5]], 10), bw = [], fr = [[], []];
   for (const s of [-1, 1]) { for (const x of [-26, 26]) { bw.push([bowl, x, 16.2, s * 33.7]); fr[x < 0 ? 0 : 1].push([fire, x, 17, s * 33.7]); } for (const z of [-11, 11]) { bw.push([bowl, s * 46.7, 16.2, z]); fr[s < 0 ? 0 : 1].push([fire, s * 46.7, 17, z]); } }
-  addStatic(merge(bw), stoneD); const fires = [put(fr[0], glowy(0xff8a2a, .8, 2.6), false), put(fr[1], glowy(0x4fdcff, .8, 2.4), false)];
+  addStatic(merge(bw), stoneD); put(fr[0], glowy(0xff8a2a, .8, 2.6), false); put(fr[1], glowy(0x4fdcff, .8, 2.4), false);
   return n => { for (const [m, a, b] of nightMats) m.emissiveIntensity = a + (b - a) * n; };
 }
 // a sandstone square with a rose running track and a sun carved round the pitch

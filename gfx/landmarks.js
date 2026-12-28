@@ -1,12 +1,12 @@
 // gfx/landmarks.js — the city's own monuments, made in code: the Man, the Temple, Center Camp and Phoenix's camp.
 //   man(ctx)         -> { g, fig, wood, neon }   fig turns and falls in the burn; wood chars and neon dies when game.js says so
-//   temple(ctx)      -> { g, wood }              wood.color chars (the fretwork shares it), g.scale.y sinks
+//   temple(ctx)      -> { g, wood, neon }        wood.color chars (the fretwork shares it), neon dies, g.scale.y sinks
 //   centerCamp(ctx), camp(ctx) -> Group      art(kind, what the dice said) -> Group: the pieces of the deep playa
 // null = keep the old shapes (?look=old). Sizes, obstacles and the ground you walk on are game.js's; the numbers here follow them:
 // the Man's platform is 10 m up inside 7.4 m and slopes to the playa at 12.05 m, the Temple's floor is 30 m wide with posts at 13 m,
 // Center Camp's roof runs from 7 m at r 25 to 13 m in the middle.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { OLD, q } from './look.js?v=5';
+import { OLD } from './look.js?v=5';
 import * as LF from './lightfield.js?v=4';
 import { Shape, rng, hash, frame, on, archPts, TAU } from './shapes.js?v=2';
 import { M_, flagMesh, lantern, rug, mixHex, BRIGHT, CREAM, guy } from './campkit.js?v=2';
@@ -20,7 +20,7 @@ export function man(ctx) {
   const wood = new THREE.MeshStandardMaterial({ color: ctx.WOOD, vertexColors: true, roughness: .85 }); wood.userData.fam = 2; const neon = ctx.unifiedMat(ctx.neon(0xffffff, 1.001)).u;   // a light of its own: when it dies in the fire the city's signs stay on
   const LITE = [1.34, 1.3, 1.22], MID = [1, 1, 1], DARK = [.5, .42, .4], CORE = [.3, .22, .24], CY = rgb(0x46f1ff), PK = rgb(0xff4fa8), GO = rgb(0xffb43a), WARM = rgb(0xff9a3c);
   const g = new THREE.Group(), s = new Shape();
-  // ---- the pavilion: four sloped sides in three storeys, each side with stairs in the middle and lit arches left and right
+  // ---- the pavilion: four sloped sides in three storeys, each side with room for a ramp in the middle and lit arches left and right
   const R0 = 12.05, R1 = 7.4, SL = Math.hypot(R0 - R1, 10), half = v => R0 - v / SL * (R0 - R1), at = y => y * SL / 10, ST = 2.3;
   for (let i = 0; i < 4; i++) {
     const a = i * TAU / 4, n = [Math.sin(a), 0, Math.cos(a)], u = [Math.cos(a), 0, -Math.sin(a)], k = (R0 - R1) / SL, F = { o: [n[0] * R0, 0, n[2] * R0], u, v: [-n[0] * k, 10 / SL, -n[2] * k], n: [n[0] * 10 / SL, k, n[2] * 10 / SL] }, deep = (p, d) => { const q2 = on(F, p[0], p[1], 0); return [q2[0] - n[0] * d, q2[1], q2[2] - n[2] * d]; };
@@ -46,9 +46,8 @@ export function man(ctx) {
       }
       s.tint = LITE; const hh = half(v1); for (const e of [-1, 1]) s.bar(wood, on(F, e * ST, v1, .04), on(F, e * hh, v1, .04), .17, .17, 4);   // the ledge above
     }
-    // the stairs: fifteen treads along the slope, with stout cheeks
-    const N = 15, dy = 10 / N, dz = (R0 - R1) / N, S = (x, y, d) => [n[0] * d + u[0] * x, y, n[2] * d + u[2] * x]; for (let j = 0; j < N; j++) { const y = j * dy, d = R0 - j * dz + .06; quad(DARK, S(-ST, y, d), S(ST, y, d), S(ST, y + dy, d), S(-ST, y + dy, d)); quad(j % 2 ? LITE : MID, S(-ST, y + dy, d), S(ST, y + dy, d), S(ST, y + dy, d - dz - .06), S(-ST, y + dy, d - dz - .06)); }
-    for (const e of [-1, 1]) { s.tint = [1.2, 1.15, 1.05]; s.bar(wood, on(F, e * ST, .1, .12), on(F, e * ST, SL + .1, .12), .24, .24, 4, 2); s.tint = CY.map(x => x * .8); s.bar(neon, on(F, e * ST, .5, .39), on(F, e * ST, SL, .39), .05, .05, 4); }
+    // the way up is the long ramp game.js puts here (buildRamps): behind its beams there is only a dark slope
+    poly(CORE, [[-ST, 0], [ST, 0], [ST, SL], [-ST, SL]]);
     // corner beam, a lantern post on the deck corner
     s.tint = LITE; const c0 = [n[0] * R0 + u[0] * R0, 0, n[2] * R0 + u[2] * R0], c1 = [n[0] * R1 + u[0] * R1, 10, n[2] * R1 + u[2] * R1]; s.bar(wood, c0, c1, .34, .28, 4, 1); s.box(wood, 1.1, .9, 1.1, c1[0] * .97, 10.4, c1[2] * .97, .1, a); s.tint = GO; s.ball(neon, .4, .52, .4, c1[0] * .97, 11.35, c1[2] * .97, 1); s.tint = DARK; s.lathe(wood, [[.62, 0], [.1, .5], [0, .8]], 4, c1[0] * .97, 11.75, c1[2] * .97, true, a, a + TAU);
   }
@@ -90,7 +89,7 @@ function lace() {   // one square of fretwork, 256 x 256 twice: [0] a wall panel
 export function temple(ctx) {
   if (OLD) return null;
   const wood = new THREE.MeshStandardMaterial({ color: 0xd8b37a, vertexColors: true, roughness: .85 }); wood.userData.fam = 2; const cut = new THREE.MeshStandardMaterial({ map: lace(), alphaTest: .45, side: THREE.DoubleSide, roughness: .85 }); cut.color = wood.color; cut.userData.fam = 2;   // the same colour object: the lace chars with the beams
-  const neon = ctx.unifiedMat(ctx.neon(0xffffff, .72)).u, WARM = rgb(0xff9238), HOT = rgb(0xffc268), LITE = [1.22, 1.22, 1.22], MID = [1, 1, 1], DARK = [.62, .5, .46], ROOF = [.8, .52, .46], g = new THREE.Group(), s = new Shape(), f = new Shape(), P = [], N = [], U = [], I = [];
+  const neon = ctx.unifiedMat(ctx.neon(0xffffff, .721)).u /* its own: it dies in the fire */, WARM = rgb(0xff9238), HOT = rgb(0xffc268), LITE = [1.22, 1.22, 1.22], MID = [1, 1, 1], DARK = [.62, .5, .46], ROOF = [.8, .52, .46], g = new THREE.Group(), s = new Shape(), f = new Shape(), P = [], N = [], U = [], I = [];
   const panel = (a, b, y0, y1, k, turns = 1, n) => { const i = P.length / 3, d = n || (() => { const x = b[1] - a[1], z = a[0] - b[0], l = Math.hypot(x, z); return [-x / l, 0, -z / l]; })(); for (const [p, y, u, v] of [[a, y0, 0, 0], [b, y0, turns, 0], [b, y1, turns, 1], [a, y1, 0, 1]]) { P.push(p[0], y, p[1]); N.push(...d); U.push((k + Math.min(1, u) * .998 + .001) / 2, v); } I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
   // the floor: two low steps and a star laid in it
   s.tint = MID; s.box(wood, 30, .5, 30, 0, .25, 0, .1); s.tint = LITE; s.box(wood, 28.4, .34, 28.4, 0, .63, 0, .1); const FL = { o: [0, .81, 0], u: [1, 0, 0], v: [0, 0, -1], n: [0, 1, 0] }; for (let i = 0; i < 12; i++) { const a = i * TAU / 12, r = 11.6; s.tint = i % 2 ? DARK : ROOF; s.poly(wood, FL, [[Math.cos(a) * 6, Math.sin(a) * 6], [Math.cos(a + .09) * r * .8, Math.sin(a + .09) * r * .8], [Math.cos(a) * r, Math.sin(a) * r], [Math.cos(a - .09) * r * .8, Math.sin(a - .09) * r * .8]]); }
@@ -120,7 +119,7 @@ export function temple(ctx) {
   // the door side: steps toward the city and a tall arch on each of the four faces of the ground tier
   for (let i = 0; i < 4; i++) { const a = i * TAU / 4, F = frame(Math.sin(a) * 6.03, .8, Math.cos(a) * 6.03, a), O = archPts(0, 0, 2.6, 4.2, 6), L = [...O.slice(1), O[0]].map(p => on(F, p[0], p[1], .16)); s.tint = HOT; s.arch(neon, F, 0, .1, 2.4, 4.1, .1, 6); s.tint = LITE; for (let j = 0; j + 1 < L.length; j++) s.bar(wood, L[j], L[j + 1], .2, .2, 4); s.tint = DARK; s.bar(wood, on(F, 0, 0, .14), on(F, 0, 4.1, .14), .07, .07, 4); for (const v of [1.4, 2.7]) s.bar(wood, on(F, -1.2, v, .14), on(F, 1.2, v, .14), .07, .07, 4); }
   s.tint = f.tint = null; s.build(g); f.build(g, false); const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.setIndex(I); const pm = new THREE.Mesh(pg, cut); pm.name = 'lace'; g.add(pm);
-  g.userData.tris = [s.tris, f.tris, I.length / 3]; return { g, wood };
+  g.userData.tris = [s.tris, f.tris, I.length / 3]; return { g, wood, neon };
 }
 
 // ---------------------------------------------------------------- Center Camp: a big top in two colours

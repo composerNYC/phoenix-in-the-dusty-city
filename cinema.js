@@ -251,7 +251,7 @@ function palace(root) {
   const { w, h, y, z } = SCR, gold = 0xffc23c, solid = [], glowing = [], top = y + h / 2 + .6; parts.night = [];
   const mesh = (list, m, sh) => { const o = new THREE.Mesh(bits(list), m); o.castShadow = !!sh; o.receiveShadow = true; root.add(o); if (m.userData.night) parts.night.push(m.userData.night); return o; };
   // the shell: seven rounded rays, alternating, with a star in front
-  for (let i = -4; i <= 4; i++) { const a = i / 4 * 1.28, L = 6.4 - Math.abs(i) * .55; (i % 2 ? glowing : glowing).push([slabs([[-.55, 0], [-1.05, L * .72], [-.8, L * .92], [0, L], [.8, L * .92], [1.05, L * .72], [.55, 0]], .7, .2), 0, top - .4, z + .55 + Math.abs(i) * .04, 1, 1, 1, 0, 0, -a, [0xffc23c, 0xff5a7a, 0xffe6b0, 0x35c4c0][Math.abs(i) % 4]]); }
+  for (let i = -4; i <= 4; i++) { const a = i / 4 * 1.28, L = 6.4 - Math.abs(i) * .55; glowing.push([slabs([[-.55, 0], [-1.05, L * .72], [-.8, L * .92], [0, L], [.8, L * .92], [1.05, L * .72], [.55, 0]], .7, .2), 0, top - .4, z + .55 + Math.abs(i) * .04, 1, 1, 1, 0, 0, -a, [0xffc23c, 0xff5a7a, 0xffe6b0, 0x35c4c0][Math.abs(i) % 4]]); }
   const star = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? .85 : 1.9; star.push([+(Math.cos(a) * r).toFixed(3), +(Math.sin(a) * r).toFixed(3)]); } glowing.push([slabs(star, .7, .2), 0, top + 1.3, z - .15, 1, 1, 1, 0, 0, 0, 0xfff0b0]);
   solid.push([new THREE.CapsuleGeometry(.5, w + 3, 4, 10), 0, top + .1, z - .05, 1, 1, 1, 0, 0, Math.PI / 2, gold]);
   for (const s of [-1, 1]) { const x = s * (w / 2 + 3.9), zz = z + .4;

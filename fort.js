@@ -8,9 +8,9 @@
 // Local frame: F0 = clockPos(7.2, 1500), +Z looks at the Man; local(lx, lz) turns a spot on the base into the world.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as VFX from './gfx/vfx.js?v=5';
-import { OLD as VFX_OLD } from './gfx/look.js?v=5';
 import { SAFE, OLD } from './gfx/look.js?v=5';
 import * as LF from './gfx/lightfield.js?v=4';
+import { bump } from './gfx/bumps.js?v=1';
 import { rng as dice, turn, slabs, puff } from './gfx/placekit.js?v=2';
 import * as FV from './fortvehicles.js?v=8';
 const { Kit, G, slab, fin, mats, textTex, camoTex, triplanar } = FV;
@@ -72,9 +72,9 @@ function panels() {
 function dressFort(k, { flat, FZ }) {
   const ORB = new THREE.SphereGeometry(1, 9, 6), C = [0xff5f9e, 0x35d0bd, 0xffd23f, 0x9a6cf4], cream = 0xfff1dc, add = (b, g, o) => k.add(b, g, o), T = (r, t, s = 20) => new THREE.TorusGeometry(r, t, 7, s);
   // the runway: candy kerbs, a string of round lights with pools under them, big suns at both ends
-  for (let x = -300; x < 300; x += 12) for (const z of [-25.4, 5.4]) flat('paint', x, x + 12, z - .55, z + .55, ((x + 300) / 12) % 2 ? 0xff5f9e : cream, .055);
+  for (let x = -300; x < 300; x += 12) for (const z of [-25.4, 5.4]) flat('paint', x, x + 12, z - .55, z + .55, ((x + 300) / 12) % 2 ? 0xff5f9e : cream, .07);
   for (let x = -300, i = 0; x <= 300; x += 30, i++) for (const z of [-25.6, 5.6]) { add('glow', ORB, { x, y: .75, z, sx: .42, sy: .42, sz: .42, col: [0xffd890, 0xff8ac4, 0x7ae8ff][i % 3], k: 1.3 }); add('plain', G.cyl, { x, y: .2, z, sx: .3, sy: .5, sz: .3, col: cream }); const p = local(x, z); LF.add(p.x, p.z, [0xffc870, 0xff70b4, 0x60d8ff][i % 3], 13, 1); }
-  for (const s of [-1, 1]) { const cx = s * 240; add('paint', new THREE.CircleGeometry(8, 36), { x: cx, y: .052, z: -10, rx: -PI / 2, col: 0xffd23f }); add('paint', new THREE.CircleGeometry(5.6, 36), { x: cx, y: .058, z: -10, rx: -PI / 2, col: 0xff7a4a }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; add('paint', new THREE.CircleGeometry(1.7, 3), { x: cx + Math.cos(a) * 10.4, y: .055, z: -10 - Math.sin(a) * 10.4, rx: -PI / 2, rz: a, col: 0xffd23f }); } }
+  for (const s of [-1, 1]) { const cx = s * 240; add('paint', new THREE.RingGeometry(5.6, 8, 36), { x: cx, y: .07, z: -10, rx: -PI / 2, col: 0xffd23f }); add('paint', new THREE.CircleGeometry(5.6, 36), { x: cx, y: .07, z: -10, rx: -PI / 2, col: 0xff7a4a }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; add('paint', new THREE.CircleGeometry(1.7, 3), { x: cx + Math.cos(a) * 10.4, y: .07, z: -10 - Math.sin(a) * 10.4, rx: -PI / 2, rz: a, col: 0xffd23f }); } }
   // masts: striped socks and a round lamp, with a wide pool of light
   for (const [x, z] of [[-130, 46], [-50, 46], [50, 46], [130, 46], [-250, 46], [250, 46], [-110, -38], [0, -38], [110, -38], [-75, -105], [75, -105]]) {
     for (let i = 0; i < 5; i++) add('plain', G.cyl, { x, y: .5 + i * .8, z, sx: .26, sy: .8, sz: .26, col: i % 2 ? cream : C[0] }); add('plain', turn([[1.3, 0], [1.2, .35], [.7, .9], [0, 1.1]], 16), { x, y: 10, z, col: C[1] }); add('glow', ORB, { x, y: 9.9, z, sx: .75, sy: .6, sz: .75, col: 0xffe0a8, k: 1.5 }); const p = local(x, z); LF.add(p.x, p.z, 0xffd090, 17, 1.15);
@@ -94,6 +94,17 @@ function dressFort(k, { flat, FZ }) {
   // helipads and the tank yard get their own colours of light
   for (const [i, x] of [-75, -25, 25, 75].entries()) { const p = local(x, -62); LF.add(p.x, p.z, [0x60d8ff, 0xff70b4][i % 2], 14, .85); } for (const x of [-150, -105]) { const p = local(x, -100); LF.add(p.x, p.z, 0xffb060, 13, .9); }
   for (const x of [-160, -95, -127.5]) for (const z of [-107, -93]) for (let i = 0; i < 6; i++) add('plain', G.cyl, { x, y: .4 + i * .8, z, sx: .32, sy: .8, sz: .32, col: i % 2 ? cream : C[1] });
+  // the ground between the buildings, seen from the wings: painted paths, three pinwheels, splashes of confetti, and lollipop trees
+  const r = dice(4711), PAST = [0xffa3c4, 0x86e0d2, 0xffdc82, 0xbfa0f4, 0xffb48a, 0x8fc8ff], WHEEL = [0xff5f9e, 0xffd23f, 0x35d0bd, 0xfff1dc, 0x9a6cf4, 0xff7a4a];
+  for (const [x0, x1, z] of [[-196, -34, 84], [34, 262, 84]]) { flat('ground', x0, x1, z - 2.2, z + 2.2, 0xffc6b8, .026); for (let x = x0 + 4; x < x1 - 2; x += 8) flat('paint', x - 1.6, x + 1.6, z - .22, z + .22, cream, .05); }
+  const wheels = [[112, 101, 13], [-222, 102, 13], [196, 102, 12]]; for (const [cx, cz, R] of wheels) {
+    for (let i = 0; i < 12; i++) { const at = (t, k) => { const a = (i + t) / 12 * TAU + k * .55; return [Math.cos(a) * R * k, 0, Math.sin(a) * R * k]; }, v = []; for (let j = 0; j < 4; j++) { const A = at(0, j / 4), B = at(1, j / 4), D = at(1, (j + 1) / 4), E = at(0, (j + 1) / 4); v.push(...A, ...D, ...E); if (j) v.push(...A, ...B, ...D); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); add('paint', g, { x: cx, y: .05, z: cz, col: WHEEL[i % 6] }); }
+    add('paint', new THREE.RingGeometry(R + .5, R + 1.5, 40), { x: cx, y: .05, z: cz, rx: -PI / 2, col: cream }); }
+  const clear = (x, z, m) => Math.abs(x) > 7 + m && !(Math.abs(x) < 36 + m && z > 84 - m && z < 116 + m) && !(x > -200 && x < -30 + m && z > 86 - m && z < 114 + m) && Math.abs(z - 84) > 2.6 + m && Math.abs(z - 120) > 1.5 + m && !([-225, -165, 165, 225].some(h => Math.abs(x - h) < 24 + m) && z < 78 + m) && !(Math.abs(x - 250) < 7 + m && Math.abs(z - 96) < 7 + m) && !wheels.some(w => Math.hypot(x - w[0], z - w[1]) < w[2] + 1.6 + m) && !(Math.abs(x) > 8 && Math.abs(x) < 24 && z > 112 && z < 126);
+  for (let i = 0; i < 330; i++) { const x = -330 + r() * 660, z = 49 + r() * 128, s = .5 + r() * r() * 4.2, ph = r() * 6, sq = r() < .3; if (!clear(x, z, s)) continue;   // confetti: discs, strips and splashes
+    const g = sq ? new THREE.PlaneGeometry(s * 1.7, s * .8) : new THREE.CircleGeometry(s, s > 2 ? 22 : 12); if (!sq && s > 2) { const p = g.attributes.position; for (let j = 1; j < p.count; j++) { const a = Math.atan2(p.getY(j), p.getX(j)), k = .8 + .2 * Math.sin(a * 5 + ph); p.setXY(j, p.getX(j) * k, p.getY(j) * k); } } add('paint', g, { x, y: .035, z, rx: -PI / 2, rz: ph, col: PAST[i % 6] }); }
+  const tree = (x, z, i) => { const h = 2.6 + r() * .9, s = 1.25 + r() * .5; for (let j = 0; j < 4; j++) add('plain', G.cyl8, { x, y: h * (j + .5) / 4, z, sx: .19, sy: h / 4, sz: .19, col: j % 2 ? cream : C[i % 4] }); add('plain', puff(1, 1, i % 3 + 2, .1), { x, y: h + s * .7, z, sx: s, sy: s * .92, sz: s, ry: r() * 6, col: PAST[i % 6] }); add('plain', T(.92, .12, 14), { x, y: h + s * .7, z, sx: s, sy: s, sz: s, rx: PI / 2 + .35, ry: r() * 6, col: cream }); const p = local(x, z); bump(p.x, p.z, .45); };
+  let n = 0; for (let z = 132; z <= 174; z += 14) for (const s of [-1, 1]) tree(s * 10, z, n++); for (const x of [46, 66, 86, 140, 164, 228]) tree(x, 78.5 - (x > 140 ? -10.5 : 0), n++); for (const x of [-204, -72, -56]) tree(x, 78.5, n++);
 }
 
 function buildBase() {
@@ -127,7 +138,7 @@ function buildBase() {
 
   if (!OLD) dressFort(k, { flat, box, cyl, FZ: 120 });
   // ---- runway edge lights + threshold lights (glow)
-  for (let x = -300; x <= 300; x += 30) for (const z of [-25.6, 5.6]) box('glow', x, .3, z, .5, .5, .5, 0xfff2c0, { k: 1.4 });
+  if (OLD) for (let x = -300; x <= 300; x += 30) for (const z of [-25.6, 5.6]) box('glow', x, .3, z, .5, .5, .5, 0xfff2c0, { k: 1.4 });
   for (const s of [-1, 1]) for (let z = -24; z <= 4; z += 4) box('glow', s * 306, .3, z, .5, .5, .5, s < 0 ? 0x2aff6a : 0xff2a3a, { k: 1.4 });
   for (let z = -36; z >= -82; z -= 8) box('glow', -2, .25, z, .35, .35, .35, 0x46f1ff, { k: 1.2 });
   // floodlight masts along the flight line, the helipads and the range (glowing heads, no real lights)
@@ -311,7 +322,7 @@ function splat(x, y, z, r, col) {
 // ---- confetti: one point cloud of 800 flakes
 const CF_N = 800; let cfPts = null, cfAlive = 0, cfCur = 0; const cfP = new Float32Array(CF_N * 3), cfV = new Float32Array(CF_N * 3), cfC = new Float32Array(CF_N * 3), cfL = new Float32Array(CF_N);
 function confetti(x, y, z, n, spd, cols) {
-  if (!VFX_OLD) { for (let k = 0; k < n * 1.6; k++) { const a = R(0, TAU), u = R(-.2, 1), s = R(.3, 1) * (spd || 8) * 1.5; _c.set(pick(cols || CONF)); VFX.confetti(x, y, z, Math.cos(a) * Math.sqrt(1 - u * u) * s, u * s + 4, Math.sin(a) * Math.sqrt(1 - u * u) * s, R(3, 5), _c, y > 1.5 ? 0 : Math.max(0, y - .5)); } return; }
+  if (!OLD) { for (let k = 0; k < n * 1.6; k++) { const a = R(0, TAU), u = R(-.2, 1), s = R(.3, 1) * (spd || 8) * 1.5; _c.set(pick(cols || CONF)); VFX.confetti(x, y, z, Math.cos(a) * Math.sqrt(1 - u * u) * s, u * s + 4, Math.sin(a) * Math.sqrt(1 - u * u) * s, R(3, 5), _c, y > 1.5 ? 0 : Math.max(0, y - .5)); } return; }
   for (let k = 0; k < n; k++) {
     const i = cfCur; cfCur = (cfCur + 1) % CF_N; const a = R(0, TAU), u = R(-.2, 1), s = R(.3, 1) * (spd || 8);
     cfP[i * 3] = x; cfP[i * 3 + 1] = y; cfP[i * 3 + 2] = z; cfV[i * 3] = Math.cos(a) * Math.sqrt(1 - u * u) * s; cfV[i * 3 + 1] = u * s + 3; cfV[i * 3 + 2] = Math.sin(a) * Math.sqrt(1 - u * u) * s;

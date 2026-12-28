@@ -111,14 +111,14 @@ const CAUST = `float cWeb(vec2 p,float t){vec2 q=p;float c=0.;for(int i=0;i<3;i+
 const cTime = { value: 0 };
 function caustic(m) {
   m.onBeforeCompile = s => { s.uniforms.cT = cTime; s.vertexShader = 'varying vec2 cP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncP=position.xy;');
-    s.fragmentShader = 'uniform float cT;varying vec2 cP;\n' + CAUST + '\n' + s.fragmentShader.replace('#include <map_fragment>', `float cw=cWeb(cP*1.25,cT);vec2 ce=vec2(${POOL.hw.toFixed(2)},${POOL.hd.toFixed(2)})-abs(cP);float ed=min(ce.x,ce.y);
+    s.fragmentShader = 'uniform float cT;varying vec2 cP;\n' + CAUST + '\n' + s.fragmentShader.replace('#include <map_fragment>', `float cw=cWeb(cP*2.9,cT*1.3);vec2 ce=vec2(${POOL.hw.toFixed(2)},${POOL.hd.toFixed(2)})-abs(cP);float ed=min(ce.x,ce.y);
       diffuseColor.rgb=mix(vec3(.02,.42,.56),vec3(.16,.80,.80),(1.-smoothstep(.1,1.6,ed))*.6+cw*.35);diffuseColor.rgb+=vec3(.55,.75,.62)*cw;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,1.,1.),(1.-smoothstep(.04,.16+.05*sin(cP.x*5.+cT*1.6)*cos(cP.y*4.-cT),ed))*.8);diffuseColor.a=.86;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=.55+2.2*cw;'); };
 }
 let shimM = null;
 const shimmer = () => shimM = new THREE.ShaderMaterial({ uniforms: { cT: cTime, k: { value: .3 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   vertexShader: 'varying vec2 cP;void main(){cP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform float cT,k;varying vec2 cP;${CAUST}void main(){vec2 d=max(abs(cP)-vec2(${(POOL.hw + .45).toFixed(2)},${(POOL.hd + .45).toFixed(2)}),0.);float r=length(d);float a=(1.-smoothstep(.1,2.5,r))*step(.001,r);gl_FragColor=vec4(vec3(.35,.85,.9)*cWeb(cP*1.1+.3,cT*.8)*a*k,1.);}` });
+  fragmentShader: `uniform float cT,k;varying vec2 cP;${CAUST}void main(){vec2 d=max(abs(cP)-vec2(${(POOL.hw + .45).toFixed(2)},${(POOL.hd + .45).toFixed(2)}),0.);float r=length(d);float a=(1.-smoothstep(.1,2.5,r))*step(.001,r);gl_FragColor=vec4(vec3(.35,.85,.9)*cWeb(cP*2.6+.3,cT)*a*k,1.);}` });
 const frondTex = () => tex(128, 512, (g, w, h) => {
   g.clearRect(0, 0, w, h); g.strokeStyle = '#3d7a2a'; g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke();
   for (let y = 12; y < h - 10; y += 9) { const k = Math.sin(y / h * Math.PI) * .95 + .05, L = w * .48 * k; g.strokeStyle = y % 18 ? '#3f9a3a' : '#2f8030'; g.lineWidth = 4;
@@ -316,7 +316,7 @@ export function build(ctx) {
       box(big, marble, P0.hw * 2 + P0.rim * 2 + .1, .06, P0.rim + .1, P0.x, P0.h + .03, P0.z + P0.hd + P0.rim / 2); box(big, marble, P0.hw * 2 + P0.rim * 2 + .1, .06, P0.rim + .1, P0.x, P0.h + .03, P0.z - P0.hd - P0.rim / 2);
       for (const k of [-1, 1]) box(big, marble, P0.rim + .1, .06, P0.hd * 2, P0.x + k * (P0.hw + P0.rim / 2), P0.h + .03, P0.z);
       plane(big, poolTile, P0.hw * 2, P0.hd * 2, P0.x, .05, P0.z, -Math.PI / 2);
-      const wt = waterTex(); H.water = wt;
+      const wt = OLD ? waterTex() : null; H.water = wt;
       const wm = new THREE.MeshStandardMaterial({ map: wt, color: 0xbff4ff, roughness: .08, metalness: .2, emissive: 0x0b6f86, emissiveIntensity: .5, transparent: true, opacity: .82, depthWrite: false });
       if (!OLD) caustic(wm);
       plane(dyn, wm, P0.hw * 2, P0.hd * 2, P0.x, P0.water, P0.z, -Math.PI / 2);
