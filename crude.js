@@ -9,6 +9,9 @@
 // Uses Math.random only, so the seeded world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { lamp } from './gfx/lamps.js?v=3';
+import { OLD } from './gfx/look.js?v=4';
+import { Shape, frame, on } from './gfx/shapes.js?v=1';
+import { M_, lantern } from './gfx/campkit.js?v=1';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 let X = null;
@@ -49,11 +52,11 @@ function derrick(steel) {
 // a giant welded figure kneeling in the dust, leaning in and reaching both arms up toward the rig (local +Z faces it).
 // Built from joints, so every limb meets the next one.
 function limb(parts, a, b, r0, r1) {
-  const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r1 ?? r0, r0, len, 10);
+  const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r1 ?? r0, r0, len, OLD ? 10 : 8);
   g.applyMatrix4(new THREE.Matrix4().compose(a.clone().lerp(b, .5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()), new THREE.Vector3(1, 1, 1)));
   parts.push(g);
 }
-function ball(parts, p, r, sy) { const g = new THREE.SphereGeometry(r, 12, 9); if (sy) g.scale(1, sy, 1); g.translate(p.x, p.y, p.z); parts.push(g); }
+function ball(parts, p, r, sy) { const g = new THREE.SphereGeometry(r, OLD ? 12 : 10, OLD ? 9 : 6); if (sy) g.scale(1, sy, 1); g.translate(p.x, p.y, p.z); parts.push(g); }
 function figure(rust, dark, pose) {
   const g = new THREE.Group(), parts = [], V = (x, y, z) => new THREE.Vector3(x, y, z), lean = pose.lean;
   const pelvis = V(0, 3.4, -.6), chest = V(0, 3.4 + 4.3 * Math.cos(lean), -.6 + 4.3 * Math.sin(lean));
@@ -74,8 +77,24 @@ function figure(rust, dark, pose) {
   }
   const body = new THREE.Mesh(mergeGeometries(parts.map(q => q.index ? q.toNonIndexed() : q)), rust); body.castShadow = true; body.receiveShadow = true; g.add(body);
   // welded seams: dark bands round the torso
-  for (let i = 0; i < 4; i++) { const k = (i + 1) / 5, c = pelvis.clone().lerp(chest, k); const b = new THREE.Mesh(new THREE.TorusGeometry(1.03 + k * .32, .07, 4, 22), dark); b.position.copy(c); b.rotation.x = Math.PI / 2 - lean; g.add(b); }
+  for (let i = 0; i < 4; i++) { const k = (i + 1) / 5, c = pelvis.clone().lerp(chest, k); const b = new THREE.Mesh(new THREE.TorusGeometry(1.03 + k * .32, .07, 4, OLD ? 22 : 12), dark); b.position.copy(c); b.rotation.x = Math.PI / 2 - lean; g.add(b); }
+  if (!OLD) figureLights(g, chest, neck, lean);
   return g;
+}
+// what makes the rig a piece of art and not a machine: painted bands and lamps up the derrick, a striped pad, bunting-coloured barrels round
+// the edge of it, and a lit heart and eyes in every kneeling figure (figureLights)
+function dress(g) {
+  const s = new Shape(), red = M_.paint(0xd8492e), cream = M_.paint(0xfbeed2), gold = M_.paint(0xffb52e), teal = M_.paint(0x1fa3a0), half = y => lerp(5, 1.1, y / HTOP) + .05, lit = M_.light(0xff9a3c), S = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+  for (const [a, b] of S) for (let i = 0; i < 8; i++) { const y0 = 4.9 + i * 3.9, y1 = y0 + 1.9; s.bar(i % 2 ? cream : red, [a * half(y0), y0, b * half(y0)], [a * half(y1), y1, b * half(y1)], .3, .3, 4); if (i < 8) s.ball(lit, .3, .3, .3, a * (half(y0) + .35), y0 - .2, b * (half(y0) + .35), 0); }
+  s.box(gold, 3.7, .5, 3.7, 0, HTOP + 1.3, 0, .12); s.box(red, 3.5, .5, 3.5, 0, HTOP + .1, 0, .12); for (let i = 0; i < 4; i++) { const F = frame(Math.sin(i * TAU / 4) * 4.62, 0, Math.cos(i * TAU / 4) * 4.62, i * TAU / 4); for (let k = 0; k < 9; k++) s.rect(k % 2 ? cream : red, F, -4.5 + k, 4.25, -3.5 + k, 4.8, 0); }
+  for (let i = 0; i < 4; i++) { const F = { ...frame(Math.sin(i * TAU / 4) * 7.02, 0, Math.cos(i * TAU / 4) * 7.02, i * TAU / 4) }; for (let k = 0; k < 14; k++) s.quad(k % 2 ? gold : M_.paint(0x3a2a34), on(F, -7 + k, .02), on(F, -6 + k, .02), on(F, -6 + Math.min(13, k + .5), .6), on(F, -7 + k + .5 * (k < 13 ? 1 : 0), .6)); }
+  s.box(teal, 3.3, .3, 2.7, 5.5, 7.35, 0, .1); s.box(M_.light(0xffc070, .8), .06, 1.0, 1.1, 7.03, 6.1, 0); for (const e of [-1, 1]) { s.bar(red, [e * 4.4, 3.3, 29.6], [e * 4.4, 7.9, 29.6], .16, .16, 4, 2); lantern(s, [e * 4.95, 7.6, 29.7], 2); s.bar(red, [e * 4.4, 7.6, 29.7], [e * 5.0, 7.6, 29.7], .08, .08, 4); } s.bar(red, [-4.8, 7.4, 29.7], [4.8, 7.4, 29.7], .14, .14, 4, 2); s.build(g);
+}
+// eyes, a grille in the chest with fire behind it, shoulder plates: at the joints figure() worked out
+function figureLights(g, chest, neck, lean) {
+  const s = new Shape(), eye = M_.light(0xffc04a, 1), brass = M_.metal(0xd9a441), hx = neck.y + .75, hz = neck.z + .2; s.at(0, chest.y, chest.z, 0, lean); for (const e of [-1, 1]) s.lathe(brass, [[.78, 0], [.6, .34], [0, .46]], 8, e * 1.4, .45, 0);
+  const F = frame(0, -.35, 1.24); s.disc(M_.light(0xff6a2a, .9), F, 0, 0, .72, .03, 10); for (const u of [-.42, 0, .42]) s.bar(brass, on(F, u, -.66, .1), on(F, u, .66, .1), .07, .07, 4); s.bend(brass, Array.from({ length: 10 }, (_, i) => on(F, Math.cos(i / 10 * TAU) * .78, Math.sin(i / 10 * TAU) * .78, .06)), .1, 4, true);
+  s.at(0, hx, hz, 0, -.55); const E = frame(0, 0, .88); for (const e of [-1, 1]) s.disc(eye, E, e * .36, .12, .23, .04, 8, .3); s.rect(M_.paint(0x2a1218), E, -.32, -.42, .32, -.3, .02); s.lathe(brass, [[.42, .92], [.3, 1.25], [0, 1.7]], 6, 0, 0, 0); s.at(); s.build(g);
 }
 function pumpjack(steel, paint) {
   const g = new THREE.Group();
@@ -87,6 +106,7 @@ function pumpjack(steel, paint) {
   const crank = new THREE.Group(); crank.position.set(0, 1.6, -3.2); g.add(crank);
   for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(.3, 2.6, 1), paint); w.position.set(s * .7, -.5, 0); crank.add(w); }
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 6, 6), steel); rod.position.set(0, 1.6, 5.9); g.add(rod);
+  if (!OLD) { const s = new Shape(), w = M_.paint(0xfbeed2), k = M_.paint(0x2a1830), r = M_.paint(0xd8492e); for (const e of [-1, 1]) { const F = frame(e * .37, -.1, 4.7, e * TAU / 4); s.disc(w, F, 0, .35, .36, .02, 9); s.disc(k, F, e * -.08, .35, .17, .04, 7); s.disc(r, F, e * -.55, -.3, .16, .03, 7); for (let i = 0; i < 5; i++) s.rect(i % 2 ? w : r, frame(e * .31, .4, 0, e * TAU / 4), -3 + i * 1.1, -.35, -2.45 + i * 1.1, .33, .02); } for (let i = 0; i < 6; i++) s.lathe(r, [[.24, 0], [0, .7]], 4, 0, .35, 4.6 - i * .75, true, 0, TAU, .6, 1); s.build(beamG); const b = new Shape(); for (const e of [-1, 1]) for (const z of [-1.7, 1.7]) b.bar(steel, [e * .7, .3, z], [0, 4.7, 0], .16, .13, 4); b.build(g); }   // the head nods like an animal's: eyes, stripes, a crest
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return { g, beam: beamG, crank, rod };
 }
@@ -94,7 +114,7 @@ function barrel(paint) { const g = new THREE.Group(); const b = new THREE.Mesh(n
 function drawBoard(sec) {
   const x = C.boardCtx, w = 1024, h = 420;
   x.fillStyle = '#0a0705'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ff6b35'; x.lineWidth = 10; x.strokeRect(10, 10, w - 20, h - 20);
-  x.textAlign = 'center'; x.shadowColor = '#ff6b35'; x.shadowBlur = 24; x.fillStyle = '#ffb35a'; x.font = '800 104px Rubik, system-ui, sans-serif'; x.fillText('CRUDE AWAKENING', w / 2, 130);
+  x.textAlign = 'center'; x.shadowColor = '#ff6b35'; x.shadowBlur = 24; x.fillStyle = '#ffb35a'; x.font = `800 ${OLD ? 104 : 92}px Rubik, system-ui, sans-serif`; x.fillText('CRUDE AWAKENING', w / 2, 130);
   x.shadowBlur = 0; x.fillStyle = '#d8c39c'; x.font = '600 40px Rubik, system-ui, sans-serif'; x.fillText(sec < 0 ? 'ERUPTING NOW!' : 'NEXT ERUPTION IN', w / 2, 220);
   if (sec >= 0) { x.shadowColor = '#ff2a10'; x.shadowBlur = 30; x.fillStyle = sec <= 10 ? '#ff3b2a' : '#ffd23f'; x.font = '800 150px "SF Mono", Menlo, monospace'; x.fillText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, w / 2, 372); }
   C.boardTex.needsUpdate = true;
@@ -106,6 +126,7 @@ function buildRig() {
   const rust = new THREE.MeshStandardMaterial({ color: 0x7a3d1c, metalness: .55, roughness: .82 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2a1a12, metalness: .6, roughness: .7 });
   const paint = new THREE.MeshStandardMaterial({ color: 0x1d1d1d, metalness: .4, roughness: .5 });
+  if (!OLD) { steel.color.set(0x6a5a5e); steel.metalness = .35; rust.color.set(0xb0532c); rust.metalness = .15; dark.color.set(0x5a2c20); dark.metalness = .2; paint.color.set(0x3a3448); paint.metalness = .1; steel.userData.fam = 4; rust.userData.fam = dark.userData.fam = 6; }   // painted, not black: it has to read by day
   const pad = new THREE.Mesh(new THREE.BoxGeometry(14, .6, 14), X.mat(0x6d665e, { roughness: .95 })); pad.position.y = .3; pad.receiveShadow = true; g.add(pad);
   g.add(derrick(steel));
   // eight worshippers in a ring, all reaching for the rig
@@ -115,14 +136,14 @@ function buildRig() {
     const w = new THREE.Vector3(); f.getWorldPosition(w);
   }
   const pj = pumpjack(steel, new THREE.MeshStandardMaterial({ color: 0xd9a21a, metalness: .5, roughness: .45 })); pj.g.position.set(-11, 0, -8); pj.g.rotation.y = .6; g.add(pj.g); C.jack = pj;
-  for (let i = 0; i < 9; i++) { const b = barrel(i % 3 ? paint : new THREE.MeshStandardMaterial({ color: 0x9a2a18, metalness: .5, roughness: .5 })); const a = R(0, TAU), r = R(8.5, 13); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); if (i % 4 === 0) { b.rotation.z = Math.PI / 2; b.position.y = .42; } g.add(b); }
+  for (let i = 0; i < 9; i++) { const b = barrel(!OLD ? M_.paint([0xd8492e, 0x1fa3a0, 0xffb52e][i % 3]) : i % 3 ? paint : new THREE.MeshStandardMaterial({ color: 0x9a2a18, metalness: .5, roughness: .5 })); const a = R(0, TAU), r = R(8.5, 13); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); if (i % 4 === 0) { b.rotation.z = Math.PI / 2; b.position.y = .42; } g.add(b); }
   // a pipe run to the pumpjack and a flare stack that burns at night
   const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 12, 10), steel); pipe.rotation.z = Math.PI / 2; pipe.rotation.y = .6; pipe.position.set(-5.5, .45, -4); g.add(pipe);
   // the countdown board on two legs, facing the Man
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 420; C.boardCtx = cv.getContext('2d');
   C.boardTex = new THREE.CanvasTexture(cv); C.boardTex.colorSpace = THREE.SRGBColorSpace;
   C.board = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.7), new THREE.MeshStandardMaterial({ map: C.boardTex, emissive: 0xffffff, emissiveMap: C.boardTex, emissiveIntensity: .9 }));
-  C.board.position.set(0, 5.2, 30); g.add(C.board);
+  C.board.position.set(0, 5.2, 30); g.add(C.board); if (!OLD) dress(g);
   const back = new THREE.Mesh(new THREE.BoxGeometry(9.4, 4, .3), paint); back.position.set(0, 5.2, 29.8); g.add(back);
   for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.3, 3.4, .3), steel); leg.position.set(s * 3.8, 1.7, 29.8); g.add(leg); }
   drawBoard(EVERY);

@@ -29,8 +29,10 @@ export const M_ = {
 export const CREAM = [0xf8ecd4, 0xf4e0c6, 0xeef0ea, 0xf6e6dc, 0xefe4c4], BRIGHT = [0xff5a9e, 0x18b3c4, 0xffb52e, 0xff6b35, 0x8a5cff, 0x2fbf8a, 0xe03a4a, 0x2f7fd6], DEEP = [0x8e2a5c, 0x1d5f7a, 0x9a4a1c, 0x5a3a9a, 0x24704e, 0xa82f3a];
 const TIMBER = 0x9a6a3e, DARK = 0x6b4630, ROPE = 0xe8dcc0, WARM = 0xffb35a, INSIDE = 0xff9a4a;
 const of = (r, a) => a[Math.floor(r() * a.length) % a.length], low = () => q().level === 0;
+// far away only the cloth is left: poles, frames and struts (userData.lod = 'mid') are thinner than a pixel past 220 m
+const shell = (s, into) => { const old = into.children.length; s.build(into); const L = into.children.slice(old).filter(m => m.isMesh && [2, 4, 6].includes(m.material.userData.fam)); if (!L.length || L.length === into.children.length - old) return into; const g = new THREE.Group(); g.userData.lod = 'mid'; g.add(...L); into.add(g); return into; };
 // two layers: s = what you see from far (casts shadows), f = the small parts
-function two(fn) { const s = new Shape(), f = new Shape(); fn(s, f); const g = s.build(new THREE.Group()); if (f.B.size) { const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; g.add(k); } return g; }
+function two(fn) { const s = new Shape(), f = new Shape(); fn(s, f); const g = shell(s, new THREE.Group()); if (f.B.size) { const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; g.add(k); } return g; }
 let count = 0; const next = () => rng(hash(++count, 77));
 
 // ---------------------------------------------------------------- parts
@@ -202,7 +204,7 @@ export function walkIn(kind, o, shell) {
   if (!low()) rug(f, 0, dz + .75, 1.35, .8, 0, accent, 0xfbeed2, mixHex(accent, 0x301028, .5));
   finish(s, f, shell);
 }
-function finish(s, f, shell) { s.build(shell); if (f.B.size) { const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; shell.add(k); } }
+function finish(s, f, into) { shell(s, into); if (f.B.size) { const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; into.add(k); } }
 // the Moroccan tent: tents.js draws the patterned walls, this is everything else
 export function moroccan(o, shell) {
   const s = new Shape(), f = new Shape(), { hw, hd, wallH: W, peak: T, color, door: D } = o, a = M_.cloth(color), b = M_.cloth(mixHex(color, 0xf6d9a0, .8)), gold = M_.paint(0xe0a83a), wood = M_.wood(DARK), X = hw + .32, Z = hd + .34, yE = W - .14, n = 10;
@@ -245,5 +247,12 @@ function ramp({ len, h, w, c }) {
 }
 function post() { const s = new Shape(); s.bar(M_.wood(0x7a5a3c), [0, 0, 0], [.03, 1.42, 0], .1, .075, 5, 1); s.bar(M_.paint(0xff7a2e), [.02, 1.12, 0], [.025, 1.26, 0], .1, .095, 5); return s.build(); }
 
-const KINDS = { hexayurt, tent, dome, shade, flag, lampPost, potty, post, ramp, car: o => CAR.make(o.type, o) };
+// a burn barrel on bricks, hearts of glow cut in its side (the flames are the game's own)
+function barrel() {
+  const h = next(), c = of(h, DEEP); return two((s, f) => {
+    s.lathe(M_.paint(c), [[.4, .1], [.47, .3], [.47, .78], [.42, .95]], 10, 0, 0, 0, false); s.lathe(M_.light(0xff7a2e, .8), [[.41, .9], [0, .92]], 10); for (const y of [.3, .74]) s.lathe(M_.metal(0x4a3a34), [[.47, 0], [.51, .03], [.47, .07]], 10, 0, y, 0);
+    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; f.disc(M_.light(0xffa03a, .9), frame(Math.sin(a) * .465, 0, Math.cos(a) * .465, a), 0, .56, .08, .012, 6, .11); } for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + .4; f.box(M_.paint(0xb5653a), .26, .14, .2, Math.sin(a) * .36, .07, Math.cos(a) * .36, .02, a); }
+  });
+}
+const KINDS = { barrel, hexayurt, tent, dome, shade, flag, lampPost, potty, post, ramp, car: o => CAR.make(o.type, o), plane: o => CAR.plane(o) };
 export function make(kind, o) { return OLD || !H || !KINDS[kind] ? null : KINDS[kind](o || {}); }

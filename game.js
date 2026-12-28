@@ -282,9 +282,9 @@ function floatAttr(a){const n=a.count,s=a.itemSize,out=new Float32Array(n*s);for
 // number of draw calls; neon gets the same treatment and stays on the night glow ramp (neonMats).
 // Tiers (userData.lod on a placed group): 'far' = landmarks and art, never distance culled; 'big' = camp
 // structures; 'small' = decor, clutter and tent interiors (no shadows, culled close).
-const BAKE_CELL=80,baked=[];const LOD_D={big:700,small:150,inner:60};
+const BAKE_CELL=80,baked=[];const LOD_D={big:700,mid:220,small:150,inner:60};
 const _bkC=new THREE.Vector3(),_bkB=new THREE.Box3();
-function bakeTier(o,root){for(let q=o;q&&q!==root;q=q.parent)if(q.userData&&q.userData.lod)return q.userData.lod;return 'big';}
+function bakeTier(o,root){let t=null;for(let q=o;q&&q!==root;q=q.parent){const l=q.userData&&q.userData.lod;if(l&&(!t||t==='mid'&&(l==='small'||l==='inner')))t=l;}return t||'big';}   // poles and frames ('mid') of something small go when the small thing goes
 const unifiedMats=new Map();const glowMats=new Set(); // tent canvas: emissive follows the night (see envUpdate)
 function unifiedMat(m){
   if(!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.map||m.normalMap||m.roughnessMap||m.metalnessMap||m.emissiveMap||m.alphaMap||m.aoMap||m.lightMap||m.bumpMap||m.displacementMap||m.envMap)return null;
@@ -733,7 +733,7 @@ function tentSize(kind){
   if(kind==='moroccan'){const hw=R(3,3.5),hd=R(2.5,2.9);return{opts:{hw,hd},along:hw,R:Math.hypot(hw,hd)};}
   const r=kind==='bell'?R(3.1,3.8):kind==='yurt'?R(3.4,4.2):R(3,3.5);return{opts:{R:r},along:r+(kind==='bell'?1:0),R:r+(kind==='bell'?1:0)};
 }
-function burnBarrel(){const g=new THREE.Group();g.add(M(G.cyl,mat(0x5a3a28,{roughness:.8,metalness:.4}),.45,.95,.45,0,.48,0),M(G.cone6,neon(0xff6b35,.9),.32,.55,.32,0,1.15,0),M(G.cone6,neon(0xffd23f,.7),.18,.4,.18,.06,1.25,.04));return{g,obs:[[0,0,.55]]};}
+function burnBarrel(){const g=new THREE.Group();g.add(GX.KIT&&GX.KIT.make('barrel')||M(G.cyl,mat(0x5a3a28,{roughness:.8,metalness:.4}),.45,.95,.45,0,.48,0),M(G.cone6,neon(0xff6b35,.9),.32,.55,.32,0,1.15,0),M(G.cone6,neon(0xffd23f,.7),.18,.4,.18,.06,1.25,.04));return{g,obs:[[0,0,.55]]};}
 function walkInSign(tex){const g=new THREE.Group();const pm=mat(0x5b4632);g.add(M(G.box,pm,.2,4,.2,-2.6,2,0),M(G.box,pm,.2,4,.2,2.6,2,0));const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));sg.position.y=3.6;g.add(sg);return{g,obs:[[-2.6,0,.3],[2.6,0,.3]]};}
 function buildWalkIn(){
   if(!TENTMOD)return;
@@ -1108,13 +1108,17 @@ function bikeShape(parts){const geos=parts.map(([geo,sx,sy,sz,x,y,z,rx,ry,rz])=>
 function bikeRest(n1,n2,basket){
   const key=n1+'|'+n2+'|'+basket;let geo=BIKE.rest.get(key);if(geo)return geo;
   let b=BIKE.base[basket];
-  if(!b){const tyre=new THREE.TorusGeometry(.33,.045,8,24),ring=new THREE.TorusGeometry(.25,.018,6,24),H=Math.PI/2;
+  if(!b){const OL=LOOKS.OLD,tyre=OL?new THREE.TorusGeometry(.33,.045,8,24):new THREE.TorusGeometry(.33,.062,5,14),ring=OL?new THREE.TorusGeometry(.25,.018,6,24):new THREE.TorusGeometry(.245,.028,3,14),H=Math.PI/2;
     const parts=[[tyre,1,1,1,0,.36,-.55,0,H],[ring,1,1,1,0,.36,-.55,0,H],[tyre,1,1,1,0,.36,.55,0,H],[ring,1,1,1,0,.36,.55,0,H],[G.box,.22,.06,.32,0,.86,-.1],[G.cyl,.025,.62,.025,0,1.0,.45,0,0,H]];
-    if(basket)parts.push([G.box,.36,.25,.28,0,.75,.62]);
-    b=BIKE.base[basket]=bikeShape(parts);tyre.dispose();ring.dispose();}
+    // the new look: fat tyres, a round fur seat, soft grips, a big round lamp, a basket with flowers
+    const bl=OL?null:new THREE.IcosahedronGeometry(1,1),bb=OL?null:new THREE.CylinderGeometry(1,.8,1,8);
+    if(!OL){for(const q of[bl,bb])if(!q.index)q.setIndex([...Array(q.attributes.position.count).keys()]);parts[4]=[bl,.17,.09,.25,0,.88,-.1];parts[5]=[G.cyl6||G.cyl,.035,.62,.035,0,1.0,.45,0,0,H];parts.push([bl,.09,.09,.08,0,.92,.6],[bl,.1,.055,.055,.29,1.0,.45],[bl,.1,.055,.055,-.29,1.0,.45]);}
+    if(basket)parts.push(...(OL?[[G.box,.36,.25,.28,0,.75,.62]]:[[bb,.23,.24,.18,0,.72,.72],[bl,.1,.08,.1,-.1,.88,.7],[bl,.1,.08,.1,.09,.87,.76],[bl,.08,.07,.08,.02,.9,.66]]));
+    b=BIKE.base[basket]=bikeShape(parts);tyre.dispose();ring.dispose();if(bl){bl.dispose();bb.dispose();}}
   // tyre, neon ring, tyre, neon ring, seat, chrome handlebar, basket: the old materials' color, roughness, metal and glow
   const tyre={color:new THREE.Color(0x1b1b1b),roughness:.9,metalness:0},ring=c=>({color:new THREE.Color(c).multiplyScalar(.25),roughness:.35,metalness:0,neon:new THREE.Color(c)});
   const L=[tyre,ring(n1),tyre,ring(n2),tyre,{color:new THREE.Color(0xdddddd),roughness:.15,metalness:1},{color:new THREE.Color(0x6b4f3a),roughness:.85,metalness:0}];
+  if(!LOOKS.OLD){const so=(c,r=.9)=>({color:new THREE.Color(c),roughness:r,metalness:0}),fur=so(n1);fur.color.lerp(new THREE.Color(0xffffff),.35);L.splice(4,3,fur,{color:new THREE.Color(0xe8e0d4),roughness:.4,metalness:.7},{color:new THREE.Color(0xffc878),roughness:.4,metalness:0,neon:new THREE.Color(0xffb45a).multiplyScalar(.8)},fur,fur,so(0xc98a4a),so(0xff5a9e),so(0xffc23d),so(0xfff4e0));}
   geo=new THREE.BufferGeometry();geo.setIndex(b.g.index);for(const k of['position','normal'])geo.setAttribute(k,b.g.attributes[k]);geo.boundingSphere=b.g.boundingSphere;
   BIKE.mat=FU.finish(geo,b.n.map((n,i)=>Object.assign({n},L[i])));
   BIKE.rest.set(key,geo);return geo;
@@ -1122,7 +1126,7 @@ function bikeRest(n1,n2,basket){
 function buildBike(color){
   // the same random draws in the same order as the old twelve-mesh bike (two neon wheel colors, then the basket), so the city is unchanged
   const n1=pick(NEONS),n2=pick(NEONS),basket=rnd()<.6;
-  if(!BIKE.frame){const bar=(y0,z0,y1,z1)=>{const len=Math.hypot(y1-y0,z1-z0);return[G.cyl,.03,len,.03,0,(y0+y1)/2,(z0+z1)/2,Math.atan2(z1-z0,y1-y0)];};
+  if(!BIKE.frame){const BR=LOOKS.OLD?.03:.05,bar=(y0,z0,y1,z1)=>{const len=Math.hypot(y1-y0,z1-z0);return[G.cyl,BR,len,BR,0,(y0+y1)/2,(z0+z1)/2,Math.atan2(z1-z0,y1-y0)];};
     BIKE.frame=bikeShape([bar(.36,-.55,.8,-.05),bar(.36,.55,.95,.45),bar(.8,-.05,.95,.45),bar(.36,-.05,.8,-.05),bar(.36,-.05,.36,-.55)]).g;}
   let fm=BIKE.fm.get(color);if(!fm)BIKE.fm.set(color,fm=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.35}));
   const g=new THREE.Group();g.add(new THREE.Mesh(BIKE.frame,fm),new THREE.Mesh(bikeRest(n1,n2,basket?1:0),BIKE.mat));
@@ -3033,6 +3037,7 @@ function updateClouds(day,dusk,dust){if(!cloudMesh)return;const u=cloudMesh.mate
 
 // ================= airplane, airport =================
 function buildPlane(){
+  const kp=GX.KIT&&GX.KIT.make('plane');if(kp)return{g:kp,prop:kp.userData.prop};
   const g=new THREE.Group();const white=mat(0xf2f0ea,{roughness:.35,metalness:.25}),red=mat(0xc8463a,{roughness:.4}),dark=mat(0x22262c,{roughness:.15,metalness:.3}),blk=mat(0x161616);
   const f=M(G.cyl,white,1.3,13,1.3,0,2.4,0);f.rotation.x=Math.PI/2;g.add(f);
   const nose=M(G.cone6,white,1.3,2.6,1.3,0,2.4,7.8);nose.rotation.x=Math.PI/2;g.add(nose);

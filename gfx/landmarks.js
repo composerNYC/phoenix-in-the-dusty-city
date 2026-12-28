@@ -7,6 +7,7 @@
 // Center Camp's roof runs from 7 m at r 25 to 13 m in the middle.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { OLD, q } from './look.js?v=4';
+import * as LF from './lightfield.js?v=3';
 import { Shape, rng, hash, frame, on, archPts, TAU } from './shapes.js?v=1';
 import { M_, flagMesh, lantern, rug, mixHex, BRIGHT, CREAM, guy } from './campkit.js?v=1';
 
@@ -123,8 +124,8 @@ export function temple(ctx) {
 }
 
 // ---------------------------------------------------------------- Center Camp: a big top in two colours
-export function centerCamp() {
-  if (OLD) return null;
+export function centerCamp(ctx) {
+  if (OLD) return null; LF.add(ctx.CENTER.x, ctx.CENTER.z, 0xffb35a, 27, .5);   // the lanterns under the roof
   const g = new THREE.Group(), s = new Shape(), f = new Shape(), n = 18, wood = M_.wood(0x9a6a3e), A = M_.cloth(0xe8584a), B = M_.cloth(0xfbeed2), C = M_.cloth(0x1fa3b4), gold = M_.paint(0xffb52e), W = 36;
   const top = (u, r) => { const a = u * TAU, t = (25 - r) / 25, k = Math.cos(u * TAU * n) * .5 + .5; return [Math.cos(a) * r, 7 + 6 * t - Math.sin(t * Math.PI) * .35 - (1 - k) * .28 * Math.min(1, r / 12), Math.sin(a) * r]; }, S = [25, 17, 8.5, 2.2];
   // cloth in gores, swagged between the posts; a blue ring round the crown

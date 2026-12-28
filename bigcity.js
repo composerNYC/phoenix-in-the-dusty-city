@@ -507,10 +507,10 @@ export function initFar(me, walkers) {
   }
 }
 // the static tiles of the old city, the same way: per 80 m cell, everything but the small clutter in two or three meshes
-let bakedRef = null;
+let bakedRef = null; const NEARBY = { small: 1, inner: 1, mid: 1 };   // tiers that are gone before a stand-in comes on: poles and frames (mid), tent insides, clutter
 export function initTiles(baked) {
   bakedRef = baked;
-  const by = new Map(); for (const b of baked) { const k = b.cell = Math.floor(b.c.x / 80) + ':' + Math.floor(b.c.z / 80); if (b.tier === 'small' || !b.m.isMesh) continue; let l = by.get(k); if (!l) by.set(k, l = []); l.push(b); }
+  const by = new Map(); for (const b of baked) { const k = b.cell = Math.floor(b.c.x / 80) + ':' + Math.floor(b.c.z / 80); if (NEARBY[b.tier] || !b.m.isMesh) continue; let l = by.get(k); if (!l) by.set(k, l = []); l.push(b); }
   for (const [cell, l] of by) {
     if (l.length < 4) continue; const c = new THREE.Vector3(); for (const b of l) c.add(b.c); c.divideScalar(l.length); const px = new THREE.Group(); px.position.copy(c); px.userData.tile = true;
     for (const p of flatten(l.map(b => b.m), 2, false, 200)) { p.g.translate(-c.x, -c.y, -c.z); p.g.computeBoundingSphere(); drop(p.g); const o = new THREE.Mesh(p.g, p.m); px.add(o); }
@@ -520,7 +520,7 @@ export function initTiles(baked) {
 // fuse.js has merged the tiles since: these are the meshes to switch off when a stand-in is on
 export function linkTiles(baked) {
   const by = new Map(); for (const e of groups) if (e.cell) by.set(e.cell, e);
-  for (const b of baked) { const e = b.tier !== 'small' && b.m.isMesh && by.get(b.cell); if (e) e.list.push(b.m); }
+  for (const b of baked) { const e = !NEARBY[b.tier] && b.m.isMesh && by.get(b.cell); if (e) e.list.push(b.m); }
 }
 // Building a shader takes a third of a second, and the first look at a new corner of the city can need a dozen. So the graphics
 // card gets all of them at once just before the first picture, and works through them side by side.
@@ -883,5 +883,5 @@ export const prompt = () => { const a = X && nearAction(); return a ? a.prompt()
 export function interact() { const a = X && nearAction(); if (!a) return false; a.act(); return true; }
 export const RINGS = STREETS.map(s => s[1]);   // radius of every ring street
 // every tent of the Giant City, for the lights of the night: fn(x, z, colour)
-export function eachTent(fn) { for (let i = 0; i < nTents; i++) fn(iX[i], iZ[i], PAL[iCol[i]]); }
+export function eachTent(fn) { for (let i = 0; i < nTents; i++) { const d = OLD_LOOK ? 0 : kits[iKit[i]].foot * .95; fn(iX[i] + iS[i] * d, iZ[i] + iC[i] * d, PAL[iCol[i]]); } }
 export const _test = { groups, kits, tiles, PL, at, STATIONS, actions, chests, dyn, RL, get n() { return { nTents, N, spare, tiles: tiles.size, cells: cells.size }; }, tent: i => ({ x: iX[i], z: iZ[i], T: tentOf(i) }) };
