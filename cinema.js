@@ -15,7 +15,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 let X = null;
-import { OLD } from './gfx/look.js?v=5';
+import { OLD, SAFE } from './gfx/look.js?v=5';
 import * as LF from './gfx/lightfield.js?v=4';
 import { slabs, turn, tube, pleats, painted, merge as bits } from './gfx/placekit.js?v=2';
 
@@ -846,7 +846,7 @@ export function update(dt) {
     sb.userData.base.forEach((b, i) => sb.setColorAt(i, c.copy(b).multiplyScalar(k))); sb.instanceColor.needsUpdate = true;
   }
   const playing = S.mode === 'video' ? !!(S.vEl && !S.vEl.paused) : !S.paused;
-  parts.beam.visible = n > .05 && playing; if (parts.beam.visible) { parts.beam.material.opacity = (.05 + .008 * Math.sin(now * .013) * Math.sin(now * .0071)) * n * (OLD ? 1 : 3.2); if (!OLD) parts.beam.material.uniforms.t.value = now * .001; }
+  parts.beam.visible = n > .05 && playing; if (parts.beam.visible) { parts.beam.material.opacity = (OLD ? .05 + .008 * Math.sin(now * .013) * Math.sin(now * .0071) : .05 * SAFE.flame(now * .001, .14, 5)) * n * (OLD ? 1 : 3.2); if (!OLD) parts.beam.material.uniforms.t.value = now * .001; }
   if (parts.night) for (const f of parts.night) f(n);
   parts.lens.material.color.setScalar(playing ? 1.6 : .3);
   for (const s of [-1, 1]) if (parts['reel' + s] && playing) parts['reel' + s].rotation.x += rdt * 2.4 * s;

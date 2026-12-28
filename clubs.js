@@ -363,7 +363,7 @@ function show(c) {
     // three neon rings over the floor that rise and tilt with the music
     c.rings = [4.6, 3.2, 1.8].map((r, i) => { const m = new THREE.MeshBasicMaterial({ color: cols[i].clone(), fog: false }); const t = new THREE.Mesh(new THREE.TorusGeometry(r, .07, 6, 6), m); t.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(t); h.position.set(0, 5.4 - i * .2, FLOOR.z); g.add(h); return { h, m, i }; });
   }
-  c.conf = points(g, CONF, .22); c.conf.pts.visible = false; c.conf.v = new Float32Array(CONF * 3); c.conf.t = 0;
+  if (CONF_OLD) { c.conf = points(g, CONF, .22); c.conf.pts.visible = false; c.conf.v = new Float32Array(CONF * 3); c.conf.t = 0; }
 }
 function points(g, n, size) {
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -418,7 +418,7 @@ export function update(dt) {
         D.pos[i * 3] = dx * t; D.pos[i * 3 + 1] = by + y * t; D.pos[i * 3 + 2] = bz + dz * t; }
       D.geo.attributes.position.needsUpdate = true; D.geo.attributes.color.needsUpdate = true; D.pts.material.opacity = .55 + .35 * pulse;
     }
-    const F = c.conf; if (F.t > 0) { F.t -= dt; for (let i = 0; i < CONF; i++) { const k = i * 3; if (F.pos[k + 1] < .1) continue; F.pos[k] += (F.v[k] + Math.sin(F.t * 4 + i) * .7) * dt; F.pos[k + 1] = Math.max(.09, F.pos[k + 1] + F.v[k + 1] * dt); F.pos[k + 2] += F.v[k + 2] * dt; } F.geo.attributes.position.needsUpdate = true; F.pts.material.opacity = clamp(F.t, 0, 1); if (F.t <= 0) F.pts.visible = false; }
+    const F = c.conf; if (F && F.t > 0) { F.t -= dt; for (let i = 0; i < CONF; i++) { const k = i * 3; if (F.pos[k + 1] < .1) continue; F.pos[k] += (F.v[k] + Math.sin(F.t * 4 + i) * .7) * dt; F.pos[k + 1] = Math.max(.09, F.pos[k + 1] + F.v[k + 1] * dt); F.pos[k + 2] += F.v[k + 2] * dt; } F.geo.attributes.position.needsUpdate = true; F.pts.material.opacity = clamp(F.t, 0, 1); if (F.t <= 0) F.pts.visible = false; }
     // people
     if (!decks) X.animPerson(c.dj, 'dance', dt * .9, 0); for (const s of c.staff) X.animPerson(s, 'idle', dt, 0);
     c.regulars.forEach((r, i) => {
