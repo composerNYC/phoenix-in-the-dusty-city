@@ -215,14 +215,14 @@ Reviewed 2026-12-17: all 299 photos (looked at every one), all 157 3D models (bu
 
 51. **MED** · **art-pic-harlequin (3D)**
    - Problem: Spins all the way round; the back of the alcove is plain black, so half the time the card shows a black tombstone.
-   - Fix: Add `"yaw": 0, "swing": 0.7` to its `model` (✔ checked: yaw 0 is the front, harlequin on his drum), like the other one-sided Picasso pieces.
+   - Fix: Add `"yaw": 0, "swing": 0.7` to its `model` (✔ checked: yaw 0 is the front, harlequin on his drum), like the other one-sided Mirror Canyon pieces.
 
 52. **LOW** · **place-ranger-outpost · secret-lemon · mission-mesa · place-search-towers · ranger-search-tower (3D)**
    - Problem: Small in the frame: the tall radio mast and the searchlight cable stretch the box.
    - Fix: `"fit": 1.25` on those five models. Not more: I tried 1.6–1.7 and the awning/table and the tower’s feet get cropped, because `fit` zooms on the middle of the height. (A real fix is a page option to aim lower; not needed now.)
 
 53. **LOW** · **mission-artcar · mission-parade · job-shuttle · style-artcars (3D)**
-   - Problem: All four show the Infinity Pumpkin, which is also the hero at the top: five pumpkins.
+   - Problem: All four show the Lantern Gourd, which is also the hero at the top: five pumpkins.
    - Fix: `mission-artcar` → `"model": {"mod":"artcars.js","list":"ART_CAR_TYPES","type":"sunflower"}` · `mission-parade` → `"model": {"mod":"artcars.js","list":"ART_CAR_TYPES","type":"harlequin"}` · `job-shuttle` → `"model": {"mod":"artcars.js","list":"ART_CAR_TYPES","type":"starry"}`. Keep the pumpkin for the style card.
 
 54. **LOW** · **fort-jet-* (6 cards)**
@@ -230,7 +230,7 @@ Reviewed 2026-12-17: all 299 photos (looked at every one), all 157 3D models (bu
    - Fix: Add to each `about`: “All six Glitter Eagles look alike; only the name on the side changes.”
 
 55. **LOW** · **3D overall**
-   - Problem: All 157 models build (0 failures, 0 console errors); art cars, blasters, Fort Confetti, Dalí, walkers, tents, gliders, UFO and rocket are sharp, centred and well lit. Nothing else tiny, cropped or wrong.
+   - Problem: All 157 models build (0 failures, 0 console errors); art cars, blasters, Fort Confetti, dream sculptures, walkers, tents, gliders, UFO and rocket are sharp, centred and well lit. Nothing else tiny, cropped or wrong.
    - Fix: None.
 
 56. **MED** · **places · streets (place-addresses)**

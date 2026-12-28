@@ -1,8 +1,9 @@
 // Phoenix in the Dusty City — side stories S44–S57 (STORY.md), objectives 49–62 in the game, after the story ends.
 // friday.js runs them (see missionkit.js). Every one is its own small game: rollers, a trail, a surf ride, a breathing game, and so on.
+import { SAFE } from './gfx/look.js?v=3';
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, ringFlat, person, act, look, follow, GRAYSON,
-  flyThrough, pickups, left, nearestLeft, tip, ask, later, prize, cheer, shove, storm, calmSky } from './missionkit.js?v=2';
-import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=5';
+  flyThrough, pickups, left, nearestLeft, tip, ask, later, prize, cheer, shove, storm, calmSky } from './missionkit.js?v=3';
+import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=6';
 
 export const IDS = ['dots', 'figures', 'greatwave', 'scream', 'cranes', 'devilking', 'rex', 'bones', 'pancakes', 'dance', 'boxes', 'parade', 'balloons', 'photo'];
 const DAY = 'Side story';
@@ -162,7 +163,7 @@ function buildDance() {
 function newSeq() { const s = S(), n = LENS[got().length] || 6; s.seq = []; while (s.seq.length < n) { const q = Math.floor(Math.random() * 4); if (q !== s.seq[s.seq.length - 1]) s.seq.push(q); } s.mode = 'show'; s.k = 0; s.t = -.8; }
 function flashPad(i, d = .45) { const q = S().pads[i]; q.lit = d; X().sfx.tone(PADS[i][3], .3, 'triangle', .18); }
 function tickDance(dt) {
-  const s = S(), f = P().pos; if (!s.pads) return; act(s.mute, dt, s.mode === 'off' ? 'idle' : 'dance'); for (const q of s.pads) { q.lit = Math.max(0, q.lit - dt); q.o.material.emissiveIntensity = q.lit > 0 ? 1.6 : .15; q.o.position.y = q.lit > 0 ? .14 : .07; }
+  const s = S(), f = P().pos; if (!s.pads) return; act(s.mute, dt, s.mode === 'off' ? 'idle' : 'dance'); for (const q of s.pads) { q.lit = Math.max(0, q.lit - dt); q.o.material.emissiveIntensity += ((q.lit > 0 ? SAFE.amount(1.45) + .15 : .15) - q.o.material.emissiveIntensity) * (1 - Math.exp(-dt * 14)); q.o.position.y = q.lit > 0 ? .14 : .07; }
   if (s.mode === 'off') return; if (d2(s.mid, f) > 40) { s.mode = 'off'; X().toast('Mr. Mute stops and waits for you.'); return; } const now = f.y < 1 && onFoot() ? s.pads.findIndex(q => d2(q.pos, f) < 1.5) : -1; s.t += dt;
   if (s.mode === 'show') { const k = Math.floor(s.t / .75); if (s.t >= 0 && k >= s.k && s.k < s.seq.length) { flashPad(s.seq[s.k]); s.k++; } if (s.k >= s.seq.length && s.t > s.seq.length * .75 + .3) { s.mode = 'play'; s.k = 0; s.on = now; X().floatText('Your turn!'); } }
   else if (s.mode === 'play') { if (now !== s.on) { s.on = now; if (now >= 0) { if (now === s.seq[s.k]) { flashPad(now); s.k++; if (s.k >= s.seq.length) { got().push(got().length); K.saveSoon(); X().sfx.chime(); cheer(s.mid, 3); if (got().length >= 4) { s.mode = 'off'; F().st = 1; } else { X().stuntText('Perfect!', `${got().length} of 4. The next one is longer.`); newSeq(); s.t = -2; } } } else { X().sfx.tone(130, .4, 'sawtooth', .09); X().floatText('Oops! Watch again.'); s.mode = 'show'; s.k = 0; s.t = -1.4; } } } }

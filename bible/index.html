@@ -111,7 +111,7 @@ footer{color:var(--soft);font-size:14px}
       <p class="newhere">New here? Start with <a href="#howto">How it works</a>, then come back to the missions.</p>
       <div class="tiles" id="tiles"></div>
     </div>
-    <div class="stage"><div class="view" id="heroView"><div class="wait">Building the Infinity Pumpkin…</div><span class="hint">Drag to turn</span></div></div>
+    <div class="stage"><div class="view" id="heroView"><div class="wait">Building the Lantern Gourd…</div><span class="hint">Drag to turn</span></div></div>
   </div>
 </header>
 <nav class="chap" aria-label="Chapters"><div class="scroll" id="nav"></div></nav>
@@ -152,7 +152,6 @@ ${c.where ? `<p><span class="lab">Where:</span> <span class="where">${esc(c.wher
 ${c.reward ? `<p><span class="lab">You get:</span> <b>${esc(c.reward)}</b></p>` : ''}
 ${c.model && c.model.gun ? `<button class="btn" type="button" data-fire="${MODELS.length - 1}">Fire</button>` : ''}
 ${c.see && c.see.length ? `<p class="see">See ${c.see.map(x => `<a href="#${esc(x.id)}">${esc(x.label || x.id)}</a>`).join(' · ')}</p>` : ''}
-${c.dev ? `<p class="dev">For Chase: <b>${esc(String(c.dev).split(' · ')[0])}</b>${String(c.dev).includes(' · ') ? ' · ' + esc(String(c.dev).split(' · ').slice(1).join(' · ')) : ''}</p>` : ''}
 </div></article>`;
 }
 
@@ -204,7 +203,9 @@ async function startGL() {
   const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(40,16,8,.55)'); g.addColorStop(1, 'rgba(40,16,8,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mods = {};
-  const mod = name => mods[name] || (mods[name] = import(`./mod/${name}`));
+  // the game starts the art builders once before it uses them (their paints and glow); here the page has to
+  const START = ['initArtCars', 'initArtCars2', 'initDali', 'initMasters'];
+  const mod = name => mods[name] || (mods[name] = import(`./mod/${name}`).then(m => { for (const k of START) if (m[k]) m[k](); return m; }));
   const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
 
   const views = [];

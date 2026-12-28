@@ -560,7 +560,7 @@ export function buildStadium(opts = {}) {
     // Phoenix can play too: run into the ball to kick it
     S.playerCool -= dt;
     if (pl && pl.onFoot && S.phase !== 'goal') {
-      const dx = ball.p.x - pl.x, dz = ball.p.z - pl.z, d = Math.hypot(dx, dz);
+      const dx = ball.p.x - pl.x, dz = ball.p.z - pl.z, d = Math.hypot(dx, dz) || 1e-4;   // never 0: a NaN kick stuck in the ball for good
       if (d < BALL_R + 0.75 && S.playerCool <= 0) {
         const ps = Math.hypot(pl.vx, pl.vz);
         let kx = dx / d, kz = dz / d;

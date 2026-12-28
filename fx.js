@@ -4,9 +4,9 @@
 //  - stylized rim light: a soft sky-colored edge on characters, cars and art, masked off flat ground
 // All values live in shared uniform objects (FX), updated once per frame by the game.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { AIR, OLD } from './gfx/look.js?v=2';
-import * as SHADE from './gfx/shade.js?v=1';
-import { famOf } from './gfx/surface.js?v=1';
+import { AIR, OLD } from './gfx/look.js?v=3';
+import * as SHADE from './gfx/shade.js?v=2';
+import { famOf } from './gfx/surface.js?v=2';
 
 export const FX = {
   fxSunDir: { value: new THREE.Vector3(0, 1, 0) },   // normalized, world space
@@ -85,7 +85,7 @@ export function installFX() {
     vec3 fxUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
     float fxUpness = dot( geometryNormal, fxUp );
     float fxF = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), fxRimPow );
-    reflectedLight.indirectDiffuse += fxRim * fxF * smoothstep( 0.85, 0.35, fxUpness ) * ( 0.35 + 0.65 * diffuseColor.rgb );
+    reflectedLight.indirectDiffuse += fxRim * fxF * ( 1. - smoothstep( 0.35, 0.85, fxUpness ) ) * ( 0.35 + 0.65 * diffuseColor.rgb );
   }
 #endif`;
   C.lights_pars_begin = C.lights_pars_begin + `
@@ -193,8 +193,8 @@ vec3 starryNight(vec3 d, float tm){
   }
   vec3 md = normalize(vec3(-.62, .5, .6));   // the crescent moon, top right of the painting
   float lm = acos(clamp(dot(d, md), -1., 1.)), lc = acos(clamp(dot(d, normalize(md + vec3(.03, .012, -.02))), -1., 1.));
-  col = mix(col, vec3(1., .78, .25), clamp(exp(-lm / .06) * .8 + (sin(lm * 160. - tm * 2.) * .5 + .5) * smoothstep(.13, .05, lm) * .25, 0., 1.));
-  col += vec3(1., .86, .3) * smoothstep(.042, .036, lm) * smoothstep(.03, .04, lc) * 1.8;
+  col = mix(col, vec3(1., .78, .25), clamp(exp(-lm / .06) * .8 + (sin(lm * 160. - tm * 2.) * .5 + .5) * (1. - smoothstep(.05, .13, lm)) * .25, 0., 1.));
+  col += vec3(1., .86, .3) * (1. - smoothstep(.036, .042, lm)) * smoothstep(.03, .04, lc) * 1.8;
   return col * mix(.3, 1.1, smoothstep(.0, .5, sunVis * (1. - uNight)));   // darker at night, so the bloom keeps the stars, not the whole sky
 }
 void main(){
@@ -209,7 +209,7 @@ void main(){
   float band = exp(-max(h, 0.0) * 5.0);
   c += uDusk * band * (az * az * az * vec3(1.0, 0.38, 0.1) * 1.1 + (1.0 - az) * vec3(0.30, 0.14, 0.34) * 0.45);
   c += uDusk * (1.0 - az) * exp(-abs(h - 0.1) * 14.0) * vec3(0.55, 0.26, 0.42) * 0.55;
-  c = mix(c, below, smoothstep(0.0, -0.06, h));
+  c = mix(c, below, (1. - smoothstep(-0.06, 0.0, h)));
   // sun glow layers + disc
   c += sunCol * (pow(sd, 3.0) * 0.14 + pow(sd, 24.0) * 0.35 + pow(sd, 300.0) * 1.4) * sunVis;
   c += sunCol * smoothstep(0.99955, 0.9997, sd) * 30.0 * sunVis * step(-0.02, h);

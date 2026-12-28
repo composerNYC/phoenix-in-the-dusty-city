@@ -1,7 +1,9 @@
-// masters.js — giant walk-in installations after Monet, Van Gogh, Picasso & Dalí for "Phoenix in the Dusty City"
+// masters.js — the sculpture gardens of "Phoenix in the Dusty City": two after Monet and Van Gogh, two of our own
+// (THE MIRROR CANYON and THE CLOCKWORK ORCHARD; their piece ids and artist keys are old and stay, saves use them)
 // Every builder returns { g, obs, update(dt, t, ctx), height, title } (+ extras). g origin = ground centre, facing +Z.
-// Paintings become walkable 3D through procedural CanvasTextures: see paintTexture() / cubistMaskTexture().
+// Paintings become walkable 3D through procedural CanvasTextures: see paintTexture().
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import * as K from './artkit.js';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 
@@ -22,7 +24,7 @@ function defaultApi() {
   };
 }
 const A = () => API || (API = defaultApi());
-export function initMasters(api) { const d = defaultApi(); API = Object.assign(d, api || {}); if (!API.glowMap) API.glowMap = d.glowMap; }
+export function initMasters(api) { const d = defaultApi(); API = Object.assign(d, api || {}); if (!API.glowMap) API.glowMap = d.glowMap; K.initKit(API); }
 const mat = (c, o) => A().mat(c, o);
 const neon = (c, k) => A().neon(c, k);
 
@@ -106,13 +108,6 @@ function slab(pts, depth = .3, bevel = 0) {
 function ell(cx, cy, rx, ry, n = 14, a0 = 0) { const p = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; p.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return p; }
 // grow polygon about centroid (cheap outline offset for mostly-convex shapes)
 function grow(pts, d) { let cx = 0, cy = 0; for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= pts.length; cy /= pts.length; return pts.map(([x, y]) => { const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1; return [x + dx / l * d, y + dy / l * d]; }); }
-// Picasso plane: coloured slab with a thick black outline slab behind it
-function cubPlane(parent, pts, color, o = {}) {
-  const d = o.depth ?? .25, m = mtx(o.x || 0, o.y || 0, o.z || 0, o.rx || 0, o.ry || 0, o.rz || 0);
-  const a = M(slab(pts, d).applyMatrix4(m), typeof color === 'number' ? mat(color, { roughness: .7 }) : color, 1, 1, 1, 0, 0, 0, parent);
-  if (o.outline !== 0) M(slab(grow(pts, o.outline ?? .12), d * .8).translate(0, 0, -d * .2).applyMatrix4(m), mat(0x0d0d0f, { roughness: .6 }), 1, 1, 1, 0, 0, 0, parent);
-  return a;
-}
 function makeGlowSprite(color, scale) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: A().glowMap, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); s.scale.setScalar(scale); return s; }
 // textured material that can glow (emissiveMap = its own map) at night; updated through glowList
 function paintMat(tex, o = {}) {
@@ -143,7 +138,7 @@ const G = {
 };
 
 // ============================================================ painterly textures
-// Exported styles: 'vangogh' | 'monet' | 'picasso' | 'harlequin' | 'bluePeriod' | 'dali'.
+// Exported styles: 'vangogh' | 'monet'.
 // Extra internal variants (also accepted): vg: 'cypress','wheat','storm','sunbg','skin','coat','beard','straw','cobble','cafewall','seeds','vase'
 // monet: 'water','haystack','haystack2','meadow','dress','parasol','bridge'
 const TX = {};
@@ -206,134 +201,13 @@ function moPaint(x, S, rr, P, H = S) {
   }
   x.globalAlpha = 1;
 }
-// polygon split by a line through p with normal n
-function splitPoly(poly, px, py, nx, ny) {
-  const a = [], b = []; const s = (q) => (q[0] - px) * nx + (q[1] - py) * ny;
-  for (let i = 0; i < poly.length; i++) {
-    const p = poly[i], q = poly[(i + 1) % poly.length], sp = s(p), sq = s(q);
-    (sp >= 0 ? a : b).push(p);
-    if ((sp >= 0) !== (sq >= 0)) { const u = sp / (sp - sq); const m = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; a.push(m); b.push(m); }
-  }
-  return [a, b];
-}
-const PIC_COL = ['#d94a2b', '#f2c230', '#2b5fa8', '#f2ead8', '#3a8a5a', '#e88aa8', '#f08a2a', '#7a4fb0', '#8ac0e0'];
-function picPaint(x, S, rr, pal = PIC_COL, depth = 7) {
-  let polys = [[[0, 0], [S, 0], [S, S], [0, S]]];
-  for (let d = 0; d < depth; d++) {
-    const nx2 = []; for (const p of polys) { if (p.length < 3 || rr() < .15) { nx2.push(p); continue; } let cx = 0, cy = 0; for (const q of p) { cx += q[0]; cy += q[1]; } cx /= p.length; cy /= p.length; const a = rr() * PI; const [u, v] = splitPoly(p, cx + (rr() - .5) * S * .1, cy + (rr() - .5) * S * .1, Math.cos(a), Math.sin(a)); if (u.length > 2) nx2.push(u); if (v.length > 2) nx2.push(v); }
-    polys = nx2;
-  }
-  x.lineJoin = 'round';
-  for (const p of polys) { x.fillStyle = pal[Math.floor(rr() * pal.length)]; x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); }
-  for (let i = 0; i < 5; i++) { x.fillStyle = 'rgba(20,20,20,.9)'; x.beginPath(); x.arc(rr() * S, rr() * S, S * (.015 + rr() * .03), 0, TAU); x.fill(); }
-  x.strokeStyle = '#111'; x.lineWidth = S / 70;
-  for (const p of polys) { x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.stroke(); }
-  x.lineWidth = S / 110; for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(rr() * S, rr() * S, S * (.05 + rr() * .15), rr() * TAU, rr() * TAU + 1.5); x.stroke(); }
-}
-function harlequinPaint(x, S, rr) {
-  x.fillStyle = '#e8a6a0'; x.fillRect(0, 0, S, S);
-  const cols = ['#d84a5a', '#f2d27a', '#3f9a96', '#f4efe4', '#e07a3a', '#2a3a6a'], N = 6, w = S / N, h = S / N;
-  x.strokeStyle = '#1a1414'; x.lineWidth = S / 128;
-  for (let j = -2; j <= 2 * N + 1; j++) for (let i = -1; i <= N; i++) {
-    const cx = (i + .5) * w + (j & 1 ? w / 2 : 0), cy = j * h / 2; x.fillStyle = cols[((i * 2 + j * 3) % cols.length + cols.length) % cols.length];
-    x.beginPath(); x.moveTo(cx, cy - h / 2); x.lineTo(cx + w / 2, cy); x.lineTo(cx, cy + h / 2); x.lineTo(cx - w / 2, cy); x.closePath(); x.fill(); x.stroke();
-  }
-  for (let i = 0; i < S * 3; i++) { x.globalAlpha = .12; x.fillStyle = rr() < .5 ? '#fff' : '#600'; x.fillRect(rr() * S, rr() * S, 3, 1 + rr() * 4); } x.globalAlpha = 1;
-}
-function bluePaint(x, S, rr) {
-  const gr = x.createLinearGradient(0, 0, S * .3, S); gr.addColorStop(0, '#2c4f7c'); gr.addColorStop(.6, '#1b3358'); gr.addColorStop(1, '#13233f'); x.fillStyle = gr; x.fillRect(0, 0, S, S);
-  const pal = ['#1b2f5a', '#2a4a7a', '#3f6a9a', '#5f8ab0', '#16233f', '#7fa0c0', '#3a5f7a', '#9ab8c8'];
-  x.lineCap = 'round';
-  for (let i = 0; i < S * 3.5; i++) { const px = rr() * S, py = rr() * S, a = PI / 2 + (rr() - .5) * .5, l = S * (.02 + rr() * .06); x.globalAlpha = .25 + rr() * .4; x.strokeStyle = pal[Math.floor(rr() * pal.length)]; x.lineWidth = S / 512 * (2 + rr() * 6); x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l * .5 + rr() * 6, py + Math.sin(a) * l * .5, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
-  x.globalAlpha = 1;
-}
-function daliPaint(x, S, rr) {
-  const gr = x.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, '#1d3a6a'); gr.addColorStop(.35, '#5f86a8'); gr.addColorStop(.55, '#f2d290'); gr.addColorStop(.6, '#e0a050'); gr.addColorStop(.8, '#b8763a'); gr.addColorStop(1, '#7a2a1a');
-  x.fillStyle = gr; x.fillRect(0, 0, S, S);
-  x.fillStyle = '#c9933c'; x.beginPath(); x.moveTo(S * .55, S * .58); for (let i = 0; i <= 12; i++) { const u = i / 12; x.lineTo(S * (.55 + .45 * u), S * (.58 - .12 * Math.sin(u * PI) * (1 + .3 * Math.sin(u * 13)))); } x.lineTo(S, S * .6); x.closePath(); x.fill();
-  for (let i = 0; i < 9; i++) { const px = rr() * S, py = S * (.62 + rr() * .35), r = S * (.03 + rr() * .07); const g2 = x.createRadialGradient(px - r * .3, py - r * .4, r * .05, px, py, r); g2.addColorStop(0, '#fff6dc'); g2.addColorStop(.4, ['#e8b23a', '#c0182a', '#d9a63a', '#a8442a'][i % 4]); g2.addColorStop(1, 'rgba(60,20,10,.0)'); x.fillStyle = g2; x.beginPath(); x.ellipse(px, py, r * 1.4, r * .8, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(40,15,10,.35)'; x.beginPath(); x.ellipse(px + r * 1.8, py + r * .6, r * 2.4, r * .25, 0, 0, TAU); x.fill(); }
-  for (let i = 0; i < S; i++) { x.globalAlpha = .05; x.fillStyle = '#fff'; x.fillRect(rr() * S, rr() * S * .5, rr() * S * .2, 1); } x.globalAlpha = 1;
-}
 export function paintTexture(style = 'vangogh', seed = 1, size = 512) {
   const key = style + '|' + seed + '|' + size; if (TX[key]) return TX[key];
   const [c, x] = cnv(size, size), rr = prng(seed + style.length * 977);
   if (VG_PAL[style]) vgPaint(x, size, rr, VG_PAL[style]);
   else if (MO_PAL[style]) moPaint(x, size, rr, MO_PAL[style]);
-  else if (style === 'picasso') picPaint(x, size, rr);
-  else if (style === 'harlequin') harlequinPaint(x, size, rr);
-  else if (style === 'bluePeriod') bluePaint(x, size, rr);
-  else if (style === 'dali') daliPaint(x, size, rr);
   else vgPaint(x, size, rr, VG_PAL.vangogh);
   return (TX[key] = ctex(c, true));
-}
-
-// ---------- cubist masks
-const MASK_COL = ['#e2412f', '#f3c52f', '#2f63b8', '#3fa36b', '#f2ead6', '#e98bb0', '#f08a2a', '#7a4fb0', '#8fc8e8', '#c8a070'];
-function drawMask(x, e, seed, ox, oy, S) {
-  const rr = prng(seed * 31 + 7), P = (u, v) => [ox + u * S, oy + v * S], col = () => MASK_COL[Math.floor(rr() * MASK_COL.length)];
-  const path = (pts, close = true) => { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); if (close) x.closePath(); };
-  const LW = S * .035; x.lineJoin = 'round'; x.lineCap = 'round';
-  // face outline: long oval with pointed chin, slightly asymmetric
-  const face = []; const lw = .3 + rr() * .07, rw = .3 + rr() * .07, chin = .95 + rr() * .02;
-  for (let i = 0; i <= 20; i++) { const a = -PI / 2 + i / 20 * TAU, s = Math.cos(a) > 0 ? rw : lw; let v = .48 + Math.sin(a) * .44; if (Math.sin(a) > .6) v = .48 + (Math.sin(a) - .6) / .4 * (chin - .48 - .26) + .26; face.push(P(.5 + Math.cos(a) * s * (Math.sin(a) > 0 ? 1 - .35 * Math.sin(a) * Math.sin(a) : 1), v)); }
-  path(face); x.save(); x.clip();
-  const ca = col(); let cb = col(); if (cb === ca) cb = MASK_COL[(MASK_COL.indexOf(ca) + 3) % MASK_COL.length];
-  x.fillStyle = ca; x.fillRect(ox, oy, S, S);
-  const sl = .45 + rr() * .1, tilt = (rr() - .5) * .3; x.fillStyle = cb; path([P(sl + tilt, 0), P(1, 0), P(1, 1), P(sl - tilt, 1)]); x.fill();
-  x.fillStyle = col(); x.globalAlpha = .9; path([P(.1, .55 + rr() * .1), P(.5, .6), P(.4, 1), P(.05, 1)]); x.fill(); x.globalAlpha = 1;
-  // scarification / hair lines on forehead
-  x.strokeStyle = '#141414'; x.lineWidth = LW * .45; const hl = 3 + Math.floor(rr() * 4);
-  for (let i = 0; i < hl; i++) { const u = .3 + i / hl * .4; x.beginPath(); x.moveTo(...P(u, .06)); x.lineTo(...P(u + (rr() - .5) * .05, .17)); x.stroke(); }
-  x.restore();
-  x.strokeStyle = '#111'; x.lineWidth = LW; path(face); x.stroke();
-  x.beginPath(); x.moveTo(...P(sl + tilt, .02)); x.lineTo(...P(sl - tilt * .4, .6)); x.stroke();
-  // eyes: misaligned, different shapes
-  const eyes = [];
-  const y1 = .33 + rr() * .06, y2 = y1 + .06 + rr() * .08, side = rr() < .5 ? 1 : -1;
-  eyes.push({ u: .5 - .15 * side, v: side > 0 ? y1 : y2, k: 'almond', r: .09 }); eyes.push({ u: .5 + .15 * side, v: side > 0 ? y2 : y1, k: rr() < .5 ? 'round' : 'diamond', r: .065 });
-  for (const ey of eyes) {
-    for (const [ctx, glow] of [[x, false], [e, true]]) {
-      if (!ctx) continue; const [cx, cy] = P(ey.u, ey.v), r = ey.r * S;
-      ctx.beginPath();
-      if (ey.k === 'almond') { ctx.moveTo(cx - r * 1.3, cy); ctx.quadraticCurveTo(cx, cy - r * 1.2, cx + r * 1.3, cy); ctx.quadraticCurveTo(cx, cy + r * 1.2, cx - r * 1.3, cy); }
-      else if (ey.k === 'round') ctx.arc(cx, cy, r, 0, TAU);
-      else { ctx.moveTo(cx, cy - r * 1.2); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r * 1.2); ctx.lineTo(cx - r, cy); ctx.closePath(); }
-      ctx.fillStyle = glow ? '#fff4b0' : '#f8f4e8'; ctx.fill();
-      if (!glow) { ctx.strokeStyle = '#111'; ctx.lineWidth = LW * .8; ctx.stroke(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx + r * .15, cy, r * .42, 0, TAU); ctx.fill(); }
-      else { ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.arc(cx + r * .15, cy, r * .45, 0, TAU); ctx.fill(); }
-    }
-    x.strokeStyle = '#111'; x.lineWidth = LW * 1.1; x.beginPath(); const [bx, by] = P(ey.u, ey.v - ey.r - .04); x.arc(bx, by + S * .08, S * ey.r * 1.3, PI * 1.2, PI * 1.85); x.stroke();
-  }
-  // long profile nose
-  const nd = rr() < .5 ? 1 : -1, nx0 = .5 + nd * .02;
-  x.fillStyle = col(); path([P(nx0, .3), P(nx0 + nd * .2, .62), P(nx0 + nd * .02, .66), P(nx0 - nd * .04, .62)]); x.fill(); x.lineWidth = LW * .9; x.stroke();
-  x.fillStyle = '#111'; x.beginPath(); x.arc(...P(nx0 + nd * .07, .635), S * .015, 0, TAU); x.fill();
-  // mouth
-  const mv = .76 + rr() * .04, mw = .08 + rr() * .05, mt = (rr() - .5) * .1;
-  x.fillStyle = rr() < .5 ? '#c0182a' : '#111'; x.beginPath(); x.ellipse(...P(.5 - nd * .03, mv), mw * S, .028 * S, mt, 0, TAU); x.fill(); x.lineWidth = LW * .7; x.stroke();
-  x.strokeStyle = '#f2ead6'; x.lineWidth = LW * .35; x.beginPath(); x.moveTo(...P(.5 - nd * .03 - mw * .8, mv)); x.lineTo(...P(.5 - nd * .03 + mw * .8, mv)); x.stroke();
-  // cheek marks
-  x.fillStyle = '#111'; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(...P(.5 + nd * (.18 + i * .035), .66 + i * .025), S * .012, 0, TAU); x.fill(); }
-}
-export function cubistMaskTexture(seed = 1) {
-  const key = 'mask|' + seed; if (TX[key]) return TX[key];
-  const [c, x] = cnv(256, 256); drawMask(x, null, seed, 0, 0, 256); return (TX[key] = ctex(c));
-}
-// 4x4 atlas (16 masks) + emissive (eyes) atlas, shared by totem & wall
-function maskAtlas() {
-  if (TX.atlas) return TX.atlas;
-  const [c, x] = cnv(1024, 1024), [ce, e] = cnv(512, 512); e.fillStyle = '#000'; e.fillRect(0, 0, 512, 512); e.scale(.5, .5);
-  for (let i = 0; i < 16; i++) drawMask(x, e, i + 1, (i % 4) * 256, Math.floor(i / 4) * 256, 256);
-  const map = ctex(c), em = ctex(ce);
-  const m = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: .1, alphaTest: .5, roughness: .55, side: THREE.DoubleSide });
-  m.userData.g0 = .05; m.userData.g1 = 2.2;
-  return (TX.atlas = { map, em, mat: m });
-}
-// plane geometry showing atlas cell i (w x h, centred)
-function maskGeo(i, w, h) {
-  const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, cx = i % 4, cy = Math.floor(i / 4);
-  for (let k = 0; k < uv.count; k++) uv.setXY(k, (cx + uv.getX(k)) / 4, 1 - (cy + 1 - uv.getY(k)) / 4);
-  return g;
 }
 
 function uvScale(geo, su, sv = su) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); return geo; }
@@ -820,495 +694,281 @@ export function buildWheatfield() {
   return { g, obs, update, height: 11.5, title: 'Wheatfield with Crows' };
 }
 
-// ============================================================ PICASSO
-const PK = { red: 0xd94a2b, yel: 0xf2c230, blu: 0x2b5fa8, cre: 0xf2ead8, grn: 0x3a8a5a, pink: 0xe88aa8, org: 0xf08a2a, vio: 0x7a4fb0, blk: 0x111111, wht: 0xf4f1ea };
-// 11. Mask totem
-export function buildMaskTotem() {
-  const g = new THREE.Group(), at = maskAtlas(), glows = [at.mat], tiers = [];
-  M(G.box, mat(PK.blk, { roughness: .6 }), 3.0, .5, 3.0, 0, .25, 0, g); M(G.box, mat(PK.cre, { roughness: .7 }), 2.6, .5, 2.6, 0, .75, 0, g);
-  const cols = [PK.red, PK.blu, PK.yel, PK.grn], side = [PK.pink, PK.org, PK.vio, PK.blu];
-  for (let i = 0; i < 4; i++) {
-    const tg = grp(g, 0, 1.0 + i * 2.3 + 1.15, 0), w = 1.9 - i * .08; tiers.push({ tg, sp: (i % 2 ? -1 : 1) * (.12 + i * .03), ph: i * 1.3 });
-    M(G.box, mat(cols[i], { roughness: .6 }), w, 2.15, 1.5, 0, 0, 0, tg);
-    M(maskGeo(i * 2, 2.25, 2.25), at.mat, 1, 1, 1, 0, 0, .78, tg).castShadow = false;
-    M(maskGeo(i * 2 + 1, 2.25, 2.25), at.mat, 1, 1, 1, 0, 0, -.78, tg).rotation.y = PI;
-    // profile noses sticking out front and back
-    for (const s of [1, -1]) { const n = cubPlane(tg, [[0, 0], [.55, -.72], [.05, -.82]], side[i], { x: (i % 2 ? .06 : -.06) * s, y: .42, z: .8 * s, ry: -PI / 2 * s, depth: .16, outline: .06 }); }
-    // angled ear planes (cubist fragments)
-    for (const s of [-1, 1]) cubPlane(tg, [[0, -.8], [.9, -.4], [.7, .7], [0, .9]], s > 0 ? side[i] : side[(i + 2) % 4], { x: s * w / 2, ry: s > 0 ? -.5 : PI + .5, depth: .14, outline: .07 });
+// ============================================================ shared by the two new gardens
+const FAR = new THREE.Vector3(0, 0, 400), NEAR = new THREE.Vector3(0, 0, 3);
+const PROBES = [{ night: 1, playerPos: FAR }, { night: 0, playerPos: NEAR }, { night: .5, playerPos: NEAR }, { night: 1, playerPos: NEAR }];
+const done = (b, o) => K.bake(b, Object.assign({ probes: PROBES, height: 7 }, o || {}));
+const { put, quiet, rbox, PT, WD, CL, MT, lampBall, hornTube, puffy, curvy, star } = K;
+const pad = (pts, d, bev = .04) => K.slab(pts, d, bev);
+const nearK = (g, ctx, r) => { if (!ctx.playerPos) return 0; _v1.copy(ctx.playerPos); g.worldToLocal(_v1); return _v1.x * _v1.x + _v1.z * _v1.z < r * r ? 1 : 0; };
+const rod = (p, a, b, r, m) => { const o = put(G.cyl, m, p); return K.placeSeg(o, V3(a), V3(b), r); };
+
+// ============================================================ THE MIRROR CANYON
+// Seven leaning mirrors in a gorge of layered sandstone. They are honest, but they are honest about somewhere else.
+// One painted sheet holds the eight views the mirrors show instead of you.
+function elsewhereTex() {
+  if (TX.elsewhere) return TX.elsewhere; const S = 512, [c, x] = cnv(S * 4, S * 2), rr = prng(71);
+  const sky = (a, b, m, d) => { const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, a); g.addColorStop(m, b); g.addColorStop(1, d || b); x.fillStyle = g; x.fillRect(0, 0, S, S); };
+  const hill = (y, a, f, ph, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, S); for (let i = 0; i <= 64; i++) x.lineTo(i * 8, y + a * Math.sin(i * .098 * f + ph) + a * .4 * Math.sin(i * .098 * f * 2.3 + ph * 2)); x.lineTo(S, S); x.fill(); };
+  const blob = (cx, cy, rx, ry, col, rot = 0) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, TAU); x.fill(); };
+  const V = [
+    () => { sky('#ff9d7a', '#ffe0a8', .5, '#2f8fa8'); blob(360, 215, 48, 48, '#fff3c8'); for (let i = 0; i < 9; i++) hill(262 + i * 28, 7 + i, 3 + i * .4, i * 2, ['#2f9aa8', '#268a9c', '#1f7890', '#1a6a86', '#175c78'][i % 5]); x.fillStyle = '#fff4dc'; x.beginPath(); x.moveTo(150, 262); x.lineTo(150, 130); x.lineTo(238, 252); x.fill(); x.fillStyle = '#ff5f6d'; x.beginPath(); x.moveTo(140, 262); x.lineTo(140, 160); x.lineTo(88, 250); x.fill(); x.fillStyle = '#7a3a2a'; x.beginPath(); x.moveTo(80, 266); x.lineTo(236, 266); x.lineTo(206, 300); x.lineTo(110, 300); x.fill(); },   // the sea, one small boat
+    () => { sky('#140c3a', '#5a3a9a', .8, '#8a5ac0'); for (let i = 0; i < 90; i++) blob(rr() * S, rr() * 330, 1 + rr() * 2.4, 1 + rr() * 2.4, rr() > .5 ? '#ffffff' : '#ffd9a0'); blob(330, 140, 70, 70, '#fff0c0'); blob(300, 122, 62, 62, '#35207a'); hill(380, 26, 1.6, 0, '#3a2470'); hill(430, 22, 2.2, 2, '#241450'); },   // the night before
+    () => { sky('#a8c8e8', '#eef6ff', .7); hill(330, 30, 1.7, 1, '#d8e8f8'); hill(400, 24, 2.1, 3, '#ffffff'); for (const [a, h] of [[120, 170], [300, 120], [410, 190]]) { x.strokeStyle = '#3f9a72'; x.lineWidth = 34; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, 420); x.lineTo(a, 420 - h); x.moveTo(a, 350); x.lineTo(a + 48, 350); x.lineTo(a + 48, 310); x.stroke(); blob(a, 402 - h, 22, 13, '#ffffff'); blob(a + 48, 296, 20, 11, '#ffffff'); } for (let i = 0; i < 130; i++) blob(rr() * S, rr() * S, 2 + rr() * 4, 2 + rr() * 4, '#ffffff'); },   // snow on the cactuses
+    () => { sky('#0f5a4a', '#5fb870', .75, '#1c6a48'); for (let i = 0; i < 46; i++) { const a = rr() * S, b = rr() * S; x.save(); x.translate(a, b); x.rotate(rr() * TAU); blob(0, 0, 70, 20, ['#1f7a52', '#2f9a5a', '#7ac85a', '#145a44'][i % 4]); x.strokeStyle = 'rgba(255,255,200,.35)'; x.lineWidth = 3; x.beginPath(); x.moveTo(-60, 0); x.lineTo(60, 0); x.stroke(); x.restore(); } blob(270, 250, 46, 66, '#ff5a4a', .3); blob(300, 184, 34, 32, '#ff5a4a'); blob(246, 330, 16, 70, '#ffc93f', .3); blob(310, 178, 12, 12, '#fff'); blob(313, 178, 5, 5, '#111'); blob(338, 196, 18, 11, '#ffd23f', .5); },   // a jungle, one parrot, not impressed
+    () => { sky('#ffb27a', '#ffd9b8', .6); for (let i = 0; i < 8; i++) { const w = 60 + rr() * 40, h = 130 + rr() * 210, a = i * 64 - 10; x.fillStyle = ['#7a4a8a', '#a85a7a', '#c87a6a', '#5a4a8a'][i % 4]; x.fillRect(a, S - h, w, h); for (let k = 0; k < h / 34 - 1; k++) for (let q = 0; q < 2; q++) { x.fillStyle = (i * 3 + k + q) % 3 ? '#ffe9a8' : '#4a3060'; x.fillRect(a + 12 + q * 26, S - h + 16 + k * 34, 14, 18); } } x.strokeStyle = '#4a3040'; x.lineWidth = 3; x.beginPath(); x.moveTo(20, 170); x.quadraticCurveTo(250, 230, 500, 150); x.stroke(); ['#ff5f8a', '#46c8d8', '#ffffff', '#ffd23f', '#9b6bff'].forEach((q, i) => { x.fillStyle = q; x.fillRect(80 + i * 78, 194 + Math.sin(i * 1.2) * 8, 46, 58); }); },   // washing day over the roofs of a town
+    () => { sky('#5ab0f0', '#d8f0ff', .8); for (let i = 0; i < 26; i++) blob(rr() * S, 380 + rr() * 130, 70, 36, i % 3 ? '#ffffff' : '#e4f0fc'); const bx = 240, by = 180; for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#ffd23f' : '#ff4fa8'; x.beginPath(); x.ellipse(bx, by, 100 * Math.cos(i * PI / 12) + 2, 112, 0, i % 2 ? 0 : 0, TAU); x.fill(); } x.strokeStyle = '#6a4a2a'; x.lineWidth = 3; for (const q of [-1, 1]) { x.beginPath(); x.moveTo(bx + q * 62, by + 86); x.lineTo(bx + q * 20, by + 150); x.stroke(); } x.fillStyle = '#a86a3a'; x.fillRect(bx - 24, by + 148, 48, 36); },   // above the weather
+    () => { sky('#1a7a9a', '#0f3f6a', .9); for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(200,255,250,.10)'; x.beginPath(); x.moveTo(60 + i * 80, 0); x.lineTo(100 + i * 80, 0); x.lineTo(40 + i * 96, S); x.lineTo(-40 + i * 96, S); x.fill(); } for (const [a, b, r, q] of [[150, 170, 58, '#ffb0d0'], [340, 260, 74, '#ffd9a0'], [230, 380, 40, '#b8f4e8']]) { x.strokeStyle = q; x.lineWidth = 6; for (let i = -2; i <= 2; i++) { x.beginPath(); for (let k = 0; k < 9; k++) x.lineTo(a + i * r * .3 + 8 * Math.sin(k + i), b + k * r * .22); x.stroke(); } x.fillStyle = q; x.beginPath(); x.arc(a, b, r, PI, 0); x.quadraticCurveTo(a, b + r * .3, a - r, b); x.fill(); } for (let i = 0; i < 40; i++) { x.strokeStyle = 'rgba(220,255,255,.6)'; x.lineWidth = 2; x.beginPath(); x.arc(rr() * S, rr() * S, 2 + rr() * 8, 0, TAU); x.stroke(); } },   // under a lake that is not there any more
+    () => { sky('#6a5a9a', '#c89ab0', .8, '#7a5a80'); hill(420, 8, 2, 1, '#5a4270'); [['#ff5f6d', 110, 300, 78], ['#ffd23f', 260, 260, 92], ['#46c8d8', 408, 310, 74]].forEach(([q, a, b, r]) => { x.fillStyle = '#3a2a4a'; x.fillRect(a - 3, b, 7, 130); x.fillStyle = q; x.beginPath(); x.arc(a, b, r, PI, 0); for (let i = 0; i < 4; i++) x.arc(a + r - (i + .5) * r / 2, b, r / 4, 0, PI, true); x.fill(); }); x.strokeStyle = 'rgba(230,240,255,.55)'; x.lineWidth = 3; for (let i = 0; i < 120; i++) { const a = rr() * S, b = rr() * S; x.beginPath(); x.moveTo(a, b); x.lineTo(a - 7, b + 26); x.stroke(); } },   // rain, three umbrellas, a queue for nothing
+  ];
+  V.forEach((f, i) => { x.save(); x.translate((i % 4) * S, (i >> 2) * S); x.beginPath(); x.rect(0, 0, S, S); x.clip(); f(); for (const [o, w, al] of [[60, 60, .26], [150, 18, .3], [400, 90, .13]]) { x.fillStyle = `rgba(255,255,255,${al})`; x.beginPath(); x.moveTo(o + 160, 0); x.lineTo(o + 160 + w, 0); x.lineTo(o + w - 160, S); x.lineTo(o - 160, S); x.fill(); } x.restore(); });
+  return (TX.elsewhere = ctex(c));
+}
+let GLASS = null;
+const glass = () => GLASS || (GLASS = paintMat(elsewhereTex(), { rough: .16, metal: .25, glow: [.16, .8] }));
+// a pane cut to any outline; view 0..7. It fills its cell without stretching.
+function paneGeo(pts, view, upside) {
+  const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])))), p = geo.attributes.position, uv = geo.attributes.uv; geo.computeBoundingBox(); const b = geo.boundingBox, s = Math.max(b.max.x - b.min.x, b.max.y - b.min.y) * 1.03, cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (view % 4 + .5 + (p.getX(i) - cx) / s) / 4, (1 - (view >> 2) + .5 + (p.getY(i) - cy) / s * (upside ? -1 : 1)) / 2); return geo;
+}
+const STONE = [0xc8553d, 0xe8806a, 0xf6b98a, 0xfbe3c0, 0xa84a62, 0xefa070], RIM = [0x46f1ff, 0xff4fa8, 0xffd23f, 0x9b6bff, 0x2ee59d];
+// a leaning pillar of layered sandstone, worn round by wind that no longer blows here
+function gorge(p, x, z, w, d, h, o = {}) {
+  const r = prng(o.seed || 3), n = o.n || Math.max(3, Math.round(h / .75)), lx = o.lx || 0, lz = o.lz || 0, waist = o.waist ?? .16; let y = o.y || 0;
+  for (let i = 0; i < n; i++) { const u = (i + .5) / n, hh = h / n * (.8 + .4 * r()), k = 1 - waist * Math.sin(u * PI) + .16 * (r() - .5), q = put(rbox(w * k, hh * 1.14, d * k * (.95 + .1 * r()), Math.min(hh * .42, .3)), CL(STONE[(i * 2 + (o.seed || 0)) % 6]), p, x + lx * u * h, y + hh / 2, z + lz * u * h); q.rotation.y = .16 * (r() - .5); y += hh; if (i % 3 === 1) put(rbox(w * k * 1.03, .06, d * k * 1.03, .03), CL(0x2f9a94), p, x + lx * u * h, y, z + lz * u * h).rotation.y = q.rotation.y; }
+  return y;
+}
+const chain = (o, f) => { f(o); return o; };
+// one framed mirror: { pts, view, frame colour, rim colour, fw frame width, d depth }. Panes are collected in `set` and become one mesh.
+function looking(p, set, pts, view, x, y, z, rx, ry, rz, o = {}) {
+  const f = grp(p, x, y, z); f.rotation.set(rx, ry, rz); const d = o.d || .26, big = grow(pts, o.fw || .22);
+  put(pad(big, d, Math.min(.07, d * .3)), PT(o.frame ?? 0xe0a93c), f); if (o.rim !== null) quiet(put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(grow(pts, .035).map(q => new THREE.Vector3(q[0], q[1], d / 2 + .015)), true, 'catmullrom', .25), Math.min(90, pts.length * 3), .045, 5, true), neon(o.rim ?? RIM[view % 5], .9), f));
+  f.updateMatrix(); set.push([paneGeo(pts, view), chain(f.matrix.clone(), m => m.multiply(mtx(0, 0, d / 2 + .02)))]); if (o.back != null) { set.push([paneGeo(pts, o.back), chain(f.matrix.clone(), m => m.multiply(mtx(0, 0, -d / 2 - .02, 0, PI)))]); }
+  return f;
+}
+const panes = (p, set) => { const m = M(mergeGeo(set), glass(), 1, 1, 1, 0, 0, 0, p); m.castShadow = false; return m; };
+const shard = (w, h, seed, n = 7) => { const r = prng(seed), o = []; for (let i = 0; i < n; i++) { const a = -PI / 2 + i / n * TAU + (r() - .5) * .3; o.push([Math.cos(a) * w / 2 * (.85 + .3 * r()), Math.sin(a) * h / 2 * (.85 + .3 * r())]); } return o; };
+const oval = (rx, ry, n = 30) => K.ell(rx, ry, n);
+// pebbles and mirror crumbs around a foot
+function crumbs(p, r0, r1, n, seed) { const r = prng(seed); for (let i = 0; i < n; i++) { const a = r() * TAU, q = r0 + (r1 - r0) * r(), s = .1 + r() * .2; put(puffy(s, .1, i, 8, 6), CL(STONE[i % 6]), p, Math.cos(a) * q, s * .35, Math.sin(a) * q).scale.y = .7; } }
+
+// 11. Seven Weathers: a stack of mirrors, each sure about its own forecast
+export function buildSevenWeathers() {
+  const g = new THREE.Group(), set = [], turn = [], views = [6, 0, 7, 2, 1, 3, 5]; put(rbox(2.7, .5, 2.4, .18), CL(STONE[0]), g, 0, .22, 0); crumbs(g, 1.6, 2.1, 9, 5);
+  for (let i = 0; i < 7; i++) {
+    const y = 1.12 + i * 1.33, w = 2.55 - i * .14, p = grp(g, .13 * Math.sin(i * 2.1), y, 0); p.rotation.y = .34 * Math.sin(i * 1.9); const sp = i % 3 === 2, own = sp ? [] : set, q = sp ? grp(p) : p;
+    put(rbox(w * .62, 1.3, .95, .26), CL(STONE[(i * 2 + 1) % 6]), q); const pts = i % 2 ? curvy([[-w / 2, -.35], [0, -.56], [w / 2, -.35], [w * .46, .4], [0, .55], [-w * .46, .4]], 26) : shard(w, 1.12, i + 3, 9);
+    const a = looking(sp ? q : g, own, pts, views[i], 0, 0, .52, 0, 0, 0, { frame: [0xe8806a, 0xffd9a0, 0x7a4f9a, 0x2f9a94, 0xffb35a][i % 5], fw: .15, d: .2 }), b = looking(sp ? q : g, own, pts, views[(i + 3) % 7], 0, 0, -.52, 0, PI, 0, { frame: [0x2f9a94, 0xe8806a, 0xffb35a][i % 3], fw: .15, d: .2 });
+    if (!sp) { for (const [f, s] of [[a, 1], [b, -1]]) { set.splice(-2, 1); f.removeFromParent(); p.add(f); p.updateMatrix(); f.updateMatrix(); set.push([paneGeo(pts, s > 0 ? views[i] : views[(i + 3) % 7]), chain(p.matrix.clone().multiply(f.matrix), m => m.multiply(mtx(0, 0, .12)))]); } } else { panes(q, own); turn.push(q); }
   }
-  // crown: fan of coloured blades
-  const crown = grp(g, 0, 1.0 + 4 * 2.3 + .05, 0);
-  [PK.yel, PK.red, PK.blu, PK.grn, PK.org].forEach((c, k) => cubPlane(crown, [[-.18, 0], [.18, 0], [.05, 1.6 - Math.abs(k - 2) * .3], [-.05, 1.6 - Math.abs(k - 2) * .3]], c, { rz: (k - 2) * .38, depth: .18, outline: .07 }));
-  mergeStatic(g);
-  function update(dt, t, ctx) { ctx = ctx || NOCTX; for (const r of tiers) r.tg.rotation.y = .5 * Math.sin(t * r.sp + r.ph); glowUpd(glows, ctx.night); }
-  return { g, obs: [[0, 0, 1.45]], update, height: 11.1, title: 'Totem of Masks' };
+  // the instrument on top measures all of them and gives up
+  const v = grp(g, .08, 9.98, 0); put(G.cyl, K.BRASS(), v, 0, .1, 0).scale.set(.06, .7, .06); put(pad(curvy([[-.8, -.1], [.2, -.1], [.2, -.3], [.8, 0], [.2, .3], [.2, .1], [-.8, .1]], 24), .1, .03), K.BRASS(), v, 0, .3, 0); put(new THREE.SphereGeometry(.36, 14, 6, 0, TAU, 0, PI * .5), PT(0xff4fa8), v, 0, .48, 0); lampBall(v, 0xffd23f, .1, 0, .84, 0, 1.4);
+  panes(g, set); mergeStatic(g); const gl = [glass()];
+  return done({ g, obs: [[0, 0, 1.45]], update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(gl, ctx.night); turn.forEach((q, i) => { q.rotation.y = (i ? -1 : 1) * t * .16; }); v.rotation.y = 1.4 * Math.sin(t * .3) + .5 * Math.sin(t * 1.1); }, height: 11.1, title: 'Seven Weathers' }, { lights: [[0, 3, 2.4, 0x46f1ff, 3], [0, 7, -2.4, 0xff4fa8, 3], [0, .6, 2, 0xffb35a, 2]] });
 }
 
-// 12. Cubist head (Chicago Picasso meets portrait)
-export function buildCubistHead() {
-  const g = new THREE.Group(), rust = mat(0x8a4a2a, { roughness: .45, metalness: .55 }), sprs = [];
-  M(G.box, mat(0x9a948a, { roughness: .9 }), 4.4, .6, 3.4, 0, .3, 0, g);
-  M(G.box, rust, 1.0, 3.2, 1.0, 0, 2.2, 0, g);
-  const hg = grp(g, 0, 3.6, 0);
-  // wings & rods
-  for (const s of [-1, 1]) cubPlane(hg, [[0, 0], [1.2, .6], [2.6, 3.4], [2.2, 5.2], [.9, 4.5], [.3, 2.4]], rust, { x: s * .7, z: -.9, ry: s > 0 ? -.35 : PI + .35, depth: .14, outline: 0 });
-  const rods = []; for (let i = 0; i < 9; i++) { const y = 1.4 + i * .4; rods.push([G.cylLo, new THREE.Matrix4().makeRotationZ(PI / 2).premultiply(new THREE.Matrix4().makeTranslation(0, y, -1.15 - i * .04)).multiply(new THREE.Matrix4().makeScale(.04, 3.6 + i * .12, .04))]); }
-  M(mergeGeo(rods), rust, 1, 1, 1, 0, 0, 0, hg);
-  // frontal face plane
-  const face = [[-1.25, .3], [0, -.1], [1.2, .4], [1.45, 2.4], [1.0, 4.0], [-.2, 4.4], [-1.3, 3.6], [-1.5, 1.8]];
-  cubPlane(hg, face, 0xe8b48a, { z: 0, depth: .3, outline: .14 });
-  const [fl] = splitPoly(face, .1, 2, 1, -.25); cubPlane(hg, fl, PK.pink, { z: .18, depth: .06, outline: 0 });
-  // profile plane (perpendicular) with long nose
-  cubPlane(hg, [[-.9, .4], [.3, .2], [.75, .9], [.55, 1.25], [.9, 1.45], [.6, 1.7], [1.8, 2.15], [.6, 2.8], [.9, 3.5], [-.2, 4.3], [-1.2, 3.6]], PK.blu, { x: .25, ry: -PI / 2, depth: .2, outline: .1 });
-  // eyes at different heights
-  const glowEye = neon(0xfff2a0, 1.2);
-  cubPlane(hg, ell(0, 0, .45, .3, 12), PK.wht, { x: -.65, y: 2.9, z: .24, depth: .12, outline: .08 });
-  M(G.cyl, glowEye, .14, .2, .14, -.6, 2.9, .3, hg).rotation.x = PI / 2;
-  cubPlane(hg, [[0, -.4], [.32, 0], [0, .4], [-.32, 0]], PK.yel, { x: .75, y: 2.35, z: .24, depth: .12, outline: .08 });
-  M(G.cyl, glowEye, .12, .2, .12, .75, 2.35, .3, hg).rotation.x = PI / 2;
-  cubPlane(hg, [[-.5, -.08], [.4, -.15], [.5, .1], [-.4, .12]], PK.red, { x: -.2, y: 1.05, z: .24, rz: .15, depth: .14, outline: .06 });
-  // hair / colour blocks
-  M(G.box, mat(PK.yel, { roughness: .6 }), 1.2, 1.2, 1.2, -.9, 4.3, -.4, hg).rotation.set(.3, .5, .2);
-  M(G.box, mat(PK.blk, { roughness: .6 }), .5, 2.6, .5, -1.5, 3.2, -.5, hg).rotation.z = -.25;
-  cubPlane(hg, [[0, 0], [1.4, .5], [.6, 1.6]], PK.grn, { x: .5, y: 3.6, z: -.3, ry: .4, depth: .2, outline: .08 });
-  for (const [x, y] of [[-.6, 2.9], [.75, 2.35]]) { const sp = makeGlowSprite(0xfff2a0, 1.8); sp.position.set(x, 3.6 + y, .5); g.add(sp); sprs.push(sp); }
-  mergeStatic(g);
-  return { g, obs: [[0, 0, .8], [-1.6, -.6, .5], [1.6, -.6, .5]], update(dt, t, ctx) { sprUpd(sprs, (ctx || NOCTX).night, t, .6); }, height: 9.0, title: 'Cubist Head' };
+// 12. The Second Opinion: a giant's hand mirror, left standing in the sand with the comb and the brush. It nods.
+export function buildSecondOpinion() {
+  const g = new THREE.Group(), set = [], rose = PT(0xd8486a), cream = PT(0xffe9d0), brass = K.BRASS(); crumbs(g, .8, 2.4, 10, 9);
+  put(puffy(.95, .08, 2, 16, 9), CL(STONE[2]), g, 0, .05, 0).scale.y = .4; put(K.lathe([[.5, 0], [.36, .4], [.3, 1.3], [.42, 1.7], [.3, 2.0], [.34, 2.9], [.55, 3.2]], 20), rose, g, 0, .1, 0); for (const y of [1.8, 3.0]) put(new THREE.TorusGeometry(.4, .07, 6, 20).rotateX(PI / 2), brass, g, 0, y, 0);
+  const h = grp(g, 0, 3.3, 0); put(pad(oval(2.32, 2.72, 40), .5, .16), rose, h, 0, 2.75, 0); const f = looking(h, set, oval(1.85, 2.25, 40), 5, 0, 2.75, .1, 0, 0, 0, { frame: 0xffe9d0, fw: .16, d: .48, rim: 0xffd9a0 }); void f;
+  // the back is where it keeps its opinions: a carved smile, an eyebrow, a heart
+  put(hornTube([[-.8, 2.4, -.3], [0, 1.9, -.34], [.8, 2.4, -.3]], .1, 14, 7), brass, h); for (const s of [-1, 1]) { put(puffy(.24, 0, 1, 12, 8), brass, h, s * .7, 3.35, -.28).scale.z = .4; put(hornTube([[s * .35, 3.75 + (s > 0 ? .25 : 0), -.3], [s * .75, 3.95 + (s > 0 ? .25 : 0), -.32], [s * 1.1, 3.75 + (s > 0 ? .25 : 0), -.3]], .07, 8, 6), brass, h); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; lampBall(h, i % 2 ? 0xffd9a0 : 0xff9ac0, .1, Math.sin(a) * 2.2, 2.75 + Math.cos(a) * 2.6, .24, 1); } put(pad(K.heart(.36), .22, .06), PT(0xffd23f), h, 0, 5.52, .1);
+  // comb (some teeth are taking a break) and brush
+  const c = grp(g, -1.6, 0, -.6); c.rotation.set(.06, .5, .14); put(rbox(.5, 2.9, .22, .1), PT(0x2f9a94), c, 0, 1.3, 0); for (let i = 0; i < 10; i++) if (i !== 3 && i !== 6) put(rbox(.6, .14, .14, .05), PT(0x46c8b8), c, -.5, .7 + i * .22, 0); const b = grp(g, 1.6, 0, -.6); b.rotation.set(.05, -.6, -.16); put(hornTube([[0, 0, 0], [0, 1.2, 0]], [.16, .2], 6, 9), PT(0x7a4f9a), b); put(pad(oval(.5, .85, 24), .3, .1), PT(0x7a4f9a), b, 0, 1.95, 0); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .08 * Math.sqrt(i); put(G.cone, cream, b, Math.cos(a) * r * .9, 1.95 + Math.sin(a) * r * 1.5, .28, PI / 2).scale.set(.045, .36, .045); }
+  panes(h, set); mergeStatic(g); const gl = [glass()]; let k = 0;
+  return done({ g, obs: [[0, 0, .8], [-1.6, -.6, .5], [1.6, -.6, .5]], update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(gl, ctx.night); k += (nearK(g, ctx, 9) - k) * Math.min(1, dt * 1.5); h.rotation.x = -.06 + (.015 + .075 * k) * Math.sin(t * (1.6)); h.rotation.z = .03 * Math.sin(t * .5); }, height: 9.0, title: 'The Second Opinion' }, { lights: [[0, 5.5, 3, 0xffd9a0, 4], [0, 1, 2, 0xff4fa8, 2.5], [0, 5, -2.6, 0xffb35a, 3]] });
 }
 
-// 13. Cubist guitar
-function newsTex() {
-  if (TX.news) return TX.news; const S = 256, [c, x] = cnv(S, S), rr = prng(1912);
-  x.fillStyle = '#e8dcc0'; x.fillRect(0, 0, S, S); x.fillStyle = '#1a1a1a'; x.font = 'bold 70px Georgia, serif'; x.fillText('JOU', 18, 74);
-  for (let col = 0; col < 3; col++) for (let l = 0; l < 22; l++) { const y = 96 + l * 7; if (y > S - 6) break; x.fillStyle = 'rgba(30,30,30,.75)'; x.fillRect(10 + col * 82, y, 70 * (.6 + rr() * .4), 3); }
-  x.fillRect(8, 86, S - 16, 2);
-  return (TX.news = ctex(c, true));
+// 13. Echo Chimes: says everything back, one beat late
+export function buildEchoChimes() {
+  const g = new THREE.Group(), gl = [glass()], hang = []; gorge(g, -1.55, 0, 1.25, 1.25, 7.15, { seed: 4, lx: -.02 }); gorge(g, 1.55, 0, 1.25, 1.25, 7.15, { seed: 8, lx: .03 }); crumbs(g, 1.2, 3.1, 12, 3);
+  for (let i = 0; i < 5; i++) put(rbox(1.3, .85, 1.35, .28), CL(STONE[(i * 2 + 1) % 6]), g, -2.1 + i * 1.05, 7.15 + .5 * Math.sin(i / 4 * PI) , 0, 0, .1 * Math.sin(i * 2), .22 - i * .11); put(rbox(.5, .5, .5, .1), PT(0xffd23f), g, .1, 8.2, 0, .5, .6, .2);
+  // the listening stone, with an ear on it
+  put(K.lathe([[0, 0], [.95, .02], [.9, .3], [.7, .5], [.72, .95], [.86, 1.1], [.8, 1.25], [0, 1.28]], 22), CL(STONE[3]), g); put(hornTube([[.1, 1.25, 0], [.12, 1.65, .05], [.1, 2.1, .3], [.05, 2.25, .75]], t => .1 + .42 * t * t * t, 16, 14, false), K.BRASS(), g); quiet(put(new THREE.TorusGeometry(.5, .05, 6, 22), neon(0xff4fa8, 1), g, .05, 2.26, .78, -.35));
+  for (let k = 0; k < 3; k++) { const p = grp(g, 0, 7.0, (k - 1) * .32), set = []; for (let i = 0; i < 3; i++) { const x = -1.05 + i * .8 + k * .26, L = 1.1 + ((i * 2 + k) % 4) * .55, w = .52, h = 1.15 - (i % 2) * .25; rod(p, [x, 0, 0], [x, -L, 0], .02, WD(0x6a4a3a)); looking(p, set, shard(w, h, i * 3 + k + 1, 6), (i * 3 + k) % 8, x, -L - h / 2, 0, 0, .4 * Math.sin(i + k), 0, { frame: [0xffd9a0, 0x2f9a94, 0xe8806a][(i + k) % 3], fw: .07, d: .1, rim: null, back: (i + k * 2 + 4) % 8 }); lampBall(p, RIM[(i + k) % 5], .08, x, -L, .02, 1.2); } panes(p, set); hang.push(p); }
+  mergeStatic(g); let k = 0;
+  return done({ g, obs: [[-1.5, 0, .7], [0, 0, .9], [1.5, 0, .7]], update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(gl, ctx.night); k += (nearK(g, ctx, 8) - k) * Math.min(1, dt * 1.2); hang.forEach((p, i) => { p.rotation.x = (.04 + .16 * k) * Math.sin(t * 1.7 - i * .9); p.rotation.z = (.02 + .05 * k) * Math.sin(t * 1.3 - i * .9); }); }, height: 8.6, title: 'Echo Chimes' }, { lights: [[0, 4.5, 1.8, 0x46f1ff, 3], [0, 2.4, 2, 0xff4fa8, 3], [0, 5, -2, 0xffb35a, 3]] });
 }
-export function buildCubistGuitar() {
-  const g = new THREE.Group(), sprs = [];
-  M(G.box, mat(PK.blk, { roughness: .6 }), 4.4, .4, 2.4, 0, .2, 0, g);
-  cubPlane(g, [[-2.2, 0], [2.0, -.2], [2.4, 6.2], [-1.8, 6.8]], PK.blu, { y: .4, z: -.9, ry: .12, depth: .2, outline: .12 });
-  const nm = paintMat(newsTex(), { rough: .9 });
-  const npg = slab([[0, 0], [2.2, 0], [2.4, 2.6], [.2, 2.4]], .1); uvScale(npg, 1 / 2.4, 1 / 2.6);
-  const np = grp(g, -2.9, 2.6, -.2); np.rotation.set(0, .55, -.12); M(npg, nm, 1, 1, 1, 0, 0, 0, np);
-  M(slab(grow([[0, 0], [2.2, 0], [2.4, 2.6], [.2, 2.4]], .1), .08), mat(PK.blk), 1, 1, 1, 0, 0, -.06, np);
-  cubPlane(g, [[0, 0], [1.6, .3], [1.2, 2.4], [-.2, 2.0]], PK.org, { x: 1.0, y: 4.3, z: -.6, ry: -.3, depth: .16, outline: .1 });
-  // body outline (figure-8), split into two shifted halves
-  const body = [], bw = (y) => y < 2.05 ? 1.75 - .65 * Math.exp(-Math.pow((y - 2.05) / .4, 2)) : 1.35 - .25 * Math.exp(-Math.pow((y - 2.05) / .3, 2));
-  for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, y = 1.65 + Math.sin(a) * 1.65; body.push([Math.cos(a) * bw(y), y]); }
-  const [L, Rh] = splitPoly(body, 0, 1.6, 1, -.15);
-  const gg = grp(g, 0, .7, .3); gg.rotation.z = .08;
-  cubPlane(gg, L, 0xc88a3a, { depth: .35, outline: .14 });
-  cubPlane(gg, Rh, 0x7a4a22, { x: .3, y: .25, z: .3, depth: .35, outline: .14 });
-  M(G.cyl, mat(PK.blk, { roughness: .4 }), .55, .3, .55, .1, 2.35, .55, gg).rotation.x = PI / 2;
-  M(G.torus, mat(PK.wht, { roughness: .5 }), .62, .62, .6, .1, 2.35, .68, gg);
-  M(G.box, mat(0x3a2414, { roughness: .6 }), .5, 3.9, .26, .1, 5.2, .5, gg);
-  M(G.box, mat(0x2a1a10, { roughness: .6 }), .8, 1.0, .3, .1, 7.5, .5, gg);
-  for (let k = 0; k < 6; k++) M(G.sphLo, mat(PK.cre, { roughness: .4 }), .09, .09, .09, k < 3 ? -.38 : .58, 7.2 + (k % 3) * .3, .55, gg);
-  M(G.box, mat(PK.blk), .9, .14, .2, .1, 1.1, .6, gg);
-  const strings = grp(gg, .1, 0, .7), sp = [];
-  for (let k = 0; k < 6; k++) sp.push([G.box, mtx((k - 2.5) * .075, 4.2, 0, 0, 0, 0, .025, 6.2, .025)]);
-  const sm = M(mergeGeo(sp), neon(0xfff2c0, 1.1), 1, 1, 1, 0, 0, 0, strings); sm.castShadow = false; keep(sm);
-  for (let k = 0; k < 3; k++) { const s2 = makeGlowSprite(0xfff0c0, 2.4); s2.position.set(0, 2 + k * 2.2, .2); strings.add(s2); sprs.push(s2); }
-  mergeStatic(g);
-  let amp = 0;
-  function update(dt, t, ctx) {
-    ctx = ctx || NOCTX; let near = 0;
-    if (ctx.playerPos) { _v1.copy(ctx.playerPos); g.worldToLocal(_v1); near = _v1.x * _v1.x + _v1.z * _v1.z < 36 ? 1 : 0; }
-    amp += (near - amp) * Math.min(1, dt * 3); strings.scale.x = 1 + amp * .9 * Math.sin(t * 70); sprUpd(sprs, Math.max(ctx.night, amp * .6), t, .5);
+
+// 14. The Whale Is Passing: a folding screen of five mirrors. The same whale has been crossing it for years.
+function passingTex() {
+  if (TX.passing) return TX.passing; const W = 2048, H = 512, [c, x] = cnv(W, H), rr = prng(5), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7ae0d8'); g.addColorStop(.35, '#2f9ab0'); g.addColorStop(1, '#143a72'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(230,255,240,.09)'; const a = i * 79; x.beginPath(); x.moveTo(a, 0); x.lineTo(a + 40, 0); x.lineTo(a - 60, H); x.lineTo(a - 150, H); x.fill(); }
+  for (let i = 0; i <= 64; i++) { const h = 40 + 24 * Math.sin(i / 64 * TAU * 4) + 14 * Math.sin(i / 64 * TAU * 9); x.fillStyle = i % 2 ? '#1c5a7a' : '#184f70'; x.fillRect(i * 32, H - h, 33, h); } for (let i = 0; i < 40; i++) { const a = rr() * W, h = 50 + rr() * 90; x.strokeStyle = ['#ff7a8a', '#ffb35a', '#2fb08a', '#c86ab8'][i % 4]; x.lineWidth = 10; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, H); x.quadraticCurveTo(a + 24, H - h * .6, a - 6, H - h); x.stroke(); }
+  // the whale: striped jumper, small hat, in no hurry
+  const wx = 700, wy = 235; x.fillStyle = '#27406e'; x.beginPath(); x.moveTo(wx - 330, wy + 10); x.bezierCurveTo(wx - 330, wy - 150, wx + 60, wy - 190, wx + 300, wy - 10); x.bezierCurveTo(wx + 350, wy + 20, wx + 400, wy - 60, wx + 460, wy - 70); x.bezierCurveTo(wx + 450, wy - 10, wx + 470, wy + 40, wx + 440, wy + 70); x.bezierCurveTo(wx + 390, wy + 30, wx + 330, wy + 60, wx + 280, wy + 60); x.bezierCurveTo(wx + 40, wy + 170, wx - 300, wy + 150, wx - 330, wy + 10); x.fill();
+  x.save(); x.clip(); for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#ffb347' : '#ffe9b8'; x.fillRect(wx - 90 + i * 38, wy - 200, 38, 420); } x.fillStyle = '#cfe4ee'; x.beginPath(); x.ellipse(wx - 230, wy + 110, 170, 60, .1, 0, TAU); x.fill(); x.restore(); x.fillStyle = '#ffffff'; x.beginPath(); x.arc(wx - 235, wy - 5, 17, 0, TAU); x.fill(); x.fillStyle = '#10182c'; x.beginPath(); x.arc(wx - 240, wy - 3, 9, 0, TAU); x.fill(); x.strokeStyle = '#10182c'; x.lineWidth = 6; x.beginPath(); x.arc(wx - 275, wy + 25, 44, .2, 1.4); x.stroke(); x.fillStyle = '#ff5f8a'; x.fillRect(wx - 230, wy - 128, 78, 14); x.fillRect(wx - 214, wy - 168, 48, 44);
+  for (let i = 0; i < 46; i++) { const a = rr() * W, b = 60 + rr() * 330, s = 7 + rr() * 9, q = ['#ffd23f', '#ff9ac0', '#fff0d8', '#ff7a4a'][i % 4]; if (Math.abs(a - 740) < 440) continue; x.fillStyle = q; x.beginPath(); x.ellipse(a, b, s * 1.5, s * .8, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(a + s * 1.2, b); x.lineTo(a + s * 2.4, b - s); x.lineTo(a + s * 2.4, b + s); x.fill(); }
+  const t = ctex(c, true); return (TX.passing = t);
+}
+export function buildWhalePassing() {
+  const g = new THREE.Group(), tx = passingTex(), gm = paintMat(tx, { rough: .16, metal: .2, glow: [.16, .85] }), set = [], P = [[-5.6, -.9], [-3.3, .6], [-1.1, -.9], [1.1, .8], [3.4, -.7], [5.6, .7]], teal = PT(0x1f7a8a), coral = PT(0xff7a5e), brass = K.BRASS(), HH = [6.3, 7.0, 7.5, 7.0, 6.3]; let u0 = 0;
+  for (let i = 0; i < 5; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), h = HH[i], p = grp(g, (ax + bx) / 2, 0, (az + bz) / 2); p.rotation.y = -Math.atan2(bz - az, bx - ax); p.rotation.x = -.045; const w = L - .3, top = []; for (let k = 0; k <= 12; k++) { const u = k / 12; top.push([w / 2 - u * w, h - .5 + .42 * Math.sin(u * PI)]); } const out = [[-w / 2, .7], [w / 2, .7], ...top];
+    put(pad(grow(out, .2), .34, .1), i % 2 ? coral : teal, p); quiet(put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(grow(out, .03).map(q => new THREE.Vector3(q[0], q[1], .19)), true, 'catmullrom', .12), 70, .05, 5, true), neon(i % 2 ? 0xffd9a0 : 0x7af0e0, .9), p));
+    const geo = new THREE.ShapeGeometry(new THREE.Shape(out.map(q => new THREE.Vector2(q[0], q[1])))), q = geo.attributes.position, uv = geo.attributes.uv; for (let k = 0; k < q.count; k++) uv.setXY(k, u0 + (q.getX(k) + w / 2) / 14, (q.getY(k) - .5) / 7.4); u0 += L / 14; p.updateMatrix(); set.push([geo, chain(p.matrix.clone(), m => m.multiply(mtx(0, 0, .185)))]);
+    // the back is planks, and a chalked count of whales seen: one
+    for (let k = 0; k < 4; k++) put(rbox(w * .23, h - 1.5, .08, .03), WD(k % 2 ? 0xb87a4a : 0xa86a3e), p, -w * .36 + k * w * .24, h / 2 + .1, -.2); if (i === 2) { put(rbox(1.3, .8, .06, .03), CL(0x24382f), p, 0, 3.4, -.27); put(rbox(.06, .45, .04, .01), CL(0xfff4e0), p, .2, 3.4, -.31, 0, 0, .1); }
+    put(pad(star(5, .3, .15), .16, .04), PT(0xffd23f), p, 0, h + .12, .05);
   }
-  return { g, obs: [[-1.5, 0, .7], [0, 0, .9], [1.5, 0, .7]], update, height: 8.6, title: 'Guitar (Cubist)' };
+  for (const [x, z] of P) { put(hornTube([[x, 0, z], [x, 6.4, z]], .13, 6, 9), brass, g); put(puffy(.24, 0, 1, 12, 8), PT(0xffd9a0), g, x, 6.55, z); } for (const [x, z] of [[-4.2, -.4], [-1.6, -.4], [1.2, .5], [4, .5]]) put(rbox(.95, .5, 1.3, .18), CL(STONE[4]), g, x, .22, z);
+  // a tail made it out of the last mirror
+  const tail = grp(g, 0, 7.55, .1); put(hornTube([[0, -.6, 0], [0, .2, 0], [.05, .7, .08]], [.42, .16], 8, 10), PT(0x3a5a94), tail); for (const s of [-1, 1]) put(pad(curvy([[0, -.05], [.5, .2], [1.05, .55], [.95, .1], [.55, -.18]].map(q => [q[0] * s, q[1]]), 18), .16, .05), PT(0x3a5a94), tail, 0, .72, .08); quiet(put(new THREE.TorusGeometry(.62, .05, 5, 22).rotateX(PI / 2), neon(0x7af0e0, 1), g, 0, 7.6, .1)); crumbs(g, 2, 5.5, 12, 6);
+  const m = M(mergeGeo(set), gm, 1, 1, 1, 0, 0, 0, g); m.castShadow = false; mergeStatic(g); const gl = [gm];
+  return done({ g, obs: [[-4.35, -.1, 1.3], [-1.75, -.1, 1.3], [1.35, .05, 1.45], [4.35, 0, 1.35]], update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(gl, ctx.night); tx.offset.x = (t * .012) % 1; tail.rotation.x = .28 * Math.sin(t * .9); tail.rotation.z = .1 * Math.sin(t * .6); }, height: 8.9, title: 'The Whale Is Passing' }, { lights: [[-3, 3, 2.6, 0x46f1ff, 4], [3, 3, 2.8, 0x46f1ff, 4], [0, 3, -3, 0xffb35a, 4]] });
 }
 
-// 14. Guernica bull & horse
-export function buildGuernica() {
-  const g = new THREE.Group(), sprs = [], W = PK.wht, LG = 0xb8b8b0, MG = 0x7a7a74, DK = 0x2a2a2a;
-  M(G.box, mat(0x1a1a1a, { roughness: .7 }), 11, .3, 4, 0, .15, 0, g);
-  const tiles = []; for (let i = 0; i < 11; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) tiles.push([G.box, mtx(-5 + i, .31, -1.5 + j, 0, 0, 0, .98, .02, .98)]);
-  M(mergeGeo(tiles), mat(0xe8e6e0, { roughness: .8 }), 1, 1, 1, 0, 0, 0, g);
-  // bull (left): grey body profile, white frontal head, crescent horns
-  const bull = grp(g, -2.9, .3, -.4); bull.scale.setScalar(1.15);
-  cubPlane(bull, [[-2.2, 1.9], [-2.0, 3.3], [-.8, 3.9], [.6, 4.6], [1.6, 4.2], [1.8, 2.6], [1.0, 1.8], [-1.4, 1.7]], DK, { depth: .4, outline: .12 });
-  for (const [x, w] of [[-1.6, .35], [-1.0, .3], [.8, .35], [1.3, .3]]) cubPlane(bull, [[x - w / 2, 0], [x + w / 2, 0], [x + w / 2, 2.0], [x - w / 2, 2.0]], x < 0 ? DK : MG, { z: x > 1 ? .25 : -.1, depth: .25, outline: .08 });
-  cubPlane(bull, [[-2.0, 3.2], [-2.6, 3.1], [-2.85, 1.7], [-2.6, 1.6], [-2.45, 2.9], [-2.0, 2.95]], DK, { depth: .2, outline: .06 });
-  const hd = grp(bull, 1.6, 4.0, .4); hd.rotation.y = .5;
-  cubPlane(hd, [[-.8, 0], [.7, .1], [1.0, 1.4], [.4, 2.4], [-.6, 2.3], [-1.0, 1.2]], W, { depth: .3, outline: .14 });
-  cubPlane(hd, [[-.6, 1.5], [-.15, 1.75], [.1, 1.5], [-.3, 1.3]], DK, { z: .2, depth: .06, outline: 0 });
-  cubPlane(hd, ell(.5, 1.0, .18, .26, 10), DK, { z: .2, depth: .06, outline: 0 });
-  cubPlane(hd, [[-.4, .3], [.5, .35], [.4, .55], [-.3, .5]], MG, { z: .2, depth: .06, outline: 0 });
-  for (const s of [-1, 1]) { const hp = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * PI * .8; hp.push([s * (.4 + Math.sin(a) * 1.1), 2.2 + (1 - Math.cos(a)) * .9]); } for (let i = 10; i >= 0; i--) { const a = i / 10 * PI * .8; hp.push([s * (.4 + Math.sin(a) * .85), 2.2 + (1 - Math.cos(a)) * .9 + .12]); } cubPlane(hd, hp, W, { z: -.05, depth: .2, outline: .08 }); }
-  // horse (right): hatched newsprint body, rearing neck & head
-  const horse = grp(g, 2.6, .3, .5), news = paintMat(newsTex(), { rough: .9 });
-  const hb = grp(horse); M(uvScale(slab([[-1.6, 2.0], [-1.8, 3.4], [-.6, 3.8], [1.2, 3.6], [1.6, 2.4], [.8, 1.8], [-1.0, 1.8]], .45), .4), news, 1, 1, 1, 0, 0, 0, hb);
-  M(slab(grow([[-1.6, 2.0], [-1.8, 3.4], [-.6, 3.8], [1.2, 3.6], [1.6, 2.4], [.8, 1.8], [-1.0, 1.8]], .12), .35), mat(PK.blk), 1, 1, 1, 0, 0, -.1, hb);
-  for (const [x, w] of [[-1.4, .3], [-.8, .28], [.9, .3], [1.3, .28]]) cubPlane(horse, [[x - w / 2, 0], [x + w / 2, 0], [x + w / 2 + .1, 1.9], [x - w / 2 + .1, 1.9]], x < 0 ? LG : W, { z: x > 0 ? .3 : -.1, depth: .22, outline: .08 });
-  cubPlane(horse, [[.8, 3.3], [1.5, 3.0], [1.9, 5.2], [1.3, 5.6]], LG, { depth: .3, outline: .1 });
-  const hh = grp(horse, 1.6, 5.4, .2); hh.rotation.z = .5; hh.scale.setScalar(1.25);
-  cubPlane(hh, [[-.4, -.25], [.4, -.35], [2.1, -.1], [2.2, .25], [1.2, .45], [2.1, .9], [1.9, 1.1], [.5, 1.05], [-.6, .75]], W, { depth: .3, outline: .12 });
-  cubPlane(hh, [[1.2, .5], [2.3, .62], [1.2, .62]], LG, { z: .2, depth: .08, outline: .04 });
-  cubPlane(hh, ell(.1, .6, .14, .2, 8), DK, { z: .2, depth: .06, outline: 0 });
-  for (let i = 0; i < 4; i++) cubPlane(hh, [[-.4 + i * .2, .9], [-.2 + i * .2, .95], [-.5 + i * .25, 1.6 - i * .08]], DK, { depth: .1, outline: 0 });
-  cubPlane(horse, [[-1.8, 3.0], [-2.6, 2.4], [-2.4, 1.6], [-1.7, 2.4]], LG, { depth: .2, outline: .06 });
-  // the electric eye-sun overhead
-  const sun = grp(g, -.2, 7.3, -.9), rays = [];
-  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = i % 2 ? 1.0 : 1.55; rays.push([Math.cos(a) * r * 1.4, Math.sin(a) * r * .9]); }
-  cubPlane(sun, rays, W, { depth: .2, outline: .1 });
-  cubPlane(sun, [[-1.0, 0], [0, .55], [1.0, 0], [0, -.55]], LG, { z: .14, depth: .06, outline: .05 });
-  M(G.sph, neon(0xfff6d0, 1.6), .32, .44, .25, 0, 0, .2, sun).castShadow = false;
-  M(G.box, mat(PK.blk), .06, 1.6, .06, 0, -1.6, -.1, sun);
-  const sp = makeGlowSprite(0xfff4d0, 5); sp.position.set(0, 0, .5); sun.add(sp); sprs.push(sp);
-  mergeStatic(g);
-  function update(dt, t, ctx) { ctx = ctx || NOCTX; sprUpd(sprs, Math.max(.15, ctx.night), t, .7); hh.rotation.z = .5 + .05 * Math.sin(t * 1.3); hd.rotation.y = .5 + .08 * Math.sin(t * .7); }
-  return { g, obs: [[-4.2, -.4, .5], [-1.6, -.4, .5], [1.2, .5, .5], [4.0, .5, .5]], update, height: 8.9, title: 'Guernica: Bull & Horse' };
+// 15. The Quick Change: a dressing room for people who cannot decide. The mirror goes round so you do not have to.
+export function buildQuickChange() {
+  const g = new THREE.Group(), set = [], brass = K.BRASS(), plum = PT(0x7a3f8a), pink = PT(0xff7ab0); put(K.lathe([[0, 0], [1.45, 0], [1.5, .16], [1.38, .26], [1.4, .5], [1.28, .6], [0, .62]], 30), plum, g); quiet(put(new THREE.TorusGeometry(1.46, .05, 6, 40).rotateX(PI / 2), neon(0xff4fa8, 1), g, 0, .3, 0));
+  const r = grp(g, 0, .62, 0); put(K.lathe([[.5, 0], [.3, .15], [.2, .5], [.3, .8]], 16), brass, r); put(rbox(2.3, .28, .8, .12), pink, r, 0, .9, 0); for (const s of [-1, 1]) { put(rbox(.5, .22, .06, .03), plum, r, s * .55, .9, .42); put(G.knob || G.sph, brass, r, s * .55, .9, .48).scale.setScalar(.06); }
+  const wing = [[0, 0, 0, 1.75, 4.6, 0], [-1.42, .26, .62, 1.05, 3.8, 6], [1.42, .26, -.62, 1.05, 3.8, 3]]; for (const e of [1, -1]) for (const [x, z, ry, w, h, v] of wing) { const pts = curvy([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h * .3], [w * .26, h * .46], [0, h / 2 + .08], [-w * .26, h * .46], [-w / 2, h * .3]], 40), q = grp(r, x, 1.15 + h / 2, e * (z + .16)); q.rotation.y = e > 0 ? ry : PI - ry; r.updateMatrix(); q.updateMatrix(); const s2 = []; looking(q, s2, pts, e > 0 ? v : (v + 1) % 8, 0, 0, 0, 0, 0, 0, { frame: w > 1.5 ? 0xffd9a0 : 0xff9ac0, fw: .16, d: .16, rim: null }); set.push([s2[0][0], q.matrix.clone().multiply(s2[0][1])]); for (let i = 0; i < 9; i++) { const a = pts[Math.floor((i + .5) / 9 * pts.length)]; lampBall(q, 0xffe0a8, .1, a[0] * 1.1, a[1] * 1.05, .12, .9); } }
+  put(pad(K.heart(.42), .26, .08), PT(0xff4fa8), r, 0, 5.95, 0); panes(r, set);
+  // two hat stands. Somebody started a system and somebody else joined in.
+  const hats = [[p => { put(K.lathe([[0, .5], [.34, .5], [.36, .06], [.62, .02], [.6, -.02], [0, -.02]], 18), PT(0x46c8b8), p); put(new THREE.TorusGeometry(.36, .05, 5, 18).rotateX(PI / 2), PT(0xffd23f), p, 0, .12, 0); }], [p => { put(G.cone, PT(0xffb35a), p, 0, .45, 0).scale.set(.4, .95, .4); lampBall(p, 0xff4fa8, .13, 0, .95, 0, 1); }], [p => { put(new THREE.SphereGeometry(.46, 16, 8, 0, TAU, 0, PI * .5), PT(0xe84a5a), p); for (let i = 0; i < 6; i++) put(puffy(.08, 0, 1, 8, 6), PT(0xfff4e0), p, .36 * Math.sin(i * 1.05), .24, .36 * Math.cos(i * 1.05)); }], [p => { put(puffy(.5, .05, 3, 16, 9), PT(0x9b6bff), p, .08, .16, 0).scale.y = .4; }]].map(q => q[0]);
+  for (const s of [-1, 1]) { const p = grp(g, s * 2.4, 0, -1.8); put(K.lathe([[0, 0], [.42, 0], [.36, .1], [.1, .2], [.09, 2.2], [0, 2.25]], 14), WD(0x8a4a3a), p); let y = 2.2; for (let i = 0; i < 4; i++) { const h = grp(p, .05 * Math.sin(i * 2 + s), y, 0); h.rotation.set(.07 * Math.sin(i * 3), i, .1 * Math.sin(i * 2 + s)); hats[(i + (s > 0 ? 2 : 0)) % 4](h); y += [.52, .62, .45, .32][(i + (s > 0 ? 2 : 0)) % 4]; } for (let i = 0; i < 3; i++) { const a = i * 2.1; put(hornTube([[0, 1.5, 0], [.3 * Math.cos(a), 1.55, .3 * Math.sin(a)], [.42 * Math.cos(a), 1.8, .42 * Math.sin(a)]], .04, 6, 6), brass, p); } put(hornTube([[.3, 1.7, .1], [.36, 1.2, .3], [.2, .8, .42]], [.09, .16], 8, 6), PT([0xffd23f, 0x46c8d8][s > 0 ? 1 : 0]), p); }
+  crumbs(g, 1.8, 3.2, 8, 12); mergeStatic(g); const gl = [glass()];
+  return done({ g, obs: [[0, 0, 1.35], [-2.4, -1.8, .4], [2.4, -1.8, .4]], update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(gl, ctx.night); r.rotation.y = t * .22; }, height: 7.0, title: 'The Quick Change' }, { lit: .8, lights: [[0, 1, 2.4, 0xff4fa8, 3], [-2.4, 3, 0, 0xffb35a, 2], [2.4, 3, 0, 0xffb35a, 2]] });
 }
 
-// 15. Rose-period harlequin seated on a drum
-export function buildHarlequin() {
-  const g = new THREE.Group(), hm = paintMat(paintTexture('harlequin', 2), { rough: .75 });
-  const arch = [[-2.8, 0], [2.8, 0], [2.8, 4.6]]; for (let i = 1; i < 12; i++) { const a = i / 12 * PI; arch.push([Math.cos(a) * 2.8, 4.6 + Math.sin(a) * 2.2]); } arch.push([-2.8, 4.6]);
-  cubPlane(g, arch, 0xe8a6a0, { z: -1.8, depth: .3, outline: .14 });
-  M(taperTube(arch.slice(1, -1).map(([x, y]) => [x * 1.02, y + .02, -1.6]), () => .06, 40, 4), neon(0xff8fb0, .9), 1, 1, 1, 0, 0, 0, g).castShadow = false;
-  cubPlane(g, [[-2.2, .2], [-.4, .2], [-1.0, 3.6], [-2.2, 4.0]], 0xd88a8a, { z: -1.6, depth: .06, outline: 0 });
-  cubPlane(g, [[1.2, .2], [2.4, .2], [2.4, 5.4], [1.6, 5.8]], 0xf2c8b0, { z: -1.6, depth: .06, outline: 0 });
-  // drum
-  M(G.cyl, mat(0xc84a3a, { roughness: .6 }), 1.3, 1.8, 1.3, 0, .9, 0, g);
-  for (const y of [.08, 1.72]) M(G.torus, mat(PK.cre, { roughness: .6 }), 1.32, 1.32, 1.4, 0, y, 0, g).rotation.x = PI / 2;
-  const zz = []; for (let i = 0; i < 16; i++) { const a0 = i / 16 * TAU, a1 = (i + 1) / 16 * TAU, up = i % 2; zz.push([G.cylLo, segMtx(V3([Math.sin(a0) * 1.33, up ? 1.6 : .2, Math.cos(a0) * 1.33]), V3([Math.sin(a1) * 1.33, up ? .2 : 1.6, Math.cos(a1) * 1.33]), .035)]); }
-  M(mergeGeo(zz), mat(PK.cre, { roughness: .6 }), 1, 1, 1, 0, 0, 0, g);
-  // figure (scaled to ~6 m overall)
-  const f = grp(g); f.scale.setScalar(1.12);
-  const skin = mat(0xf0dccb, { roughness: .6 }), blk = mat(0x141414, { roughness: .5 });
-  const limb = (a, b, r, m) => { const o = M(G.cyl, m, 1, 1, 1, 0, 0, 0, f); placeSeg(o, V3(a), V3(b), r); M(G.sphLo, m, r, r, r, b[0], b[1], b[2], f); };
-  M(G.sph, hm, .62, .45, .55, 0, 1.95, 0, f);
-  for (const s of [-1, 1]) { limb([s * .3, 1.95, 0], [s * .38, 2.0, 1.3], .25, hm); limb([s * .38, 2.0, 1.3], [s * .4, .2, 1.5], .2, hm); M(G.box, blk, .28, .16, .55, s * .4, .08, 1.62, f); }
-  M(uvScale(lathe([[0, 0], [.58, 0], [.62, .6], [.7, 1.3], [.62, 1.65], [0, 1.72]], 16), 2, 1), hm, 1, 1, .72, 0, 2.0, 0, f);
-  const ruff = new THREE.TorusGeometry(.5, .2, 6, 24); { const p = ruff.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), k = 1 + .12 * Math.sin(a * 12); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i)); } ruff.computeVertexNormals(); }
-  M(ruff, mat(PK.wht, { roughness: .8 }), 1, 1, 1, 0, 3.72, 0, f).rotation.x = PI / 2;
-  M(G.cyl, skin, .16, .4, .16, 0, 3.9, 0, f);
-  const hd = grp(f, 0, 4.35, .02); hd.rotation.set(.12, -.15, .08);
-  M(G.sph, skin, .4, .5, .43, 0, 0, 0, hd);
-  for (const s of [-1, 1]) { M(G.sphLo, blk, .08, .045, .03, s * .15, .06, .39, hd); M(G.box, blk, .2, .035, .03, s * .16, .18, .38, hd).rotation.z = -s * .15; }
-  M(G.coneLo, skin, .06, .2, .07, 0, -.04, .45, hd).rotation.x = .3; M(G.sphLo, mat(0xb83a3a, { roughness: .5 }), .1, .035, .04, 0, -.24, .38, hd);
-  M(G.hemi, mat(0x2a1a14, { roughness: .8 }), .42, .3, .45, 0, .12, -.03, hd);
-  const hat = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * PI; hat.push([Math.cos(a) * .95, Math.sin(a) * .5]); }
-  const hg = grp(hd, 0, .32, 0); M(slab(hat, .5), blk, 1, 1, 1, 0, 0, 0, hg); M(G.box, mat(PK.red), 1.6, .08, .52, 0, .02, 0, hg);
-  // arms: right hand on knee, left hand to chin (pensive)
-  limb([.62, 3.55, 0], [.85, 2.65, .55], .17, hm); limb([.85, 2.65, .55], [.45, 2.3, 1.2], .15, hm); M(G.sphLo, skin, .16, .12, .2, .45, 2.3, 1.25, f);
-  limb([-.62, 3.55, 0], [-.6, 2.75, .9], .17, hm); limb([-.6, 2.75, .9], [-.18, 3.95, .5], .15, hm); M(G.sphLo, skin, .14, .18, .14, -.16, 4.02, .48, f);
-  mergeStatic(g);
-  return { g, obs: [[0, 0, 1.35], [-2.4, -1.8, .4], [2.4, -1.8, .4]], update(dt, t) { hd.rotation.z = .08 + .03 * Math.sin(t * .5); }, height: 7.0, title: 'Harlequin (Rose Period)' };
+// 16. The Standing Puddle: it got up one morning. The duck has not noticed.
+export function buildStandingPuddle() {
+  const g = new THREE.Group(), set = [], blob = curvy([[0, -3.45], [1.5, -3.1], [2.35, -1.9], [2.05, -.7], [2.6, .7], [2.0, 2.4], [.7, 3.3], [-.7, 2.9], [-1.9, 2.95], [-2.6, 1.5], [-2.1, .1], [-2.5, -1.4], [-1.6, -2.9]], 70), CY = 4.55, wet = PT(0x2f8fc0), wood = WD(0xa8683e);
+  for (const s of [-1, 1]) { gorge(g, s * 2.62, 0, 1.0, 1.0, 2.6, { seed: 5 + s, waist: .05 }); put(hornTube([[s * 2.62, 2.4, 0], [s * 2.8, 4.4, -.05], [s * 2.66, 6.2, 0]], [.16, .1], 10, 8), wood, g); for (const y of [3.4, 5.6]) put(hornTube([[s * 2.75, y, 0], [s * 2.3, y - .1, .05]], .05, 4, 6), WD(0xf0d8a0), g); put(rbox(.7, .42, .1, .05), wood, g, s * 2.7, 6.45, .05, 0, 0, s * .1); }
+  put(pad(grow(blob, .16), .34, .13), wet, g, 0, CY, 0); quiet(put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(grow(blob, .05).map(q => new THREE.Vector3(q[0], q[1], .17)), true), 130, .06, 6, true), neon(0x46f1ff, 1), g, 0, CY, 0)); set.push([paneGeo(blob, 4, true), mtx(0, CY, .19)], [paneGeo(blob, 4, true), mtx(0, CY, -.19, 0, PI)]);
+  // rings run across it, the wrong way up
+  const rings = [0, 1, 2].map(i => { const q = grp(g, .5, CY + .9, .22); quiet(put(new THREE.TorusGeometry(1, .035, 5, 44), neon(0xd8f8ff, .7), q)); return q; });
+  // the duck and a paper boat, floating straight out toward you
+  const duck = grp(g, 0, CY, .2), dk = grp(duck, 0, 0, 0); dk.rotation.x = PI / 2; const yel = PT(0xffd23f); put(puffy(.5, .03, 2, 18, 12), yel, dk, 0, .3, 0).scale.set(.85, .72, 1.1); put(puffy(.34, .02, 1, 16, 11), yel, dk, 0, .9, .3); put(rbox(.3, .1, .34, .05), PT(0xff7a2a), dk, 0, .86, .66); put(hornTube([[0, .45, -.4], [0, .75, -.68]], [.2, .05], 6, 8), yel, dk); for (const s of [-1, 1]) { put(G.sph, PT(0x1a1420), dk, s * .17, 1.0, .56).scale.setScalar(.055); put(pad(curvy([[-.3, 0], [.1, .16], [.32, .02], [.08, -.14]], 16), .1, .04), PT(0xffc020), dk, s * .43, .35, -.02, 0, PI / 2); }
+  const boat = grp(g, -.8, CY - 1.6, .2), bt = grp(boat); bt.scale.setScalar(1.5); bt.rotation.x = PI / 2; put(pad([[-.6, .32], [.6, .32], [.34, 0], [-.34, 0]], .4, .05), CL(0xfff4e0), bt); put(pad([[-.32, .3], [.32, .3], [0, .85]], .12, .03), CL(0xffe0d0), bt); put(rbox(.03, .4, .03, .01), wood, bt, 0, 1.0, 0); put(pad([[0, 0], [.3, .1], [0, .2]], .03, .01), PT(0xff4fa8), bt, 0, 1.0, 0);
+  for (const [x, y, r] of [[2.9, 5.6, .16], [-3.0, 4.6, .13], [1.7, 8.15, .2], [-.4, 7.95, .12]]) put(puffy(r, .02, 1, 12, 9), wet, g, x, y, 0).scale.y = 1.25; crumbs(g, 2.2, 3.8, 10, 21); panes(g, set); mergeStatic(g); const gl = [glass()];
+  return done({ g, obs: [[-2.45, 0, 1.15], [2.45, 0, 1.15]], update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(gl, ctx.night); rings.forEach((q, i) => { const u = (t * .16 + i / 3) % 1; q.position.x = duck.position.x; q.position.y = duck.position.y; q.scale.set(.3 + u * 1.1, .3 + u * 1.1, 1 - u * .9); }); duck.position.set(.85 * Math.sin(t * .21), CY + .6 + 1.0 * Math.sin(t * .13 + 1), .2); dk.rotation.y = Math.sin(t * .21) * 1.4; dk.rotation.z = .08 * Math.sin(t * 1.4); boat.position.set(-.75 + .4 * Math.sin(t * .17), CY - 1.7 + .25 * Math.sin(t * .23), .2); bt.rotation.y = .5 * Math.sin(t * .2); bt.rotation.z = .1 * Math.sin(t * 1.1 + 1); }, height: 8.45, title: 'The Standing Puddle' }, { lights: [[0, 4.6, 3, 0x46f1ff, 4], [0, 1, 2, 0x46f1ff, 3], [0, 4.6, -3, 0xffb35a, 3]] });
 }
 
-// 16. Weeping Woman face panel
-function weepingTex() {
-  if (TX.weep) return TX.weep; const S = 512, [c, x] = cnv(S, S), [ce, e] = cnv(256, 256); e.fillStyle = '#000'; e.fillRect(0, 0, 256, 256); e.scale(.5, .5);
-  const poly = (ctx, pts, fill, lw = 6) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.strokeStyle = '#111'; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); } };
-  poly(x, [[0, 0], [300, 0], [180, 512], [0, 512]], '#7a4fb0', 0); poly(x, [[300, 0], [512, 0], [512, 512], [180, 512]], '#3fa36b', 0); poly(x, [[0, 300], [140, 512], [0, 512]], '#f2c230', 0); poly(x, [[420, 0], [512, 0], [512, 200]], '#f08a2a', 0);
-  // hair
-  poly(x, [[360, 110], [450, 140], [470, 330], [430, 470], [380, 420], [400, 260]], '#1f2340');
-  x.strokeStyle = '#8fa8d8'; x.lineWidth = 3; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(380 + i * 12, 130); x.quadraticCurveTo(450, 260 + i * 10, 400 + i * 8, 450); x.stroke(); }
-  // face planes
-  const face = [[130, 120], [380, 112], [405, 250], [362, 420], [252, 468], [150, 420], [108, 262]];
-  poly(x, face, '#f2d23a'); poly(x, [[256, 116], [380, 112], [405, 250], [362, 420], [270, 466], [276, 300]], '#8fd06a', 6);
-  poly(x, [[108, 262], [180, 280], [170, 400], [150, 420]], '#e98bb0', 4);
-  // hat with flower
-  poly(x, [[70, 120], [140, 40], [380, 20], [450, 110], [300, 140]], '#d9282b'); poly(x, [[90, 112], [430, 96], [440, 118], [96, 134]], '#2b5fa8', 5);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; x.fillStyle = '#2b5fa8'; x.beginPath(); x.arc(290 + Math.cos(a) * 22, 46 + Math.sin(a) * 16, 14, 0, TAU); x.fill(); x.strokeStyle = '#111'; x.lineWidth = 3; x.stroke(); }
-  x.fillStyle = '#f2c230'; x.beginPath(); x.arc(290, 46, 12, 0, TAU); x.fill(); x.stroke();
-  // boat eyes at different heights + lashes + tears (also into the emissive map)
-  for (const [ex, ey, w] of [[192, 222, 58], [326, 200, 52]]) {
-    for (const [ctx, glow] of [[x, 0], [e, 1]]) {
-      ctx.beginPath(); ctx.moveTo(ex - w, ey); ctx.quadraticCurveTo(ex, ey - w * .55, ex + w, ey - 6); ctx.quadraticCurveTo(ex, ey + w * .7, ex - w, ey); ctx.closePath(); ctx.fillStyle = glow ? '#fff8d0' : '#f8f4e8'; ctx.fill();
-      if (!glow) { ctx.strokeStyle = '#111'; ctx.lineWidth = 7; ctx.stroke(); }
-      ctx.fillStyle = glow ? '#ffd040' : '#111'; ctx.beginPath(); ctx.arc(ex + 4, ey + 2, w * .24, 0, TAU); ctx.fill();
-      for (const [tx, ty] of [[ex - 14, ey + 44], [ex + 10, ey + 74], [ex - 4, ey + 108]]) { ctx.beginPath(); ctx.moveTo(tx, ty - 16); ctx.quadraticCurveTo(tx + 12, ty + 2, tx, ty + 9); ctx.quadraticCurveTo(tx - 12, ty + 2, tx, ty - 16); ctx.fillStyle = glow ? '#bfe8ff' : '#ffffff'; ctx.fill(); if (!glow) { ctx.strokeStyle = '#2b5fa8'; ctx.lineWidth = 3; ctx.stroke(); } }
-    }
-    x.strokeStyle = '#111'; x.lineWidth = 4; for (let k = 0; k < 7; k++) { const a = -PI * .85 + k / 6 * PI * .7; x.beginPath(); x.moveTo(ex + Math.cos(a) * w * .8, ey - 14 + Math.sin(a) * w * .25); x.lineTo(ex + Math.cos(a) * w * 1.1, ey - 18 + Math.sin(a) * w * .6); x.stroke(); }
-    x.lineWidth = 10; x.beginPath(); x.arc(ex, ey + 30, w * 1.15, PI * 1.2, PI * 1.8); x.stroke();
-  }
-  // profile nose
-  x.strokeStyle = '#111'; x.lineWidth = 7; x.beginPath(); x.moveTo(250, 170); x.lineTo(214, 300); x.lineTo(252, 312); x.stroke();
-  // handkerchief shards + clenched teeth + green fingers
-  poly(x, [[150, 300], [240, 290], [300, 320], [370, 300], [380, 380], [300, 440], [200, 450], [140, 400]], '#f6f6f2');
-  poly(x, [[170, 330], [260, 330], [250, 380], [180, 390]], '#cfe3f0', 4); poly(x, [[270, 330], [350, 320], [330, 400], [280, 410]], '#e8eef8', 4);
-  x.fillStyle = '#fff'; x.fillRect(200, 352, 110, 26); x.strokeStyle = '#111'; x.lineWidth = 4; x.strokeRect(200, 352, 110, 26); for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(200 + i * 14, 352); x.lineTo(200 + i * 14, 378); x.stroke(); }
-  for (let i = 0; i < 4; i++) poly(x, [[120 + i * 26, 470], [140 + i * 26, 470], [180 + i * 22, 340 + i * 6], [164 + i * 22, 334 + i * 6]], i % 2 ? '#7ac05a' : '#f4f1ea', 5);
-  x.strokeStyle = '#111'; x.lineWidth = 8; x.beginPath(); face.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.stroke();
-  return (TX.weep = { map: ctex(c), em: ctex(ce) });
-}
-export function buildWeepingWoman() {
-  const g = new THREE.Group(), wt = weepingTex(), glows = [], S = 7, CY = 4.7;
-  const fm = paintMat(wt.map, { rough: .7, glow: [.03, 2.0], emMap: wt.em }); glows.push(fm);
-  M(G.box, mat(PK.blk, { roughness: .6 }), S + .5, S + .5, .5, 0, CY, 0, g);
-  for (const s of [-1, 1]) M(G.box, mat(PK.blk, { roughness: .6 }), .5, CY - S / 2 + .3, 1.6, s * 2.6, (CY - S / 2) / 2, 0, g);
-  M(G.plane, fm, S, S, 1, 0, CY, .26, g).castShadow = false;
-  M(G.plane, paintMat(paintTexture('picasso', 37), { rough: .8 }), S, S, 1, 0, CY, -.26, g).rotation.y = PI;
-  const P = (px, py) => [(px / 512 - .5) * S, (.5 - py / 512) * S];
-  // relief: hat brim, handkerchief, fingers pop out of the canvas
-  cubPlane(g, [[70, 120], [140, 40], [380, 20], [450, 110], [300, 140]].map(p => P(...p)), 0xd9282b, { y: CY, z: .5, depth: .25, outline: .1 });
-  cubPlane(g, [[90, 112], [430, 96], [440, 118], [96, 134]].map(p => P(...p)), PK.blu, { y: CY, z: .7, depth: .1, outline: .05 });
-  cubPlane(g, [[150, 300], [240, 290], [300, 320], [370, 300], [380, 380], [300, 440], [200, 450], [140, 400]].map(p => P(...p)).map(([x2, y2]) => [x2, y2]), mat(PK.wht, { roughness: .7, transparent: true, opacity: .35 }), { y: CY, z: .55, depth: .05, outline: 0 });
-  for (let i = 0; i < 4; i++) cubPlane(g, [[120 + i * 26, 470], [140 + i * 26, 470], [180 + i * 22, 340 + i * 6], [164 + i * 22, 334 + i * 6]].map(p => P(...p)), i % 2 ? 0x7ac05a : PK.wht, { y: CY, z: .5 + i * .06, depth: .14, outline: .05 });
-  const nose = cubPlane(g, [[0, 0], [.6, -1.4], [.05, -1.55]], 0xf2d23a, { x: P(250, 170)[0], y: CY + P(250, 170)[1], z: .3, ry: -PI / 2, depth: .12, outline: .06 });
-  const sprs = []; for (const [ex, ey] of [[192, 222], [326, 200]]) { const sp = makeGlowSprite(0xfff4c0, 2.2); const p = P(ex, ey); sp.position.set(p[0], CY + p[1], .6); g.add(sp); sprs.push(sp); }
-  mergeStatic(g);
-  return { g, obs: [[-2.6, 0, .6], [2.6, 0, .6]], update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(glows, ctx.night); sprUpd(sprs, ctx.night, t, .5); }, height: CY + S / 2 + .25, title: 'The Weeping Woman' };
+// 17. Canyon Gate: walk in, walk out, compare. The goat up there can see fourteen goats.
+export function buildCanyonGate() {
+  const g = new THREE.Group(), set = [], obs = []; for (const s of [-1, 1]) { for (const x of [3.2, 4.6, 6.1]) obs.push([s * x, 0, .8]); gorge(g, s * 3.45, 0, 1.9, 2.0, 7.6, { seed: 6 + s, lx: -s * .035, waist: .1 }); gorge(g, s * 5.1, -.1, 1.9, 1.9, 6.0, { seed: 11 + s, lx: -s * .03 }); gorge(g, s * 6.5, .1, 1.5, 1.6, 3.6, { seed: 15 + s, lx: -s * .05 }); }
+  for (let i = 0; i < 7; i++) { const u = i / 6 * 2 - 1; put(rbox(1.35, 1.35 + .3 * (1 - u * u), 1.95, .34), CL(STONE[(i * 2 + 1) % 6]), g, u * 3.1, 8.05 + .75 * (1 - u * u), 0, 0, .1 * Math.sin(i * 2), -u * .3); }
+  const V = [[3.35, 2.3, 1.1, 1.5, 2.7, 0], [3.3, 5.3, 1.05, 1.35, 2.2, 1], [5.05, 1.7, 1.05, 1.4, 1.9, 2], [4.95, 4.1, 1.0, 1.25, 1.8, 3], [6.35, 1.5, .95, 1.0, 1.7, 4]], fr = [0xffd9a0, 0x2f9a94, 0x7a4f9a, 0xffb35a, 0xff7a8a];
+  for (const s of [-1, 1]) V.forEach(([x, y, z, w, h, k], i) => { const v = (k * 2 + (s > 0 ? 0 : 3)) % 8, pts = (i + (s > 0 ? 1 : 0)) % 2 ? shard(w, h, k * 3 + s + 4, 7) : curvy([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h * .25], [0, h / 2], [-w / 2, h * .25]], 26); looking(g, set, pts, v, s * x, y, z, -.07, -s * .22, s * .06 * Math.sin(k * 2), { frame: fr[(k + (s > 0 ? 2 : 0)) % 5], fw: .14, d: .2 }); looking(g, set, pts, (v + 4) % 8, s * x, y, -z, .07, PI + s * .22, 0, { frame: fr[(k + 1) % 5], fw: .14, d: .2 }); if (i < 2) { const q = looking(g, set, oval(.55, .95, 18), (v + 1) % 8, s * (2.5 - .035 * y), y + .1, 0, 0, -s * PI / 2, 0, { frame: fr[(k + 3) % 5], fw: .1, d: .14 }); void q; } });
+  for (const e of [1, -1]) looking(g, set, star(8, .95, .62), e > 0 ? 1 : 5, 0, 8.85, e * 1.05, 0, e > 0 ? 0 : PI, 0, { frame: 0xffd23f, fw: .16, d: .22, rim: 0xffd23f });
+  // the goat: resident, unbothered, wears a bell
+  const goat = grp(g, 1.0, 9.45, 0), fur = CL(0xfff0dc), dk = PT(0x5a3a4a); goat.rotation.y = .7; put(rbox(.62, .6, 1.15, .24), fur, goat, 0, .75, 0); for (const [x, z] of [[-.2, .4], [.2, .4], [-.2, -.4], [.2, -.4]]) { put(rbox(.15, .55, .15, .05), fur, goat, x, .25, z); put(rbox(.17, .12, .17, .04), dk, goat, x, .04, z); } put(hornTube([[0, 1.1, -.55], [0, 1.25, -.72]], [.1, .05], 4, 6), fur, goat);
+  const hd = grp(goat, 0, 1.15, .6); put(rbox(.4, .42, .62, .16), fur, hd, 0, .1, .12); put(G.cone, fur, hd, 0, -.2, .3, PI).scale.set(.08, .3, .08); for (const s of [-1, 1]) { put(hornTube([[s * .1, .28, 0], [s * .17, .55, -.1], [s * .22, .6, -.36]], [.07, .025], 8, 6), PT(0xe0a93c), hd); put(pad(curvy([[0, 0], [.16, .06], [.34, -.04], [.16, -.1]].map(q => [q[0] * s, q[1]]), 12), .06, .02), PT(0xff9ac0), hd, s * .18, .16, 0); put(G.sph, dk, hd, s * .19, .16, .26).scale.setScalar(.05); } lampBall(goat, 0xffd23f, .12, 0, .82, .64, 1.2);
+  rod(g, [-6.9, 0, 1.3], [-6.35, 3.7, .9], .06, WD(0xb87a4a)); rod(g, [-6.35, 0, 1.5], [-5.8, 3.7, 1.1], .06, WD(0xb87a4a)); for (let i = 0; i < 7; i++) rod(g, [-6.83 + i * .075, .45 + i * .48, 1.27 - i * .05], [-6.28 + i * .075, .45 + i * .48, 1.45 - i * .05], .045, WD(0xd89a5a)); crumbs(g, 3.2, 7.2, 16, 31);
+  for (let i = 0; i < 9; i++) { const u = i / 8 * 2 - 1; lampBall(g, RIM[i % 5], .13, u * 2.35, 7.15 + .55 * (1 - u * u), .7, 1.1); lampBall(g, RIM[(i + 2) % 5], .13, u * 2.35, 7.15 + .55 * (1 - u * u), -.7, 1.1); }
+  panes(g, set); mergeStatic(g); const gl = [glass()];
+  return done({ g, obs, update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(gl, ctx.night); hd.rotation.y = .7 * Math.sin(t * .37) * Math.sin(t * .11); hd.rotation.x = .06 * Math.sin(t * 2.2); }, height: 11.2, title: 'Canyon Gate' }, { height: 9, lights: [[0, 3, 0, 0xffb35a, 5], [0, 6.5, 0, 0xff4fa8, 3], [-4.5, 2.5, 3, 0x46f1ff, 4], [4.5, 2.5, 3, 0x9b6bff, 4], [-4.5, 2.5, -3, 0x9b6bff, 4], [4.5, 2.5, -3, 0x46f1ff, 4]] });
 }
 
-// 17. Wall / arch of cubist masks (selfie spot)
-export function buildMaskWall() {
-  const g = new THREE.Group(), at = maskAtlas(), glows = [at.mat], HW = 7, H = 7.5, AW = 2.4, AH = 4.2, D = 1.2;
-  const sh = new THREE.Shape(); sh.moveTo(-HW, 0); sh.lineTo(-AW, 0); sh.lineTo(-AW, AH); sh.absarc(0, AH, AW, PI, 0, true); sh.lineTo(AW, 0); sh.lineTo(HW, 0); sh.lineTo(HW, H); sh.lineTo(-HW, H); sh.closePath();
-  const wg = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 16 }); wg.translate(0, 0, -D / 2);
-  M(wg, mat(0xf2ead6, { roughness: .85 }), 1, 1, 1, 0, 0, 0, g);
-  M(G.box, paintMat(paintTexture('picasso', 7), { rough: .7 }), 2 * HW + .6, .7, D + .4, 0, H + .35, 0, g);
-  const stripes = [PK.yel, PK.blu, PK.red, PK.grn];
-  for (let i = 0; i < 4; i++) { const x = (i < 2 ? -1 : 1) * (AW + .6 + (i % 2) * 2.4); M(G.box, mat(stripes[i], { roughness: .7 }), 2.3, .5, D + .1, x + (i < 2 ? -.6 : .6), .25, 0, g); }
-  // masks: one merged mesh, one material (atlas)
-  const parts = []; let k = 0;
-  for (const s of [-1, 1]) for (const cx of [3.5, 5.7]) for (const y of [1.5, 3.55, 5.6]) parts.push([maskGeo(k++, 1.95, 1.95), mtx(s * (cx + (y === 3.55 ? .15 : 0)), y, D / 2 + .02)]);
-  for (const [x, y, sz] of [[-3.2, H + 1.9, 2.4], [0, H + 2.2, 3.0], [3.2, H + 1.9, 2.4]]) { parts.push([maskGeo(k++, sz, sz), mtx(x, y, .05)]); M(slab(ell(0, 0, sz * .36, sz * .5, 16), .14), mat(PK.blk, { roughness: .6 }), 1, 1, 1, x, y - sz * .02, -.1, g); }
-  parts.push([maskGeo(k++, 3, 3), mtx(0, H + 2.2, -.24, 0, PI, 0)]);
-  M(mergeGeo(parts), at.mat, 1, 1, 1, 0, 0, 0, g).castShadow = false;
-  // neon arch outline, both faces
-  const ap = [[-AW, .05], [-AW, AH]]; for (let i = 1; i < 12; i++) { const a = PI - i / 12 * PI; ap.push([Math.cos(a) * AW, AH + Math.sin(a) * AW]); } ap.push([AW, AH], [AW, .05]);
-  for (const z of [D / 2 + .1, -D / 2 - .1]) M(taperTube(ap.map(([x, y]) => [x * 1.04, y * 1.01, z]), () => .07, 48, 4), neon(0xff4fa8, 1.2), 1, 1, 1, 0, 0, 0, g).castShadow = false;
-  const sprs = []; for (const [x, y] of [[-AW, 2.5], [AW, 2.5], [0, AH + AW]]) { const sp = makeGlowSprite(0xff5fb0, 4); sp.position.set(x, y, D / 2 + .4); g.add(sp); sprs.push(sp); }
-  mergeStatic(g);
-  const obs = []; for (const s of [-1, 1]) for (const x of [3.2, 4.6, 6.1]) obs.push([s * x, 0, .8]);
-  return { g, obs, update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(glows, ctx.night); sprUpd(sprs, ctx.night, t, .55); }, height: H + 3.7, title: 'Wall of Masks' };
+// ============================================================ THE CLOCKWORK ORCHARD
+// Brass trees, and time is what grows on them. Nothing here is late; it is only not ripe yet.
+const PATINA = [0xe0a93c, 0xc88a34, 0xf0c25a], LEAFB = [0x3f9a72, 0x5ab88a, 0x2f7a68], FRUIT = [[0xff5a4a, 0xffb35a], [0xffc23a, 0xffe08a], [0x9ad84a, 0xd8ff8a], [0xff7ab0, 0xffc0e0]];
+const BR = (i = 0) => MT(PATINA[i % 3], .3);
+// a chunky gear, flat in the xy plane
+function gear(n, R0, d = .16, spokes = 5) { const p = [], th = R0 * .16; for (let i = 0; i < n; i++) for (const [a, r] of [[.04, R0 - th], [.18, R0], [.5, R0], [.64, R0 - th]]) { const q = (i + a) / n * TAU; p.push([Math.cos(q) * r, Math.sin(q) * r]); } const holes = []; for (let i = 0; i < spokes; i++) { const a0 = (i + .16) / spokes * TAU, a1 = (i + .84) / spokes * TAU, h = []; for (let k = 0; k <= 4; k++) { const q = a0 + (a1 - a0) * k / 4; h.push([Math.cos(q) * R0 * .68, Math.sin(q) * R0 * .68]); } for (let k = 4; k >= 0; k--) { const q = a0 + (a1 - a0) * (.12 + .76 * k / 4); h.push([Math.cos(q) * R0 * .32, Math.sin(q) * R0 * .32]); } holes.push(h.reverse()); } return K.slab(p, d, .025, 1, holes); }
+// a cream dial with stubby hands; o: { h, m (turns), rim, seeds }
+function dial(p, r, x, y, z, o = {}) { const f = grp(p, x, y, z); f.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); put(new THREE.CylinderGeometry(r, r, .14, 28).rotateX(PI / 2), BR(o.b || 0), f); quiet(put(new THREE.CylinderGeometry(r * .86, r * .86, .06, 26).rotateX(PI / 2), neon(o.lit ?? 0xffe9c0, .5), f, 0, 0, .06)); const ink = PT(0x4a2a3a), n = o.n || 12; for (let i = 0; i < n; i++) { const a = i / n * TAU; put(rbox(r * .06, r * (i % 3 ? .1 : .18), .04, .01), ink, f, Math.sin(a) * r * .7, Math.cos(a) * r * .7, .1, 0, 0, -a); } const hand = (L, w, a, c) => { const q = grp(f, 0, 0, .12); q.rotation.z = -a; put(rbox(r * w, r * L, .05, .02), PT(c), q, 0, r * L * .42, 0); return q; }; const H = hand(.5, .13, o.h ?? 1, 0x4a2a3a), Mi = hand(.72, .09, o.m ?? 4, 0xe84a5a); put(G.sph, BR(), f, 0, 0, .15).scale.setScalar(r * .1); return { f, H, Mi }; }
+// a fruit on a rod: hangs from (x, y, z), length L, kind of fruit k. Returns the swinging group.
+function pendulum(p, x, y, z, L, k, r = .42) { const q = grp(p, x, y, z), [a, b] = FRUIT[k % 4]; put(G.cyl, BR(1), q, 0, -L / 2, 0).scale.set(.035, L, .035); const f = grp(q, 0, -L - r * .7, 0), geo = k % 4 === 1 ? K.lathe([[0, -1], [.55, -.92], [.92, -.4], [.72, .25], [.42, .7], [.2, 1], [0, 1.02]], 18) : k % 4 === 3 ? puffy(1, .05, 2, 16, 11) : K.lathe([[0, -.78], [.4, -.92], [.88, -.55], [1, .05], [.8, .62], [.4, .8], [0, .62]], 18); put(geo, PT(a), f).scale.setScalar(r); quiet(put(new THREE.TorusGeometry(r * .98, r * .09, 5, 24).rotateX(PI / 2), neon(b, 1), f, 0, r * -.05, 0)); quiet(put(new THREE.CylinderGeometry(r * .34, r * .34, .06, 14).rotateX(PI / 2), neon(b, .9), f, 0, 0, r * .95)); for (const s of [-1, 1]) put(pad(curvy([[0, 0], [.18, .13], [.42, .04], [.2, -.1]].map(v => [v[0] * s, v[1]]), 14), .06, .02), PT(LEAFB[k % 3]), f, 0, r * .85, 0); return q; }
+// a clump of enamel leaves around a point
+function leaves(p, x, y, z, R0, n, seed) { const r = prng(seed), L = curvy([[0, -.6], [.36, -.2], [.32, .3], [0, .75], [-.32, .3], [-.36, -.2]], 12); for (let i = 0; i < n; i++) { const a = i * 2.4 + seed, b = -.5 + 1.6 * r(), q = R0 * (.7 + .4 * r()), m = put(pad(L, .08, .025), i % 5 === 4 ? BR(2) : PT(LEAFB[i % 3]), p, x + Math.cos(a) * Math.cos(b) * q, y + Math.sin(b) * q * .7, z + Math.sin(a) * Math.cos(b) * q); m.rotation.set(-.9 + r() * .8, PI / 2 - a, r() - .5); m.scale.setScalar(.8 + .5 * r()); } }
+const limb = (p, pts, r0, r1, i = 1) => put(hornTube(pts, [r0, r1], 12, 9), BR(i), p);
+function rivets(p, r, y, n) { for (let i = 0; i < n; i++) { const a = i / n * TAU; put(G.sph, BR(2), p, Math.cos(a) * r, y, Math.sin(a) * r).scale.setScalar(.055); } }
+// roots like fat springs, and a ring of small gears trodden into the sand
+function roots(p, r, n, seed) { for (let i = 0; i < n; i++) { const a = i / n * TAU + seed; limb(p, [[Math.cos(a) * r * .4, .5, Math.sin(a) * r * .4], [Math.cos(a) * r * .9, .16, Math.sin(a) * r * .9], [Math.cos(a + .2) * r * 1.5, .05, Math.sin(a + .2) * r * 1.5]], .2, .05); } }
+
+// 18. The Ticking Pear: ripe at noon
+export function buildTickingPear() {
+  const g = new THREE.Group(), skinM = PT(0xc8c84a), prof = [[0, 0], [1.0, .04], [1.62, .5], [1.85, 1.35], [1.72, 2.3], [1.28, 3.3], [.98, 4.1], [.9, 4.7], [.72, 5.25], [.3, 5.5], [0, 5.5]]; const pts = new THREE.CatmullRomCurve3(prof.map(p => new THREE.Vector3(p[0], p[1], 0))).getPoints(34).map(v => [Math.max(0, v.x), v.y]); put(K.lathe(pts, 34), skinM, g, 0, .12, 0); crumbs(g, 1.9, 2.5, 6, 2);
+  for (const [y, r] of [[.95, 1.82], [3.35, 1.3]]) { put(new THREE.TorusGeometry(r, .09, 7, 36).rotateX(PI / 2), BR(), g, 0, y, 0); rivets(g, r + .08, y, 14); } for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; put(hornTube([[Math.cos(a) * 1.8, .9, Math.sin(a) * 1.8], [Math.cos(a) * 1.86, 1.6, Math.sin(a) * 1.86], [Math.cos(a) * 1.72, 2.5, Math.sin(a) * 1.72], [Math.cos(a) * 1.3, 3.4, Math.sin(a) * 1.3]], .06, 12, 6), BR(1), g); }
+  // the window into the works
+  const w = grp(g, 0, 2.05, 1.5); w.rotation.x = -.12; put(new THREE.CylinderGeometry(1.08, 1.12, .5, 30).rotateX(PI / 2), BR(), w, 0, 0, 0); quiet(put(new THREE.CylinderGeometry(.92, .92, .06, 28).rotateX(PI / 2), neon(0xffb35a, .55), w, 0, 0, .25)); const g1 = grp(w, -.26, .16, .34), g2 = grp(w, .42, -.3, .38), g3 = grp(w, .38, .5, .42); put(gear(12, .56, .1), BR(2), g1); put(gear(9, .4, .1, 4), PT(0xe84a5a), g2); put(gear(7, .28, .1, 3), PT(0x2f9a94), g3); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; put(G.sph, BR(2), w, Math.cos(a) * 1.0, Math.sin(a) * 1.0, .27).scale.setScalar(.06); }
+  // the neck wears a small dial; the stalk is a crown you could wind; the bird checks the time and goes back in
+  const d = dial(g, .55, 0, 4.35, .92, { rx: -.12, h: .25, m: 5 }); put(hornTube([[0, 5.4, 0], [.08, 6.0, 0], [.4, 6.5, .1]], [.17, .12], 8, 8), WD(0x7a4a30), g); put(new THREE.CylinderGeometry(.3, .3, .34, 14), BR(2), g, .46, 6.62, .12, 0, 0, -.55); put(pad(curvy([[0, -.1], [.5, .35], [1.25, .3], [1.5, -.05], [.8, -.25]], 24), .14, .05), PT(0x5ab88a), g, .15, 5.9, 0, .3, .3, .15);
+  const door = grp(g, -.42, 5.55, .1); put(new THREE.CylinderGeometry(.34, .4, .5, 16), BR(1), door); const bird = grp(g, -.42, 5.6, .1); put(puffy(.27, .03, 2, 14, 10), PT(0x46b8e0), bird, 0, .3, 0); put(puffy(.2, .02, 2, 12, 9), PT(0x46b8e0), bird, 0, .62, .08); put(G.cone, PT(0xffa030), bird, 0, .6, .32, PI / 2).scale.set(.07, .2, .07); for (const s of [-1, 1]) put(G.sph, PT(0x1a1420), bird, s * .11, .68, .22).scale.setScalar(.035);
+  const key = grp(g, 0, 2.2, -1.75); put(G.cyl, BR(1), key, 0, 0, -.25, PI / 2).scale.set(.1, .7, .1); for (const s of [-1, 1]) put(new THREE.TorusGeometry(.34, .1, 7, 18), BR(2), key, s * .36, 0, -.62); for (const [x, z] of [[-1.9, .7], [1.95, .9]]) lampBall(g, 0xffd27a, .16, x, .3, z, 1.2); mergeStatic(g);
+  return done({ g, obs: [[0, 0, 1.7]], update(dt, t) { g1.rotation.z = t * .4; g2.rotation.z = -t * .4 * 12 / 9 + .2; g3.rotation.z = t * .4 * 12 / 7; key.rotation.z = -t * .25; d.Mi.rotation.z = -t * .12; const u = (t * .09) % 1; bird.position.y = 5.35 + .55 * clamp(Math.sin(u * TAU) * 3 - 1.6, 0, 1); bird.rotation.y = 1.2 * Math.sin(t * 1.1) * (u < .5 ? 1 : 0); }, height: 7.4, title: 'The Ticking Pear' }, { lights: [[0, 2, 3.1, 0xffb35a, 5], [-2, .8, 1.6, 0xffd27a, 2], [0, 5.5, 2, 0xffd27a, 2.5], [0, 2, -3, 0xff7a4a, 3]] });
 }
 
-// ============================================================ MORE DALÍ
-let _antGeo = null;
-function antGeo() {
-  if (_antGeo) return _antGeo;
-  const parts = [[G.oct, mtx(0, .03, -.065, 0, 0, 0, .032, .026, .05)], [G.oct, mtx(0, .032, 0, 0, 0, 0, .017, .015, .028)], [G.oct, mtx(0, .035, .045, 0, 0, 0, .022, .02, .022)]];
-  for (const r of [.55, 0, -.55]) parts.push([G.box, mtx(0, .02, 0, 0, r, 0, .13, .006, .008)]);
-  return (_antGeo = mergeGeo(parts));
-}
-// instanced ants wandering in lissajous loops: groups = [{n, cx, cz, rad, y, size}]
-function antSwarm(parent, groups) {
-  const n = groups.reduce((a, b) => a + b.n, 0), im = new THREE.InstancedMesh(antGeo(), mat(0x120d0a, { roughness: .35 }), n); im.castShadow = true; im.frustumCulled = false; parent.add(im);
-  const D = new Float32Array(n * 8), rr = prng(n * 13); let i = 0;
-  for (const gp of groups) for (let k = 0; k < gp.n; k++, i++) { const a = rr() * TAU, r0 = Math.sqrt(rr()) * gp.rad * .55, ax = (.15 + rr() * .3) * gp.rad, az = (.15 + rr() * .3) * gp.rad; D.set([gp.cx + Math.cos(a) * r0, gp.cz + Math.sin(a) * r0, ax, az, ((.25 + rr() * .2) * gp.size / Math.max(ax, az)) * (rr() < .5 ? 1 : -1), rr() * TAU, gp.size * (.8 + rr() * .4), gp.y], i * 8); }
-  const e = _m1.elements;
-  return function (t) {
-    for (let i = 0; i < n; i++) {
-      const o = i * 8, w = D[o + 4], a = t * w + D[o + 5], ax = D[o + 2], az = D[o + 3];
-      const x = D[o] + ax * Math.sin(a), z = D[o + 1] + az * Math.sin(2 * a) * .5, dx = ax * w * Math.cos(a), dz = az * w * Math.cos(2 * a), h = Math.atan2(dx, dz), c = Math.cos(h), s = Math.sin(h), k = D[o + 6];
-      e[0] = c * k; e[1] = 0; e[2] = -s * k; e[3] = 0; e[4] = 0; e[5] = k; e[6] = 0; e[7] = 0; e[8] = s * k; e[9] = 0; e[10] = c * k; e[11] = 0; e[12] = x; e[13] = D[o + 7] + .004 * k * Math.sin(t * 20 + i); e[14] = z; e[15] = 1;
-      im.setMatrixAt(i, _m1);
-    }
-    im.instanceMatrix.needsUpdate = true;
-  };
-}
-function solveKnee(H, An, L1, L2, bend, out) {
-  _v2.subVectors(An, H); let dist = _v2.length(); _v2.multiplyScalar(1 / (dist || 1)); dist = Math.min(dist, (L1 + L2) * .999);
-  const a = (L1 * L1 - L2 * L2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-  _v3.copy(bend).addScaledVector(_v2, -bend.dot(_v2)).normalize();
-  out.copy(H).addScaledVector(_v2, a).addScaledVector(_v3, h);
-}
-const GOLD = () => mat(0xd9a63a, { roughness: .3, metalness: .6 });
-
-// 18. Rhinocerontic bust: a figure made of rhinoceros horns
-export function buildRhinoBust() {
-  const g = new THREE.Group(), sprs = [];
-  M(G.cyl, mat(0x2a1a14, { roughness: .6 }), 1.6, 1.2, 1.6, 0, .6, 0, g); M(G.torus, GOLD(), 1.62, 1.62, 1.5, 0, 1.2, 0, g).rotation.x = PI / 2;
-  const rot = grp(g, 0, 1.2, 0);
-  const core = mat(0x7a1a1a, { roughness: .3, metalness: .2 });
-  M(lathe([[0, 0], [1.3, 0], [1.9, .8], [1.9, 1.6], [1.2, 2.4], [.55, 2.8], [0, 2.85]], 16), core, 1, 1, .7, 0, 0, 0, rot);
-  M(G.sph, core, .85, 1.15, .95, 0, 3.9, 0, rot);
-  const ivory = [], gold = [], rr = prng(1950);
-  const addHorn = (P, N, L, r, list) => { const up = new THREE.Vector3(0, 1, 0), b = P.clone(), m1 = P.clone().addScaledVector(N, L * .5).addScaledVector(up, L * .08), tip = P.clone().addScaledVector(N, L).addScaledVector(up, L * .45); list.push([taperTube([b, m1, tip], (t) => r * Math.pow(1 - t, 1.2) + .012, 5, 5)]); };
-  // head (fibonacci points on ellipsoid)
-  for (let i = 0; i < 46; i++) { const y = 1 - (i + .5) / 46 * 2, rad = Math.sqrt(1 - y * y), a = i * 2.39996; const N = new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad); const P = new THREE.Vector3(N.x * .82, 3.9 + N.y * 1.1, N.z * .92); if (N.y < -.75) continue; addHorn(P, N.clone().add(new THREE.Vector3(0, .35, 0)).normalize(), .65 + rr() * .55, .2 + rr() * .1, i % 3 ? ivory : gold); }
-  // shoulders
-  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + rr() * .2, y = .7 + rr() * 1.6, r = y < 1.6 ? 1.9 : 1.9 - (y - 1.6) * .9; const N = new THREE.Vector3(Math.cos(a), .25 + rr() * .3, Math.sin(a) * .7).normalize(); addHorn(new THREE.Vector3(Math.cos(a) * r * .95, y, Math.sin(a) * r * .66), N, .8 + rr() * .7, .26 + rr() * .1, i % 4 ? ivory : gold); }
-  M(mergeGeo(ivory), mat(0xeadfc6, { roughness: .35 }), 1, 1, 1, 0, 0, 0, rot); M(mergeGeo(gold), GOLD(), 1, 1, 1, 0, 0, 0, rot);
-  const halo = M(G.torus, neon(0xffc84a, 1.1), 1.0, 1.0, .5, 0, 5.75, 0, rot); halo.rotation.x = PI / 2 - .15; halo.castShadow = false; keep(halo);
-  const sp = makeGlowSprite(0xffb050, 6); sp.position.set(0, 4, 0); rot.add(sp); sprs.push(sp);
-  mergeStatic(g);
-  return { g, obs: [[0, 0, 1.7]], update(dt, t, ctx) { ctx = ctx || NOCTX; rot.rotation.y = t * .12; halo.position.y = 5.75 + .12 * Math.sin(t * 1.3); sprUpd(sprs, ctx.night, t, .5); }, height: 7.4, title: 'Rhinocerontic Bust' };
+// 19. The Grandmother Tree: older than the grandfather clock, and she will tell you so
+export function buildGrandmotherTree() {
+  const g = new THREE.Group(), wood = WD(0x9a4f3a), wd2 = WD(0xc0704a), fr = [], cream = PT(0xffe9c8); roots(g, 1.1, 7, .3); put(rbox(1.95, .5, 1.75, .16), wood, g, 0, .28, -.1); put(rbox(1.45, 3.5, 1.3, .2), wood, g, 0, 2.2, -.1); put(rbox(1.8, .3, 1.6, .12), wd2, g, 0, 3.95, -.1); put(rbox(1.0, 2.6, .1, .06), BR(), g, 0, 2.15, .56); quiet(put(rbox(.82, 2.4, .1, .05), neon(0xffa84a, .42), g, 0, 2.15, .59));
+  const bob = grp(g, 0, 3.35, .72); put(G.cyl, BR(2), bob, 0, -.9, 0).scale.set(.04, 1.7, .04); put(new THREE.CylinderGeometry(.33, .33, .1, 22).rotateX(PI / 2), BR(2), bob, 0, -1.8, 0); put(pad(K.heart(.17), .06, .02), PT(0xe84a5a), bob, 0, -1.8, .08);
+  // her face: spectacles, bun, and a dial that is right twice a day and says so every day
+  put(puffy(1.12, .02, 1, 24, 15), wd2, g, 0, 5.0, -.1).scale.set(1.08, 1, .82); const d = dial(g, .92, 0, 5.0, .78, { h: 1.9, m: .4 }); for (const s of [-1, 1]) { put(new THREE.TorusGeometry(.3, .045, 6, 22), PT(0x4a2a3a), g, s * .36, 5.18, 1.04); put(G.sph, PT(0x4a2a3a), g, s * .36, 5.14, 1.0).scale.set(.07, .1, .04); put(puffy(.15, 0, 1, 10, 8), PT(0xff9a90), g, s * .58, 4.8, .9).scale.z = .4; } put(hornTube([[-.1, 5.2, 1.06], [0, 5.26, 1.1], [.1, 5.2, 1.06]], .03, 5, 5), PT(0x4a2a3a), g); put(hornTube([[-.26, 4.66, 1.0], [0, 4.52, 1.02], [.26, 4.66, 1.0]], .045, 9, 6), PT(0xc83a4a), g);
+  // crown: seven limbs, leaves of enamel, five fruit keeping five different times
+  const T = [[-3.0, 6.7, .5], [3.1, 6.5, .3], [-1.9, 8.3, -.7], [1.7, 8.5, -.6], [0, 9.0, .2], [-1.2, 7.4, 1.7], [1.5, 7.2, 1.8]]; T.forEach(([x, y, z], i) => { limb(g, [[x * .12, 5.6, -.2], [x * .4, 6.0 + (y - 6) * .3, z * .3], [x * .8, y - .25, z * .85], [x, y, z]], .3, .08, i); leaves(g, x, y + .05, z, .92, 13, i + 1); }); leaves(g, 0, 6.7, -.6, 1.7, 22, 9); leaves(g, 0, 7.7, .2, 1.4, 16, 14);
+  [[-3.0, 6.6, .55, 1.6, 0], [3.1, 6.4, .35, 1.2, 1], [-1.35, 7.3, 1.8, .8, 2], [1.6, 7.1, 1.95, 1.0, 3], [-2.1, 8.0, -.9, 2.2, 1], [2.0, 8.2, -.9, 2.7, 0]].forEach(([x, y, z, L, k], i) => { const q = pendulum(g, x, y, z, L, k, .44); fr.push([q, Math.sqrt(9 / (L + .6)) * .55, i * 1.1]); }); put(puffy(.5, .05, 2, 14, 9), cream, g, 0, 6.25, -.3).scale.y = .8;
+  for (let i = 0; i < 5; i++) lampBall(g, 0xffd27a, .12, Math.cos(i * 1.3 + .4) * 1.5, .16, Math.sin(i * 1.3 + .4) * 1.5, 1.2); mergeStatic(g);
+  return done({ g, obs: [[0, -.1, .85]], update(dt, t) { bob.rotation.z = .16 * Math.sin(t * 2.0); d.Mi.rotation.z = -t * .1; for (const [q, w, ph] of fr) { q.rotation.z = .2 * Math.sin(t * w + ph); q.rotation.x = .05 * Math.sin(t * w * .7 + ph); } }, height: 9.6, title: 'The Grandmother Tree' }, { height: 8, lights: [[0, 2.2, 2, 0xffa84a, 4], [0, 5, 3, 0xffe0a8, 3], [0, 7, 0, 0xffb35a, 5], [-3, 5, 1, 0xff7a4a, 2], [3, 5, 1, 0xffd23f, 2]] });
 }
 
-// 19. Metamorphosis of Narcissus: stone hand holding an egg with a narcissus
-export function buildHandEgg() {
-  const g = new THREE.Group(), sprs = [];
-  const tiles = [[], []]; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) tiles[(i + j) % 2].push([G.box, mtx(-2.5 + i, .2, -2.5 + j, 0, 0, 0, 1, .4, 1)]);
-  M(mergeGeo(tiles[0]), mat(0xe8dcc0, { roughness: .5 }), 1, 1, 1, 0, 0, 0, g); M(mergeGeo(tiles[1]), mat(0x2a2420, { roughness: .5 }), 1, 1, 1, 0, 0, 0, g);
-  const stone = mat(0xa8957a, { roughness: .9, flatShading: true });
-  M(lumpy(taperTube([[0, .3, -.2], [.05, 1.6, -.25], [0, 3.0, -.1]], lin(.75, .62), 8, 9), .04, 4, 2), stone, 1, 1, 1, 0, 0, 0, g);
-  M(lumpy(new THREE.SphereGeometry(1, 10, 8), .06, 3, 4), stone, 1.05, .7, .85, 0, 3.4, 0, g);
-  const fingers = [];
-  for (const [x, z, h] of [[-.6, .25, 6.2], [-.2, .45, 6.55], [.22, .45, 6.5], [.6, .25, 6.1]]) fingers.push([lumpy(taperTube([[x, 3.4, z * .4], [x * 1.1, 4.4, z + .1], [x * 1.05, 5.4, z + .05], [x * .85, h, z - .15], [x * .7, h + .25, z - .35]], (t) => .26 - .08 * t + .03 * Math.sin(t * PI * 3), 12, 7), .05, 6, x * 10 + 7)]);
-  fingers.push([taperTube([[-.9, 3.3, .3], [-1.3, 4.0, .8], [-1.1, 4.9, .9], [-.75, 5.5, .6]], lin(.3, .2), 8, 7)]);
-  M(mergeGeo(fingers), stone, 1, 1, 1, 0, 0, 0, g);
-  // egg + glowing crack + narcissus
-  const egg = grp(g, 0, 7.45, .1);
-  M(G.sph, mat(0xf3ede0, { roughness: .35 }), .78, 1.0, .78, 0, 0, 0, egg);
-  const cp = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU; cp.push([Math.cos(a) * .79, .45 + (i % 2 ? .1 : -.08), Math.sin(a) * .79]); }
-  M(taperTube(cp, () => .03, 42, 3, true), neon(0xffc040, 1.2), 1, 1, 1, 0, 0, 0, egg).castShadow = false;
-  const fl = grp(egg, 0, .9, 0);
-  M(taperTube([[0, 0, 0], [.1, .5, .05], [.05, 1.0, .15], [.15, 1.35, .35]], lin(.07, .04), 8, 5), mat(0x4f8a3a, { roughness: .7 }), 1, 1, 1, 0, 0, 0, fl);
-  const head = grp(fl, .15, 1.4, .38); head.rotation.x = .9;
-  const petals = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; petals.push([G.sphLo, new THREE.Matrix4().makeRotationY(a).multiply(mtx(0, 0, .38, -.15, 0, 0, .2, .04, .36))]); }
-  M(mergeGeo(petals), mat(0xfaf7ee, { roughness: .5 }), 1, 1, 1, 0, 0, 0, head);
-  M(new THREE.CylinderGeometry(.16, .1, .26, 10, 1, true), mat(0xf0a020, { roughness: .5, side: THREE.DoubleSide }), 1, 1, 1, 0, .13, 0, head);
-  M(G.sphLo, neon(0xff8a20, 1.2), .07, .07, .07, 0, .08, 0, head).castShadow = false;
-  const sp = makeGlowSprite(0xffd070, 4); sp.position.set(0, 0, 0); egg.add(sp); sprs.push(sp);
-  // narcissus pool & ants
-  M(G.circ, mat(0x2f6a90, { roughness: .05, metalness: .4 }), 1.1, 1.1, 1, 1.55, .42, 1.55, g).rotation.x = -PI / 2;
-  const ants = antSwarm(g, [{ n: 20, cx: 0, cz: 0, rad: 3.2, y: .4, size: 3.2 }, { n: 6, cx: -.1, cz: .4, rad: 1.0, y: 3.95, size: 2.4 }]);
-  mergeStatic(g);
-  function update(dt, t, ctx) { ctx = ctx || NOCTX; fl.rotation.z = .06 * Math.sin(t * .9); fl.rotation.x = .04 * Math.sin(t * .7); ants(t); sprUpd(sprs, ctx.night, t, .6); }
-  update(0, 0, NOCTX);
-  return { g, obs: [[0, -.1, .85]], update, height: 9.6, title: 'Metamorphosis of Narcissus' };
+// 20. The Fruit Picker: a ladder with a job. It went up for one pear in spring and has not come down.
+export function buildFruitPicker() {
+  const g = new THREE.Group(), F = [[1.38, 3.2], [-1.38, 3.2], [1.38, -3.36], [-1.38, -3.36]], top = 12.4, red = PT(0xd8503f), teal = PT(0x2f9a94), cream = PT(0xffecd0);
+  for (const [x, z] of F) { const a = [x, 0, z], b = [x * .5, top, z * .3], at = u => [a[0] + (b[0] - a[0]) * u, top * u, a[2] + (b[2] - a[2]) * u + .18 * Math.sin(u * PI) * Math.sign(z)]; put(hornTube([at(0), at(.33), at(.66), at(1)], [.13, .17], 18, 8), BR(), g); for (const u of [.02, .34, .67]) { const q = at(u); put(puffy(u < .1 ? .3 : .24, .02, 1, 14, 10), u < .1 ? WD(0x6a4030) : red, g, q[0], q[1] + (u < .1 ? .1 : 0), q[2]).scale.y = u < .1 ? .7 : 1; } }
+  // rungs front and back; one is missing, and there is a note about it
+  for (const s of [1, -1]) for (let i = 0; i < 13; i++) { if (s > 0 && i === 4) continue; const u = .07 + i * .072, x = 1.38 * (1 - .5 * u), z = s * (s > 0 ? 3.2 : 3.36) * (1 - .7 * u) + .18 * Math.sin(u * PI) * s; put(rbox(x * 2, .13, .16, .05), WD(i % 2 ? 0xc88a4a : 0xb8743a), g, 0, top * u, z); } put(rbox(.6, .34, .05, .02), CL(0xfff4d8), g, .35, 4.35, 2.55, -.1, 0, .12);
+  const b = grp(g, 0, top, 0); put(rbox(2.0, .3, 2.7, .12), teal, b, 0, .1, 0); put(K.lathe([[.9, 0], [1.15, .5], [1.22, 1.2], [1.1, 1.3], [1.04, .6], [.8, .1]], 22), WD(0xd89a50), b, 0, .25, -.35); for (let i = 0; i < 3; i++) put(new THREE.TorusGeometry(1.02 + i * .1, .05, 5, 26).rotateX(PI / 2), WD(0xa8683a), b, 0, .5 + i * .38, -.35); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = .3 * Math.sqrt(i * .9); const q = put(puffy(.3, .03, i, 12, 9), PT(FRUIT[i % 4][0]), b, Math.cos(a) * r, 1.45 + .2 * Math.cos(r * 2), -.35 + Math.sin(a) * r); void q; }
+  // the head: a lamp with a straw hat, a long arm with a net, and patience
+  const h = grp(b, 0, .3, 1.05); put(hornTube([[0, 0, 0], [0, .9, .35], [0, 1.6, .2]], [.2, .13], 10, 8), BR(1), h); const hd = grp(h, 0, 2.0, .35); put(puffy(.52, .02, 1, 18, 12), cream, hd); quiet(put(new THREE.CylinderGeometry(.32, .32, .1, 20).rotateX(PI / 2), neon(0xffe0a0, 1.2), hd, 0, 0, .47)); put(new THREE.TorusGeometry(.35, .06, 6, 20), BR(), hd, 0, 0, .48); put(K.lathe([[0, .62], [.4, .58], [.46, .2], [1.05, .06], [1.02, .0], [0, .1]], 24), WD(0xf0cc78), hd, 0, .32, 0, -.12); put(new THREE.TorusGeometry(.46, .06, 5, 22).rotateX(PI / 2), red, hd, 0, .56, 0, -.12);
+  const arm = grp(b, 1.0, .9, .6); put(hornTube([[0, 0, 0], [1.0, .9, .3], [2.3, .7, .6], [3.1, 1.4, .7]], [.15, .08], 14, 8), BR(), arm); put(new THREE.TorusGeometry(.5, .06, 6, 22).rotateX(PI / 2.4), red, arm, 3.5, 1.6, .75); put(new THREE.SphereGeometry(.48, 12, 6, 0, TAU, PI * .5, PI * .5), CL(0xfff0d8), arm, 3.5, 1.6, .75); const pr = pendulum(g, -2.6, 13.4, 2.2, 1.0, 1, .5); limb(b, [[-.9, .3, .3], [-1.7, 1.2, 1.2], [-2.6, 1.0, 2.2]], .12, .05);
+  lampBall(b, 0xff5a4a, .13, 0, .05, 1.5, 1.2); for (const s of [-1, 1]) lampBall(b, 0xffd27a, .15, s * 1.05, .1, 1.35, 1.2); mergeStatic(g);
+  return done({ g, obs: F.map(([x, z]) => [x, z, .3]), update(dt, t) { b.rotation.z = .018 * Math.sin(t * .6); hd.rotation.y = .7 * Math.sin(t * .31); hd.rotation.x = .1 * Math.sin(t * .5); arm.rotation.y = .5 * Math.sin(t * .27) - .1; arm.rotation.z = .12 * Math.sin(t * .4); pr.rotation.x = .2 * Math.sin(t * 1.5); }, height: 17, title: 'The Fruit Picker' }, { height: 9, lights: [[0, 14, 3, 0xffe0a0, 4], [0, 12, -2, 0xff7a4a, 3], [0, 4, 0, 0xffb35a, 3]] });
 }
 
-// 20. Spindly-legged horse (Temptation of St Anthony)
-export function buildSpindlyHorse() {
-  const g = new THREE.Group(), BY = 12.6, body = grp(g, 0, BY, 0);
-  const white = mat(0xebe5d8, { roughness: .55 }), grey = mat(0x8a847a, { roughness: .6 }), legM = mat(0x2a2522, { roughness: .6 }), knob = mat(0x4a403a, { roughness: .5 });
-  body.rotation.x = -.22;
-  M(G.sph, white, 1.05, 1.1, 2.3, 0, 0, 0, body);
-  M(taperTube([[0, .4, 1.7], [0, 1.6, 2.4], [0, 2.7, 2.9]], lin(.7, .42), 10, 9), white, 1, 1, 1, 0, 0, 0, body);
-  const head = grp(body, 0, 2.95, 3.1); head.rotation.x = .9;
-  M(G.sph, white, .42, .5, 1.05, 0, 0, .5, head); M(G.sphLo, grey, .3, .3, .25, 0, -.08, 1.45, head);
-  for (const s of [-1, 1]) { M(G.cone, white, .1, .4, .1, s * .22, .5, -.1, head); M(G.sphLo, mat(0x111111, { roughness: .2 }), .08, .08, .08, s * .36, .15, .4, head); }
-  // flaming mane & tail
-  const mane = []; for (let i = 0; i < 9; i++) { const u = i / 8; mane.push([G.cone, mtx(0, .9 + u * 2.1, 1.55 + u * 1.3, -.7, 0, 0, .22, .9 + .3 * Math.sin(i), .12)]); }
-  M(mergeGeo(mane), grey, 1, 1, 1, 0, 0, 0, body);
-  const tail = grp(body, 0, .4, -2.2); M(taperTube([[0, 0, 0], [0, -.4, -.9], [.2, -1.4, -1.4], [-.1, -2.8, -1.3], [.15, -3.6, -.9]], lin(.22, .04), 14, 6), grey, 1, 1, 1, 0, 0, 0, tail);
-  // saddle cloth & golden plume
-  M(new THREE.CylinderGeometry(1, 1, 1.6, 16, 1, true, -1.3, 2.6).rotateX(PI / 2).rotateZ(PI / 2), mat(0xb3121e, { roughness: .6, side: THREE.DoubleSide }), 1.12, 1.15, 1, 0, 0, -.2, body).rotation.z = -PI / 2;
-  const plume = grp(body, 0, 1.1, -.2); for (let i = 0; i < 5; i++) M(G.cone, GOLD(), .12, 1.4, .12, 0, .7, 0, plume).rotation.set((i - 2) * .25, 0, (i - 2) * .12);
-  M(G.sphLo, neon(0xffc04a, 1.1), .18, .18, .18, 0, 1.6, 0, plume).castShadow = false;
-  // legs (IK)
-  const legs = [], L1 = 6.7, L2 = 6.5, ord = [0, .5, .25, .75];
-  [[.6, 1.5, 1], [-.6, 1.5, 1], [.6, -1.6, -1], [-.6, -1.6, -1]].forEach(([x, z, f], i) => {
-    const l = { hip: new THREE.Vector3(x, -.6, z), foot0: new THREE.Vector3(x * 2.3, 0, z * 1.6 + f * .8), An: new THREE.Vector3(), H: new THREE.Vector3(), F: new THREE.Vector3(), K: new THREE.Vector3(), bend: new THREE.Vector3(0, 0, f), off: ord[i] };
-    l.up = keep(M(G.cylLo, legM, 1, 1, 1, 0, 0, 0, g)); l.lo = keep(M(G.cylLo, legM, 1, 1, 1, 0, 0, 0, g)); l.kn = keep(M(G.sphLo, knob, .2, .2, .2, 0, 0, 0, g)); l.hf = keep(M(G.cylLo, knob, .2, .25, .2, 0, 0, 0, g));
-    legs.push(l);
+// 21. Half an Hour: an apple the size of a shed, cut clean through, still going. The caterpillar is the second hand.
+export function buildHalfAnHour() {
+  const g = new THREE.Group(), R0 = 3.05, body = grp(g, 0, 1.55, -.35), glows = []; body.rotation.x = -.5; const geo = new THREE.SphereGeometry(R0, 34, 18, 0, TAU, 0, PI * .5).rotateX(-PI / 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, y), dip = 1 - .16 * Math.exp(-a * a * 9) - .07 * Math.exp(-(PI - Math.abs(a)) * (PI - Math.abs(a)) * 9); p.setXYZ(i, x * dip, y * dip * .95, z * .8); } geo.computeVertexNormals(); put(geo, PT(0xd83a3f), body);
+  const out = []; for (let i = 0; i < 56; i++) { const a = i / 56 * TAU, q = a > PI ? a - TAU : a, dip = 1 - .16 * Math.exp(-q * q * 9) - .07 * Math.exp(-(PI - Math.abs(q)) * (PI - Math.abs(q)) * 9); out.push([Math.sin(a) * R0 * dip, Math.cos(a) * R0 * dip * .95]); } put(pad(out, .16, .05), PT(0xd83a3f), body, 0, 0, .02); put(pad(out.map(q => [q[0] * .94, q[1] * .94]), .16, .05), CL(0xfff2cf), body, 0, 0, .1);
+  quiet(put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(out.map(q => new THREE.Vector3(q[0] * .955, q[1] * .955, .2)), true), 100, .05, 5, true), neon(0xffb35a, .9), body)); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; put(pad(curvy([[0, .26], [.12, 0], [0, -.16], [-.12, 0]], 14), .12, .04), PT(0x5a2f22), body, Math.sin(a) * 2.2, Math.cos(a) * 2.1, .22, 0, 0, PI - a); }   // seeds for hours
+  put(pad(curvy([[0, 1.3], [.95, .9], [1.15, 0], [.95, -.9], [0, -1.3], [-.95, -.9], [-1.15, 0], [-.95, .9]], 40), .1, .03), CL(0xf0d490), body, 0, 0, .2); const g1 = grp(body, -.32, .25, .3), g2 = grp(body, .52, -.36, .3); put(gear(14, .78, .12), BR(), g1); put(gear(9, .5, .12, 4), BR(2), g2); quiet(put(new THREE.CylinderGeometry(.24, .24, .08, 14).rotateX(PI / 2), neon(0xffd27a, 1), g1, 0, 0, .06));
+  const H = grp(body, 0, 0, .5), Mi = grp(body, 0, 0, .58); put(rbox(.2, 1.3, .1, .05), PT(0x4a2a3a), H, 0, .5, 0); put(rbox(.13, 1.95, .1, .04), PT(0x4a2a3a), Mi, 0, .8, 0); put(G.sph, BR(), Mi).scale.setScalar(.18); put(hornTube([[0, 2.35, -.3], [.12, 3.0, -.35], [.5, 3.4, -.3]], [.16, .11], 8, 8), WD(0x7a4a30), body); put(pad(curvy([[0, 0], [.6, .45], [1.4, .25], [.8, -.18]], 20), .12, .04), PT(0x5ab88a), body, .3, 3.0, -.3, 0, .2, .2);
+  put(rbox(3.4, .8, 1.5, .3), WD(0xa8683e), g, 0, .3, .1); for (const s of [-1, 1]) put(rbox(.7, 1.1, 2.6, .26), WD(0x8a4f34), g, s * 1.9, .5, -.4);
+  // a key somebody left out in front, tall as a person
+  const key = grp(g, 0, 0, R0 + 1.25); put(puffy(.5, .05, 2, 14, 8), CL(0xd8b888), key).scale.y = .3; put(G.cyl, BR(1), key, 0, .8, 0).scale.set(.1, 1.6, .1); const ks = grp(key, 0, 1.9, 0); for (const s of [-1, 1]) put(new THREE.TorusGeometry(.34, .1, 7, 18), BR(2), ks, s * .38, 0, 0); put(G.sph, BR(), ks).scale.setScalar(.17);
+  // the caterpillar: eleven brass-buttoned segments, one bow tie, always exactly on time
+  const seg = new THREE.InstancedMesh(new THREE.SphereGeometry(.42, 14, 10), K.crowdMat(.35, .45), 11), kn = new THREE.InstancedMesh(new THREE.SphereGeometry(.12, 8, 6), neon(0xffe08a, 1), 22); seg.castShadow = true; seg.boundingSphere = kn.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .5, 0), 7.4); for (let i = 0; i < 11; i++) seg.setColorAt(i, _c.set(i % 2 ? 0x8ad04a : 0x4fb070)); g.add(seg, kn);
+  const hd = grp(g); put(puffy(.52, .02, 1, 18, 12), PT(0xffc23a), hd, 0, .62, 0); for (const s of [-1, 1]) { put(G.sph, cream2(), hd, s * .2, .78, .42).scale.set(.13, .16, .09); put(G.sph, PT(0x1a1420), hd, s * .2, .77, .5).scale.set(.06, .08, .05); put(hornTube([[s * .16, 1.05, 0], [s * .26, 1.4, .1], [s * .42, 1.5, .2]], [.05, .03], 7, 6), PT(0xffc23a), hd); lampBall(hd, 0xffd27a, .1, s * .44, 1.52, .2, 1.3); put(pad(curvy([[0, 0], [.26, .15], [.26, -.15]].map(v => [v[0] * s, v[1]]), 10), .08, .03), PT(0xe84a5a), hd, 0, .28, .46); } put(hornTube([[-.18, .52, .48], [0, .44, .52], [.18, .52, .48]], .03, 7, 5), PT(0x4a2a3a), hd); mergeStatic(g); crumbs(g, 4.2, 7, 12, 8);
+  const at = (u, o) => { const a = u, r = 5.9 + .55 * Math.sin(a * 3); return o.set(Math.sin(a) * r, 0, Math.cos(a) * r); }, A1 = new THREE.Vector3(), B1 = new THREE.Vector3(), O = new THREE.Object3D();
+  function update(dt, t) { g1.rotation.z = t * .3; g2.rotation.z = -t * .3 * 14 / 9; Mi.rotation.z = -t * .1; H.rotation.z = -t * .1 / 12 - 1; ks.rotation.y = t * .4; const u = t * .05;
+    for (let i = 0; i < 11; i++) { at(u + .52 - i * .112 + .1, A1); const y = .4 + .16 * Math.max(0, Math.sin(t * 2.4 + i * .9)); O.position.set(A1.x, y, A1.z); O.scale.setScalar(1 - i * .022); O.rotation.set(0, 0, 0); O.updateMatrix(); seg.setMatrixAt(i, O.matrix); const l = Math.hypot(A1.x, A1.z); for (const s of [0, 1]) { const k = s ? .4 : -.4; O.position.set(A1.x + A1.x / l * k, y + .08, A1.z + A1.z / l * k); O.scale.setScalar(.9); O.updateMatrix(); kn.setMatrixAt(i * 2 + s, O.matrix); } }
+    seg.instanceMatrix.needsUpdate = kn.instanceMatrix.needsUpdate = true; at(u + .52 + .1 + .125, A1); at(u + .7, B1); hd.position.set(A1.x, .1 + .06 * Math.sin(t * 2.4 + .9), A1.z); hd.rotation.y = Math.atan2(at(u + .85, B1).x - A1.x, B1.z - A1.z); }
+  void glows; return done({ g, obs: [[0, 0, R0 + .15], [0, R0 + 1.25, .5]], update, height: 3.6, title: 'Half an Hour' }, { height: 4.5, lights: [[0, 3.4, 2.6, 0xffd27a, 5], [3.4, .8, 1.5, 0xff7a4a, 3], [-3.4, .8, 1.5, 0xff7a4a, 3], [0, 1.4, -4, 0xffb35a, 3]] });
+}
+const cream2 = () => PT(0xfff6e4);
+
+// 22. The Sorting Machine: puts minutes in crates. EARLY is empty, LATE is full, and JUST RIGHT is locked.
+function crateTex() { if (TX.crates) return TX.crates; const [c, x] = cnv(512, 256); ['EARLY', 'LATE', 'JUST RIGHT', 'MINUTES IN'].forEach((s, i) => { const X = (i % 2) * 256, Y = (i >> 1) * 128; x.fillStyle = ['#ffd23f', '#ff7a5e', '#5ab88a', '#fff0d0'][i]; x.fillRect(X, Y, 256, 128); x.strokeStyle = '#4a2a3a'; x.lineWidth = 8; x.strokeRect(X + 9, Y + 9, 238, 110); x.fillStyle = '#4a2a3a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${s.length > 6 ? 34 : 54}px Rubik, sans-serif`; x.fillText(s, X + 128, Y + 68); }); return (TX.crates = ctex(c)); }
+export function buildSortingMachine() {
+  const g = new THREE.Group(), sm = paintMat(crateTex(), { rough: .7, glow: [.05, .55] }), teal = PT(0x2f8f98), red = PT(0xe0503f), signs = [], sign = (i, w, h, m) => { const q = new THREE.PlaneGeometry(w, h), uv = q.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, (i % 2 + uv.getX(k)) / 2, (1 - (i >> 1) + uv.getY(k)) / 2); signs.push([q, m]); };
+  // the body: a boiler with a funnel for minutes, a cheerful dial and a chimney that rings
+  put(rbox(2.5, 2.1, 2.1, .42), teal, g, -1.0, 1.25, 0); for (const x of [-1.9, -.1]) put(rbox(.16, 2.2, 2.2, .06), BR(), g, x, 1.25, 0); for (const [x, z] of [[-1.8, .8], [-.2, .8], [-1.8, -.8], [-.2, -.8]]) put(puffy(.24, 0, 1, 12, 8), BR(1), g, x, .16, z); put(K.lathe([[.3, 0], [.34, .4], [1.0, 1.2], [1.06, 1.3], [.92, 1.24], [.24, .4]], 24), BR(2), g, -1.35, 2.25, 0); quiet(put(new THREE.TorusGeometry(1.03, .05, 6, 30).rotateX(PI / 2), neon(0xffb35a, 1), g, -1.35, 3.55, 0)); for (let i = 0; i < 6; i++) put(puffy(.26, .04, i, 10, 8), PT(FRUIT[i % 4][0]), g, -1.35 + .45 * Math.cos(i * 1.05), 3.5, .45 * Math.sin(i * 1.05)); const d = dial(g, .56, -1.0, 1.45, 1.1, { h: 2, m: 5 }); sign(3, 1.15, .5, mtx(-1.35, 2.78, 1.02, -.52)); put(rbox(1.25, .58, .06, .03), WD(0x8a4f34), g, -1.35, 2.77, .98, -.52);
+  // the belt
+  put(rbox(4.0, .5, 1.15, .2), red, g, 2.0, 1.05, 0); put(rbox(3.9, .1, .85, .04), CL(0x3a2c34), g, 2.0, 1.33, 0); for (const x of [.8, 2.2, 3.6]) for (const s of [-1, 1]) put(rbox(.16, .95, .16, .05), BR(1), g, x, .48, s * .42); const W = []; for (const x of [.55, 1.55, 2.55, 3.55]) { const q = grp(g, x, 1.05, .62); put(gear(9, .3, .1, 4), BR(2), q); W.push(q); } quiet(put(rbox(3.7, .06, .06, .02), neon(0x46f1ff, 1), g, 2.05, 1.36, .56));
+  const belt = new THREE.InstancedMesh(K.lathe([[0, -.78], [.4, -.92], [.88, -.55], [1, .05], [.8, .62], [.4, .8], [0, .62]], 14), K.crowdMat(.3, .5), 7), FC = [0xff5a4a, 0xffc23a, 0x9ad84a, 0xff7ab0]; belt.castShadow = true; belt.boundingSphere = new THREE.Sphere(new THREE.Vector3(2, 1.6, 0), 4.2); for (let i = 0; i < 7; i++) belt.setColorAt(i, _c.set(FC[i % 4])); g.add(belt);
+  // the arm that decides, and the crates
+  const arm = grp(g, 3.2, 0, -.7); put(hornTube([[0, 0, 0], [0, 1.6, 0], [0, 2.5, .2], [0, 2.7, .75]], [.2, .12], 14, 9), BR(), arm); const claw = grp(arm, 0, 2.65, .8); put(puffy(.2, 0, 1, 12, 8), red, claw); for (let i = 0; i < 3; i++) { const a = i * 2.1; put(hornTube([[0, -.1, 0], [.3 * Math.cos(a), -.32, .3 * Math.sin(a)], [.14 * Math.cos(a), -.62, .14 * Math.sin(a)]], [.06, .03], 8, 6), BR(2), claw); } lampBall(arm, 0xff4fa8, .13, 0, 2.95, .55, 1.3);
+  const crate = (x, y, z, w, i, full, ry = 0) => { const q = grp(g, x, y, z); q.rotation.y = ry; for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { put(rbox(w, .22, .07, .02), WD(k % 2 ? 0xc88a4a : 0xb8743a), q, 0, .14 + k * .26, s * w * .46); put(rbox(.07, .22, w, .02), WD(k % 2 ? 0xb8743a : 0xc88a4a), q, s * w * .46, .14 + k * .26, 0); } put(rbox(w * .95, .08, w * .95, .02), WD(0x8a4f34), q, 0, .06, 0); for (let k = 0; k < full; k++) put(puffy(.23, .03, k, 10, 8), PT(FC[k % 4]), q, w * .28 * Math.cos(k * 2.1), .45 + (k > 4 ? .34 : 0) + (k > 4 ? 0 : .2), w * .28 * Math.sin(k * 2.1)); q.updateMatrix(); sign(i, w * .84, w * .42, q.matrix.clone().multiply(mtx(0, .42, w * .5 + .02))); return q; };
+  crate(5.0, 0, .3, 1.05, 1, 9, .12); const lk = crate(4.95, .86, .25, .85, 2, 0, -.15); put(rbox(.9, .1, .9, .03), WD(0xa8683a), lk, 0, .84, 0); put(rbox(.24, .26, .1, .04), BR(2), lk, 0, .72, .48); crate(-2.4, 0, 1.3, .8, 0, 0, .5); put(puffy(.1, 0, 1, 8, 6), PT(0x9a7a6a), g, -2.4, .16, 1.35);   // a mouse lives in EARLY
+  for (const [x, z, k] of [[4.2, 1.4, 0], [1.2, 1.5, 2], [2.9, -1.5, 3]]) put(puffy(.22, .03, k, 10, 8), PT(FC[k]), g, x, .18, z); const sg = M(mergeGeo(signs), sm, 1, 1, 1, 0, 0, 0, g); sg.castShadow = false; mergeStatic(g); const O = new THREE.Object3D(), gl = [sm];
+  return done({ g, obs: [[-1.0, 0, 1.4], [1.3, 0, 1.2], [3.2, 0, .8], [5.0, .3, .6], [-2.4, 1.3, .4]], update(dt, t, ctx) { ctx = ctx || NOCTX; glowUpd(gl, ctx.night); W.forEach(q => { q.rotation.z = -t * .9; }); d.Mi.rotation.z = -t * .5; claw.rotation.y = t * .5; claw.position.y = 2.65 - .28 * Math.max(0, Math.sin(t * .8)); for (let i = 0; i < 7; i++) { const u = (t * .055 + i / 7) % 1, x = .25 + u * 4.05, off = clamp((u - .93) / .07, 0, 1); O.position.set(x + off * .35, 1.62 - off * off * .8, .05 * Math.sin(i * 3)); O.rotation.set(0, i, .04 * Math.sin(t * 5 + i)); O.scale.setScalar(.27 * Math.min(1, u * 14)); O.updateMatrix(); belt.setMatrixAt(i, O.matrix); } belt.instanceMatrix.needsUpdate = true; }, height: 4.1, title: 'The Sorting Machine' }, { height: 4, lights: [[-1, 1.6, 2.6, 0xffb35a, 4], [2.2, 2, 1.8, 0x46f1ff, 3], [4.6, 1, 2, 0xffb35a, 3], [1, 1.5, -2.5, 0xff7a4a, 4]] });
+}
+
+// 23. The Early Birds: a tree of alarm clocks. Come close and every one of them is sure it is morning.
+export function buildEarlyBirds() {
+  const g = new THREE.Group(), bells = [], T = [[3.3, 5.0, .6], [-3.2, 4.6, -.2], [1.6, 6.5, -1.5], [-1.9, 6.3, 1.2], [1.0, 3.9, 2.6], [.1, 7.1, 0]]; roots(g, .95, 6, .9); put(hornTube([[0, 0, 0], [.22, 1.4, .1], [-.18, 2.8, 0], [.06, 4.2, -.1], [0, 5.4, 0]], t => .5 - .3 * t + .28 * Math.pow(1 - t, 6), 22, 12), BR(), g); for (let i = 0; i < 5; i++) put(new THREE.TorusGeometry(.5 - i * .045, .055, 6, 20).rotateX(PI / 2), BR(2), g, [.1, .2, .1, -.1, -.1][i], .6 + i * .75, .04);
+  T.forEach(([x, y, z], i) => { limb(g, [[0, 2.6 + (i % 3) * .7, 0], [x * .45, y * .82, z * .4], [x * .85, y - .05, z * .85], [x, y, z]], .2, .07, i); leaves(g, x, y + .1, z, .75, 11, i + 3); }); leaves(g, 0, 5.6, 0, 1.3, 18, 40);
+  T.forEach(([x, y, z], i) => {
+    const L = .8 + (i % 3) * .4, p = grp(g, x, y, z), c = [0xff5a6a, 0x46b8d8, 0xffc23a, 0x9b6bff, 0x5ab88a, 0xff7ab0][i], r = .46; put(G.cyl, BR(1), p, 0, -L / 2, 0).scale.set(.03, L, .03); const k = grp(p, 0, -L - r, 0); k.rotation.y = Math.atan2(x, z) * .6; put(new THREE.CylinderGeometry(r, r, .36, 22).rotateX(PI / 2), PT(c), k); dial(k, r * .9, 0, 0, .16, { h: i, m: i * 2.3, n: 8 }); for (const s of [-1, 1]) { put(new THREE.SphereGeometry(.2, 12, 6, 0, TAU, 0, PI * .5), BR(2), k, s * .27, r * .86, 0, 0, 0, -s * .5); put(rbox(.09, .2, .09, .03), BR(1), k, s * .25, -r * 1.02, .04, 0, 0, s * .4); } put(rbox(.07, .2, .07, .02), PT(0x4a2a3a), k, 0, r + .1, 0); const halo = quiet(put(new THREE.TorusGeometry(r * 1.02, .035, 5, 24), neon(0xffd27a, 1), k, 0, 0, .2)); void halo; bells.push({ p, L, ph: i * 1.7 });
   });
-  mergeStatic(g);
-  function update(dt, t, ctx) {
-    const ph = t * .25;
-    body.position.y = BY + .25 * Math.sin(t * .5); body.rotation.z = .04 * Math.sin(t * .25); head.rotation.x = .9 + .1 * Math.sin(t * .6); tail.rotation.x = .15 * Math.sin(t * .8); tail.rotation.z = .1 * Math.sin(t * .55);
-    body.updateMatrix();
-    for (const l of legs) {
-      const p = (ph + l.off) % 1, lift = p < .25 ? Math.sin(p / .25 * PI) * .9 : 0, fwd = p < .25 ? (p / .25 - .5) * .8 : .4 - (p - .25) / .75 * .8;
-      l.F.set(l.foot0.x, lift, l.foot0.z + fwd); l.H.copy(l.hip).applyMatrix4(body.matrix);
-      l.An.copy(l.F).setY(l.F.y + .25); solveKnee(l.H, l.An, L1, L2, l.bend, l.K);
-      placeSeg(l.up, l.H, l.K, .13); placeSeg(l.lo, l.K, l.An, .09); l.kn.position.copy(l.K); l.hf.position.set(l.F.x, l.F.y + .12, l.F.z);
-    }
-  }
-  update(0, 0, NOCTX);
-  return { g, obs: legs.map(l => [l.foot0.x, l.foot0.z, .3]), update, height: 17, title: 'Spindly Horse (Temptation of St Anthony)' };
-}
-
-// 21. Giant pocket watch swarmed by ants
-function watchLidTex() {
-  if (TX.lid) return TX.lid; const S = 256, [c, x] = cnv(S, S);
-  const gr = x.createRadialGradient(100, 90, 10, 128, 128, 140); gr.addColorStop(0, '#f6a050'); gr.addColorStop(.6, '#d8601c'); gr.addColorStop(1, '#a8400e'); x.fillStyle = gr; x.fillRect(0, 0, S, S);
-  x.strokeStyle = 'rgba(120,40,0,.35)'; x.lineWidth = 1.2; for (let r = 8; r < 128; r += 7) { x.beginPath(); for (let k = 0; k <= 64; k++) { const a = k / 64 * TAU, rr = r + 2.5 * Math.sin(a * 12); k ? x.lineTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr) : x.moveTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr); } x.stroke(); }
-  return (TX.lid = ctex(c));
-}
-export function buildAntsWatch() {
-  const g = new THREE.Group(), R0 = 3, TH = .7;
-  const lid = new THREE.MeshStandardMaterial({ map: watchLidTex(), roughness: .35, metalness: .35 });
-  M(G.disc, lid, R0, TH, R0, 0, TH / 2 + .02, 0, g);
-  M(G.torus, GOLD(), R0, R0, 2.4, 0, TH * .5, 0, g).rotation.x = PI / 2;
-  M(G.sph, mat(0xd8601c, { roughness: .35, metalness: .3 }), R0 * .96, .18, R0 * .96, 0, TH, 0, g);
-  M(G.cyl, GOLD(), .3, .7, .3, 0, TH * .5, R0 + .3, g).rotation.x = PI / 2; M(G.cyl, GOLD(), .42, .2, .42, 0, TH * .5, R0 + .7, g).rotation.x = PI / 2;
-  M(new THREE.TorusGeometry(.75, .13, 8, 24), GOLD(), 1, 1, 1, 0, TH * .5 + .55, R0 + 1.25, g);
-  // chain arcing over the sand
-  const cp = []; for (let i = 0; i <= 24; i++) { const u = i / 24; cp.push([Math.sin(u * PI * .9) * 2.4 - .2 * u, Math.sin(u * PI) * 3.2 + .3, R0 + 1.9 + u * 3.6]); }
-  const links = [], linkG = new THREE.TorusGeometry(1, .16, 3, 10); const cc = new THREE.CatmullRomCurve3(cp.map(V3)); for (let i = 0; i < 22; i++) { const u = i / 21, p = cc.getPointAt(u), tg = cc.getTangentAt(u); const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), tg, _UP).multiply(new THREE.Matrix4().makeRotationZ(i % 2 ? PI / 2 : 0)).multiply(new THREE.Matrix4().makeRotationY(PI / 2)).multiply(new THREE.Matrix4().makeScale(.3, .17, .17)); m.setPosition(p); links.push([linkG, m]); }
-  M(mergeGeo(links), GOLD(), 1, 1, 1, 0, 0, 0, g);
-  const ants = antSwarm(g, [{ n: 32, cx: 0, cz: 0, rad: 4.2, y: TH + .17, size: 6.5 }, { n: 12, cx: 0, cz: 0, rad: 9, y: 0, size: 6.5 }]);
-  mergeStatic(g);
-  function update(dt, t) { ants(t); }
-  update(0, 0);
-  return { g, obs: [[0, 0, R0 + .1], [0, R0 + 1.25, .5]], update, height: 3.6, title: 'Ants on a Pocket Watch' };
-}
-
-// 22. The Anthropomorphic Cabinet
-function makeDrawer(parent, x, y, z, w, h, d, out, o = {}) {
-  const gg = grp(parent, x, y, z); if (o.ry) gg.rotation.y = o.ry; if (o.rx) gg.rotation.x = o.rx;
-  const wood = o.wood, dark = mat(0x1c120c, { roughness: 1 });
-  M(G.box, dark, w * 1.12, h * 1.18, .05, 0, 0, -.01, gg);
-  const dr = grp(gg, 0, 0, out);
-  M(G.box, wood, w * 1.06, h * 1.06, Math.max(.04, w * .06), 0, 0, 0, dr);
-  M(G.box, wood, w, h * .08, d, 0, -h * .46, -d / 2, dr);
-  M(G.box, wood, w * .06, h, d, -w * .47, 0, -d / 2, dr); M(G.box, wood, w * .06, h, d, w * .47, 0, -d / 2, dr);
-  M(G.box, neon(0xffb35a, .7), w * .86, h * .05, d * .9, 0, -h * .38, -d / 2, dr).castShadow = false;
-  M(G.sphLo, GOLD(), Math.min(w, h) * .14, Math.min(w, h) * .14, Math.min(w, h) * .14, 0, 0, w * .05, dr);
-  if (o.cloth) M(slab([[-w * .3, 0], [w * .25, 0], [w * .35, -h * 1.6], [0, -h * 2.4], [-w * .2, -h * 1.8]], .03), mat(0xc0182a, { roughness: .8, side: THREE.DoubleSide }), 1, 1, 1, 0, -h * .3, w * .06, dr);
-  return { dr, out, ph: rnd() * TAU };
-}
-export function buildAnthroCabinet() {
-  const g = new THREE.Group(), skin = mat(0xd9b896, { roughness: .55 }), hair = mat(0x3a2418, { roughness: .8 }), drawers = [];
-  M(G.box, mat(0x6a5a4a, { roughness: .95 }), 8.4, .12, 3.6, .5, .06, 0, g);
-  // body reclining along +X (feet) with chest propped up at -X
-  const tor = M(G.sph, skin, 1.7, 1.35, 1.05, -.6, 1.5, 0, g); tor.rotation.z = -.45;
-  M(G.sph, skin, 1.35, 1.0, 1.1, 1.3, 1.05, 0, g);
-  for (const s of [-1, 1]) M(taperTube([[1.6, 1.0, s * .45], [3.4, .75, s * .5 + .1], [4.6, .55, s * .45 + (s > 0 ? .5 : 0)], [6.0, .35, s * .4 + (s > 0 ? .9 : 0)]], lin(.6, .28), 12, 9), skin, 1, 1, 1, 0, 0, 0, g);
-  for (const s of [-1, 1]) M(G.sphLo, skin, .38, .22, .25, 6.2, .22, s * .4 + (s > 0 ? .95 : 0), g);
-  // arm propping the body + arm across
-  M(taperTube([[-1.6, 2.6, .6], [-2.5, 1.4, 1.0], [-2.6, .3, 1.3], [-1.6, .25, 1.9]], lin(.36, .22), 12, 8), skin, 1, 1, 1, 0, 0, 0, g);
-  M(taperTube([[-1.4, 2.7, -.6], [-.4, 2.0, -.95], [.6, 1.7, -1.0]], lin(.34, .22), 10, 8), skin, 1, 1, 1, 0, 0, 0, g);
-  // drooping head with long hair
-  const hd = grp(g, -1.6, 2.7, 0); hd.rotation.z = .05;
-  M(taperTube([[0, 0, 0], [-.5, .3, .05], [-.85, .4, .1]], lin(.32, .26), 6, 8), skin, 1, 1, 1, 0, 0, 0, hd);
-  M(G.sph, skin, .55, .66, .58, -1.05, .42, .2, hd);
-  M(G.sph, hair, .62, .68, .62, -1.2, .58, 0, hd);
-  M(taperTube([[-1.35, .5, 0], [-1.65, -.2, .05], [-1.75, -1.0, .1], [-1.65, -1.7, .2]], lin(.55, .22), 10, 8), hair, 1, 1, 1, 0, 0, 0, hd);
-  // drawers in chest, belly and thigh
-  const wood = mat(0x7a4a28, { roughness: .6 });
-  for (const [x, y, z, w, h, out, cloth, ry, rx] of [[-1.1, 2.35, .9, .7, .32, .6, 0, .25, -.4], [-.3, 1.95, 1.0, .9, .38, .9, 1, .1, -.15], [-1.2, 1.5, 1.05, .6, .3, .35, 0, .3, 0], [-.1, 1.25, 1.08, .75, .32, .5, 0, 0, 0], [.95, 1.35, 1.12, .6, .3, .7, 1, -.1, -.1], [1.75, .95, 1.12, .55, .28, .3, 0, -.15, 0], [2.9, .95, .95, .5, .26, .55, 0, 0, -.1], [3.9, .75, 1.05, .45, .24, .4, 0, 0, 0]])
-    drawers.push(makeDrawer(g, x, y, z, w, h, .7, out, { wood, cloth, ry, rx }));
-  mergeStatic(g);
-  function update(dt, t) { for (let i = 0; i < drawers.length; i++) { const d = drawers[i]; d.dr.position.z = d.out * (.55 + .45 * Math.sin(t * .4 + d.ph)); } hd.rotation.z = .05 + .04 * Math.sin(t * .3); }
-  update(0, 0);
-  return { g, obs: [[-1.0, 0, 1.4], [1.3, 0, 1.2], [3.2, 0, .8], [5.0, .3, .6], [-2.4, 1.3, .4]], update, height: 4.1, title: 'The Anthropomorphic Cabinet' };
-}
-
-// 23. Telephone tree
-export function buildTelephoneTree() {
-  const g = new THREE.Group(), wood = mat(0x5e4a3a, { roughness: .95, flatShading: true }), br = [];
-  br.push([taperTube([[0, 0, 0], [.3, 1.6, .1], [-.2, 3.0, 0], [.1, 4.4, -.1]], (t) => .42 + .35 * Math.pow(1 - t, 4), 12, 8)]);
-  for (const s of [-1, 1]) br.push([taperTube([[s * .2, .1, 0], [s * .9, -.05, .3], [s * 1.6, .05, .2]], lin(.28, .06), 5, 5)]);
-  const tips = [];
-  const branch = (p, r) => { br.push([taperTube(p, lin(r, .05), 10, 6)]); tips.push(p[p.length - 1]); };
-  branch([[0, 3.6, 0], [1.4, 4.4, .2], [2.6, 5.0, .4], [3.5, 5.1, .6]], .22);
-  branch([[0, 3.3, 0], [-1.3, 4.0, -.2], [-2.6, 4.6, -.3], [-3.3, 4.5, -.2]], .22);
-  branch([[.1, 4.3, -.1], [.6, 5.5, -.7], [1.2, 6.4, -1.2], [1.6, 6.8, -1.6]], .17);
-  branch([[.05, 4.2, 0], [-.6, 5.4, .6], [-1.4, 6.3, 1.0], [-2.0, 6.5, 1.2]], .17);
-  branch([[.1, 2.6, 0], [.7, 3.0, 1.2], [1.0, 3.5, 2.2], [1.1, 3.6, 2.8]], .16);
-  branch([[0, 4.5, -.1], [.0, 5.8, .2], [.2, 6.9, .1], [.1, 7.4, 0]], .14);
-  M(mergeGeo(br), wood, 1, 1, 1, 0, 0, 0, g);
-  const blk = mat(0x121214, { roughness: .25 }), cord = mat(0x1e1e22, { roughness: .4 });
-  const hs = mergeGeo([[new THREE.CapsuleGeometry(.1, .9, 3, 8), mtx(0, 0, 0, 0, 0, PI / 2)], [G.cyl, mtx(-.5, -.12, 0, 0, 0, 0, .19, .14, .19)], [G.cyl, mtx(.5, -.12, 0, 0, 0, 0, .19, .14, .19)]]);
-  const phones = [], sprs = [];
-  tips.forEach((tp, i) => {
-    const L = 1.0 + (i % 3) * .5, P3 = V3(tp), p = grp(g, P3.x, P3.y, P3.z); const c = M(G.cylLo, cord, .025, L, .025, 0, -L / 2, 0, p); c.castShadow = false;
-    const h = M(hs, blk, 1, 1, 1, 0, -L - .1, 0, p); h.rotation.set(.2, i, .3);
-    const sp = makeGlowSprite(0xff4040, 1.4); sp.position.set(0, -L - .1, 0); p.add(sp); sprs.push(sp);
-    phones.push({ p, ph: i * 1.7, L });
-  });
-  // a few receivers fallen in the sand
-  for (const [x, z, r] of [[1.8, 1.4, .4], [-1.5, 2.0, 2.1]]) { const h = M(hs, blk, 1, 1, 1, x, .12, z, g); h.rotation.set(-PI / 2, 0, r); }
-  mergeStatic(g);
-  let ring = 0;
-  function update(dt, t, ctx) {
-    ctx = ctx || NOCTX; let near = 0;
-    if (ctx.playerPos) { _v1.copy(ctx.playerPos); g.worldToLocal(_v1); near = _v1.x * _v1.x + _v1.z * _v1.z < 81 ? 1 : 0; }
-    ring += (near - ring) * Math.min(1, dt * 2); const burst = ring * ((t % 2.4) < 1.4 ? 1 : 0);
-    for (let i = 0; i < phones.length; i++) { const q = phones[i]; q.p.rotation.z = .18 * Math.sin(t * 1.1 + q.ph) + burst * .1 * Math.sin(t * 31 + i); q.p.rotation.x = .12 * Math.sin(t * .8 + q.ph * 2); sprs[i].material.opacity = burst * (.5 + .5 * Math.sin(t * 20 + i)) * (.4 + .6 * ctx.night); }
-  }
-  return { g, obs: [[0, 0, .6]], update, height: 7.5, title: 'The Telephone Tree' };
+  // the birds on the branches: round, cross and very awake
+  const birds = [[2.2, 5.0, .4, 0x46b8e0], [-2.1, 4.55, -.1, 0xff9a3a], [.9, 6.2, -.6, 0xffd23f], [-1.1, 5.9, .9, 0xff7ab0]].map(([x, y, z, c], i) => { const b = grp(g, x, y, z); b.rotation.y = i * 1.3; put(puffy(.3, .04, i, 14, 10), PT(c), b, 0, .3, 0); put(G.cone, PT(0xffa030), b, 0, .36, .34, PI / 2).scale.set(.08, .2, .08); put(pad(curvy([[0, 0], [.1, .3], [0, .4], [-.1, .3]], 12), .06, .02), PT(c), b, 0, .28, -.32, -1.0); for (const s of [-1, 1]) { put(G.sph, cream2(), b, s * .12, .42, .22).scale.setScalar(.075); put(G.sph, PT(0x1a1420), b, s * .12, .42, .285).scale.setScalar(.035); put(rbox(.13, .03, .03, .01), PT(0x4a2a3a), b, s * .12, .52, .28, 0, 0, s * .4); } return b; });
+  for (const [x, z] of [[1.7, 1.4], [-1.5, 1.9]]) { const c = grp(g, x, .42, z); c.rotation.set(-.5, x, .3); put(new THREE.CylinderGeometry(.42, .42, .34, 20).rotateX(PI / 2), PT(x > 0 ? 0xff7ab0 : 0x46b8d8), c); dial(c, .38, 0, 0, .15, { h: 3, m: 1, n: 8 }); } crumbs(g, 1.2, 3.4, 9, 14); mergeStatic(g); let ring = 0;
+  return done({ g, obs: [[0, 0, .6]], update(dt, t, ctx) { ctx = ctx || NOCTX; ring += (nearK(g, ctx, 9) - ring) * Math.min(1, dt * 2); const on = ring * clamp(Math.sin(t * 1.5) * 3, 0, 1); for (let i = 0; i < bells.length; i++) { const q = bells[i]; q.p.rotation.z = .16 * Math.sin(t * 1.1 + q.ph) + on * .07 * Math.sin(t * 27 + i); q.p.rotation.x = .1 * Math.sin(t * .8 + q.ph * 2); } birds.forEach((b, i) => { b.scale.y = 1 + .06 * Math.sin(t * 2 + i) + on * .16 * Math.sin(t * 9 + i); b.rotation.z = .12 * Math.sin(t * .7 + i * 2); }); }, height: 7.5, title: 'The Early Birds' }, { lights: [[0, 4.5, 2.5, 0xffd27a, 4], [2.5, 3.6, 1, 0xffb35a, 3], [-2.5, 3.4, 1, 0xffb35a, 3], [0, 4, -2.5, 0xff7a4a, 3]] });
 }
 
 // ============================================================ registry
@@ -1323,17 +983,17 @@ export const MASTER_PIECES = [
   { id: 'vg_cypress', artist: 'vangogh', title: 'Cypresses', build: buildCypresses, footprint: 6.5 },
   { id: 'vg_bust', artist: 'vangogh', title: 'Self-Portrait with Bandaged Ear', build: buildVanGoghBust, footprint: 4 },
   { id: 'vg_wheat', artist: 'vangogh', title: 'Wheatfield with Crows', build: buildWheatfield, footprint: 12.5 },
-  { id: 'pic_masks', artist: 'picasso', title: 'Totem of Masks', build: buildMaskTotem, footprint: 2.2 },
-  { id: 'pic_head', artist: 'picasso', title: 'Cubist Head', build: buildCubistHead, footprint: 3.5 },
-  { id: 'pic_guitar', artist: 'picasso', title: 'Guitar (Cubist)', build: buildCubistGuitar, footprint: 3.5 },
-  { id: 'pic_bull', artist: 'picasso', title: 'Guernica: Bull & Horse', build: buildGuernica, footprint: 6.5 },
-  { id: 'pic_harlequin', artist: 'picasso', title: 'Harlequin (Rose Period)', build: buildHarlequin, footprint: 3.5 },
-  { id: 'pic_weeping', artist: 'picasso', title: 'The Weeping Woman', build: buildWeepingWoman, footprint: 4.2 },
-  { id: 'pic_mask_wall', artist: 'picasso', title: 'Wall of Masks', build: buildMaskWall, footprint: 7.5 },
-  { id: 'dali_rhino', artist: 'dali', title: 'Rhinocerontic Bust', build: buildRhinoBust, footprint: 2.6 },
-  { id: 'dali_hand_egg', artist: 'dali', title: 'Metamorphosis of Narcissus', build: buildHandEgg, footprint: 4.3 },
-  { id: 'dali_spindly_horse', artist: 'dali', title: 'Spindly Horse (Temptation of St Anthony)', build: buildSpindlyHorse, footprint: 4.5 },
-  { id: 'dali_ants_clock', artist: 'dali', title: 'Ants on a Pocket Watch', build: buildAntsWatch, footprint: 9.5 },
-  { id: 'dali_cabinet', artist: 'dali', title: 'The Anthropomorphic Cabinet', build: buildAnthroCabinet, footprint: 4.6 },
-  { id: 'dali_telephone_tree', artist: 'dali', title: 'The Telephone Tree', build: buildTelephoneTree, footprint: 4 },
+  { id: 'pic_masks', artist: 'picasso', title: 'Seven Weathers', build: buildSevenWeathers, footprint: 2.2 },
+  { id: 'pic_head', artist: 'picasso', title: 'The Second Opinion', build: buildSecondOpinion, footprint: 3.5 },
+  { id: 'pic_guitar', artist: 'picasso', title: 'Echo Chimes', build: buildEchoChimes, footprint: 3.5 },
+  { id: 'pic_bull', artist: 'picasso', title: 'The Whale Is Passing', build: buildWhalePassing, footprint: 6.5 },
+  { id: 'pic_harlequin', artist: 'picasso', title: 'The Quick Change', build: buildQuickChange, footprint: 3.5 },
+  { id: 'pic_weeping', artist: 'picasso', title: 'The Standing Puddle', build: buildStandingPuddle, footprint: 4.2 },
+  { id: 'pic_mask_wall', artist: 'picasso', title: 'Canyon Gate', build: buildCanyonGate, footprint: 7.5 },
+  { id: 'dali_rhino', artist: 'dali', title: 'The Ticking Pear', build: buildTickingPear, footprint: 2.6 },
+  { id: 'dali_hand_egg', artist: 'dali', title: 'The Grandmother Tree', build: buildGrandmotherTree, footprint: 4.3 },
+  { id: 'dali_spindly_horse', artist: 'dali', title: 'The Fruit Picker', build: buildFruitPicker, footprint: 4.5 },
+  { id: 'dali_ants_clock', artist: 'dali', title: 'Half an Hour', build: buildHalfAnHour, footprint: 9.5 },
+  { id: 'dali_cabinet', artist: 'dali', title: 'The Sorting Machine', build: buildSortingMachine, footprint: 4.6 },
+  { id: 'dali_telephone_tree', artist: 'dali', title: 'The Early Birds', build: buildEarlyBirds, footprint: 4 },
 ];

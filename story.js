@@ -4,7 +4,8 @@
 //   chatLine() from rangerChat. Everything that must survive a reload lives in state.story (defaults()).
 // Wave 1 = Thursday: S2 Join the match, S3 the camp crew, S4 Tinker's paint range, S6 the Ember Ceremony, S7 Get away, S8 the first sleep (dream).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { lamp } from './gfx/lamps.js?v=1';
+import { lamp } from './gfx/lamps.js?v=2';
+import { SAFE } from './gfx/look.js?v=3';
 
 let X = null;
 const TAU = Math.PI * 2;
@@ -281,7 +282,7 @@ function updateCeremony(dt) {
   if (seq.step === 0 && seq.t > .5) { seq.step = 1; ember.flare = 1; X.sfx.chime(); X.stuntText('The Ember wakes', 'It flares gold under your wing.'); say('cinder', 'Beautiful!'); }
   if (seq.step === 1 && seq.t > 2.4) { seq.step = 2; X.sfx.whoosh && X.sfx.whoosh(0); }
   if (seq.step === 2) { // the light stutters, and grey dust rolls in low across the plaza
-    ember.light.intensity *= .62 + .38 * Math.sin(seq.t * 13);   // it gutters twice a second, it does not strobe
+    ember.light.intensity *= .24 + .76 * SAFE.wave(seq.t, 2);   // it gutters twice a second, it does not strobe
     for (let i = 0; i < 6; i++) X.emitPuff(at.x + R(-6, 6), at.z + R(-6, 6), R(1.4, 2.6), .6);
     if (seq.t > 3.6) { seq.step = 3; ember.gone = true; X.W.shake = Math.max(X.W.shake, .8);
       for (let i = 0; i < 40; i++) X.emitPuff(at.x + R(-2, 2), at.z + R(-2, 2), R(1.6, 3), .75);

@@ -1,6 +1,7 @@
 [
  {"name": "mission", "setup": "S.quest=2", "wait": 1200},
  {"name": "rest", "wait": 12000},
+ {"name": "tags", "setup": "g.setWanted(2);S.pocket=(S.pocket||0)+1;for(const q of [\"#pocket\",\"#vibes\"])$(q).classList.add(\"show\")", "wait": 300},
  {"name": "rest-night", "time": 23, "wait": 12000},
  {"name": "prompt", "setup": "const v=g.artCars[3];g.P.pos.set(v.pos.x+v.r+.5,0,v.pos.z)", "wait": 700},
  {"name": "chase", "setup": "if(!S.weapons.length)g.giveWeapon(g.WP.START_WEAPON);g.equip(S.weapons[0]);g.setWanted(3)", "wait": 9000},

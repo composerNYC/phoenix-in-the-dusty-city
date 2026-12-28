@@ -95,10 +95,10 @@ The stars at the top right are your wanted level, 0 to 5. Each star is harder to
 | `intro.js` | The opening film: its shots, captions and music, ending in the title. The loading screen itself is in `index.html` |
 | `playa.js` | The Deep Playa: the 15 places between the Temple and the Giant City, and the list of ground the missions need kept free |
 | `stadium.js` | The Stone Stadium: stone colosseum, the stone soccer teams, the giant ball and the match |
-| `dali.js` | Surreal Dalí creatures and set pieces |
-| `masters.js` | Monet, Van Gogh, Picasso and Dalí art installations |
-| `artcars.js` | Art cars after Van Gogh, Monet, Picasso and Dalí |
-| `artcars2.js` | Art cars after Hokusai, Kahlo, Klimt, Mondrian, Kandinsky, Warhol, Haring, Kusama, Munch, Magritte, Matisse and Seurat |
+| `dali.js` | Dream folk and the wandering dream sculptures (Lost Lighthouse, Tea Camel, Oracle Radio) |
+| `masters.js` | The four art gardens: Monet, Van Gogh, the Mirror Canyon and the Clockwork Orchard |
+| `artcars.js` | Art cars: Starry Night Express, Sunflower Cruiser, Water Lily Barge, Scrapyard Stag, Patchwork Carousel, Captain Whiskers, the Stilt Heron, Faces of the Playa |
+| `artcars2.js` | Art cars: the Great Wave, Marigold Garden, the Golden Kiss, Pixel Quilt, the Score, Sticker Bomb Bus, Chalk Dragon, Lantern Gourd, the Scream, Cloud Commuter, Paper Reef, Pointillist Parasol |
 | `assets/` | 3D characters, animations and vehicles (`.json`), sky images (`hdri/`) and textures (`tex/`) |
 | `PLAN.md`, `PROGRESS.md` | The overhaul plan and what was done |
 | `Play Phoenix.command` | Double-click launcher |

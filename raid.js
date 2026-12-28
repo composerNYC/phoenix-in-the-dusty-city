@@ -1,8 +1,9 @@
 // Phoenix in the Dusty City — "Bring back the Ember": story missions S29–S35 (STORY.md), objectives 34–40 in the game.
 // friday.js runs them (see missionkit.js). The last three allies, the raid on the Beige Dome, the Snuffer Mech, the blimp, and lighting the Man.
+import { SAFE } from './gfx/look.js?v=3';
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, person, act, look, GRAYSON,
-  flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=2';
-import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=5';
+  flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=3';
+import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=6';
 
 export const IDS = ['guardians', 'moonbeam', 'funk', 'raid', 'mech', 'drab', 'lightman'];
 const giver = id => X().GIVERS[id].pos;
@@ -170,7 +171,7 @@ function tickDrab(dt) {
   if ((B.pT -= dt) <= 0 && d < 90) { B.pT = 1.15 - n * .12; const q = B.puffs.reduce((a, b) => a.t > b.t ? a : b); q.t = 0; const back = B.g.rotation.y + Math.PI; q.p.set(B.pos.x + Math.sin(back) * 17 + R(-7, 7), B.pos.y + R(-6, 6), B.pos.z + Math.cos(back) * 17 + R(-7, 7)); q.c.visible = true; }
   for (const q of B.puffs) { if (!q.c.visible) continue; q.t += dt; q.c.material.opacity = .8 * clamp(1 - q.t / 8, 0, 1); if (q.t > 8) q.c.visible = false; else if (B.slow <= 0 && P().flying && Math.hypot(f.x - q.p.x, f.y + 1 - q.p.y, f.z - q.p.z) < 4) { B.slow = 1.1; q.c.visible = false; tip('Beige confetti in your feathers!', 1.5); X().sfx.tone(160, .25, 'sawtooth', .06); } }
   if (B.slow > 0) { B.slow -= dt; P().fv.multiplyScalar(Math.max(0, 1 - dt * 3)); }
-  for (const q of B.fins) { if (q.done) continue; q.gl.material.opacity = .5 + Math.sin(B.t * 6 + q.i) * .25; if (flyThrough(q.w, 5)) { q.done = true; got().push(q.i); q.m.color.setHex(PAINT[q.i]); q.m.emissiveIntensity = .6; q.ring.visible = q.gl.visible = false; X().sfx.boom(); X().W.shake = Math.max(X().W.shake, .5); X().burst(q.w.x, q.w.y + 4, q.w.z, PAINT[q.i]); K.saveSoon(); if (got().length < 4) X().stuntText(`Fin ${got().length} of 4!`, pick(['"Turbulence!" yells Captain Drab.', '"Please remain seated!"', '"That was a load-bearing beige!"'])); } }
+  for (const q of B.fins) { if (q.done) continue; q.gl.material.opacity = .25 + .5 * SAFE.wave(B.t, .95, q.i); if (flyThrough(q.w, 5)) { q.done = true; got().push(q.i); q.m.color.setHex(PAINT[q.i]); q.m.emissiveIntensity = .6; q.ring.visible = q.gl.visible = false; X().sfx.boom(); X().W.shake = Math.max(X().W.shake, .5); X().burst(q.w.x, q.w.y + 4, q.w.z, PAINT[q.i]); K.saveSoon(); if (got().length < 4) X().stuntText(`Fin ${got().length} of 4!`, pick(['"Turbulence!" yells Captain Drab.', '"Please remain seated!"', '"That was a load-bearing beige!"'])); } }
   if (got().length >= 4) { F().st = 2; K.showBar(''); cheer(B.pos, 6); X().stuntText('The Ember is falling!', 'Catch it!'); K.saveSoon(); }
 }
 

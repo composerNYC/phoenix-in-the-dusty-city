@@ -7,8 +7,8 @@
 //   paintFam(geo, fam)   writes the family on every corner, for shapes that are merged with others
 // mesh.userData.raw = true keeps a box as it is. Shapes only: collisions are separate data and never change.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { q, OLD } from './look.js?v=2';
-import * as LF from './lightfield.js?v=1';
+import { q, OLD } from './look.js?v=3';
+import * as LF from './lightfield.js?v=2';
 
 const NAMES = { canvas: 1, wood: 2, paint: 3, metal: 4, soft: 5, plaster: 6, glow: 7 }, _h = { h: 0, s: 0, l: 0 };
 export const tag = (m, name) => { m.userData.fam = NAMES[name] || 0; return m; };

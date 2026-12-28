@@ -444,7 +444,7 @@ Not yet. It is a careful inventory (colour lists, font names, what the HUD conta
    - Duck, Boneyard, Sky Whale, Giant Piano, Stone Circle: `place-big-*` + `art-*` → home: Places.
    - Fort Confetti: `place-fort-confetti` + `fort-confetti` → home: Rides; Places keeps address and a pointer.
    - Sky Scribe: `place-sky-scribe` + `people-sky-scribe` (its own sub says "not a person") → delete the People one.
-   - Owl: `people-owl` + `all-knowing-owl` · Lobster Phone: `people-lobster` + `art-lobster-phone` · Magic mushrooms: `place-magic-mushrooms` + `magic-mushrooms` · Moon: `place-landing-site` + `space-ufo` + `moon-trip`.
+   - Owl: `people-owl` + `all-knowing-owl` · Oracle Radio: `people-lobster` + `art-lobster-phone` · Magic mushrooms: `place-magic-mushrooms` + `magic-mushrooms` · Moon: `place-landing-site` + `space-ufo` + `moon-trip`.
    - Launch pads ×3 (`place-launch-pads`, `air-launch-pad`, `art-launch-pad`), porta-potty ×2, costume rack ×2, searchlight towers ×3 (`place-search-towers`, `people-searchlights`, `ranger-search-tower`).
    - Ranger truck, drones, helicopter, blimp: `people-ranger-*` + `ranger-*` in Rides → home: Rides; People keeps Rangers, Captain Mesa, SWAT, Ranger Rex.
    - Job givers ×12: `people-giver-*` + `job-*` → People = who and where (portrait), Missions = the job. `people-giver-shuttle` and `people-giver-rescue` are not people: delete.

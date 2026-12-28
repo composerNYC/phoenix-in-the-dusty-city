@@ -73,14 +73,16 @@ function svgPattern(m, ink, acc) {
   return P(10, 10, '');
 }
 const LOUD = { quilt: .95, daydream: .92, halftone: .85, drips: .92, doodle: .8, facets: .85, shapes: .85, bigdots: .9, mirage: .8 };
+const PTX = {};   // one picture per paint job, however often the blaster is built
 function paintTexture(col, motif, ink, acc) {
+  const key = [col, motif, ink, acc].join('|'); if (PTX[key]) return PTX[key];
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const x = c.getContext('2d'); x.fillStyle = col; x.fillRect(0, 0, 512, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.4, .4); t.anisotropy = 4;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256"><defs>${svgPattern(motif, ink, acc)}</defs><rect width="256" height="256" fill="${col}"/><rect width="256" height="256" fill="url(#p)" opacity="${LOUD[motif] || .55}"/></svg>`;
   const img = new Image(); img.onload = () => { x.drawImage(img, 0, 0); t.needsUpdate = true; };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  return t;
+  return (PTX[key] = t);
 }
 const TX = {};
 function canvasTex(key, draw) {

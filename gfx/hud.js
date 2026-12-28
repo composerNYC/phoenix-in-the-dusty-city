@@ -6,7 +6,7 @@
 //                            of the moment, kind = 'foot' | 'fly' | 'sky' | 'drop' | 'drive' | 'ride' | 'now'
 // Everything else runs on its own slow clock: opening and closing the mission tickets, the tags under the hearts, the
 // one-gun hotbar, day and night paper, the settings that belong to the interface.
-import * as IC from './icons.js?v=1';
+import * as IC from './icons.js?v=2';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -26,7 +26,7 @@ function ticket(el) {
   else if (nums !== k.nums) { k.moves.push(T); k.moves = k.moves.filter(t => T - t < 8); if (k.moves.length < 2) k.open = Math.max(k.open, T + CAPS.mission); }   // "Given: 2 of 3" is news; the third change in eight seconds is a clock
   k.nums = nums;
   const live = k.moves.length >= 3 && T - k.moves[k.moves.length - 1] < 6;
-  if (live) { const s = text.split(/(?<=[.!?])\s+/).filter(q => /\d/.test(q)).join(' ') || text; if (p.dataset.live !== s) p.dataset.live = s; }
+  if (live) { const s = text.replace(/([.!?])\s+/g, '$1\n').split('\n').filter(q => /\d/.test(q)).join(' ') || text; if (p.dataset.live !== s) p.dataset.live = s; }
   el.classList.toggle('live', live);
   if (w && !w.hidden) { const d = (w.textContent.match(/[\d.]+ ?k?m\b/) || [''])[0]; if (w.dataset.d !== d) w.dataset.d = d; }
   const mini = T > k.open && !allOn(); if (el.classList.contains('mini') !== mini) { el.classList.toggle('mini', mini); }
@@ -150,6 +150,12 @@ function setFlash(on) {
   for (const id of ['#setFlash', '#startFlash']) if ($(id)) $(id).checked = on;
   if (X.saveSettings) X.saveSettings(); if (X.applySettings) X.applySettings();
 }
+// the first launch, before the opening film (it has fire and fast colours too): full lights or softer ones? Then done()
+export function askFlash(done) {
+  const el = $('#first'); if (!el) return done(); const calm = X.settings.flash === 'reduced', pick = on => { el.hidden = true; setFlash(on); done(); };
+  $('#firstFull').onclick = () => pick(false); $('#firstCalm').onclick = () => pick(true); for (const [id, main] of [['#firstFull', !calm], ['#firstCalm', calm]]) $(id).classList.toggle('ghost', !main);
+  el.hidden = false; $(calm ? '#firstCalm' : '#firstFull').focus({ preventScroll: true });
+}
 export function init(ctx) {
   X = ctx; const s = X.settings;
   if (s.flash !== 'reduced' && s.flash !== 'full') s.flash = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
@@ -169,6 +175,6 @@ export function init(ctx) {
   // on a touch screen a tap on a mission ticket opens it again
   const tl = $('#tl'); if (tl) tl.addEventListener('pointerdown', e => { const q = e.target.closest('.quest'), k = q && tickets.get(q); if (k) k.open = T > k.open ? T + CAPS.mission : T - 1; });
   last = performance.now();
-  setInterval(() => { const t = performance.now(), dt = Math.min(.5, (t - last) / 1000); last = t; try { step(dt); } catch (e) { console.warn('hud', e); } }, 200);
+  setInterval(() => { const t = performance.now(), dt = Math.min(.5, (t - last) / 1000); last = t; if (document.hidden) return; try { step(dt); } catch (e) { console.warn('hud', e); } }, 200);
 }
 export const _dbg = { K, tickets, get T() { return T; }, skip(s) { T += s; }, forget() { used = {}; } };

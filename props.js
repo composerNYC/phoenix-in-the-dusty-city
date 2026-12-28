@@ -2,6 +2,7 @@
 // Every builder returns { g, update(dt, t, ctx), ...extras }. g origin = ground centre (unless noted), facing +Z, metres.
 // ctx = { night: 0..1 }. Emissive parts > 1 glow through the game's bloom at night.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { SAFE } from './gfx/look.js?v=3';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -435,8 +436,8 @@ export function buildArtPlane() {
     nm, sprites, strings, extras: { door, props, ramp, wingspan: 30.5, length: 27 },
     update(dt, t, ctx, night) {
       for (const p of props) if (p === disco) p.rotation.y += dt * .9; else p.rotation.z += dt * 28;
-      const on = Math.max(0, Math.sin(t * 5)) ** 6; strobe.material.opacity = on; strobeM.emissiveIntensity = .3 + 5 * on;   // a beacon that swells (0.8 a second), it does not blink
-      crestM.emissiveIntensity *= .85 + .3 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 3.1));
+      const on = SAFE.amount(Math.max(0, Math.sin(t * 5)) ** 6); strobe.material.opacity = on; strobeM.emissiveIntensity = .3 + 5 * on;   // a beacon that swells (0.8 a second), it does not blink
+      crestM.emissiveIntensity *= SAFE.flame(t, .15);
     },
   });
 }

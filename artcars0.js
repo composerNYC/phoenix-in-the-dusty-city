@@ -2,7 +2,7 @@
 // game.js calls buildFirstCar(type, { lasers }) from buildArtCar(). Same decks, seats, dancers, flame horns and light colours as ever.
 // No random numbers here: the city is seeded, so nothing in this file may draw from it.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, tiles, barrelFn, ballFn, garland, lathe, grp, PT, WD, CL, MT, CHROME, BRASS, lampBall, railing, artNeon as neon } from './artkit.js?v=2';
+import { chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, tiles, barrelFn, ballFn, garland, lathe, grp, PT, WD, CL, MT, CHROME, BRASS, lampBall, railing, artNeon as neon } from './artkit.js?v=3';
 
 const PI = Math.PI, TAU = PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), CYL = new THREE.CylinderGeometry(1, 1, 1, 18), BALL = new THREE.SphereGeometry(1, 16, 12);
 const post = (g, m, x, y, z, h, r = .06) => put(CYL, m, g, x, y + h / 2, z).scale.set(r, h, r);

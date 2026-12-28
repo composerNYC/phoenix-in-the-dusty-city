@@ -13,7 +13,7 @@
 // export chassis, torches, finishCar  what every art car shares
 // export rbox, slab, puffy, hornTube, ringG, star, scallop, softDisc: chunky rounded shapes
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { lamp } from './gfx/lamps.js?v=1';
+import { lamp } from './gfx/lamps.js?v=2';
 
 const PI = Math.PI, TAU = PI * 2;
 export const HUE = { pink: 0xff4fa8, cyan: 0x46f1ff, sun: 0xffd23f, lime: 0xb4ff39, violet: 0x9b6bff, flame: 0xff6b35, mint: 0x2ee59d, lantern: 0xffb35a };
@@ -254,7 +254,7 @@ export function finishCar(type, g, o) {
   };
   update(0, 0, NOCTX); g.userData.artType = type;
   const car = { g, deck: o.deck, seat: o.seat, dancers: o.dancers, spot, poofers, anims: [], lasers: o.lasers || null, update, length: o.len, height: o.height };
-  bake(car, { keep: [spot, o.lasers], height: Math.min(o.height, 8), lights: o.lights, lit: o.lit }); update(0, 0, NOCTX); return car;
+  bake(car, { keep: [spot, o.lasers], anchors: o.anchors, height: Math.min(o.height, 8), lights: o.lights, lit: o.lit }); update(0, 0, NOCTX); return car;
 }
 
 // ============================================================ surfaces made of many small handmade pieces

@@ -129,10 +129,11 @@ export function markup(k, col, rim) {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // for HTML: the drawing, or the emoji itself when there is none
 export const html = (k, col) => has(k) ? markup(k, col) : esc(k || '');
-// for a canvas: an image that may still be decoding (then null)
+// for a canvas: an image that may still be decoding (then null); undefined when the browser cannot draw it (then use the emoji)
 const imgs = new Map();
 export function image(k, col) {
   const id = /CUR/.test(ICONS[k] || '') ? k + col : k; let im = imgs.get(id);
-  if (!im) { im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup(k, col, '#fff6e0')); imgs.set(id, im); }
+  if (im === false) return undefined;
+  if (!im) { im = new Image(); im.onerror = () => imgs.set(id, false); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup(k, col, '#fff6e0')); imgs.set(id, im); }
   return im.complete && im.naturalWidth ? im : null;
 }

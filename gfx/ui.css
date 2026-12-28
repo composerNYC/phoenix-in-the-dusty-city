@@ -384,7 +384,6 @@ select{font:600 14px var(--body);background:var(--card);color:var(--pen);border:
 .eco-sw.gun{height:58px;background:radial-gradient(circle at 50% 42%,#fffaf0 18%,color-mix(in srgb,var(--c) 42%,#fff3dc) 100%)}.eco-sw.gun svg{width:54px;height:54px}
 .eco-car{position:relative;padding-right:92px}.eco-pic{position:absolute;right:12px;top:10px;width:70px;height:62px;display:grid;place-items:center;border-radius:12px 9px 13px 8px;background:#fff3dc;box-shadow:inset 0 0 0 1.5px rgba(59,23,51,.3)}.eco-pic svg{width:56px;height:56px}
 .eco-sw svg{height:40px;width:40px;filter:drop-shadow(0 2px 0 rgba(59,23,51,.3))}
-.eco-pic{display:block;width:58px;height:44px;float:right;margin:-2px 0 0 8px}
 
 /* ================= panels other files build: the same paper ================= */
 #dj,#cin{--dust:var(--pen);--dust-dim:var(--pen-2);--panel:var(--paper);--mono:var(--body)}
@@ -423,11 +422,12 @@ body.photo #topc>#toasts{visibility:visible}
 body.touch #mm{left:auto;right:calc(18px + env(safe-area-inset-right,0px));bottom:auto;top:calc(62px + env(safe-area-inset-top,0px));width:92px;height:92px}
 body.touch #mm.big{left:calc(8px + env(safe-area-inset-left,0px) + 9px);right:auto;top:50%;transform:translateY(-50%);width:min(84vmin,calc(100vw - 350px));height:min(84vmin,calc(100vw - 350px))}
 body.touch #gpsPanel{left:auto;right:calc(12px + env(safe-area-inset-right,0px));width:min(310px,38vw)}
-body.touch #wantedbox{position:absolute;right:112px;top:46px;padding:5px 10px 6px}
+/* under the purse, left of the round map: the Rangers, then the gifts, then the vibes, each on its own line */
+body.touch #tr>:is(#wantedbox,.tag){margin-right:96px;white-space:nowrap}
+body.touch #wantedbox{padding:5px 10px 6px}
 body.touch #wantedbox .label{white-space:nowrap}
 body.touch .badges svg{width:22px;height:22px}
 body.touch .starpay{display:none}
-body.touch .tag{position:absolute;right:112px;top:46px;white-space:nowrap}
 body.touch #tl{width:min(300px,calc(50vw - 150px));grid-template-columns:minmax(0,1fr)}
 body.touch #when{flex-wrap:wrap;height:auto;min-height:30px;row-gap:0;box-sizing:border-box;padding-top:3px;padding-bottom:4px}
 body.touch #tl .quest p{font-size:12px;line-height:1.35}
@@ -451,7 +451,9 @@ body.touch:has(#struggle:not([hidden])) :is(#prompt,#hotbar){display:none}
 body.touch #botc>#dj,body.touch #botc>#cin{position:fixed;left:50%;transform:translateX(-50%)}
 
 /* a panel that brings its own buttons owns the screen: the stick and the round buttons under it step aside */
-body.map #touchUI,body.touch:has(#dj:not([hidden])) #joy,body.touch:has(#dj:not([hidden])) .tpad,body.touch:has(#cin:not([hidden])) #joy,body.touch:has(#cin:not([hidden])) .tpad,body.touch.b2b #touchUI,body.touch.b2b #tl,body.touch.b2b #tr,body.touch.b2b #mm,body.touch:has(#cin:not([hidden])) #mm,body.touch:has(#cin:not([hidden])) #tl .quest{visibility:hidden}
+body.map #touchUI,body.touch.b2b #touchUI,body.touch.b2b #tl,body.touch.b2b #tr,body.touch.b2b #mm{visibility:hidden}
+/* its own rule: a browser that does not know :has() drops the whole list */
+body.touch:has(#dj:not([hidden])) #joy,body.touch:has(#dj:not([hidden])) .tpad,body.touch:has(#cin:not([hidden])) #joy,body.touch:has(#cin:not([hidden])) .tpad,body.touch:has(#cin:not([hidden])) #mm,body.touch:has(#cin:not([hidden])) #tl .quest{visibility:hidden}
 @media (max-height:480px){body.touch:has(#dj:not([hidden])) #tl .quest:not(.mini){visibility:hidden}}
 body.touch.b2b #topc{top:auto;bottom:calc(100% - 60px);visibility:hidden}
 body.touch #lakeRace{right:auto!important;left:calc(16px + env(safe-area-inset-left,0px))!important;top:calc(82px + env(safe-area-inset-top,0px))!important}
@@ -465,7 +467,20 @@ body.touch #gps b{white-space:normal;font-size:13px;line-height:1.2}
 @media (max-width:1180px){#tl{width:300px}.quest h3{font-size:17px}.quest p{font-size:13px;line-height:1.36}#topc{width:clamp(260px,calc(100vw - 664px),500px)}}
 @media (max-height:760px){body:has(#phone:not([hidden])) #tr{visibility:hidden}#pause .card{gap:10px;padding:18px 24px 18px;background-size:100% 74px,auto}#pause h2{font-size:29px;height:56px}.settings{gap:8px 18px}}
 @media (max-height:680px){#tl{gap:6px}.toast{font-size:13px;line-height:1.3;padding:6px 14px}}
-@media (max-width:760px){#mm{width:120px;height:120px}.mph{font-size:34px}#botc{left:146px;right:16px}body.touch #tl{width:calc(50vw - 24px)}body.touch .ttop{top:auto;bottom:calc(196px + env(safe-area-inset-bottom,0px));left:auto;right:16px;transform:none}}
+@media (max-width:760px){#mm{width:120px;height:120px}.mph{font-size:34px}#botc{left:146px;right:16px}}
+/* a phone held upright: purse on top, clock and ticket left, map right with the Rangers under it, news below, buttons at the bottom */
+@media (max-width:760px) and (orientation:portrait){
+  body.touch #tl{top:calc(58px + env(safe-area-inset-top,0px));width:calc(100vw - 150px)}
+  body.touch #purse{margin-bottom:148px}body.touch #tr>:is(#wantedbox,.tag){margin-right:0}
+  body.touch #tl .quest p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+  body.touch:has(#wantedbox.looking) #tl .quest p,body.touch:has(.tag.show) #tl .quest p,body.touch:has(#gps:not([hidden])) #tl .quest p,body.touch.bossfight #tl .quest p{display:none}   /* only the title while something else needs the room */
+  body.touch #topc,body.touch:has(#gps:not([hidden])) #topc,body.touch.bossfight #topc{top:calc(330px + env(safe-area-inset-top,0px));width:calc(100vw - 32px)}
+  body.touch #toasts .toast:nth-last-child(n+3){display:none}
+  body.touch #gps,body.touch #bossbar{top:calc(262px + env(safe-area-inset-top,0px));min-width:0;max-width:calc(100vw - 32px)}
+  body.touch .ttop{top:auto;bottom:calc(196px + env(safe-area-inset-bottom,0px));left:auto;right:16px;transform:none}
+  body.touch #botc{left:16px;right:16px;bottom:calc(240px + env(safe-area-inset-bottom,0px))}
+  body.touch #speedo{right:auto;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+}
 /* a phone on its side: panels use the width */
 @media (max-height:480px){
   #pause .card{max-width:760px;grid-template-columns:1fr auto;align-items:end;background-size:100% 52px,auto;padding:12px 22px 14px}
@@ -497,6 +512,12 @@ body.touch #gps b{white-space:normal;font-size:13px;line-height:1.2}
 #start .row #go{order:0}#start .row #go2{order:0}#start .row .btn{order:2}#start .row #go,#start .row #go2{order:0}
 #start .row #teaserBtn,#start .row #bibleBtn{background:var(--card);color:var(--pen);box-shadow:0 3px 0 var(--plum),0 10px 24px rgba(48,14,40,.35);letter-spacing:0;text-transform:none}
 #start .row #bibleBtn{text-transform:lowercase}#start .row #bibleBtn::first-letter{text-transform:uppercase}
+/* asked once, before the opening film */
+#first{z-index:16;--card:rgba(255,248,230,.94);background:radial-gradient(ellipse at center,rgba(43,14,46,.86),rgba(43,14,46,.55));color:#fff3d6}
+#first .card{max-width:480px;gap:15px;text-align:left}
+#first h2{text-wrap:balance;margin:0;font:400 clamp(30px,5vw,46px)/1 var(--display);color:#ffd552}
+#first p{margin:0;font-size:16px;line-height:1.5}
+#first .row{gap:11px}#first .btn.ghost{color:#3b1733}
 .safe{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;max-width:460px;padding:10px 14px 11px;border-radius:var(--cut);background:rgba(43,14,46,.62);box-shadow:inset 0 0 0 1.5px rgba(255,230,196,.35);font-size:13px;line-height:1.42;color:#ffe6c4}
 .safe label{font-weight:700;color:#fff3d6;cursor:pointer}
 .safe p{margin:0;grid-column:1/-1}

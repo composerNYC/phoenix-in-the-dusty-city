@@ -178,7 +178,7 @@ export function clearSky() {
 const dying = [];
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 function updateScribe(dt) {
-  const n = X.night, op = clamp((n - .3) / .4, 0, 1), open = isNight(), t = performance.now() * .001;
+  const n = X.night, op = clamp((n - .62) / .33, 0, 1), open = isNight(), t = performance.now() * .001;
   // the circle and the lights wake up at night
   const on = open ? 1 : 0; sc.lit = lerp(sc.lit || 0, on, Math.min(1, dt * 1.5));
   sc.ringMat.opacity = sc.lit * (.55 + .25 * Math.sin(t * 2.2));
@@ -316,7 +316,7 @@ function updateBurn(dt) {
   // the fuse: a hot spark races along the ground from Phoenix to the base
   if (!B.lit) {
     const k = clamp(B.t / FUSE, 0, 1), x = lerp(B.from.x, 0, k), z = lerp(B.from.z, 0, k);
-    if (Math.random() < .9) X.burst(x * .95 + R(-.3, .3), .4, z * .95 + R(-.3, .3), 0xffb35a);
+    if (Math.random() < .9) X.burst(x * .95 + R(-.3, .3), .4, z * .95 + R(-.3, .3), 0xffb35a, true);
     if (B.t >= FUSE) ignite();
     return;
   }

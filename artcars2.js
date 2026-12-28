@@ -3,7 +3,8 @@
 //   { g, deck, seat, dancers, spot, poofers, anims, lasers, update(dt,t,ctx), length, height }
 // g origin = ground centre, car faces +Z. ctx = { night: 0..1, speed: m/s } (may be undefined).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { initKit, chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, lean, panelMat, tiles, skin, ruffle, barrelFn, ballFn, garland, lathe, PT, WD, CL, CHROME, BRASS, lampBall, railing } from './artkit.js?v=2';
+import { SAFE } from './gfx/look.js?v=3';
+import { initKit, chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, lean, panelMat, tiles, skin, ruffle, barrelFn, ballFn, garland, lathe, PT, WD, CL, CHROME, BRASS, lampBall, railing } from './artkit.js?v=3';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 
@@ -433,7 +434,7 @@ function buildKlimt() {
     update(dt, t, ctx, night) {
       tt.rotation.y += dt * .3;
       const sh = .85 + .15 * Math.sin(t * 2.1); hullM.emissiveIntensity *= sh; robeM.emissiveIntensity *= 1.15 - (sh - .85);
-      for (let i = 0; i < 3; i++) tess[i].emissiveIntensity = .05 + night * (.25 + 1.6 * Math.pow(.5 + .5 * Math.sin(t * 3 + i * 2.1), 3));
+      for (let i = 0; i < 3; i++) tess[i].emissiveIntensity = .05 + night * (.35 + (i === 2 ? .7 : 1.2) * SAFE.wave(t, .4, i * 2.1) ** 2);   // the red stones glow softest
       for (const s of spirals) s.sw.rotation.x = t * s.sp;
       kiss.rotation.z = .02 * Math.sin(t * .8);
     },
@@ -633,13 +634,12 @@ function buildPixelQuilt() {
   const ball = grp(g, -.35, y + .62, -4.75); { const fb = ballFn(.52, .52, .52, 0, 0, 0); for (const [geo, i, j] of tiles(fb, 12, 7, { gap: .05, lift: .02, puff: .01, seg: 1 })) put(geo, PT(pads[(i + j * 3) % 7]), ball); put(new THREE.SphereGeometry(.5, 12, 9), plum, ball); }
   const merged = mergeGeo(parts), qm = put(merged, padM, g); qm.castShadow = false;
   const lasers = makeLasers(4, [0xff9ad0, 0x7fe8d0], 80); lasers.position.set(.5, 7.6, -4.0);
-  let last = -1;
-  const paintSteps = (t, dt) => { const st = Math.floor(t * SEQ_BPM / 60 * 4) % NX, fresh = st !== last; last = st; const k = Math.exp(-dt * 3.2);
-    for (let y0 = 0; y0 < NY; y0++) for (let x = 0; x < NX; x++) { const i = y0 * NX + x; lev[i] *= k; if (fresh && x === st) lev[i] = Math.max(lev[i], on[i] ? 1 : .22); const near = Math.max(0, 1 - Math.min((st - x + NX) % NX, (x - st + NX) % NX) / 3) * .1, v = (.2 + near + lev[i] * .8), c = base[(y0 + (x >> 2) * 3) % 7], q = i * 4; data[q] = Math.min(255, Math.sqrt(c.r) * 255 * v); data[q + 1] = Math.min(255, Math.sqrt(c.g) * 255 * v); data[q + 2] = Math.min(255, Math.sqrt(c.b) * 255 * v); data[q + 3] = 255; } T.needsUpdate = true; };
+  const paintSteps = (t, dt) => { const pos = t * SAFE.hz(SEQ_BPM / 60) % NX, st = Math.floor(pos), into = pos - st, k = Math.exp(-dt * 1.7), up = 1 - Math.exp(-dt * 12);   // one column a beat; a pad swells when its note comes round and fades slowly, nothing switches
+    for (let y0 = 0; y0 < NY; y0++) for (let x = 0; x < NX; x++) { const i = y0 * NX + x; lev[i] = x === st && into < .5 ? Math.max(lev[i], lev[i] + (SAFE.amount(on[i] ? 1 : .22) - lev[i]) * up) : lev[i] * k; const near = Math.max(0, 1 - Math.min((pos - x + NX) % NX, (x - pos + NX) % NX) / 3) * .1, v = (.2 + near + lev[i] * .8), c = base[(y0 + (x >> 2) * 3) % 7], q = i * 4; data[q] = Math.min(255, Math.sqrt(c.r) * 255 * v); data[q + 1] = Math.min(255, Math.sqrt(c.g) * 255 * v); data[q + 2] = Math.min(255, Math.sqrt(c.b) * 255 * v); data[q + 3] = 255; } T.needsUpdate = true; };
   let acc = 1;
   return finishCar('mondrian', g, {
     deck, seat: [0, deck, 3.4], dancers: [[-.7, deck, 1.9], [.7, deck, .8], [-.6, deck, -.7], [.6, deck, -2.3]],
-    poofers: [[-1.3, 6.0, -5.3], [.75, 6.0, -5.35]], spotColor: 0xff9ac8, nightMats: [[padM, .5, 2.1]], wheels, Rw, glowM, lasers, len: 11.0, height: 7.6, lights: [[2.7, 1.6, 0, 0xff9ad0, 3], [-2.7, 1.6, 0, 0x7fe8d0, 3], [0, 3.2, 6.6, 0xffb27a, 3]],
+    poofers: [[-1.2, deck, -3.75], [1.2, deck, -3.75]], spotColor: 0xff9ac8, nightMats: [[padM, .5, 2.1]], wheels, Rw, glowM, lasers, len: 11.0, height: 7.6, lights: [[2.7, 1.6, 0, 0xff9ad0, 3], [-2.7, 1.6, 0, 0x7fe8d0, 3], [0, 3.2, 6.6, 0xffb27a, 3]],
     update(dt, t) { acc += dt; if (acc > 1 / 30) { paintSteps(t, acc); acc = 0; } for (const { k, s } of knobs) k.rotation.z = s * .9 * Math.sin(t * .5 + s); fader.position.x = .7 * Math.sin(t * .8); ball.rotation.y = t * .4; },
   });
 }
@@ -783,7 +783,7 @@ function buildChalkDragon() {
   const tail = [grp(g, 0, 1.8, -5.9)]; put(hornTube([[0, 0, .3], [0, .1, -.4], [0, .55, -.95]], [.5, .3], 9, 12), bm, tail[0]); tail.push(grp(tail[0], 0, .55, -.95)); put(hornTube([[0, 0, 0], [0, .5, -.35], [0, 1.15, -.3]], [.3, .17], 9, 10), bm, tail[1]); const er = grp(tail[1], 0, 1.3, -.25); er.rotation.x = .3; put(rbox(1.15, .3, .5, .1), wood, er); put(rbox(1.1, .28, .48, .1), CL(0xf4efe4), er, 0, .26, 0); put(rbox(1.0, .06, .4, .03), CL(0xd4bef4), er, 0, .41, 0); for (let i = 0; i < 4; i++) stick(g, i + 2, .13, .6 - i * .05, 0, deck - .1, -4.35 - i * .42, -.5);
   return finishCar('haring', g, {
     deck, seat: [0, deck, 3.7], dancers: [[-.7, deck, 2.4], [.7, deck, .2], [-.65, deck, -.9], [.6, deck, -1.5]],
-    poofers: [[-1.3, deck, -5.4], [1.3, deck, -5.4]], spotColor: 0xa08aff, nightMats: nm, wheels, Rw, glowM, len: 12.0, height: 8.4, lights: [[2.8, 1.2, 0, 0x8a5aff, 4], [-2.8, 1.2, 0, 0x8a5aff, 4], [0, 4.2, 8, 0x8a7aff, 3]],
+    poofers: [[-1.2, deck, -4.6], [1.2, deck, -4.6]], spotColor: 0xa08aff, nightMats: nm, wheels, Rw, glowM, len: 12.0, height: 8.4, lights: [[2.8, 1.2, 0, 0x8a5aff, 4], [-2.8, 1.2, 0, 0x8a5aff, 4], [0, 4.2, 8, 0x8a7aff, 3]],
     update(dt, t) { neck.rotation.y = .16 * Math.sin(t * .6); neck.rotation.x = .04 * Math.sin(t * 1.2); head.rotation.y = .14 * Math.sin(t * .6 + .8); head.rotation.x = .05 * Math.sin(t * 1.2 + 1); jaw.rotation.x = .1 + .12 * Math.max(0, Math.sin(t * .9)); for (const { w, s } of wings) w.rotation.z = -s * (.1 + .1 * Math.sin(t * 1.3)); tail[0].rotation.y = .25 * Math.sin(t * .9); tail[1].rotation.y = .35 * Math.sin(t * .9 - .7); er.rotation.z = .25 * Math.sin(t * .9 - 1.3); },
   });
 }
@@ -849,13 +849,13 @@ function buildCloudCommuter() {
   [[-.7, .3, -4.3, .9, .6, .5, 0xc8683c], [.45, .26, -4.45, .8, .52, .55, 0x3f8f88], [-.45, .82, -4.35, .75, .42, .45, 0xf0c05a], [.5, .72, -4.4, .55, .36, .42, 0x8a5ab8]].forEach(([x, y, z, w, h, d, c], i) => { const p = grp(g, x, deck + y, z); p.rotation.y = .2 * (i % 2 ? 1 : -1); put(rbox(w, h, d, .09), PT(c), p); for (const s of [-1, 1]) put(rbox(.07, h + .03, d + .03, .02), wood, p, s * w * .28, 0, 0); put(new THREE.TorusGeometry(.1, .025, 5, 12, PI), wood, p, 0, h / 2, 0); });
   // THE CLOUD, on six ropes, with an anchor just in case
   const cloud = grp(g, 0, 7.0, -1.1), puffs = [[0, 0, 0, 1.5], [-1.2, -.15, .5, 1.05], [1.25, -.1, .35, 1.1], [.3, .1, 1.7, 1.15], [-.5, .05, -1.7, 1.2], [.7, -.1, -2.7, .85], [-.9, .45, 1.0, .85], [.8, .6, -.8, .95], [-.3, .7, -.4, 1.0], [.1, -.15, 2.7, .75]];
-  puffs.forEach(([x, y, z, r], i) => put(puffy(r, .035, i * 1.7, 18, 13), white, cloud, x, y, z).scale.y = .78); const glowC = []; for (let i = 0; i < 9; i++) glowC.push(lampBall(cloud, i % 2 ? 0x9ad8ff : 0xffd0f0, .16, Math.sin(i * 2.4) * 1.3, -.9 + .1 * (i % 3), -2.2 + i * .55, .32));
+  puffs.forEach(([x, y, z, r], i) => put(puffy(r, .035, i * 1.7, 18, 13), white, cloud, x, y, z).scale.y = .78); const glowC = []; for (let i = 0; i < 9; i++) glowC.push(lampBall(cloud, i % 2 ? 0x9ad8ff : 0xffd0f0, .16, Math.sin(i * 2.4) * 1.3, -.9 + .1 * (i % 3), -2.2 + i * .55, .1));
   put(hornTube([[0, 1.1, 5.3], [0, .5, 4.6], [0, .1, 3.6], [.05, 0, 2.6]].map(p => [p[0], p[1] - 1.6 + (p[2] > 4 ? -.2 : .9), p[2]]), t => .2 + .5 * t, 14, 10), white, cloud); for (let i = 0; i < 3; i++) put(puffy(.3 + i * .12, .04, i, 11, 8), white, cloud, .05 * i, -1.55 + i * .55, 5.15 - i * .62);
   const ropes = [[-1.5, 1.4], [1.5, 1.4], [-1.5, -2.0], [1.5, -2.0], [-1.5, -5.4], [1.5, -5.4]].map(([x, z]) => { const o = put(G.cyl, WD(0xe0c080), g); o.userData.a = V(x, deck + .85, z); o.userData.b = V(x * .5, -.75, (z + 1.1) * .55); put(G.sph, brass, g, x, deck + .9, z).scale.setScalar(.09); return o; });
   const _a = V(), rain = 90, rg = new THREE.BufferGeometry(), rp = new Float32Array(rain * 3), rc = new Float32Array(rain * 3), rr = srnd(4), seedR = []; for (let i = 0; i < rain; i++) { seedR.push([rr() * 2.6 - 1.3, rr(), rr() * 5.6 - 3.8, .16 + rr() * .2]); const c = new THREE.Color([0x9ae8ff, 0xffd0f0, 0xffe9a0, 0xd0c0ff][i % 4]); rc.set([c.r, c.g, c.b], i * 3); } rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('color', new THREE.BufferAttribute(rc, 3)); const rm = new THREE.PointsMaterial({ size: .17, map: A().glowMap, vertexColors: true, transparent: true, depthWrite: false, opacity: .8 }), rpts = new THREE.Points(rg, rm); rg.boundingSphere = new THREE.Sphere(V(0, 4.5, -1), 5); g.add(rpts);
   return finishCar('magritte', g, {
-    deck, seat: [0, deck, 4.2], dancers: [[-.6, deck, 2.3], [.65, deck, 1.6], [-.55, deck, -.1], [.6, deck, .1]],
-    poofers: [[-1.3, deck, -5.6], [1.3, deck, -5.6]], spotColor: 0xa8d8ff, nightMats: nm, sprites, wheels, Rw, glowM, len: 11.2, height: 8.6, lit: .45, lights: [[0, 4.6, -1, 0x9ad8ff, 1.5], [0, 4.4, 6.4, 0xffc878, 2.4], [2.8, 1.5, -2, 0x7ac8ff, 2], [-2.8, 1.5, -2, 0x7ac8ff, 2]],
+    deck, seat: [0, deck, 1.35], dancers: [[-.65, deck, .4], [.7, deck, -.3], [-.6, deck, -1.5], [.65, deck, -2.4]],   // everybody behind the boiler, not in it
+    poofers: [[-1.3, deck, -5.3], [1.3, deck, -5.3]], spotColor: 0x54708a, nightMats: nm, sprites, wheels, Rw, glowM, len: 11.2, height: 8.6, lit: .45, lights: [[0, 4.6, -1, 0x9ad8ff, .4], [0, 4.4, 6.4, 0xffc878, 2.4], [2.8, 1.5, -2, 0x7ac8ff, 2], [-2.8, 1.5, -2, 0x7ac8ff, 2]],
     update(dt, t, ctx, night) { cloud.position.set(.18 * Math.sin(t * .5), 7.0 + .16 * Math.sin(t * .9), -1.1); cloud.rotation.z = .035 * Math.sin(t * .7); cloud.scale.set(1 + .015 * Math.sin(t * 1.1), 1 - .015 * Math.sin(t * 1.1), 1);
       for (const o of ropes) { _a.copy(o.userData.b).add(cloud.position); placeSegK(o, o.userData.a, _a, .03); }
       for (let i = 0; i < rain; i++) { const [x, p, z, v] = seedR[i], u = (t * v + p) % 1; rp[i * 3] = x + .12 * Math.sin(t * 1.5 + i); rp[i * 3 + 1] = 6.2 - u * 3.6; rp[i * 3 + 2] = z; } rg.attributes.position.needsUpdate = true; rm.opacity = .55 + night * .45; },

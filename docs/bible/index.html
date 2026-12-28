@@ -204,7 +204,9 @@ async function startGL() {
   const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(40,16,8,.55)'); g.addColorStop(1, 'rgba(40,16,8,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mods = {};
-  const mod = name => mods[name] || (mods[name] = import(`./mod/${name}`));
+  // the game starts the art builders once before it uses them (their paints and glow); here the page has to
+  const START = ['initArtCars', 'initArtCars2', 'initDali', 'initMasters'];
+  const mod = name => mods[name] || (mods[name] = import(`./mod/${name}`).then(m => { for (const k of START) if (m[k]) m[k](); return m; }));
   const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
 
   const views = [];

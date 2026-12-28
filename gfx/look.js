@@ -3,7 +3,7 @@
 //   PAL, pal(name, hour, out)        -> the painted colour script (docs/graphics/PLAN.md 2.2) as keyframes over the day
 //   Q, q()                           -> what each quality level gets
 //   U                                -> uniforms every gfx/ shader may share
-//   SAFE                             -> the only way to make something blink
+//   SAFE                             -> the only way to make something blink: pulse, wave, flame, beat, swell
 //   frame(env) / onFrame(fn)         -> once per frame, after the environment is set
 //   occlude(...)                     -> Phoenix on screen, for the see-through circle (gfx/shade.js, gfx/batch.js)
 //   AIR                              -> the uniforms of the light model and the air (gfx/shade.js reads them in every material)
@@ -66,6 +66,23 @@ export const SAFE = {
     const f = this.hz(hz); if (this.reduced) return .3 + .4 * (.5 + .5 * Math.sin(t * f * Math.PI * 2));
     const p = ((t * f) % 1 + 1) % 1, e = Math.min(Math.max(.08 * f, .06), duty / 2, (1 - duty) / 2) || .06, s = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
     return s(p / e) * (1 - s((p - duty) / e));
+  },
+  // a lamp that breathes: 0..1, a plain wave, never faster than the limit; with Reduce flashing it moves by 40% round the middle
+  wave(t, hz = 1, phase = 0) { return .5 + this.amount(.5) * Math.sin(t * this.hz(hz) * Math.PI * 2 + phase); },
+  // firelight: about 1, moving by +-a. Three slow waves that never line up, so it lives without flickering
+  flame(t, a = .12, seed = 0) { const k = this.reduced ? .5 : 1; t *= k; return 1 + this.amount(a) * (.5 * Math.sin(t * 4.3 + seed) + .3 * Math.sin(t * 7.9 + seed * 2.7) + .2 * Math.sin(t * 11.3 + seed * 5.1)); },
+  // how many beats of the music share one light pulse at this tempo (1, 2, 4...), so the light stays within the limit
+  bars(bps) { let n = 1; const top = this.hz(3); while (bps / n > top) n *= 2; return n; },
+  // light on the beat: b = beats so far, bps = beats a second. Swells for 90 ms, is full on the kick and fades until the next one
+  beat(b, bps) { const n = this.bars(bps), p = ((b / n) % 1 + 1) % 1, e = clamp(.09 * bps / n, .05, .5), x = clamp((p - 1 + e) / e, 0, 1); return this.amount(p > 1 - e ? x * x * (3 - 2 * x) : (1 - p) * (1 - p)); },
+  // light from quick events (shots, flames from a horn): s = {} kept by the caller, hit = something happened this frame. One soft swell
+  // per event; events closer together than the limit melt into one light that stays on. 0..1
+  swell(s, dt, hit, hold = .1) {
+    const gap = 1 / this.hz(3); s.k = s.k || 0; s.age = (s.age === undefined ? 9 : s.age) + dt; s.since = (s.since === undefined ? 9 : s.since) + dt; s.keep = Math.max(0, (s.keep || 0) - dt);
+    if (hit) { s.keep = Math.max(s.keep, s.since < gap * 1.3 ? gap * 1.35 : hold); s.since = 0; }
+    if (!s.keep) s.up = false; else if (!s.up && s.age >= gap) { s.up = true; s.age = 0; }
+    const to = s.up ? 1 : s.keep ? s.k : 0; s.k += (to - s.k) * (1 - Math.exp(-dt * (to > s.k ? 24 : 9))); if (s.k < .004) s.k = 0;
+    return this.amount(s.k);
   },
 };
 

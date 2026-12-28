@@ -10,6 +10,7 @@
 // carWall(v, dt) for every other vehicle; flycar.js gets deepWater(p).
 // The ride protocol is the same as fort.js: P.ride = { big:true, update(dt,inp), prompt(), exit() }. Math.random only.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { SAFE } from './gfx/look.js?v=3';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -599,7 +600,7 @@ function updateCourse(t) {
       _gm.compose(_gp.set(b.x, y - .3, b.z), _gq, _gs.set(1, 1, 1)); buoyMesh.setMatrixAt(G.i * 2 + s, _gm); buoyMesh.setColorAt(G.i * 2 + s, _gc.copy(G.col).multiplyScalar(k));
     }
     const yb = Math.max(surfY(G.b[0].x, G.b[0].z), surfY(G.b[1].x, G.b[1].z)) + 6.3;
-    _gq.setFromAxisAngle(_ax, Math.atan2(G.nx, G.nz) + PI / 2); _gm.compose(_gp.set(G.x, yb, G.z), _gq, _gs.set(GATE_W * 2, 1, 1)); gateMesh.setMatrixAt(G.i, _gm); gateMesh.setColorAt(G.i, _gc.copy(G.col).multiplyScalar(race ? (hot ? 2.5 + Math.sin(t * 8) : .3) : .5 + night * 1.2));
+    _gq.setFromAxisAngle(_ax, Math.atan2(G.nx, G.nz) + PI / 2); _gm.compose(_gp.set(G.x, yb, G.z), _gq, _gs.set(GATE_W * 2, 1, 1)); gateMesh.setMatrixAt(G.i, _gm); gateMesh.setColorAt(G.i, _gc.copy(G.col).multiplyScalar(race ? (hot ? 1.5 + 2 * SAFE.wave(t, 1.2) : .3) : .5 + night * 1.2));
   }
   buoyMesh.instanceMatrix.needsUpdate = gateMesh.instanceMatrix.needsUpdate = true; buoyMesh.instanceColor.needsUpdate = gateMesh.instanceColor.needsUpdate = true;
   if (race && race.st === 'go') { const G = GATES[nxt]; arrow.visible = true; arrow.position.set(G.x, surfY(G.x, G.z) + 11 + Math.sin(t * 4) * .6, G.z); arrow.rotation.y = t * 1.5; }
@@ -1141,18 +1142,12 @@ export function places() {
     { id: 'dock', name: 'Speedboat Dock', icon: '🚤', col: '#ff4fa8', pos: { x: dock.x, z: dock.z }, sub: 'take a speedboat · race the Oasis Cup' },
   ];
 }
-// the map: the lake as a blue shape with its beach, the dock and the whirlpool (drawn once into the map canvas)
-export function drawLayout(ctx, k, ox, oy) {
-  const path = off => { ctx.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, r = (shoreR(a) + off) * k; const x = ox + CX * k + Math.cos(a) * r, y = oy + CZ * k + Math.sin(a) * r; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
-  ctx.save(); path(26); ctx.fillStyle = '#e2c995'; ctx.fill(); path(2); ctx.fillStyle = '#2aa9c9'; ctx.fill();
-  const gr = ctx.createRadialGradient(ox + CX * k, oy + CZ * k, 0, ox + CX * k, oy + CZ * k, R0 * k); gr.addColorStop(0, '#0b3d66'); gr.addColorStop(.7, '#1b7fb0'); gr.addColorStop(1, 'rgba(42,169,201,0)');
-  path(-6); ctx.fillStyle = gr; ctx.fill();
-  ctx.strokeStyle = 'rgba(230,250,255,.8)'; ctx.lineWidth = Math.max(1, 3 * k);
-  for (let s = 0; s < 3; s++) { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40, a = s / 3 * TAU + t * 3.2, r = (4 + t * RW * 1.1) * k; const x = ox + CX * k + Math.cos(a) * r, y = oy + CZ * k + Math.sin(a) * r; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
-  ctx.strokeStyle = '#8a5a32'; ctx.lineWidth = Math.max(2, 4 * k); ctx.beginPath(); const a = dW(-6, 0, { x: 0, z: 0 }), b = dW(58, 0, { x: 0, z: 0 }); ctx.moveTo(ox + a.x * k, oy + a.z * k); ctx.lineTo(ox + b.x * k, oy + b.z * k); ctx.stroke();
-  const c = dW(54, -15, { x: 0, z: 0 }), d = dW(54, 15, { x: 0, z: 0 }); ctx.beginPath(); ctx.moveTo(ox + c.x * k, oy + c.z * k); ctx.lineTo(ox + d.x * k, oy + d.z * k); ctx.stroke();
-  ctx.restore();
-}
+// for the painted map (gfx/mapart.js): the dock as lines, the whirlpool as three arms, in metres
+let marks = null;
+LAKE.marks = () => {
+  if (marks) return marks; const P = (a, b) => dW(a, b, { x: 0, z: 0 });
+  return (marks = { dock: [[P(-6, 0), P(58, 0)], [P(54, -15), P(54, 15)]], whirl: [0, 1, 2].map(s => Array.from({ length: 25 }, (_, i) => { const t = i / 24, a = s / 3 * TAU + t * 3.2, r = 4 + t * RW * 1.1; return { x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r }; })) });
+};
 export function drawMap(dot, big) { for (const b of boats) if (b.mode !== 'dock') dot(b.pos, big ? 2.6 : 2.2, '#' + b.glow.getHexString()); }
 
 // ================= every frame =================
@@ -1176,7 +1171,7 @@ export function update(dt) {
   if (near) { updateParticles(dt); updateCourse(T); } else spMesh.visible = foMesh.visible = false;   // nobody near the lake: nothing of it to re-send to the graphics card
   if (foamMat) { foamMat.uniforms.uDay.value = .35 + .65 * (1 - night); }
   if (bulbs) bulbs.material.opacity = sstep(.25, .6, night);
-  if (torches) { torches.material.opacity = sstep(.3, .65, night) * (.8 + Math.sin(T * 13) * .1 + Math.sin(T * 7.3) * .1); torches.material.size = 1.2 + Math.sin(T * 9) * .15; }
+  if (torches) { torches.material.opacity = sstep(.3, .65, night) * (.8 * SAFE.flame(T, .2)); torches.material.size = 1.2 + Math.sin(T * 9) * .15; }
   for (const m of signMats) m.emissiveIntensity = .35 + night * 1.1;
   // pick the lights nearest the camera for the water's reflections (twice a second)
   lightT -= dt; if (lightT <= 0 && near) { lightT = .5; pickLights(night); }

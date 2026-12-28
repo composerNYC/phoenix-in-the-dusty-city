@@ -185,11 +185,11 @@ The metres and addresses are computed from the code. The few landmark words kept
 
 **41. MED · mission-contact · "Paint the 3 grey patches back".** → `Shoot the 3 grey patches on the ground until their colour comes back.` Add `where`: `Center Camp · patches at 5:52 & 246 m, 6:00 & 238 m and 6:10 & 238 m`.
 
-**42. MED · mission-faces · where the pieces are.** `friday.js:449 [[-.28, 60], [.2, 95], [-.12, 150], [.3, 10], [.02, -60]]` (angle off the Cubist Head's direction, metres farther out). Add step: `The pieces float 10 to 150 m around the Cubist Head, four of them farther from the Man than the Head and one 60 m closer. Two are guarded by a Greyscale.`
+**42. MED · mission-faces · where the pieces are.** `friday.js:449 [[-.28, 60], [.2, 95], [-.12, 150], [.3, 10], [.02, -60]]` (angle off the Second Opinion's direction, metres farther out). Add step: `The pieces float 10 to 150 m around the Second Opinion, four of them farther from the Man than the Head and one 60 m closer. Two are guarded by a Greyscale.`
 
 **43. MED · mission-stars · missing what the lookouts do.** Add: `The 7 stars hang in a ring around the painting. The two lookouts walk round it the whole time with a 13 m flashlight beam.` (`friday.js:462`, `makeCone(13, .42)`).
 
-**44. MED · mission-lobster · "The Dalí piece" is not a place.** `where` → `The Lobster Phone, out past the Temple (use the address from the Art chapter's Lobster Phone card)`. Add: `Already collected the 7 clocks before this mission? Then just go back to the phone.` (`friday.js:472`).
+**44. MED · mission-lobster · "The dream piece" is not a place.** `where` → `The Oracle Radio, out past the Temple (use the address from the Art chapter's Oracle Radio card)`. Add: `Already collected the 7 clocks before this mission? Then just go back to the phone.` (`friday.js:472`).
 
 **45. MED · mission-mute, boss-mr-mute · two rules a player trips on.** Add: `You must be on foot: hop off your bike or car (E).` and `The Rangers can't arrest you during this fight: it is so quiet their radios are dead.` (`friday.js:387`, `:395`).
 

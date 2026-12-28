@@ -8,8 +8,9 @@
 // export weaponSound(id, audioCtx, destination, kind)
 // export hitEffectSprite(effect) -> THREE.Sprite   (sprite.userData.update(dt, t) animates it)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { buildGun3D } from './gunkit.js?v=3';
-import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=3';
+import { SAFE } from './gfx/look.js?v=3';
+import { buildGun3D } from './gunkit.js?v=4';
+import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=4';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 
@@ -264,7 +265,7 @@ class Pts {
       const u = age / L;
       this.size[i] = this.s0[i] + (this.s1[i] - this.s0[i]) * u;
       let a = this.a0[i] * (u < .7 ? 1 : 1 - (u - .7) / .3);
-      if (this.flick[i]) a *= .74 + .26 * Math.sin(this.age[i] * 15 + i * 2.4);   // a shimmer, not a flicker
+      if (this.flick[i]) a *= .74 + SAFE.amount(.26) * Math.sin(this.age[i] * 6.28 * SAFE.hz(2.4) + i * 2.4);   // a shimmer, not a flicker
       this.alpha[i] = a;
     }
     this.n = any;
@@ -445,7 +446,7 @@ export function createWeaponSystem(scene, camera) {
       if (k.pr) { if (k.pr.alive && k.pr.seed === k.seed) k.b.copy(k.pr.p); else { if (k.end) k.b.copy(k.end); k.pr = null; k.age = 0; } }
       const u = k.pr ? 0 : k.age / .75; if (u >= 1) { k.life = 0; continue; }
       const len = Math.min(70, k.a.distanceTo(k.b)) * (1 - u * .45); if (len < .2) continue;
-      _q1.setFromUnitVectors(_Z, k.d); _v1.copy(k.b).addScaledVector(k.d, -len); const w = (1 - u) * (1 + Math.sin(time * 40 + n) * .1);
+      _q1.setFromUnitVectors(_Z, k.d); _v1.copy(k.b).addScaledVector(k.d, -len); const w = (1 - u) * (1 + Math.sin(time * 12 + n) * .1);
       _m1.compose(_v1, _q1, _s1.set(w, w, len)); for (const im of trcMesh) im.setMatrixAt(n, _m1); n++;
     }
     for (const im of trcMesh) { im.count = n; im.visible = n > 0; if (n) im.instanceMatrix.needsUpdate = true; }
@@ -650,8 +651,8 @@ export function createWeaponSystem(scene, camera) {
     const def = DEF[id] || DEF[START_WEAPON];
     mz.updateWorldMatrix(true, false); mz.getWorldPosition(_v1); _v2.set(0, 0, 1).transformDirection(mz.matrixWorld);
     // a fast gun keeps one steady glow at the muzzle instead of a flicker with every shot
-    const fast = def.auto && def.rate > 3, held = fast && flashes.find(q => q.life > 0 && q.fast === def.id); if (held) flashCur = flashes.indexOf(held);
-    const f = flashes[flashCur]; flashCur = (flashCur + 1) % flashes.length; if (!held) f.level = 0; f.fast = fast ? def.id : null; f.hold = 1.6 / def.rate;
+    const fast = def.rate > SAFE.hz(3), held = fast && flashes.find(q => q.life > 0 && q.fast === def.id); if (held) flashCur = flashes.indexOf(held);
+    const f = flashes[flashCur]; flashCur = (flashCur + 1) % flashes.length; if (!held) f.level = 0; f.fast = fast ? def.id : null; f.hold = fast ? 1.35 / SAFE.hz(3) : 0; f.mz = mz;
     f.s.position.copy(_v1); f.life = def.id === 'pow' || def.id === 'firework' ? .2 : .13; f.age = 0; f.size = { voidkey: .42, splatter: .25, starry: .5, dots: .18, pow: .6, clock: .45, glitter: .45, bubble: .2, neon: .3, firework: .5, confetti: .2, kazoo: .22 }[def.id] || .25;
     f.m.color.set(def.color).multiplyScalar(def.id === 'bubble' ? .6 : 1.4); f.s.visible = true; f.m.rotation = Math.random() * TAU;
     const x = _v1.x, y = _v1.y, z = _v1.z, dx = _v2.x, dy = _v2.y, dz = _v2.z;
@@ -925,7 +926,7 @@ export function createWeaponSystem(scene, camera) {
       }
       if (def.id === 'firework') { _v1.copy(pr.v).normalize(); _q1.setFromUnitVectors(_Z, _v1); _q2.setFromAxisAngle(_Z, pr.age * 12); _q1.multiply(_q2); _s1.setScalar(fadeIn); }
       _m1.compose(pr.p, _q1, _s1); K.im.setMatrixAt(K.n, _m1);
-      _c1.copy(pr.col); if (def.id === 'glitter') _c1.multiplyScalar(.8 + (Math.sin(pr.age * 50 + pr.seed * 7) > .5 ? 1.2 : 0)); K.im.setColorAt(K.n, _c1); K.n++;
+      _c1.copy(pr.col); if (def.id === 'glitter') _c1.multiplyScalar(.8 + 1.2 * SAFE.pulse(pr.age + pr.seed, 2.5, .4)); K.im.setColorAt(K.n, _c1); K.n++;
       if (K.halo) { const hc = K.haloCol; if (hc) halo.put(x, y, z, hc[0], hc[1], hc[2], K.halo, 0, .9); else halo.put(x, y, z, pr.col.r * .7, pr.col.g * .7, pr.col.b * .7, K.halo * pr.size, K.haloShape || 0, .8); }
     }
     stats.live = alive; updateTracers(dt);
@@ -976,7 +977,7 @@ export function createWeaponSystem(scene, camera) {
       k.g.position.set(pos.x, pos.y + k.h * .5, pos.z); k.b.scale.set(k.r * grow * (1 + w), k.r * grow * (1 - w), k.r * grow * (1 + w));
       k.hat.position.set(Math.sin(k.age * 1.3) * .1, k.r * grow + .12 + Math.sin(k.age * 2) * .05, 0); k.hat.rotation.set(Math.sin(k.age * 1.7) * .2, k.age * .8, Math.cos(k.age * 1.5) * .15); k.hat.scale.setScalar(grow);
     }
-    for (const f of flashes) if (f.life > 0) { f.age += dt; if (f.fast) { f.hold -= dt; f.age = 0; f.level += ((f.hold > 0 ? 1 : 0) - f.level) * (1 - Math.exp(-dt * 11)); if (f.hold < 0 && f.level < .03) { f.life = 0; f.s.visible = false; continue; } f.s.scale.setScalar(f.size * (.8 + .5 * f.level)); f.m.opacity = .75 * f.level; continue; } if (f.age >= f.life) { f.life = 0; f.s.visible = false; continue; } const u = f.age / f.life; f.s.scale.setScalar(f.size * (1 + u)); f.m.opacity = 1 - u; }
+    for (const f of flashes) if (f.life > 0) { f.age += dt; if (f.fast) { f.hold -= dt; f.age = 0; f.level += ((f.hold > 0 ? 1 : 0) - f.level) * (1 - Math.exp(-dt * (f.hold > 0 ? 11 : 6))); f.mz.getWorldPosition(f.s.position); if (f.hold < 0 && f.level < .03) { f.life = 0; f.s.visible = false; continue; } f.s.scale.setScalar(f.size * (.8 + .5 * f.level)); f.m.opacity = SAFE.amount(.75) * f.level; continue; } if (f.age >= f.life) { f.life = 0; f.s.visible = false; continue; } const u = f.age / f.life; f.s.scale.setScalar(f.size * (1 + u)); f.m.opacity = SAFE.amount(Math.min(1, u * 4) * (1 - u) * 1.2); }
     return hits;
   }
 
@@ -1002,14 +1003,14 @@ export function createWeaponSystem(scene, camera) {
     const def = DEF[beamS.id] || DEF.neon;
     const len = rayHit(beamS.o, beamS.d, def.range, T, gh, solid); beamS.len = len;
     beamS.hit.copy(beamS.o).addScaledVector(beamS.d, len);
-    beamU.uO.value.copy(beamS.o); beamU.uD.value.copy(beamS.d); beamU.uLen.value = len; beamU.uTime.value = time; beamU.uA.value = beamS.a; beamU.uW.value = .2;
+    beamU.uO.value.copy(beamS.o); beamU.uD.value.copy(beamS.d); beamU.uLen.value = len; beamU.uTime.value = SAFE.reduced ? time * .4 : time; beamU.uA.value = beamS.a; beamU.uW.value = .2;
     beamMesh.visible = true;
     if (beamS.on) {
       beamS.tick += dt; const per = 1 / def.rate;
       while (beamS.tick >= per) { beamS.tick -= per; if (beamS.hitTarget) pushHit(beamS.hitTarget, def, beamS.hit, true, beamS.d); }
       const h = beamS.hit; const hu = (time * .4) % 1;
       for (let i = 0; i < 3; i++) fxAdd.spawn(h.x, h.y, h.z, R(-3, 3), R(0, 4), R(-3, 3), pick(PAL.pop), R(.04, .08), R(.15, .35), 1, 6, 1, 1, 3);
-      if (frame % 5 === 0) fxAdd.spawn(h.x, h.y, h.z, 0, 0, 0, pick([0xff2a2a, 0xffd400, 0x1f6bff, 0x39ff88]), .2, .35, 3, 0, 0, 5, 2.5);
+      beamS.ringT = (beamS.ringT || 0) - dt; if (beamS.ringT <= 0) { beamS.ringT = 1 / SAFE.hz(2.8); fxAdd.spawn(h.x, h.y, h.z, 0, 0, 0, pick([0xff2a2a, 0xffd400, 0x1f6bff, 0x39ff88]), .2, .5, 3, 0, 0, 4, SAFE.amount(2.5)); }
       halo.put(h.x, h.y, h.z, 1.2, 1.2, 1.2, .55, 0, .9);
       _c1.setHSL(hu, 1, .5); halo.put(beamS.o.x, beamS.o.y, beamS.o.z, _c1.r * 1.5, _c1.g * 1.5, _c1.b * 1.5, .22, 0, 1);
       if (!beamS.hitTarget && frame % 6 === 0) { const g0 = gh(h.x, h.z); if (h.y - g0 < .3) { _v1.set(h.x, g0, h.z); splat(_v1, true, pick([0xff2a2a, 0xffd400, 0x1f6bff, 0x39ff88]), 'dots', R(.15, .3)); } }

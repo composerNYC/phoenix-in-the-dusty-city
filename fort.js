@@ -7,7 +7,8 @@
 // Progress lives in state.story.fort, so the save format does not change. Math.random only, never the seeded rnd().
 // Local frame: F0 = clockPos(7.2, 1500), +Z looks at the Man; local(lx, lz) turns a spot on the base into the world.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as FV from './fortvehicles.js?v=5';
+import { SAFE } from './gfx/look.js?v=3';
+import * as FV from './fortvehicles.js?v=6';
 const { Kit, G, slab, fin, mats, textTex, camoTex, triplanar } = FV;
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -856,10 +857,10 @@ export function update(dt) {
     updateRange(dt);
     const t = performance.now() * .001;
     if (DYN.radar) DYN.radar.rotation.y = t * 1.4;
-    if (DYN.beacon) DYN.beacon.visible = (t % 1.4) < .25;
+    if (DYN.beacon) DYN.beacon.scale.setScalar(.35 + .75 * SAFE.pulse(t, .7, .3));
     if (DYN.flag) { const a = DYN.flag.geometry.attributes.position, b = DYN.flagBase; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.array[i * 3 + 2] = Math.sin(x * 1.3 - t * 4) * .35 * (x / 4.4); } a.needsUpdate = true; DYN.flag.rotation.y = ROT + PI / 2 + Math.sin(t * .3) * .2; }
     if (general && Math.hypot(general.g.position.x - f.x, general.g.position.z - f.z) < 120) X.animPerson(general, 'idle', dt, 0);
-    if (H51.open) { H51.k = Math.min(1, H51.k + dt / 3); H51.door.scale.y = 1 - H51.k * .9; H51.door.position.y = 4 + H51.k * 3.6; H51.alien.position.y = Math.abs(Math.sin(t * 4.1)) * .12; H51.ufo.position.y = 3.5 + Math.sin(t * 1.7) * .5; H51.ufo.rotation.y = t * 1.2; H51.glow.material.opacity = .45 + .3 * Math.sin(t * 6); }
+    if (H51.open) { H51.k = Math.min(1, H51.k + dt / 3); H51.door.scale.y = 1 - H51.k * .9; H51.door.position.y = 4 + H51.k * 3.6; H51.alien.position.y = Math.abs(Math.sin(t * 4.1)) * .12; H51.ufo.position.y = 3.5 + Math.sin(t * 1.7) * .5; H51.ufo.rotation.y = t * 1.2; H51.glow.material.opacity = .15 + .6 * SAFE.wave(t, .95); }
     else H51.glow.material.opacity = .25 + .12 * Math.sin(t * 1.3) + .2 * nightK;
     for (const c of CRATES) if (c.st !== 'hung' && c.st !== 'fall') c.g.visible = c.st !== 'gone';
   }
