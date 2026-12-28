@@ -1,9 +1,9 @@
 // Phoenix in the Dusty City — side stories S44–S57 (STORY.md), objectives 49–62 in the game, after the story ends.
 // friday.js runs them (see missionkit.js). Every one is its own small game: rollers, a trail, a surf ride, a breathing game, and so on.
-import { SAFE } from './gfx/look.js?v=3';
+import { SAFE } from './gfx/look.js?v=4';
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, ringFlat, person, act, look, follow, GRAYSON,
-  flyThrough, pickups, left, nearestLeft, tip, ask, later, prize, cheer, shove, storm, calmSky } from './missionkit.js?v=3';
-import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=6';
+  flyThrough, pickups, left, nearestLeft, tip, ask, later, prize, cheer, shove, storm, calmSky } from './missionkit.js?v=4';
+import { hat, bowler, rangerHat, buildMesa } from './saturday.js?v=7';
 
 export const IDS = ['dots', 'figures', 'greatwave', 'scream', 'cranes', 'devilking', 'rex', 'bones', 'pancakes', 'dance', 'boxes', 'parade', 'balloons', 'photo'];
 const DAY = 'Side story';

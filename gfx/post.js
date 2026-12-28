@@ -4,8 +4,8 @@
 //                    (the one that catches broken numbers) lay it over the picture, in the shade colour of the hour, never black.
 // If a graphics card cannot hand the depth over, the pass turns itself off and the game looks as it does on Medium.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { OLD, AIR, E } from './look.js?v=3';
-import * as VFX from './vfx.js?v=3';
+import { OLD, AIR, E } from './look.js?v=4';
+import * as VFX from './vfx.js?v=4';
 
 const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const Z = 'uniform sampler2D tDepth;uniform vec4 uCam;/* near, far, tan of half the view, aspect */float zAt(vec2 u){float d=texture2D(tDepth,u).x;return uCam.x*uCam.y/(uCam.y-d*(uCam.y-uCam.x));}';

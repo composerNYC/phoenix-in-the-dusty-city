@@ -2,7 +2,7 @@
 // Each build() returns { g, deck, seat, dancers, spot, poofers, anims, lasers, update(dt,t,ctx), length, height }
 // g origin = ground centre, car faces +Z. ctx = { night: 0..1, speed: m/s }.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { initKit, chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, lean, panelMat, tiles, barrelFn, tentFn, ballFn, garland, lathe, PT, WD, CL, MT, CHROME, BRASS, cut, lampBall, paperLamp, railing } from './artkit.js?v=3';
+import { initKit, chassis, finishCar, put, quiet, rbox, slab, curvy, hornTube, puffy, star, ell, lean, panelMat, tiles, barrelFn, tentFn, ballFn, garland, lathe, PT, WD, CL, MT, CHROME, BRASS, cut, lampBall, paperLamp, railing } from './artkit.js?v=4';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;

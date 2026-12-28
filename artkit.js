@@ -13,7 +13,7 @@
 // export chassis, torches, finishCar  what every art car shares
 // export rbox, slab, puffy, hornTube, ringG, star, scallop, softDisc: chunky rounded shapes
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { lamp } from './gfx/lamps.js?v=2';
+import { lamp } from './gfx/lamps.js?v=3';
 
 const PI = Math.PI, TAU = PI * 2;
 export const HUE = { pink: 0xff4fa8, cyan: 0x46f1ff, sun: 0xffd23f, lime: 0xb4ff39, violet: 0x9b6bff, flame: 0xff6b35, mint: 0x2ee59d, lantern: 0xffb35a };

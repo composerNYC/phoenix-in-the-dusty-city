@@ -8,9 +8,9 @@
 // export weaponSound(id, audioCtx, destination, kind)
 // export hitEffectSprite(effect) -> THREE.Sprite   (sprite.userData.update(dt, t) animates it)
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=3';
-import { buildGun3D } from './gunkit.js?v=4';
-import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=4';
+import { SAFE } from './gfx/look.js?v=4';
+import { buildGun3D } from './gunkit.js?v=5';
+import { buildVoidKey, boltGeo, tracerGeo } from './voidkey.js?v=5';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 

@@ -8,46 +8,47 @@ import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/exam
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js/+esm';
 import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
-import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=14';
-import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=12';
-import * as EC from './economy.js?v=21';
-import * as ST from './story.js?v=9';
-import * as FR from './friday.js?v=8';
-import * as FC from './flycar.js?v=4';
-import * as GPS from './gps.js?v=12';
-import * as DJ from './dj.js?v=6';
-import * as CLUBS from './clubs.js?v=7';
-import * as SHOPS from './shops.js?v=5';
-import * as FU from './fuse.js?v=5';
-import * as BT from './gfx/batch.js?v=3';
-import * as VFX from './gfx/vfx.js?v=3';
-import * as WALK from './gfx/walk.js?v=2';
-import * as LOOKS from './gfx/look.js?v=3';
-import * as CL from './gfx/citylights.js?v=2';
-import { lamp, init as initLamps, update as shareLamps } from './gfx/lamps.js?v=2';
-import { thin } from './gfx/thin.js?v=2';
-import * as GROUNDP from './gfx/ground.js?v=2';
-import * as SKYP from './gfx/sky.js?v=2';
-import * as AIRP from './gfx/air.js?v=2';
-import * as GX from './gfx/index.js?v=3'; // the overhaul's builders plug in there; null = the old code
-import * as BC from './bigcity.js?v=10';
-import * as IN from './intro.js?v=3';
-import * as NB from './nightburn.js?v=5';
-import * as CR from './crude.js?v=6';
-import * as SB from './stadenco.js?v=6';
-import {playaMask} from './artkit.js?v=3';
-import * as B2B from './b2b.js?v=4';
-import * as EG from './eggs.js?v=6';
-import * as TRIP from './trip.js?v=4';
-import * as CIN from './cinema.js?v=4';
-import * as FT from './fort.js?v=6';
-import * as WN from './whatsnew.js?v=4';
-import * as MOON from './moon.js?v=4';
-import * as MN from './mansion.js?v=4';
-import * as LK from './lake.js?v=3';
-import * as HB from './harry.js?v=3';
-import * as HUD from './gfx/hud.js?v=2';
-import * as MENU from './gfx/menu.js?v=2';
+import { installFX, FX, fxUniforms, fxWrapScene, SKY_FRAG, GRADE_FRAG } from './fx.js?v=15';
+import { buildStadium, FOOT as STAD_FOOT, PITCH as STAD_PITCH, BALL_R as STAD_BALL_R } from './stadium.js?v=13';
+import * as EC from './economy.js?v=22';
+import * as ST from './story.js?v=10';
+import * as FR from './friday.js?v=9';
+import * as FC from './flycar.js?v=5';
+import * as GPS from './gps.js?v=13';
+import * as DJ from './dj.js?v=7';
+import * as CLUBS from './clubs.js?v=8';
+import * as SHOPS from './shops.js?v=6';
+import * as FU from './fuse.js?v=6';
+import * as BT from './gfx/batch.js?v=4';
+import * as VFX from './gfx/vfx.js?v=4';
+import * as WALK from './gfx/walk.js?v=3';
+import * as LOOKS from './gfx/look.js?v=4';
+import * as CL from './gfx/citylights.js?v=3';
+import { lamp, init as initLamps, update as shareLamps } from './gfx/lamps.js?v=3';
+import { thin } from './gfx/thin.js?v=3';
+import * as GROUNDP from './gfx/ground.js?v=3';
+import * as SKYP from './gfx/sky.js?v=3';
+import * as AIRP from './gfx/air.js?v=3';
+import * as GX from './gfx/index.js?v=4'; // the overhaul's builders plug in there; null = the old code
+import * as BC from './bigcity.js?v=11';
+import * as IN from './intro.js?v=4';
+import * as NB from './nightburn.js?v=6';
+import * as CR from './crude.js?v=7';
+import * as SB from './stadenco.js?v=7';
+import {playaMask} from './artkit.js?v=4';
+import * as B2B from './b2b.js?v=5';
+import * as EG from './eggs.js?v=7';
+import * as TRIP from './trip.js?v=5';
+import * as CIN from './cinema.js?v=5';
+import * as FT from './fort.js?v=7';
+import * as WN from './whatsnew.js?v=5';
+import * as MOON from './moon.js?v=5';
+import * as MN from './mansion.js?v=5';
+import * as LK from './lake.js?v=4';
+import * as HB from './harry.js?v=4';
+import * as HUD from './gfx/hud.js?v=3';
+import * as MENU from './gfx/menu.js?v=3';
+import * as CROWD from './gfx/crowd.js?v=2';
 const OLD_PEOPLE=!/[?&]people=new\b/.test(location.search); // the owner's choice (12-27): everyone is the short figure with the big head, Phoenix too; ?people=new shows the tall ones
 let PEOPLE=null,PHX=null; // gfx/people.js and gfx/phoenix.js: the tall people. Loaded (loadAssets) only when they are asked for; without them nothing of theirs runs
 installFX();
@@ -406,8 +407,9 @@ async function loadAssets(onProgress){
       CARS[f]={scene:s,scale:CAR_LEN[f]/len,alongX,minY:box.min.y,width:(alongX?size.z:size.x)*CAR_LEN[f]/len};
       tick();
     }),
+    OLD_PEOPLE&&!LOOKS.OLD?CROWD.load():null, // the crowd as the same figures (gfx/crowd.js)
   ]);
-  if(!OLD_PEOPLE){[PEOPLE,PHX]=await Promise.all([import('./gfx/people.js?v=2'),import('./gfx/phoenix.js?v=2')]);PEOPLE.init({templ:TEMPL.rogue.scene,clips:CLIPS});}
+  if(!OLD_PEOPLE){[PEOPLE,PHX]=await Promise.all([import('./gfx/people.js?v=3'),import('./gfx/phoenix.js?v=3')]);PEOPLE.init({templ:TEMPL.rogue.scene,clips:CLIPS});}
 }
 function carModel(f){const c=CARS[f];const g=new THREE.Group();const s=c.scene.clone(true);s.scale.setScalar(c.scale);s.position.y=-c.minY*c.scale;if(c.alongX)s.rotation.y=Math.PI/2;g.add(s);shadowAll(g);return g;}
 
@@ -703,7 +705,7 @@ function pottyBank(h,r){for(let i=0;i<9;i++){const p=clockPos(h,r+i*1.5-6);place
 // Every tent has a doorway, a furnished inside and walls you bump into. Built with their own seeded random streams,
 // so the rest of the city comes out exactly as before.
 let TENTMOD=null;
-async function loadTents(){try{TENTMOD=await import('./tents.js?v=2');if(TENTMOD.initTents)TENTMOD.initTents({neon});}catch(e){console.warn('tents.js failed to load',e);TENTMOD=null;}}
+async function loadTents(){try{TENTMOD=await import('./tents.js?v=3');if(TENTMOD.initTents)TENTMOD.initTents({neon});}catch(e){console.warn('tents.js failed to load',e);TENTMOD=null;}}
 const TENTS={list:[],grid:new Map(),cur:null,bulbPos:[],bulbCol:[],points:null,light:0};
 function tentLocal(T,x,z){const dx=x-T.x,dz=z-T.z;return{x:dx*T.c-dz*T.s,z:dx*T.s+dz*T.c};}
 // the tent whose footprint holds (x,z), shrunk by margin m
@@ -2618,13 +2620,17 @@ const crowdMeshes=[];const cMesh=new Uint8Array(CROWD_MAX),cLocal=new Uint16Arra
 function buildCrowd(){
   crowdUni={uTime:{value:0},uGlow:{value:1}};
   const combos=[];for(let i=0;i<CROWD_MAX;i++){const r=rnd();const head=r<.07?1:r<.13?2:r<.17?3:r<.21?4:0;const hat=head?7:Math.min(7,Math.floor(rnd()*8.6));const key=head*10+hat;let c=combos.find(x=>x.key===key);if(!c){c={key,head,hat,members:[]};combos.push(c);}c.members.push(i);}
+  // gfx/crowd.js draws the crowd as the main characters' figures. Every draw below stays, in the same order, for the old crowd and the new: the city hangs on it
+  const NEW=OLD_PEOPLE&&!LOOKS.OLD&&CROWD.ready(),folk=[];
   const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72});m.onBeforeCompile=sh=>patchCrowdShader(sh,false);
   const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});dm.onBeforeCompile=sh=>patchCrowdShader(sh,true);
   const ia=(arr,n)=>new THREE.InstancedBufferAttribute(arr,n);
   combos.forEach((c,mi)=>{
-    const n=c.members.length;const geo=crowdGeometry(c.head,c.hat);
+    const n=c.members.length;const geo=NEW?null:crowdGeometry(c.head,c.hat);
     const aMP=new Float32Array(n*2);const aAnim=new Float32Array(n*4),aType=new Float32Array(n*2),aSkin=new Float32Array(n*3),aBody=new Float32Array(n*3),aAcc=new Float32Array(n*3),aGlow=new Float32Array(n*3);
-    c.members.forEach((i,li)=>{aType[li*2]=c.hat;aType[li*2+1]=c.head;pick(SKIN_LIN).toArray(aSkin,li*3);pick(COST_LIN).toArray(aBody,li*3);pick(COST_LIN).toArray(aAcc,li*3);pick(GLOW_LIN).toArray(aGlow,li*3);aMP[li*2]=c.head===0&&rnd()<.4?Math.floor(rnd()*MASK_N):-1;const pr=rnd();aMP[li*2+1]=pr<.14?4:pr<.24?3:pr<.37?1:pr<.48?2:0;aAnim[li*4]=rnd()*TAU;aAnim[li*4+1]=2;aAnim[li*4+2]=1.4;cMesh[i]=mi;cLocal[i]=li;cScale[i]=R(.88,1.12);});
+    c.members.forEach((i,li)=>{aType[li*2]=c.hat;aType[li*2+1]=c.head;pick(SKIN_LIN).toArray(aSkin,li*3);pick(COST_LIN).toArray(aBody,li*3);pick(COST_LIN).toArray(aAcc,li*3);pick(GLOW_LIN).toArray(aGlow,li*3);aMP[li*2]=c.head===0&&rnd()<.4?Math.floor(rnd()*MASK_N):-1;const pr=rnd();aMP[li*2+1]=pr<.14?4:pr<.24?3:pr<.37?1:pr<.48?2:0;aAnim[li*4]=rnd()*TAU;aAnim[li*4+1]=2;aAnim[li*4+2]=1.4;cMesh[i]=mi;cLocal[i]=li;cScale[i]=R(.88,1.12);
+      if(NEW)folk[i]={head:c.head,hat:c.hat,skin:SKIN_LIN.findIndex(q=>Math.abs(q.r-aSkin[li*3])+Math.abs(q.g-aSkin[li*3+1])+Math.abs(q.b-aSkin[li*3+2])<1e-5),glow:new THREE.Color().fromArray(aGlow,li*3),mask:aMP[li*2]};});
+    if(NEW){crowdMeshes.push({userData:{srcAnim:aAnim,cap:n,active:n,members:c.members}});return;} // only the lists of who is who; nothing to draw
     // per-person source data; crowdCull() copies the people worth drawing into the front of the instance buffers each frame
     const src={aAnim,aType,aSkin,aBody,aAccent:aAcc,aGlow,aMP};const attrs={};
     for(const k in src){const a=ia(new Float32Array(src[k].length),src[k].length/n);a.setUsage(THREE.DynamicDrawUsage);geo.setAttribute(k,a);attrs[k]=a;}
@@ -2632,12 +2638,13 @@ function buildCrowd(){
     scene.add(im);crowdMeshes.push(im);
   });
   crowdMesh=crowdMeshes[0];crowdN=CROWD_MAX;
+  if(NEW)CROWD.build({scene,fxUniforms,templ:TEMPL,tints:TINTS,skins:SKIN_TONES,maskAtlas,folk});
   for(let i=0;i<CROWD_MAX;i++){const k=rnd();cKind[i]=k<.55?0:k<.8?1:2;const p=crowdSpot(i,true);cX[i]=p.x;cZ[i]=p.z;cH[i]=R(0,TAU);cTX[i]=p.x;cTZ[i]=p.z;cSp[i]=R(1,1.7);cWait[i]=R(0,8);cMode[i]=255;setCrowdMode(i,2);}
   setCrowdCount();
 }
 let crowdFrac=1;
 function crowdActive(i){return cLocal[i]<crowdMeshes[cMesh[i]].userData.active;}
-function setCrowdCount(){if(!crowdMeshes.length)return;for(const im of crowdMeshes)im.castShadow=settings.gfx==='high'||settings.gfx==='ultra';crowdFrac=settings.gfx==='low'?.3:settings.gfx==='medium'?.6:1;for(const im of crowdMeshes)im.userData.active=Math.ceil(im.userData.cap*crowdFrac);}
+function setCrowdCount(){if(!crowdMeshes.length)return;CROWD.quality(settings.gfx);for(const im of crowdMeshes)im.castShadow=settings.gfx==='high'||settings.gfx==='ultra';crowdFrac=settings.gfx==='low'?.3:settings.gfx==='medium'?.6:1;for(const im of crowdMeshes)im.userData.active=Math.ceil(im.userData.cap*crowdFrac);}
 function setCrowdMode(i,m){if(cMode[i]===m)return;cMode[i]=m;const an=crowdMeshes[cMesh[i]].userData.srcAnim,o=cLocal[i]*4;an[o+1]=m;an[o+2]=m===0?2.2+cSp[i]*1.6:m===1?12.8:m===3?1:1.4;}
 function crowdCheer(i,t){cCheer[i]=Math.max(cCheer[i],t);cWait[i]=Math.max(cWait[i],t);setCrowdMode(i,1);}
 const _cp=new THREE.Vector3();
@@ -2765,8 +2772,10 @@ function updateBlobs(){
   blobs.count=n;blobs.instanceMatrix.needsUpdate=true;
   blobs.material.opacity=lerp(.32,.5,1-night)*(1-state.dust*.6);
 }
+const _crowdView={X:cX,Z:cZ,H:cH,size:cScale,mode:cMode,cheer:cCheer,active:crowdActive,camera,view:200,t:0,neon:1};
 function crowdCull(){
   if(!crowdMeshes.length)return;
+  if(CROWD.on){const c=_crowdView;c.view=VIEW;c.t=crowdUni.uTime.value;c.neon=LOOKS.E.neon;CROWD.cull(c);return;}
   camera.updateMatrixWorld();_cPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_cFr.setFromProjectionMatrix(_cPM);
   const cp=camera.position,maxD=(VIEW*1.25)**2;
   for(const im of crowdMeshes){
@@ -2842,7 +2851,7 @@ function danceParty(){
 let D=null;
 const dali={all:[],elephants:[],giraffes:[],eyes:[],spirits:[],walkers:[],clocks:[],lips:[],phone:null,venus:null,dyn:[]};
 const dynObs=[];
-async function loadDali(){try{D=await import('./dali.js?v=4');D.initDali({neon,mat,glowMap});}catch(e){console.warn('Mirage module failed to load',e);D=null;}}
+async function loadDali(){try{D=await import('./dali.js?v=5');D.initDali({neon,mat,glowMap});}catch(e){console.warn('Mirage module failed to load',e);D=null;}}
 const SURREAL_LINES={
   clockhead:['Shh. It’s ten past nap.','I tell the time. I never tell it to hurry.','Is it tomorrow yet? Wake me when it is.'],
   drawerman:['Nothing for you today. Tomorrow you get two nothings.','The pigeon reads the postcards first. I pretend not to know.','Do I look like a man who loses letters? Don’t answer that.'],
@@ -3353,7 +3362,7 @@ function updateMotes(dt){
 }
 // ================= THE DROP: every new week starts in the sky =================
 let PR=null;
-async function loadProps(){try{PR=await import('./props.js?v=11');if(PR.initProps)PR.initProps({neon,mat,glowMap});}catch(e){console.warn('props.js failed to load',e);PR=null;}}
+async function loadProps(){try{PR=await import('./props.js?v=12');if(PR.initProps)PR.initProps({neon,mat,glowMap});}catch(e){console.warn('props.js failed to load',e);PR=null;}}
 const drop={active:null,plane:null,leaving:null};
 const _dd=new THREE.Vector3(),_plV=new THREE.Vector3();
 function dropPlaneModel(){
@@ -3499,7 +3508,7 @@ function launchUp(v){
 
 // ================= ARMED: artsy guns, limited ammo, nobody gets hurt =================
 let WP=null;
-async function loadWeapons(){try{WP=await import('./weapons.js?v=20');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
+async function loadWeapons(){try{WP=await import('./weapons.js?v=21');if(WP.initWeapons)WP.initWeapons({glowMap});}catch(e){console.warn('weapons.js failed to load',e);WP=null;}}
 const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,
   // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
   // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
@@ -4253,13 +4262,13 @@ function spawnDiver(pos,head){const c=makeCharacter({});c.g.position.set(pos.x+R
 let MS=null,AC0=null,AC=null,AC2=null;
 const masters={pieces:[]};
 async function loadMasters(){
-  try{MS=await import('./masters.js?v=4');if(MS.initMasters)MS.initMasters({neon,mat,glowMap});}catch(e){console.warn('masters.js failed to load',e);MS=null;}
+  try{MS=await import('./masters.js?v=5');if(MS.initMasters)MS.initMasters({neon,mat,glowMap});}catch(e){console.warn('masters.js failed to load',e);MS=null;}
   // art cars wear glossy paint: bright, non-metal colors get a clear-coat shine that picks up the sky (tires, fur and metal keep theirs)
   const paint=(c,o)=>{if(o&&(o.metalness>0||o.map||o.emissive||o.transparent))return mat(c,o);const k=new THREE.Color(c);if(k.r*.3+k.g*.59+k.b*.11<.12)return mat(c,o);
     const r=o&&o.roughness!=null?o.roughness:.85;return mat(c,Object.assign({},o,{roughness:Math.max(.28,Math.round(r*.55*20)/20)}));};
-  try{AC=await import('./artcars.js?v=5');if(AC.initArtCars)AC.initArtCars({neon,mat:paint,glowMap});}catch(e){console.warn('artcars.js failed to load',e);AC=null;}
-  try{AC0=AC&&await import('./artcars0.js?v=3');}catch(e){console.warn('artcars0.js failed to load',e);AC0=null;} // after artcars.js, which hands the shared kit its materials
-  try{AC2=await import('./artcars2.js?v=4');if(AC2.initArtCars2)AC2.initArtCars2({neon,mat:paint,glowMap});}catch(e){AC2=null;}
+  try{AC=await import('./artcars.js?v=6');if(AC.initArtCars)AC.initArtCars({neon,mat:paint,glowMap});}catch(e){console.warn('artcars.js failed to load',e);AC=null;}
+  try{AC0=AC&&await import('./artcars0.js?v=4');}catch(e){console.warn('artcars0.js failed to load',e);AC0=null;} // after artcars.js, which hands the shared kit its materials
+  try{AC2=await import('./artcars2.js?v=5');if(AC2.initArtCars2)AC2.initArtCars2({neon,mat:paint,glowMap});}catch(e){AC2=null;}
 }
 const ARTIST_NAME={monet:'Claude Monet',vangogh:'Vincent van Gogh',picasso:'the Mirror Canyon',dali:'the Clockwork Orchard'};
 const ARTIST_COL={monet:'#c9a4ff',vangogh:'#ffd23f',picasso:'#4f86c6',dali:'#ff6b35'};
@@ -5476,7 +5485,7 @@ async function boot(data){
     MENU.init({world:inCtx,play,scene});
     HUD.init({state,P,settings,saveSettings,applySettings,touch,night:()=>night,frames:()=>frameNo});applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,get crowdVerts(){return crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,CROWD,cH,setCrowdMode,get crowdVerts(){return CROWD.on?JSON.stringify(CROWD.stats()):crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.mk=makeCharacter;window.__game.playClip=play;window.__game.EG=EG;window.__game.FU=FU;window.__game.BT=BT;window.__game.VFX=VFX;window.__game.WALK=WALK;window.__game.LOOKS=LOOKS;Object.assign(window.__game,{LOOK,SC,toggleLook,scoped,handleKey,setArmDist(d){armDist=d;}});window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.HB=HB;window.__game.FIND=FIND;window.__game.GPS=GPS;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;

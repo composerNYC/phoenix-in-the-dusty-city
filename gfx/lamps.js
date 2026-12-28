@@ -7,7 +7,7 @@
 //   init(scene)                               the real lights
 //   update(focus, camera)                     once per frame, before the picture
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { OLD, AIR, q } from './look.js?v=3';
+import { OLD, AIR, q } from './look.js?v=4';
 
 export const SLOTS = 6, all = new Set();
 class Lamp extends THREE.Object3D {

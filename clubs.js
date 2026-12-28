@@ -6,8 +6,8 @@
 // Local axes of a club: +Z is the front door (it faces the Man), the DJ booth stands at the back (-Z).
 // game.js calls build(ctx) once, update(dt) with the sound camps, late(dt) after the lights are set, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=3';
-import { soft } from './gfx/air.js?v=2';
+import { SAFE } from './gfx/look.js?v=4';
+import { soft } from './gfx/air.js?v=3';
 
 const HW = 12, HD = 15, H = 7, T = .3, DOOR = 2.1, DOOR_H = 3.5;   // half width, half depth, height, wall, half door width, door height
 const FLOOR = { w: 14, d: 14, z: 1.5 };                            // the LED dance floor

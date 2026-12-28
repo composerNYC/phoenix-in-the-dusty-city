@@ -7,8 +7,8 @@
 // Progress lives in state.story.fort, so the save format does not change. Math.random only, never the seeded rnd().
 // Local frame: F0 = clockPos(7.2, 1500), +Z looks at the Man; local(lx, lz) turns a spot on the base into the world.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=3';
-import * as FV from './fortvehicles.js?v=6';
+import { SAFE } from './gfx/look.js?v=4';
+import * as FV from './fortvehicles.js?v=7';
 const { Kit, G, slab, fin, mats, textTex, camoTex, triplanar } = FV;
 
 const TAU = Math.PI * 2, PI = Math.PI;

@@ -8,9 +8,9 @@
 // the batch draws it. If a mesh can't be expressed in a row (see-through, its own shader, maps other than a color picture,
 // mirrored) push() says no and three.js draws it as always. bypass(true) turns it all off, to compare.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as ATLAS from './atlas.js?v=2';
-import { OLD, U as U_ } from './look.js?v=3';
-import { famOf } from './surface.js?v=2';
+import * as ATLAS from './atlas.js?v=3';
+import { OLD, U as U_ } from './look.js?v=4';
+import { famOf } from './surface.js?v=3';
 
 const KEEP = /[?&]gfxkeep/.test(location.search);   // tests: keep the JavaScript copies, so bypass(true) can draw everything the old way
 export const K_MAX = 16;          // glow strengths are stored per vertex as 0..1 of this

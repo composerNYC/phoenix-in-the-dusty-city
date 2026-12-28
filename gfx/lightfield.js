@@ -8,7 +8,7 @@
 //   mute(k)                           1 outdoors .. 0 inside a place with its own light
 //   update(...)                       once per frame, before the picture is drawn
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { AIR, OLD, q } from './look.js?v=3';
+import { AIR, OLD, q } from './look.js?v=4';
 
 const WORLD = 3700, WIN = 192, CELL = 48, SNAP = 8;
 const S = [], cells = new Map(), merge = new Map(), movers = [], _c = new THREE.Color(), _s = new THREE.Vector3();
