@@ -122,6 +122,8 @@ function shaded(name, geo, vs, fs, uniforms, o = {}) {
   const { order, ...how } = o, m = new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign({}, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uT: CLOCK }, uniforms), vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, fog: true }, how)); void order;
   m.onBeforeCompile = air; m.userData.fxWrapped = true; const me = new THREE.Mesh(geo, m); me.name = name; me.frustumCulled = false; me.matrixAutoUpdate = false; me.raycast = () => { }; me.visible = false; root.add(me); return me;
 }
+// the rows lo..hi changed. The card fetches them the next time the mesh is drawn, and three.js empties the list then, not before: the game may take several steps between two pictures
+export const send = (a, lo, hi) => { if (a.updateRanges.length > 24) { a.clearUpdateRanges(); lo = 0; hi = a.count - 1; } a.addUpdateRange(lo * 4, (hi - lo + 1) * 4); a.needsUpdate = true; };
 // a ring of pieces: the newest takes the place of the oldest
 class Pool {
   constructor(name, cap, names, vs, fs, uniforms, o = {}) {
@@ -131,7 +133,7 @@ class Pool {
   }
   // v: numbers, four per list; the fourth of the first list is when it is born, the fourth of the second how long it lives
   put(v) { if (this.i >= this.room) this.i = 0; const i = this.i++, k = i * 4; for (let j = 0; j < this.n; j++) { const a = this.at[j].array, o = j * 4; a[k] = v[o]; a[k + 1] = v[o + 1]; a[k + 2] = v[o + 2]; a[k + 3] = v[o + 3]; } this.end = Math.max(this.end, v[3] + v[7]); if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i; if (this.geo.instanceCount <= i) this.geo.instanceCount = i + 1; }
-  flush() { this.me.visible = this.end > CLOCK.value; if (this.hi < 0) return; for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(this.lo * 4, (this.hi - this.lo + 1) * 4); a.needsUpdate = true; } this.lo = 1e9; this.hi = -1; }
+  flush() { this.me.visible = this.end > CLOCK.value; if (this.hi < 0) return; for (const a of this.at) send(a, this.lo, this.hi); this.lo = 1e9; this.hi = -1; }
 }
 const V_ = [], W = (...a) => { V_.length = 0; for (const x of a) V_.push(x); return V_; };
 
@@ -194,10 +196,10 @@ void main() {
 const SPARK_FS = `varying vec2 vU; varying vec4 vC;
 #include <common>
 #include <fog_pars_fragment>
-void main() { float head = smoothstep( .55, 1., vU.y ) * ( 1. - smoothstep( .88, 1., vU.y ) * .5 ), x = 1. - vU.x * vU.x; float a = x * x * vU.y * vU.y * ( .45 + head ) * vC.a; if ( a < .004 ) discard;
-  vec3 c = mix( vC.rgb, vec3( 1.5, 1.4, 1.25 ), head * x * .5 ); gl_FragColor = vec4( c, a );
+void main() { float head = smoothstep( .55, 1., vU.y ) * ( 1. - smoothstep( .88, 1., vU.y ) * .5 ), x = 1. - vU.x * vU.x; float a = x * smoothstep( .0, .7, vU.y ) * ( .40 + head ) * vC.a; if ( a < .004 ) discard;
+  vec3 c = mix( vC.rgb * 1.5, vec3( 1.9, 1.8, 1.6 ), head * x * x * .45 ); gl_FragColor = vec4( c, a );
   #ifdef USE_FOG
-  gl_FragColor.a *= 1. - .75 * smoothstep( fogNear, fogFar, length( vFogRay ) );
+  gl_FragColor.a *= 1. - .40 * smoothstep( fogNear, fogFar, length( vFogRay ) );   // light carries through haze
   #endif
 }`;
 export function ember(x, y, z, vx, vy, vz, life, size = .08) { if (sparks) sparks.put(W(x, y, z, CLOCK.value, vx, vy, vz, life, 1, 1, 1, 3 + Math.min(.49, size * .5))); }
@@ -207,13 +209,13 @@ export function spark(x, y, z, vx, vy, vz, life, c, kind = 2, size = .1, late = 
 const _w = new THREE.Color(), _g = new THREE.Color(1.25, .72, .20), _r = new THREE.Vector3(), _u = new THREE.Vector3();
 export const SHAPES = 6;
 export function firework(x, y, z, c, shape = Math.floor(rnd() * SHAPES), k = 1) {
-  if (!sparks) return; const n = Math.round([44, 74, 118, 150][q().level] * (shape === 3 ? .62 : 1)), big = 21 * k; _w.copy(c).lerp(new THREE.Color(1, 1, 1), .55); const e = X.camera.matrixWorld.elements; _r.set(e[0], 0, e[2]).normalize(); _u.set(0, 1, 0); const tilt = rnd() * TAU, ty = rnd() * 1.2;
+  if (!sparks) return; const n = Math.round([44, 74, 118, 150][q().level] * (shape === 3 ? .62 : 1)), big = 30 * k; _w.copy(c).lerp(new THREE.Color(1, 1, 1), .55); const e = X.camera.matrixWorld.elements; _r.set(e[0], 0, e[2]).normalize(); _u.set(0, 1, 0); const tilt = rnd() * TAU, ty = rnd() * 1.2;
   for (let i = 0; i < n; i++) {
-    let dx, dy, dz, s = big * (.93 + rnd() * .12), life = 1.5 + rnd() * .5, kind = 0, col = c, size = .30 * k; const h = Math.acos(1 - 2 * (i + .5) / n), a = i * 2.39996 + tilt; dx = Math.sin(h) * Math.cos(a); dy = Math.cos(h); dz = Math.sin(h) * Math.sin(a);   // evenly spread over a ball
+    let dx, dy, dz, s = big * (.93 + rnd() * .12), life = 1.5 + rnd() * .5, kind = 0, col = c, size = .66 * k; const h = Math.acos(1 - 2 * (i + .5) / n), a = i * 2.39996 + tilt; dx = Math.sin(h) * Math.cos(a); dy = Math.cos(h); dz = Math.sin(h) * Math.sin(a);   // evenly spread over a ball
     if (shape === 0) { if (i % 3 === 0) { s *= .52; col = _w; } }
-    else if (shape === 1) { s *= .80; life = 2.3 + rnd() * .8; kind = 1; col = _g; size = .24 * k; }
+    else if (shape === 1) { s *= .80; life = 2.3 + rnd() * .8; kind = 1; col = _g; size = .50 * k; }
     else if (shape === 2) { if (i % 4 === 0) { s *= .38; col = _w; } else { const b = i / n * TAU; dx = Math.cos(b) * Math.cos(tilt) - Math.sin(b) * Math.sin(ty) * Math.sin(tilt); dy = Math.sin(b) * Math.cos(ty); dz = Math.cos(b) * Math.sin(tilt) + Math.sin(b) * Math.sin(ty) * Math.cos(tilt); } }
-    else if (shape === 3) { const arm = i % 9, b = arm / 9 * TAU + tilt, up = .25 + .5 * ((arm * 7) % 9) / 9, l = Math.hypot(1, up); dx = Math.cos(b) / l; dy = up / l; dz = Math.sin(b) / l; s = big * (.35 + .85 * rnd()); kind = 1; size = .34 * k; life = 1.6 + rnd() * .7; }
+    else if (shape === 3) { const arm = i % 9, b = arm / 9 * TAU + tilt, up = .25 + .5 * ((arm * 7) % 9) / 9, l = Math.hypot(1, up); dx = Math.cos(b) / l; dy = up / l; dz = Math.sin(b) / l; s = big * (.35 + .85 * rnd()); kind = 1; size = .80 * k; life = 1.6 + rnd() * .7; }
     else { const b = i / n * TAU; let px, py; if (shape === 4) { const q2 = Math.sin(b); px = q2 * q2 * q2; py = (13 * Math.cos(b) - 5 * Math.cos(2 * b) - 2 * Math.cos(3 * b) - Math.cos(4 * b)) / 16 + .1; } else { const m = (b / TAU * 5 + .5) % 1, l = .42 + .62 * Math.abs(m - .5) * 2; px = Math.sin(b + Math.PI / 5 * 0) * l; py = Math.cos(b) * l; }
       if (i % 7 === 0) { px *= .5; py *= .5; col = _w; } dx = _r.x * px; dy = py; dz = _r.z * px; s = big * .92; life = 1.7 + rnd() * .25; }
     spark(x, y, z, dx * s, dy * s, dz * s, life, col, kind, size);
@@ -232,7 +234,7 @@ void main() {
   float a = age * ( 4. + s * 5. ) + s * 30., b = age * ( 1.3 + s * 2. ) + s * 11.; a = mix( a, floor( a / 6.2832 ) * 6.2832, land ); vec3 X = vec3( cos( b ), 0., sin( b ) ), Y = vec3( - sin( b ) * cos( a ), sin( a ), cos( b ) * cos( a ) ), N = cross( X, Y );
   p.y = max( p.y, floorY + .03 + s * .02 ); float sz = ( .10 + s * .06 ) * ( 1. - smoothstep( .86, 1., k ) ); p += X * position.x * sz * 1.5 + Y * position.y * sz;
   vec4 mvPosition = viewMatrix * vec4( p, 1. ); gl_Position = projectionMatrix * mvPosition; float l = abs( dot( N, uKey ) ); vC = iC.rgb * mix( uTint.y, uTint.x, .25 + .75 * l );
-  if ( fxLFk.x > 0. ) { vec2 nu = ( p.xz - fxLFw.xy ) * fxLFw.z; if ( max( abs( nu.x ), abs( nu.y ) ) < .48 ) { vec3 L = texture2D( fxLFn, nu + .5 ).rgb * fxLFk.x; vC += iC.rgb * ( L + dot( L, vec3( .3 ) ) ) * ( .4 + .6 * l ); } vC += iC.rgb * .10; }
+  if ( fxLFk.x > 0. ) { vec2 nu = ( p.xz - fxLFw.xy ) * fxLFw.z; if ( max( abs( nu.x ), abs( nu.y ) ) < .48 ) { vec3 L = texture2D( fxLFn, nu + .5 ).rgb * fxLFk.x; vC += iC.rgb * ( L + dot( L, vec3( .3 ) ) ) * ( .4 + .6 * l ); } vC += iC.rgb * .22; }
   #include <fog_vertex>
 }`;
 const PAPER_FS = `varying vec3 vC;
@@ -337,7 +339,7 @@ export function tick(dt) {
   const Q = q(); puffs.room = [120, 260, 520, 700][Q.level]; sparks.room = [900, 1800, 3400, 4200][Q.level]; papers.room = [300, 700, 1300, 1600][Q.level];
   const u = puffs.u, g = E.ground0, s = E.groundSh, k = Math.min(1, E.keyK / Math.PI), low = E.low || 0; u.uKey.value.copy(E.keyDir);
   u.uLit.value.set(g.r * 1.10 + E.key.r * k * .07, g.g * 1.09 + E.key.g * k * .07, g.b * 1.10 + E.key.b * k * .07); u.uDark.value.set(lerp(s.r, g.r, .35), lerp(s.g, g.g, .32), lerp(s.b, g.b, .32)); u.uGlow.value.set(E.key.r, E.key.g, E.key.b).multiplyScalar(k * (.10 + .55 * low) * (E.sunUp ? 1 : .25));
-  u.uTint.value.set(lerp(.30, 1, E.day), lerp(.17, .66, E.day)); sparks.u.uPx.value = Math.tan(X.camera.fov * Math.PI / 360) / Math.max(1, X.height ? X.height() : 900) * 1.3;
+  u.uTint.value.set(lerp(.30, 1, E.day), lerp(.17, .66, E.day)); sparks.u.uPx.value = Math.tan(X.camera.fov * Math.PI / 360) / Math.max(1, X.height ? X.height() : 900) * 1.9;
   weatherTick(); puffs.flush(); sparks.flush(); papers.flush();
 }
 export const moving = () => puffs ? { puffs: puffs.me.visible, sparks: sparks.me.visible, papers: papers.me.visible, clock: +CLOCK.value.toFixed(1) } : null;

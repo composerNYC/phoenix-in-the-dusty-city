@@ -25,7 +25,7 @@
     g.settings.flash = mode; g.applySettings(); g.fixPR(.25);
     for (const k in E) { if (ONLY && !ONLY.includes(k)) continue; quiet(); E[k][0](); await sl(4500); quiet(); try { E[k][1](); } catch (e) { out[mode + ' / ' + k] = 'NOT STARTED: ' + e.message; ok = false; continue; }
       const R = await record(E[k][2] || SEC), t = R.map(r => r[0]), whole = count(t, R.map(r => area(r[1], 0, 0, W, H))), best = [0, 0, 0]; for (const x of [0, 3, 6]) for (const y of [0, 2, 4]) { const c = count(t, R.map(r => area(r[1], x, y, 6, 4))); for (let i = 0; i < 3; i++) best[i] = Math.max(best[i], c[i]); }
-      const lim = mode === 'full' ? 3 : 1, pass = whole[0] <= lim && best[0] <= lim; ok = ok && pass; out[mode + ' / ' + k] = { pass, flashesInASecond: { picture: whole[0], quarter: best[0] }, swingsInAll: { picture: whole[1], quarter: best[1] }, range: { picture: +whole[2].toFixed(3), quarter: +best[2].toFixed(3) }, pictures: R.length, fps: +(R.length / (t[t.length - 1] - t[0])).toFixed(0) }; await sl(1500); }
+      const lim = mode === 'full' ? 3 : 1, pass = whole[0] <= lim && best[0] <= lim; ok = ok && pass; out[mode + ' / ' + k] = { pass, flashesInASecond: { picture: whole[0], quarter: best[0] }, swingsInAll: { picture: whole[1], quarter: best[1] }, range: { picture: +whole[2].toFixed(3), quarter: +best[2].toFixed(3) }, ...(pass ? {} : { curve: R.filter((r, i) => i % 4 === 0).map(r => Math.round(area(r[1], 0, 0, W, H) * 100)).join(' ') }), pictures: R.length, fps: +(R.length / (t[t.length - 1] - t[0])).toFixed(0) }; await sl(1500); }
   }
   out.PASS = ok; return out;
 })()

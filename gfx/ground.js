@@ -49,9 +49,10 @@ export function paint(sh, o) {
 	if ( fxLFk.x > 0. ) c += fxPool( pos.xz ) * cool * mud * ( fxLFk.x * mix( .30, .50, lit ) );   // a shadow at night is a dark place in the pool, not a yellow one
 	${o.cracks ? `// rain: the dust turns to dark mud, water gathers in the low places and mirrors the sky and the lights; it dries from the edges in
 	if ( lkWet > .003 ) { float low = texture2D( fxNoise, pos.xz * .021 + .13 ).r * .62 + texture2D( fxNoise, pos.xz * .083 + .4 ).r * .38, damp = smoothstep( .0, .35, lkWet + ( low - .5 ) * .5 * ( 1. - lkWet ) );
-	  float pud = smoothstep( .0, .035, lkWet * .60 + low - 1.02 ) * ( 1. - smoothstep( 90., 220., gDist ) ); c = mix( c, c * mix( vec3( .60, .50, .50 ), vec3( .74, .70, .78 ), lkNight ), damp );
-	  if ( pud > .002 ) { vec3 V = normalize( vFogRay ); float up = clamp( - V.y, 0., 1. ), fr = .20 + .72 * pow( 1. - up, 3. ), rp = sin( pos.x * 9. + lkRain * 7. ) * sin( pos.z * 8. - lkRain * 5.3 ) * .06;
-	    vec3 sky = mix( lkSky, lkTop, clamp( up * 1.1 + rp, 0., 1. ) ) * mix( 1., 1.5, lkNight ); vec2 far = V.xz / max( length( V.xz ), .001 ); vec3 L = vec3( 0. ); if ( fxLFk.x > 0. ) L = ( fxPool( pos.xz + far * ( 2.5 + rp * 8. ) ) + fxPool( pos.xz + far * ( 6.5 + rp * 14. ) ) + fxPool( pos.xz + far * ( 12. + rp * 20. ) ) ) * fxLFk.x * .42;
+	  float pw = lkWet * .52 + low - 1.02, pud = smoothstep( .0, .045, pw ) * ( 1. - smoothstep( 90., 220., gDist ) ); c = mix( c, c * mix( vec3( .60, .50, .50 ), vec3( .74, .70, .78 ), lkNight ), damp );
+	  c *= 1. - .22 * smoothstep( - .07, 0., pw ) * lkWet;   // a soaked rim
+	  if ( pud > .002 ) { vec3 V = normalize( vFogRay ); float up = clamp( - V.y, 0., 1. ), fr = .18 + .66 * pow( 1. - up, 3. ), rp = sin( pos.x * 9. + lkRain * 7. ) * sin( pos.z * 8. - lkRain * 5.3 ) * .06;
+	    vec3 sky = mix( lkSky, lkTop, clamp( up * 1.1 + rp, 0., 1. ) ) * mix( vec3( .74, .86, 1.02 ), vec3( 1.5 ), lkNight ); vec2 far = V.xz / max( length( V.xz ), .001 ); vec3 L = vec3( 0. ); if ( fxLFk.x > 0. ) L = ( fxPool( pos.xz + far * ( 2.5 + rp * 8. ) ) + fxPool( pos.xz + far * ( 6.5 + rp * 14. ) ) + fxPool( pos.xz + far * ( 12. + rp * 20. ) ) ) * fxLFk.x * .42;
 	    c = mix( c, mix( c * .72, sky, fr ) + L * fr, pud ); } }` : ''}
 	outgoingLight = c;
 	}

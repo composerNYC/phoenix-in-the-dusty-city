@@ -45,10 +45,11 @@ const FFS = `uniform sampler2D uNoise; uniform float uT, uK; uniform vec3 uLit, 
 float bil( vec2 p ) { float a = texture2D( uNoise, p ).r, b = texture2D( uNoise, p * 2.3 + .37 ).r; return 1. - abs( a * 2. - 1. ) * .9 - abs( b * 2. - 1. ) * .35; }
 void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 9. ) * .0020 + vec2( vP.w * .31, - uT * .006 ); float h = bil( p ), e = bil( p + uL * .022 );
   float edge = vP.z + ( .55 - h ) * .34, a = ( 1. - smoothstep( .74, .92, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
-  float k = clamp( .46 + ( h - e ) * 2.6 + ( vP.z - .42 ) * .75, 0., 1. ); k = mix( k, smoothstep( .36, .64, k ), .55 );
-  vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .05, .40, vP.z + ( h - .55 ) * .22 ); c = mix( c, uDark, foot * .92 );   // the dark band underneath
+  float k = clamp( .48 + ( h - e ) * 2.2 + ( vP.z - .42 ) * 1.0, 0., 1. ); k = mix( k, smoothstep( .36, .64, k ), .35 );
+  vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .06, .56, vP.z + ( h - .55 ) * .30 ); c = mix( c, uDark, foot * .95 );   // the dark band underneath
   c = mix( c, uMid, ( 1. - smoothstep( .0, .045, vP.z ) ) * .5 ); gl_FragColor = vec4( c, 1. );
   #include <fog_fragment>
+  gl_FragColor.rgb = mix( c, gl_FragColor.rgb, .55 );   // it is the haze itself, so the haze in front of it hides only half
   gl_FragColor.a = a * uK * ( vP.w > .5 ? .92 : 1. ); }`;
 let wall = null, go = -1e9, was = false;
 export function front(dt, on, f, dust, root) {

@@ -62,7 +62,7 @@
  {
   "file": "playa.js",
   "find": "const sk = []; for (let i = 0; i < 14; i++)",
-  "replace": "if (!FIRE_OLD) FIRE.torch({ x: p.x, y: 1.2, z: p.z }, 8.5, .62); const sk = []; for (let i = 0; i < 14; i++)",
+  "replace": "if (!FIRE_OLD) FIRE.torch({ x: p.x, y: 1.2, z: p.z }, 12, .6); const sk = []; for (let i = 0; i < 14; i++)",
   "why": "G33: the Great Campfire"
  },
  {

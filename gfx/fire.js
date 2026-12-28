@@ -203,7 +203,7 @@ export function torch(at, size = 1, wide = .62) { const t = { at, size, wide, on
 const _v = new THREE.Vector3();
 export function tick(cam) {
   if (!jets) return; jets.me.visible = jetEnd > CLOCK.value;
-  if (jetHi >= 0) { for (const k in jets.at) { const a = jets.at[k]; a.clearUpdateRanges(); a.addUpdateRange(jetLo * 4, (jetHi - jetLo + 1) * 4); a.needsUpdate = true; } jetLo = 1e9; jetHi = -1; }
+  if (jetHi >= 0) { for (const k in jets.at) VFX.send(jets.at[k], jetLo, jetHi); jetLo = 1e9; jetHi = -1; }
   let n = 0; const A = torches.at.iA.array, B = torches.at.iB.array;
   for (const t of lit) { if (n > TORCHES - 3) break; if (!(t.on > .01)) continue; if (t.at.isObject3D) { _v.setFromMatrixPosition(t.at.matrixWorld); let o = t.at.parent, v = true; while (o) { v = v && o.visible; o = o.parent; } if (!v) continue; } else _v.set(t.at.x, t.at.y, t.at.z);
     const d = _v.distanceTo(cam), far = 70 + t.size * 60; if (d > far) continue; const s = t.size * Math.min(1, (far - d) / 12);
