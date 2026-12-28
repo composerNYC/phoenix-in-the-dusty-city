@@ -135,7 +135,7 @@ class Pool {
   put(v) { if (this.i >= this.room) this.i = 0; const i = this.i++, k = i * 4; for (let j = 0; j < this.n; j++) { const a = this.at[j].array, o = j * 4; a[k] = v[o]; a[k + 1] = v[o + 1]; a[k + 2] = v[o + 2]; a[k + 3] = v[o + 3]; } this.end = Math.max(this.end, v[3] + v[7]); if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i; if (this.geo.instanceCount <= i) this.geo.instanceCount = i + 1; }
   flush() { this.me.visible = this.end > CLOCK.value; if (this.hi < 0) return; for (const a of this.at) send(a, this.lo, this.hi); this.lo = 1e9; this.hi = -1; }
 }
-const V_ = [], W = (...a) => { V_.length = 0; for (const x of a) V_.push(x); return V_; };
+const V_ = []; function W() { V_.length = arguments.length; for (let i = 0; i < arguments.length; i++) V_[i] = arguments[i]; return V_; }   // one list for every call, no garbage
 
 // ---------------------------------------------------------------- dust and mist
 const PUFF_VS = `
@@ -281,9 +281,10 @@ function streaks(name, n, vs, fs, uniforms) { const g = new THREE.InstancedBuffe
 const V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), V4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 export function weather(o) { rainK = o.rain; sandK = o.sand; }
 const wrap = (v, b) => ((v % b) + b) % b;
+const SHARE = [.22, .45, .8, 1], on = (m, k) => { m.visible = k > .02; m.geometry.instanceCount = Math.round(m.userData.most * SHARE[q().level]); return m.visible; };
+const go = m => { const c = X.camera.position, T = CLOCK.value, u = m.material.uniforms, g = u.uGo.value, b = u.uBox.value; u.uOff.value.set(wrap(g.x * T - c.x, b.x), wrap(g.y * T - c.y, b.y), wrap(g.z * T - c.z, b.z)); };
 function weatherTick() {
-  const c = X.camera.position, T = CLOCK.value, lv = q().level, on = (m, k) => { m.visible = k > .02; m.geometry.instanceCount = Math.round(m.userData.most * [.22, .45, .8, 1][lv]); return m.visible; };
-  const go = (m) => { const u = m.material.uniforms, g = u.uGo.value, b = u.uBox.value; u.uOff.value.set(wrap(g.x * T - c.x, b.x), wrap(g.y * T - c.y, b.y), wrap(g.z * T - c.z, b.z)); };
+  const c = X.camera.position, lv = q().level;
   const k = lerp(.16, .86, E.day);
   if (on(rainM, rainK)) { go(rainM); const u = rainM.material.uniforms; u.uHow.value.z = rainK; u.uCol.value.set(k * .92 + .05, k * .98 + .07, k * 1.06 + .14, .42 + .18 * E.night); }
   if (lv < 1) dropM.visible = false; else if (on(dropM, rainK) ) { const u = dropM.material.uniforms; u.uCam.value.set(c.x, c.z); u.uK.value = rainK; u.uCol.value.set(k * .95 + .08, k + .10, k * 1.05 + .18, .55); if (c.y > 25) dropM.visible = false; }
