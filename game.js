@@ -1092,19 +1092,18 @@ function buildMan(){
 }
 function buildTemple(){
   const lm=GX.LM&&GX.LM.temple&&GX.LM.temple(lmCtx());   // seam: {g, wood}
-  templeNeon=lm&&lm.neon;templeWood=lm?lm.wood:new THREE.MeshStandardMaterial({color:0xd8b37a,roughness:.75});const w=templeWood;
-  const tobs=[];for(let i=0;i<12;i++){const a=i/12*TAU;tobs.push([Math.cos(a)*13,Math.sin(a)*13,.8]);}
-  if(lm)temple=lm.g;else{
-  temple=new THREE.Group();temple.add(M(G.box,w,30,.8,30,0,.4,0));
-  for(let i=0;i<12;i++){const a=i/12*TAU,[x,z]=tobs[i];temple.add(M(G.box,w,.9,9,.9,x,4.9,z));
+  templeWood=lm?lm.wood:new THREE.MeshStandardMaterial({color:0xd8b37a,roughness:.75});const w=templeWood;
+  temple=lm?lm.g:new THREE.Group();if(!lm)temple.add(M(G.box,w,30,.8,30,0,.4,0));
+  const tobs=[];
+  for(let i=0;i<12;i++){const a=i/12*TAU;const x=Math.cos(a)*13,z=Math.sin(a)*13;tobs.push([x,z,.8]);if(lm)continue;temple.add(M(G.box,w,.9,9,.9,x,4.9,z));
     const arch=new THREE.Mesh(new THREE.TorusGeometry(3.3,.18,6,20,Math.PI),w);arch.position.set(Math.cos(a+TAU/24)*12.6,6.2,Math.sin(a+TAU/24)*12.6);arch.rotation.y=-(a+TAU/24)+Math.PI/2;temple.add(arch);}
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(13,.45,6,36),w);ring.rotation.x=Math.PI/2;ring.position.y=9.4;temple.add(ring);
+  if(!lm){const ring=new THREE.Mesh(new THREE.TorusGeometry(13,.45,6,36),w);ring.rotation.x=Math.PI/2;ring.position.y=9.4;temple.add(ring);
   let y=.8,s=10;for(let i=0;i<4;i++){const h=4.5-i*.6;temple.add(M(G.box,w,s,h,s,0,y+h/2,0));const roof=M(G.cone4,w,s*.95,2.6,s*.95,0,y+h+1.3,0);roof.rotation.y=Math.PI/4;temple.add(roof);for(let k=0;k<8;k++){const a=k/8*TAU;temple.add(M(G.box,w,.25,h*.9,.25,Math.cos(a)*s*.56,y+h/2,Math.sin(a)*s*.56));}y+=h+2.4;s*=.72;}
   temple.add(M(G.cone6,w,.8,10,.8,0,y+5,0),M(G.sph,neon(0xffb35a),.7,.7,.7,0,y+10.5,0));}
   temple.position.copy(TEMPLE);
   for(const o of tobs)obstacles.push({x:TEMPLE.x+o[0],z:TEMPLE.z+o[1],r:o[2]});
   obstacles.push({x:TEMPLE.x,z:TEMPLE.z,r:7});
-  shadowAll(temple);scene.add(temple);
+  shadowAll(temple);scene.add(temple);templeNeon=lm&&lm.neon;
 }
 
 // ================= vehicles =================
@@ -3078,7 +3077,8 @@ function buildPlane(){
 const airport={};
 function buildAirport(){
   const h=4.8;const a=h/12*TAU;const dir=new THREE.Vector3(Math.sin(a),0,-Math.cos(a));
-  let tex;if(!LOOKS.OLD)tex=AF.runwayTex();else{const c=document.createElement('canvas');c.width=64;c.height=512;const x=c.getContext('2d');x.fillStyle='#7d776c';x.fillRect(0,0,64,512);x.fillStyle='#f2efe8';for(let y=10;y<512;y+=48)x.fillRect(29,y,6,26);x.fillRect(3,0,4,512);x.fillRect(57,0,4,512);tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;}
+  const oldRunway=()=>{const c=document.createElement('canvas');c.width=64;c.height=512;const x=c.getContext('2d');x.fillStyle='#7d776c';x.fillRect(0,0,64,512);x.fillStyle='#f2efe8';for(let y=10;y<512;y+=48)x.fillRect(29,y,6,26);x.fillRect(3,0,4,512);x.fillRect(57,0,4,512);return new THREE.CanvasTexture(c);};
+  const tex=LOOKS.OLD?oldRunway():AF.runwayTex();tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
   const run=new THREE.Mesh(new THREE.PlaneGeometry(22,190),new THREE.MeshStandardMaterial({map:tex,roughness:.9}));run.rotation.x=-Math.PI/2;run.rotation.z=-a;
   const mid=dir.clone().multiplyScalar(560);run.position.set(mid.x,.04,mid.z);run.receiveShadow=true;scene.add(run);
   airport.dir=dir;airport.heading=Math.atan2(dir.x,dir.z);airport.park=dir.clone().multiplyScalar(478);

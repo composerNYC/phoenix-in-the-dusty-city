@@ -10,10 +10,10 @@
 // game.js calls build(ctx) in buildWorld, update(dt) every frame, lod() before drawing, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as MID from './playa.js?v=6';
+import * as LAN from './gfx/lanterns.js?v=1';
 import { soft } from './gfx/air.js?v=4';
 import { thinning } from './gfx/thin.js?v=4';
 import * as KIT from './gfx/campkit.js?v=2';
-import * as LAN from './gfx/lanterns.js?v=1';
 import { edge as lakeEdge } from './lake.js?v=5';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
