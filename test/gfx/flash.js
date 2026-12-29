@@ -8,6 +8,7 @@
 // and of every window of 2 x 2 tiles (the picture has 12 x 8 tiles: a window is 1/24 of it, about the smallest area the web's safety rule for
 // flashes, WCAG 2.3.1, looks at):
 //   light  swings of a tenth of full brightness or more, the darker side below .8
+//   (Nobody may dance in front of the lens: walkers within 14 m of the camera are sent away while a moment is recorded, the test is about light.)
 //   red    swings of 20/320 or more in how much redder than green and blue it is, with a saturated red on at least one side
 // Allowed: 2, or 1 with "Reduce flashing". (The law of this game is 3 a second. The test asks for one less, because no two runs are the same.)
 (async () => {
@@ -17,7 +18,7 @@
 
   // ---------------------------------------------------------------- the clock
   const real = { now: performance.now.bind(performance), raf: window.requestAnimationFrame.bind(window), time: window.setTimeout.bind(window), clear: window.clearTimeout.bind(window) };
-  let shift = 0, held = null, queue = [], timers = [], ids = 5e8; const now = () => held === null ? real.now() + shift : held;   // held: the time now while a moment is recorded
+  let inTheOpen = false, shift = 0, held = null, queue = [], timers = [], ids = 5e8; const now = () => held === null ? real.now() + shift : held;   // held: the time now while a moment is recorded
   performance.now = now; window.requestAnimationFrame = f => { if (held === null) return real.raf(() => window.requestAnimationFrame.late ? window.requestAnimationFrame.late(f) : f(now())); queue.push(f); return ++ids; };
   window.requestAnimationFrame.late = f => { if (held === null) f(now()); else queue.push(f); };   // asked for before the clock was stopped
   window.setTimeout = (f, ms, ...a) => { if (held === null || typeof f !== 'function') return real.time(f, ms, ...a); timers.push({ at: held + (ms || 0), f, a, id: ++ids }); return ids; };
@@ -33,7 +34,7 @@
   const record = async (sec, kick) => { const rows = [], w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); held = now(); await sleepReal(60); let last = g.renderer.info.render.frame, idle = 0; const t0 = held;
     try { kick(); while (held - t0 < sec * 1000) {
       held += STEP; for (let i = 0; i < timers.length; i++) if (timers[i].at <= held) { const q = timers.splice(i--, 1)[0]; try { q.f(...q.a); } catch (e) { console.error(e); } }
-      const go = queue; queue = []; for (const f of go) f(held);
+      if (inTheOpen) apart(); const go = queue; queue = []; for (const f of go) f(held);
       const fr = g.renderer.info.render.frame; if (fr === last) { if (++idle > 200) throw new Error('the game draws no pictures'); await breathe(); continue; } last = fr; idle = 0;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); rows.push([held / 1000, look(w, h, px), KEEP && px.slice()]); await breathe(); }
     } finally { shift = held - real.now(); held = null; const go = queue; queue = []; for (const f of go) window.requestAnimationFrame(f); for (const q of timers.splice(0)) real.time(q.f, Math.max(0, q.at - now()), ...q.a); } return rows; };
@@ -51,8 +52,8 @@
   // ---------------------------------------------------------------- the moments
   const bus = () => g.artCars.find(v => v.stadenco), quiet = () => { g.clearAir(); S.landed = true; S.time = 23; S.dust = S.dustTarget = S.rain = S.rainTarget = 0; S.nextStorm = S.nextRain = S.time + 50; if (!document.querySelector('#modal').hidden) document.querySelector('#mbtn').click(); };
   const crude = d => () => { const p = g.CR._dbg.C.pos, l = Math.hypot(p.x, p.z), b = g.CR._dbg.C.blast; if (b) b.t = 61; g.CR._dbg.setTimer(20); g.P.pos.set(p.x - p.x / l * d, 0, p.z - p.z / l * d); g.cam(Math.atan2(-p.x, -p.z), -.1, 10); }, club = z => () => { const c = g.CLUBS._test.list[0], p = g.CLUBS._test.toWorld(c, 0, 0, z); g.P.pos.set(p.x, 0, p.z); g.cam(c.rot, .1, 5); };
-  const behind = d => () => { const v = bus(), s = Math.sin(v.heading), c = Math.cos(v.heading); g.P.pos.set(v.pos.x - s * d, 0, v.pos.z - c * d); g.cam(v.heading + Math.PI, .02, 8); }, out_ = (d, pitch) => () => { g.P.pos.set(10, 0, d); g.cam(0, pitch, 9); for (const v of g.artCars) if (Math.hypot(v.pos.x - g.P.pos.x, v.pos.z - g.P.pos.z) < 60) v.pos.x += v.pos.x < 0 ? -300 : 300; };
-  const NO = 1e9, MAN = { 60: out_(60, -.1), 105: out_(105, -.02), 200: out_(200, 0) }, C = [0xff4fa8, 0x46f1ff, 0xffd23f, 0xb4ff39, 0xffffff, 0xff6b35];
+  const behind = d => () => { const v = bus(), s = Math.sin(v.heading), c = Math.cos(v.heading); g.P.pos.set(v.pos.x - s * d, 0, v.pos.z - c * d); g.cam(v.heading + Math.PI, .02, 8); }, apart = () => { const c = g.camera.position; for (let i = 0; i < g.cX.length; i++) if ((g.cX[i] - c.x) ** 2 + (g.cZ[i] - c.z) ** 2 < 196) { g.cX[i] = c.x * 1.5; g.cZ[i] = c.z * 1.5 + 60; } }, out_ = (d, pitch) => () => { g.P.pos.set(10, 0, d); g.cam(0, pitch, 9); for (const v of g.artCars) if (Math.hypot(v.pos.x - g.P.pos.x, v.pos.z - g.P.pos.z) < 60) v.pos.x += v.pos.x < 0 ? -300 : 300; };
+  const NO = 1e9, MAN = { 78: out_(78, -.08), 105: out_(105, -.02), 200: out_(200, 0) }, C = [0xff4fa8, 0x46f1ff, 0xffd23f, 0xb4ff39, 0xffffff, 0xff6b35];
   // name: [where to stand, for each distance], what starts it, seconds
   const E = {
     'bus drop': [{ 14: behind(14), 24: behind(24), 60: behind(60) }, () => { g.SB.fx('drop', 1.2); setTimeout(() => g.SB.fx('flames'), 600); setTimeout(() => g.SB.fx('drop', 1), 1300); }],
@@ -68,9 +69,9 @@
     g.settings.flash = mode; g.applySettings(); g.fixPR(.25); size = [gl.drawingBufferWidth, gl.drawingBufferHeight];
     for (const k in E) { if (ONLY && !ONLY.some(q => k.toLowerCase().includes(q.toLowerCase()))) continue;
       for (const d of Object.keys(E[k][0])) for (let run = 1; run <= RUNS; run++) { const name = `${mode} / ${k} / ${d} m${RUNS > 1 ? ' / ' + run : ''}`; g.setBurns(NO, NO); g.NB._dbg.fd.burn = null; quiet(); E[k][0][d](); await sl(2600); quiet(); E[k][0][d](); await sl(300);
-        let R; try { R = await record(E[k][2] || SEC, E[k][1]); } catch (e) { out[name] = 'NOT PLAYED: ' + (e.stack || e); ok = false; continue; }
+        inTheOpen = !/club/.test(k); let R; try { R = await record(E[k][2] || SEC, E[k][1]); } catch (e) { out[name] = 'NOT PLAYED: ' + (e.stack || e); ok = false; continue; }
         const t = R.map(r => r[0]), a = worst(R, t, W, H), b = worst(R, t, 6, 4), c = worst(R, t, 2, 2), blind = c.range < .03, pass = !blind && Math.max(a.most, b.most, c.most) <= LIMIT[mode]; ok = ok && pass;
-        const line = o => `${o.most} (${o.kind}, ${o.turns} swings in all, range ${o.range.toFixed(2)})`; out[name] = { pass, flashesInASecond: { picture: line(a), quarter: line(b), window: line(c) }, pictures: R.length }; if (blind) { out[name].blind = 'nothing moved in the picture: something stands in the way'; continue; }
+        const line = o => `${o.most} (${o.kind}, ${o.turns} swings in all, range ${o.range.toFixed(2)})`; out[name] = { pass, flashesInASecond: { picture: line(a), quarter: line(b), window: line(c) }, pictures: R.length }; if (blind) { out[name].blind = 'nothing moved in the picture: something stands in the way'; if (KEEP) out[name].seen = [[0, png(R[R.length >> 1][2], gl.drawingBufferWidth, gl.drawingBufferHeight)]]; continue; }
         if (!pass) { const w = [a, b, c].find(o => o.most > LIMIT[mode]); out[name].worst = { tiles: [w.x, w.y], kind: w.kind, from: +(w.when - t[0]).toFixed(2), curve: R.map((r, i) => i % 2 ? '' : Math.round(w.v[i] * 100)).filter(q => q !== '').join(' ') };
           if (KEEP) out[name].seen = w.all.filter(q => q >= w.when && q < w.when + 1).flatMap(q => { const i = t.indexOf(q); return [i - 1, i].map(i => [+(t[Math.max(0, i)] - t[0]).toFixed(3), png(R[Math.max(0, i)][2], gl.drawingBufferWidth, gl.drawingBufferHeight)]); }); } } }
   }
