@@ -212,7 +212,23 @@ function sunMap(L){const s=L&&L.shadow;if(LOOKS.OLD||!s)return;
     const r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
     if(o.isMesh&&o.parent){const p=camera.position,dx=x-p.x,dy=y-p.y,dz=z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(CULL.shadow?r<CULL.shMin||r<d*CULL.sh||d>30&&(o.isSkinnedMesh||o.parent.isBone):r<d*CULL.px)return false;} // people farther than 30 m have only their soft blob shadow
     const pl=this.planes;for(let i=0;i<6;i++){const n=pl[i].normal;if(n.x*x+n.y*y+n.z*z+pl[i].constant<-r)return false;}
+    if(ROOM.on&&CULL.main&&!CULL.shadow&&ROOM.off(o,x,y,z,r))return false;
     return CULL.main&&o.isMesh?BT.push(o,CULL.shadow):true;};}
+
+// Inside a shop or a club (solid walls and a roof) only what stands in the room, or shows through its front, is worth drawing: the whole
+// city used to be drawn behind the walls. The room says where its opening is (room.front: half width, half depth, height of the room, half width and
+// height of the opening in the +z wall). Everything is asked with its sphere: is it off the pyramid from the camera through the opening?
+// (a big still piece of the city with its box: its sphere would reach round every corner).
+const ROOM={on:false,T:null,F:null,N:[[0,0,1],[0,0,0],[0,0,0],[0,0,0]],x:0,y:0,z:0,front:0,
+  look(){this.on=false;const T=TENTS.cur,F=T&&T.front;if(!F||LOOKS.OLD)return;const p=camera.position,q=tentLocal(T,p.x,p.z),a=F[1]-q.z,N=this.N;if(Math.abs(q.x)>F[0]||q.z<-F[1]||a<.6||p.y>F[2]||p.y<0)return;
+    this.on=true;this.T=T;this.F=F;this.x=p.x;this.y=p.y;this.z=p.z;this.front=a;
+    const set=(n,x,y,z)=>{const l=Math.hypot(x,y,z);x/=l;z/=l;n[0]=x*T.c+z*T.s;n[1]=y/l;n[2]=z*T.c-x*T.s;};   // from the room's own directions to the world's
+    set(N[0],0,0,1);set(N[1],a,0,q.x+F[3]);set(N[2],-a,0,F[3]-q.x);set(N[3],0,-a,F[4]-p.y);},
+  hides(x,y,z,r){const T=this.T,F=this.F,N=this.N,ex=x-T.x,ez=z-T.z;r+=.5;if(Math.abs(ex*T.c-ez*T.s)<F[0]+r&&Math.abs(ex*T.s+ez*T.c)<F[1]+r&&y<F[2]+r)return false;   // it is in the room, or part of its walls
+    const dx=x-this.x,dy=y-this.y,dz=z-this.z;for(let i=0;i<4;i++){const n=N[i];if(n[0]*dx+n[1]*dy+n[2]*dz-(i?0:this.front)<-r)return true;}return false;},
+  off(o,x,y,z,r){const b=r>12&&o.isMesh&&o.geometry.boundingBox,e=o.matrixWorld.elements;return b&&e[0]===1&&e[5]===1&&e[10]===1?this.boxHides(b,e[12],e[13],e[14]):this.hides(x,y,z,r);},
+  boxHides(b,ox,oy,oz){const T=this.T,F=this.F,N=this.N,lo=b.min,hi=b.max,x0=lo.x+ox,x1=hi.x+ox,z0=lo.z+oz,z1=hi.z+oz,gx=T.x-Math.max(x0,Math.min(x1,T.x)),gz=T.z-Math.max(z0,Math.min(z1,T.z)),R=Math.hypot(F[0],F[1])+1;if(gx*gx+gz*gz<R*R)return false;
+    for(let i=0;i<4;i++){const n=N[i];if(n[0]*((n[0]>0?x1:x0)-this.x)+n[1]*((n[1]>0?hi.y:lo.y)+oy-this.y)+n[2]*((n[2]>0?z1:z0)-this.z)-(i?0:this.front)<-.5)return true;}return false;}};
 
 // ================= materials =================
 const matCache={};
@@ -5463,10 +5479,10 @@ function draw(dt){if(CTX.lost())return;WALK.restore();BT.begin(scene);drawN++;sh
   if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:P.pos||null});
   if(GD){drawTimed(dt);return;}
   // building fused props and far stand-ins a slice at a time: they take turns, so their costs never land in the same frame
-  FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();napTime();LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}
+  ROOM.look();FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();napTime();LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}
 // ?gfxdebug: how long each piece of per-frame work takes (test/gfx/owners.js reads __gfxT)
 function drawTimed(dt){const T=window.__gfxT||(window.__gfxT={n:0}),m=(k,f)=>{const a=performance.now();f();T[k]=(T[k]||0)+performance.now()-a;};T.n++;
-  m('fuse',()=>FU.update(camera,drawN&1));m('matrices',()=>WALK.step());m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>{if(!(drawN&1))BC.lod();});m('crowdCull',crowdCull);m('blobs',()=>{updateBlobs();napTime();});m('lights',()=>{LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());});if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>{try{composer.render(dt);}finally{WALK.done();}});}
+  m('fuse',()=>FU.update(camera,drawN&1));m('matrices',()=>{ROOM.look();WALK.step();});m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>{if(!(drawN&1))BC.lod();});m('crowdCull',crowdCull);m('blobs',()=>{updateBlobs();napTime();});m('lights',()=>{LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());});if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>{try{composer.render(dt);}finally{WALK.done();}});}
 // ================= the Moon (moon.js): the saucer at the Landing Site flies Phoenix there, a rocket flies Phoenix home =================
 let moonC=null,UFO_SITE=null;
 function moonCtx(){if(moonC)return moonC;
@@ -5531,7 +5547,7 @@ async function boot(data){
   LOOKS.applyQuality(settings.gfx); // before anything is built: tents, camps and soft edges ask for the level as they are made
   const LS=window.__loading||{set(){return Promise.resolve();},finish(){return Promise.resolve();},fail(){}};
   BT.init({renderer,scene,fxUniforms,uni:FU.uni,low:settings.gfx==='low'});if(BT.multi())FU.bypass(true);/* gfx/batch.js draws the loose parts in one call each frame: merging props as well only costs memory and hitches */VFX.init({root:BT.root,camera,glowMap,fxUniforms,height:()=>renderer.domElement.height});if(FIRE)FIRE.start({root:BT.root});
-  WALK.init({scene,camera,sun,cull:CULL,changes:()=>umwN,umw(c){if(c.updateMatrixWorld!==_nativeUMW)c.updateMatrixWorld(false);else fastUMW(c,false);},umwAll:()=>fastUMW(scene,false),mover:o=>o.userData&&o.userData.char?2:vehicles.some(v=>v.g===o)?1:0});
+  WALK.init({scene,camera,sun,cull:CULL,room:ROOM,changes:()=>umwN,umw(c){if(c.updateMatrixWorld!==_nativeUMW)c.updateMatrixWorld(false);else fastUMW(c,false);},umwAll:()=>fastUMW(scene,false),mover:o=>o.userData&&o.userData.char?2:vehicles.some(v=>v.g===o)?1:0});
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');

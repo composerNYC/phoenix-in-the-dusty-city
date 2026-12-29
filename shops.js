@@ -9,6 +9,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
 import { OLD } from './gfx/look.js?v=5';
 import * as LF from './gfx/lightfield.js?v=4';
+import { share } from './gfx/share.js?v=1';
 import { slabs, turn, lantern, merge } from './gfx/placekit.js?v=2';
 
 const T = .3, DOOR = 1.5, DOOR_H = 3, FRONT_R = 245;   // wall, half door width, door height, the front wall's distance from the Man
@@ -94,7 +95,7 @@ export function build(ctx) {
     shell(s); (s.theme === 'blaster' ? blasterRoom : foodRoom)(s);
     for (const g of [s.big, s.small]) { g.position.copy(s.pos); g.rotation.y = s.rot; root.add(g); }
     const door = s.hd + T;
-    s.room = { shop: s, name: s.name, x: s.pos.x, z: s.pos.z, c: s.c, s: s.s, R: Math.hypot(s.hw, s.hd), wallH: s.H, peak: s.H + T + .6,
+    s.room = { shop: s, front: [s.hw, s.hd, s.H, s.hw, 3.1], name: s.name, x: s.pos.x, z: s.pos.z, c: s.c, s: s.s, R: Math.hypot(s.hw, s.hd), wallH: s.H, peak: s.H + T + .6,
       inside: (x, z, m) => Math.abs(x) < s.hw - m && Math.abs(z) < s.hd - m,
       // the camera may trail Phoenix out through the open door (low, under the awning), and stays out of the tall props
       cam: (x, z, m) => Math.abs(x) < DOOR - .3 && z > 0 && z < door + 8 || Math.abs(x) < s.hw - m && Math.abs(z) < s.hd - m && !s.blocks.some(b => (b[0] - x) ** 2 + (b[1] - z) ** 2 < (b[2] + .3) ** 2),
