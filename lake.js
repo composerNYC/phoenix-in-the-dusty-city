@@ -10,7 +10,7 @@
 // carWall(v, dt) for every other vehicle; flycar.js gets deepWater(p).
 // The ride protocol is the same as fort.js: P.ride = { big:true, update(dt,inp), prompt(), exit() }. Math.random only.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE, AIR, OLD } from './gfx/look.js?v=7';
+import { SAFE, AIR, OLD, MIRROR } from './gfx/look.js?v=7';
 import * as LF from './gfx/lightfield.js?v=6';
 import * as VFX from './gfx/vfx.js?v=7';
 import { bump } from './gfx/bumps.js?v=3';
@@ -163,9 +163,10 @@ function buildWater() {
     fxLFn: AIR.fxLFn, fxLFf: AIR.fxLFf, fxLFw: AIR.fxLFw, fxLFk: AIR.fxLFk,
     uL: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -1e4, 0)) }, uLC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) }, uLn: { value: 0 },
   });
+  MIRROR.lake = { cx: CX, cz: CZ, r: R0, out: R0 * 1.25 + 20 };
   const NL = lowGfx || q === 'medium' ? 4 : 8;
   Wmat = new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, fog: true, depthWrite: true, side: THREE.FrontSide,
+    uniforms: U, transparent: true, fog: true, depthWrite: true, side: THREE.FrontSide, ...(OLD ? {} : { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }),   // the usual blending, and in the alpha: this is a mirror (LOOKS.MIRROR)
     defines: { NL, LOW: lowGfx ? 1 : 0 },
     vertexShader: `${GLSL_WAVES}
 attribute float aE;varying vec3 vW,vN;varying float vFoam,vDepth,vE;
