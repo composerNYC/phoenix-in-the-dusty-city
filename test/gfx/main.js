@@ -32,21 +32,40 @@ const MEASURE = `new Promise(res=>{const g=__game,r=g.renderer,gl=r.getContext()
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 1440, height: 900, show: false, webPreferences: { backgroundThrottling: false, offscreen: true } });
   win.webContents.setFrameRate(60);
-  const errs = [], T0 = Date.now();
+  const errs = [], T0 = Date.now(), at = () => ((Date.now() - T0) / 1000).toFixed(1) + ' s';
+  // What went wrong, said once with how often and on which page. A lost graphics context makes every shader answer "failed", with an empty log:
+  // so the context's own events are listened for on each page, and messages after a loss are counted apart from those while the card was well.
+  const seen = new Map(), LOSS = []; let page = 0, lostNow = false, afterLoss = 0;
+  const wrong = msg => { if (lostNow) { afterLoss++; return; } errs.push(at() + ': ' + msg.slice(0, 600)); const k = msg.slice(0, 160), e = seen.get(k); if (e) { e.n++; e.pages.add(page); } else seen.set(k, { n: 1, first: at(), pages: new Set([page]), msg: msg.slice(0, 600) }); };
+  const totals = () => { const link = [...seen].filter(([k]) => /did not link|Shader Error|not compiled/i.test(k)).reduce((n, [, e]) => n + e.n, 0), all = [...seen.values()].reduce((n, e) => n + e.n, 0);
+    console.log('CONTEXT', LOSS.length ? LOSS.join(' | ') : 'never lost', afterLoss ? '| messages while it was lost: ' + afterLoss : ''); console.log('FAILED SHADERS with the context alive:', link, '| other warnings and errors:', all - link);
+    for (const e of seen.values()) console.log('ERROR x' + e.n, 'page ' + [...e.pages].join('+'), 'first at ' + e.first + ':', e.msg); };
+  const done = () => { totals(); app.quit(); };
+  app.on('child-process-gone', (_e, d) => { LOSS.push(d.type + ' process gone (' + d.reason + ') at ' + at()); }); win.webContents.on('render-process-gone', (_e, d) => { LOSS.push('page process gone (' + d.reason + ') at ' + at()); });
+  win.webContents.on('did-navigate', () => { page++; lostNow = false; });
+  win.webContents.on('dom-ready', () => { win.webContents.executeJavaScript(`for(const k of ['webglcontextlost','webglcontextrestored'])document.addEventListener(k,e=>console.log('CARD '+k.slice(12)+(e.target.id?' #'+e.target.id:' a small canvas')+' '+(performance.now()/1000).toFixed(1)+' s after the page began, '+(window.__game?'game up':'still loading')),true);0`).catch(() => {}); });
   // a page can log 'MARK name' and later 'MARK end frames': prints how much processor time the page and the graphics process used per frame in between
   let mk = null; const used = () => { const M = app.getAppMetrics(), id = [M.find(m => m.type === 'GPU').pid, win.webContents.getOSProcessId()]; return id.map(p => { const t = require('child_process').execFileSync('ps', ['-o', 'time=', '-p', String(p)], { encoding: 'utf8' }).trim().split(':').map(Number); return t.reduce((a, b) => a * 60 + b, 0) * 1000; }); };
   const mark = msg => { const u = used(), a = msg.split(' '); if (a[1] !== 'end') { mk = [msg.slice(5), u]; return; } const n = +a[2]; console.log('CPU per frame:', mk[0], '| graphics process', ((u[0] - mk[1][0]) / n).toFixed(1), 'ms | page', ((u[1] - mk[1][1]) / n).toFixed(1), 'ms', a.slice(3).join(' ')); };
-  win.webContents.on('console-message', (_e, level, msg) => { if (/^MARK/.test(msg)) mark(msg); if (level >= 2 && !/Security|ERROR: Extension/.test(msg)) errs.push(((Date.now() - T0) / 1000).toFixed(1) + ' s: ' + msg.slice(0, 600)); });
+  win.webContents.on('console-message', (_e, level, msg) => { if (/^MARK/.test(msg)) mark(msg);
+    if (/^CARD /.test(msg)) { const m = msg.slice(5); LOSS.push('page ' + page + ' ' + m); console.log('CARD page ' + page, m); if (/#game/.test(m)) lostNow = /^lost/.test(m); return; }
+    if (level >= 2 && !/Security|ERROR: Extension|^graphics context (lost|restored)/.test(msg)) wrong(msg); });
   if (process.env.INJECT) { await win.loadURL('about:blank'); if (!win.webContents.debugger.isAttached()) win.webContents.debugger.attach(); await win.webContents.debugger.sendCommand('Page.enable'); await win.webContents.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, process.env.INJECT), 'utf8') }); }
   // PIN=1: the same picture every run. Math.random is seeded before the game loads and art cars and other vehicles are held where they spawned, so two builds can be compared.
   if (process.env.PIN) { await win.loadURL('about:blank'); if (!win.webContents.debugger.isAttached()) win.webContents.debugger.attach(); await win.webContents.debugger.sendCommand('Page.enable'); await win.webContents.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{let a=${+process.env.PIN * 7919 | 0};Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})()` }); }
-  await win.loadURL(`http://127.0.0.1:${process.env.PORT||8792}/index.html${process.env.QUERY||''}`);
-  const js = s => win.webContents.executeJavaScript(s).catch(e => 'ERR ' + e.message);
-  for (let i = 0; i < 60; i++) { if (await js('!!window.__game')) break; await sleep(1000); }
+  const ROOT = `http://127.0.0.1:${process.env.PORT || 8792}/`, URL0 = ROOT + 'index.html' + (process.env.QUERY || ''), js = s => win.webContents.executeJavaScript(s).catch(e => 'ERR ' + e.message);
+  // the game is up when its start button works: __game alone is there long before the shaders are
+  const up = async () => { for (let i = 0; i < 120; i++) { if (await js(`!!window.__game&&!!document.querySelector('#go')&&!document.querySelector('#go').disabled`) === true) return true; await sleep(1000); } console.log('NOT READY after 120 s'); return false; };
+  const FRESH = `localStorage.clear();localStorage.setItem('phoenix-dusty-city-intro-seen','1');${process.env.BOOT ? `localStorage.setItem('phoenix-dusty-city-settings-v1',JSON.stringify({gfx:'${process.env.BOOT}'}))` : ''}`;   // BOOT=low: the city is built at that level, as for a player who chose it earlier (GFX= only switches to a level once the game is up)
+  // One start is enough: the settings are written on a small page of the same address first. TWICE=1 (and BATCH=ui) starts the game a second
+  // time over the first, as a player's reload does; the first start is always let finish, because a page that goes in the middle of it takes its shaders along.
+  const twice = batch === 'ui' || process.env.TWICE;
+  if (!twice) { await win.loadURL(ROOT + 'test/gfx/package.json'); await js(FRESH); }
+  page = 0; await win.loadURL(URL0);
   const shot = async name => { const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(OUT, name + '.png'), img.resize({ width: 1152 }).toPNG()); };
+  await up();
   if (batch === 'ui') { await sleep(1500); await shot('ui-00-title'); }
-  await js(`localStorage.clear();localStorage.setItem('phoenix-dusty-city-intro-seen','1')`); await win.webContents.reload(); await sleep(4000);
-  for (let i = 0; i < 60 && !(await js('!!window.__game')); i++) await sleep(1000);
+  if (twice) { await js(FRESH); win.webContents.reload(); await sleep(4000); await up(); }
   if (batch === 'ui') { await sleep(1500); await shot('ui-01-start'); }
   for (let i = 0; i < 30; i++) { if (await js(`(()=>{if(!__game.state.started)__game.startGame(false);return __game.state.started})()`) === true) break; await sleep(1000); }
   if (process.env.PIN) await js(`(()=>{const g=__game,L=g.vehicles.map(v=>[v,v.g.position.clone(),v.heading]);const hold=()=>{for(const [v,p,h] of L){if(v.driven||v===g.P.vehicle||!v.g.parent)continue;v.g.position.copy(p);v.heading=h;v.speed=0;}requestAnimationFrame(hold);};requestAnimationFrame(hold);})()`);
@@ -60,8 +79,9 @@ app.whenReady().then(async () => {
     for (let i = 0; i < +process.env.RESIZE; i++) { await js(`__game.fixPR(${i & 1 ? 1.5 : 1});0`); await sleep(130); } await sleep(500); win.webContents.off('paint', on);
     console.log('RESIZE', JSON.stringify({ pictures: n, dark, darkAfterError: after, darkest: +low.toFixed(1), errors: errs.length - e0 })); app.quit(); return; }
   if (process.env.EVAL_FILE) {   // one script, or several with commas between them
-    for (const f of process.env.EVAL_FILE.split(',')) { const r = await js(fs.readFileSync(path.join(__dirname, f), 'utf8')); console.log('RESULT', f, typeof r === 'string' ? r : JSON.stringify(r, null, 1)); console.log('GPU MEMORY after', f, mem()); }
-    console.log('ERRORS', JSON.stringify(errs.slice(0, 40))); app.quit(); return; }
+    for (const f of process.env.EVAL_FILE.split(',')) { if (/^sleep:/.test(f)) { await sleep(+f.slice(6) * 1000); continue; } if (/^shot:/.test(f)) { await shot(f.slice(5)); continue; }   // sleep:70 waits, shot:name saves a picture: for what goes on over a reload
+      const r = await js(fs.readFileSync(path.join(__dirname, f), 'utf8')); console.log('RESULT', f, typeof r === 'string' ? r : JSON.stringify(r, null, 1)); console.log('GPU MEMORY after', f, mem()); }
+    done(); return; }
   const prep = (s, time) => `(()=>{if(!document.querySelector('#modal').hidden)document.querySelector('#mbtn').click();const g=__game,S=g.state;g.clearAir();S.landed=true;if(S.quest===0)S.quest=1;g.setWanted&&g.setWanted(0);${s.setup || ''};S.time=${time};S.nextStorm=S.time+50;S.nextRain=S.time+50;S.dust=0;S.dustTarget=0;S.rain=0;S.rainTarget=0;g.cam(${s.cam || '0,.25,9'});return 'ok'})()`;
   if (batch === 'ui') {
     const s = VIEWS.find(v => v.name === 'camp-home');
@@ -72,7 +92,7 @@ app.whenReady().then(async () => {
     await js(`__game.openPhone()`); await sleep(1200); await shot('ui-05-phone');
     await js(`document.querySelector('#phone').hidden=true;__game.state.paused=false;`); await sleep(300);
     await js(`__game.openPause()`); await sleep(1000); await shot('ui-06-pause');
-    console.log('ERRORS', JSON.stringify(errs.slice(0, 40))); app.quit(); return;
+    done(); return;
   }
   const AT = /@/.test(process.env.ONLY || '');
   for (const tod0 of AT ? [TODS[0]] : TODS) {
@@ -120,6 +140,5 @@ app.whenReady().then(async () => {
     console.log('ROW', JSON.stringify(Object.assign({ view: s.name, tod, ok: r, gpuMem: mem() }, m)));
   }
   }
-  console.log('ERRORS', JSON.stringify(errs.slice(0, 40)));
-  app.quit();
+  done();
 });
