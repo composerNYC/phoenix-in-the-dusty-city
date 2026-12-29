@@ -736,7 +736,7 @@ function tentSize(kind){
   if(kind==='moroccan'){const hw=R(3,3.5),hd=R(2.5,2.9);return{opts:{hw,hd},along:hw,R:Math.hypot(hw,hd)};}
   const r=kind==='bell'?R(3.1,3.8):kind==='yurt'?R(3.4,4.2):R(3,3.5);return{opts:{R:r},along:r+(kind==='bell'?1:0),R:r+(kind==='bell'?1:0)};
 }
-function burnBarrel(){const g=new THREE.Group();g.add(GX.KIT&&GX.KIT.make('barrel')||M(G.cyl,mat(0x5a3a28,{roughness:.8,metalness:.4}),.45,.95,.45,0,.48,0),M(G.cone6,neon(0xff6b35,.9),.32,.55,.32,0,1.15,0),M(G.cone6,neon(0xffd23f,.7),.18,.4,.18,.06,1.25,.04));return{g,obs:[[0,0,.55]]};}
+function burnBarrel(){const g=new THREE.Group();g.add(GX.KIT&&GX.KIT.make('barrel')||M(G.cyl,mat(0x5a3a28,{roughness:.8,metalness:.4}),.45,.95,.45,0,.48,0));if(!FIRE)/* the new flames: FIRE.torch */g.add(M(G.cone6,neon(0xff6b35,.9),.32,.55,.32,0,1.15,0),M(G.cone6,neon(0xffd23f,.7),.18,.4,.18,.06,1.25,.04));return{g,obs:[[0,0,.55]]};}
 function walkInSign(tex){const g=new THREE.Group();const pm=mat(0x5b4632);g.add(M(G.box,pm,.2,4,.2,-2.6,2,0),M(G.box,pm,.2,4,.2,2.6,2,0));const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));sg.position.y=3.6;g.add(sg);return{g,obs:[[-2.6,0,.3],[2.6,0,.3]]};}
 function buildWalkIn(){
   if(!TENTMOD)return;
@@ -761,7 +761,7 @@ function buildWalkIn(){
         if(rnd()<.12){ // an empty spot: a communal shade, a burn barrel or a little lounge
           const q=rnd();
           if(q<.45){const sh=shade(R(5,6.5),R(4,5));place(sh,p.x,p.z,-h/12*TAU+R(-.1,.1));}
-          else if(q<.75){const b=burnBarrel();if(FIRE){b.g.remove(b.g.children[2],b.g.children[1]);b.g.add(M(G.cyl,neon(0xff5a1f,1),.4,.03,.4,0,.93,0));FIRE.torch({x:p.x,y:.92,z:p.z},1.05,.58);}place(b,p.x,p.z,0,null,'small');}
+          else if(q<.75){const b=burnBarrel();if(FIRE)FIRE.torch({x:p.x,y:.92,z:p.z},1.05,.58);place(b,p.x,p.z,0,null,'small');}
           else if(PR&&PR.buildCampDecor){const d=PR.buildCampDecor(pick(['couch','lounge','rug','bikepile']),Math.floor(rnd()*1e6));place({g:d.g,obs:d.obs||[]},p.x,p.z,(dir<0?Math.atan2(-p.x,-p.z):Math.atan2(p.x,p.z))+R(-.3,.3),null,'small');}
           continue;
         }
@@ -1257,9 +1257,8 @@ function buildPickups(){
 function respot(pk){let p;const r=rnd();if(r<.55)p=clockPos(R(2,10),pick(STREETS)[1]+R(-3,3));else if(r<.7)p=clockPos(R(5.8,7.2),R(440,470));else p=stadFree(clockPos(R(0,12),R(40,240)));collide(p,.8);p.y=1.1;pk.g.position.copy(p);pk.g.visible=true;pk.active=true;}
 
 // ================= particles =================
-// seam: FIRE.fire() gives a whole new fire {intensity, alive, update(dt)}; FIRE.points(kind, points, ctx) may swap how a particle set is drawn (its arrays keep being filled here)
+// seam: FIRE.fire() gives a whole new fire {intensity, alive, update(dt)}
 const FIRE=LOOKS.OLD?null:GX.FIRE; // the new effects (gfx/fire.js, gfx/vfx.js, gfx/weather.js); null = the round dots of before
-const fxPts=(k,p)=>GX.FIRE&&GX.FIRE.points&&GX.FIRE.points(k,p,{THREE,scene,camera,glowMap,VFX})||p;
 // clouds of particles with nothing alive in them, or faded out, are not drawn and their numbers not sent to the graphics card
 const clouds=[];const nap=(pts,life)=>{clouds.push([pts,life]);return pts;};
 function napTime(){for(const [p,L] of clouds){let on=false;if(L){for(let i=0;i<L.length;i++)if(L[i]>0){on=true;break;}}else on=p.material.opacity>.002;p.visible=on;}}
@@ -1309,17 +1308,17 @@ const FW=1800;const fwPos=new Float32Array(FW*3),fwCol=new Float32Array(FW*3),fw
 function buildParticles(){
   manFire=makeFire(0,0,13,70,1300);templeFire=makeFire(TEMPLE.x,TEMPLE.z,15,55,1100,1);
   manSmoke=makeSmoke(0,0,9,30,700);templeSmoke=makeSmoke(TEMPLE.x,TEMPLE.z,10,24,600,1);
-  fwGeo=new THREE.BufferGeometry();fwGeo.setAttribute('position',new THREE.BufferAttribute(fwPos,3));fwGeo.setAttribute('color',new THREE.BufferAttribute(fwCol,3));
-  fireworks=new THREE.Points(fwGeo,new THREE.PointsMaterial({size:2.4,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));fireworks.frustumCulled=false;scene.add(nap(fireworks,fwLife));
+  if(!FIRE){fwGeo=new THREE.BufferGeometry();fwGeo.setAttribute('position',new THREE.BufferAttribute(fwPos,3));fwGeo.setAttribute('color',new THREE.BufferAttribute(fwCol,3));
+  fireworks=new THREE.Points(fwGeo,new THREE.PointsMaterial({size:2.4,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));fireworks.frustumCulled=false;scene.add(nap(fireworks,fwLife));}
   dustPos=new Float32Array(DUSTN*3);for(let i=0;i<DUSTN*3;i++)dustPos[i]=R(-45,45);
   dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
   dustPts=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xd8c39c,size:.6,map:glowMap,transparent:true,opacity:0,depthWrite:false}));dustPts.frustumCulled=false;scene.add(dustPts);
 }
-// Fireworks open together: the sky lights up 3 times a second at most, once with Reduce flashing, and every burst swells in over a tenth of a second (SAFE).
+// Fireworks open together: the sky lights up twice a second at most, once with Reduce flashing, and every burst swells in over a tenth of a second (SAFE).
 // Bursts asked for in between wait for the next opening, so a barrage becomes a few big blooms. stream: a fuse or a fountain, one steady light, goes straight through
 const fwWait=[];let fwGap=0;
 function burst(x,y,z,color,stream){if(stream||fwWait.length<14)fwWait.push([x,y,z,color,!!stream]);if(stream||(fwGap<=0&&fwWait.length===1))openBursts(!!stream);}
-function openBursts(stream){let n=0;for(let i=0;i<fwWait.length;i++){const w=fwWait[i];if(w[4]!==stream)continue;fwWait.splice(i--,1);openBurst(...w,n++<2);}if(!stream&&n)fwGap=1/LOOKS.SAFE.hz(3);}
+function openBursts(stream){let n=0;for(let i=0;i<fwWait.length;i++){const w=fwWait[i];if(w[4]!==stream)continue;fwWait.splice(i--,1);openBurst(...w,n++<2);}if(!stream&&n)fwGap=1/LOOKS.SAFE.hz(2);}
 let skyFlash=null,skyFlashHit=0;const skySwell={};
 function openBurst(x,y,z,color,stream,loud){
   if(FIRE){const c=new THREE.Color(color).multiplyScalar(1.25*LOOKS.SAFE.amount(1));if(stream){for(let k=0;k<22;k++)VFX.spark(x,y,z,Math.random()*8-4,Math.random()*9+2,Math.random()*8-4,.5+Math.random()*.7,c,2,.16);return;}
@@ -1900,12 +1899,12 @@ function cycleRadio(){
 const POOF_N=1200;const poofPos=new Float32Array(POOF_N*3),poofVel=new Float32Array(POOF_N*3),poofLife=new Float32Array(POOF_N),poofCol=new Float32Array(POOF_N*3);let poofCursor=0,poofGeo,poofLight,poofHit=0,poofK=1;const poofGlow={};
 function initPoofs(){
   poofGeo=new THREE.BufferGeometry();poofGeo.setAttribute('position',new THREE.BufferAttribute(poofPos,3));poofGeo.setAttribute('color',new THREE.BufferAttribute(poofCol,3));
-  const pts=new THREE.Points(poofGeo,new THREE.PointsMaterial({size:1.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(nap(fxPts('poofs',pts),poofLife));
+  const pts=new THREE.Points(poofGeo,new THREE.PointsMaterial({size:1.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;if(!FIRE)scene.add(nap(pts,poofLife));
   poofLight=lamp(0xff8a2a,0,0,2);scene.add(poofLight);
 }
 const _pp=new THREE.Vector3();
 function poof(v){
-  if(!v.poofers)return;const now=performance.now();if(v.lastPoof&&now-v.lastPoof<1050/LOOKS.SAFE.hz(3))return;v.lastPoof=now;
+  if(!v.poofers)return;const now=performance.now();if(v.lastPoof&&now-v.lastPoof<1150/LOOKS.SAFE.hz(2))return;v.lastPoof=now;
   for(const p of v.poofers){
     _pp.set(p[0],p[1],p[2]);v.g.localToWorld(_pp);
     if(FIRE)FIRE.breath(_pp.x,_pp.y,_pp.z,1);else for(let k=0;k<70;k++){const i=poofCursor;poofCursor=(poofCursor+1)%POOF_N;poofPos[i*3]=_pp.x;poofPos[i*3+1]=_pp.y;poofPos[i*3+2]=_pp.z;poofVel[i*3]=R(-1.5,1.5);poofVel[i*3+1]=R(12,24);poofVel[i*3+2]=R(-1.5,1.5);poofLife[i]=R(.55,.95);}
@@ -2350,10 +2349,10 @@ const devils=[];
 function buildDevils(){
   for(let k=0;k<3;k++){
     const N=600,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const t=rnd(),a=rnd()*TAU,r=.4+t*t*7+R(-.3,.3);pos[i*3]=Math.cos(a)*r;pos[i*3+1]=t*38;pos[i*3+2]=Math.sin(a)*r;}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-    const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0xcbb38c,size:1.3,map:glowMap,transparent:true,opacity:.45,depthWrite:false}));
-    const g=new THREE.Group();g.add(pts);g.visible=false;scene.add(g);
-    devils.push({g,pts,life:0,next:R(20,120),dir:R(0,TAU),hit:0});if(FIRE){const d=devils[devils.length-1];d.fun=SKYW.funnel();g.add(d.fun.mesh);pts.visible=false;}
+    const g=new THREE.Group();let pts=null,fun=null;g.visible=false;scene.add(g);
+    if(FIRE)g.add((fun=SKYW.funnel()).mesh); // the numbers above are drawn all the same: the seeded world counts on them
+    else{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));g.add(pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0xcbb38c,size:1.3,map:glowMap,transparent:true,opacity:.45,depthWrite:false})));}
+    devils.push({g,pts,fun,life:0,next:R(20,120),dir:R(0,TAU),hit:0});
   }
 }
 function updateDevils(dt){
@@ -2363,27 +2362,28 @@ function updateDevils(dt){
     d.life-=dt;const grow=Math.min(1,d.life/4,(70-d.life)/4+.2);d.g.scale.setScalar(clamp(grow,.1,1));
     d.dir+=R(-.6,.6)*dt;d.g.position.x+=Math.sin(d.dir)*5*dt;d.g.position.z+=Math.cos(d.dir)*5*dt;
     if(d.fun){d.fun.tick(dt,d.g.position.x,d.g.position.z,clamp(grow,.1,1),camera.position);d.g.scale.setScalar(1);}
-    d.pts.rotation.y+=dt*4;d.g.rotation.z=Math.sin(performance.now()*.0013)*.08;
+    if(d.pts)d.pts.rotation.y+=dt*4;d.g.rotation.z=Math.sin(performance.now()*.0013)*.08;
     const dd=d2(d.g.position,f);if(dd<6){d.hit+=dt;if(d.hit>.1&&!d.told){d.told=true;toast('Caught in a dust devil! Spit out the playa and keep moving.');}}else if(d.told&&dd>14){d.told=false;d.hit=0;} // one toast per hit
   }
 }
-const PUFF_N=500;const puffPos=new Float32Array(PUFF_N*3),puffA=new Float32Array(PUFF_N),puffS=new Float32Array(PUFF_N),puffLife=new Float32Array(PUFF_N),puffVel=new Float32Array(PUFF_N*3);let puffCursor=0,puffGeo,puffMat,puffTimer=0,stepPuff=0;
-function initPuffs(){
+const PUFF_N=500;const puffPos=new Float32Array(PUFF_N*3),puffA=new Float32Array(PUFF_N),puffS=new Float32Array(PUFF_N),puffLife=new Float32Array(PUFF_N),puffVel=new Float32Array(PUFF_N*3);let puffCursor=0,puffGeo,puffMat,puffTimer=0,stepDust=0;
+function initPuffs(){if(FIRE)return; // gfx/vfx.js
   puffGeo=new THREE.BufferGeometry();puffGeo.setAttribute('position',new THREE.BufferAttribute(puffPos,3));puffGeo.setAttribute('alpha',new THREE.BufferAttribute(puffA,1));puffGeo.setAttribute('size',new THREE.BufferAttribute(puffS,1));
   puffMat=new THREE.ShaderMaterial({uniforms:{map:{value:glowMap},col:{value:new THREE.Color(0xcdb894)},scale:{value:600}},transparent:true,depthWrite:false,
     vertexShader:'attribute float alpha;attribute float size;uniform float scale;varying float vA;void main(){vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*scale/max(.5,-mv.z);gl_Position=projectionMatrix*mv;}',
     fragmentShader:'uniform sampler2D map;uniform vec3 col;varying float vA;void main(){float a=texture2D(map,gl_PointCoord).a*vA;if(a<.01)discard;gl_FragColor=vec4(col,a);}'});
-  const pts=new THREE.Points(puffGeo,puffMat);pts.frustumCulled=false;scene.add(nap(fxPts('puffs',pts),puffLife));
+  const pts=new THREE.Points(puffGeo,puffMat);pts.frustumCulled=false;scene.add(nap(pts,puffLife));
 }
 function emitPuff(x,z,size,alpha,back){if(FIRE){const r=Math.random,b=back||0;VFX.puff({x:x+r()*.6-.3,y:size*.2,z:z+r()*.6-.3,vx:r()*1.6-.8+(b?b.x:0),vy:.25+r()*.55+size*.12,vz:r()*1.6-.8+(b?b.z:0),size:size*.95,to:size*(2.5+r()*.9),life:1.05+size*.45+r()*.5,a:Math.min(.8,alpha*1.9)});return;}
   const i=puffCursor;puffCursor=(puffCursor+1)%PUFF_N;puffPos[i*3]=x+R(-.3,.3);puffPos[i*3+1]=.2;puffPos[i*3+2]=z+R(-.3,.3);puffVel[i*3]=R(-.4,.4)+.6;puffVel[i*3+1]=R(.2,.6);puffVel[i*3+2]=R(-.4,.4)+.2;puffLife[i]=1;puffS[i]=size;puffA[i]=alpha;}
 function updatePuffs(dt){
   puffTimer-=dt;
-  if(puffTimer<=0){puffTimer=.06;
-    const v=P.vehicle;
-    if(v&&Math.abs(v.speed)>2){const bx=-Math.sin(v.heading),bz=-Math.cos(v.heading);if(v.kind==='art'){for(const sx of[-1,1]){const px=Math.cos(v.heading)*sx*2.2,pz=-Math.sin(v.heading)*sx*2.2;emitPuff(v.pos.x+bx*4+px,v.pos.z+bz*4+pz,1.4+Math.abs(v.speed)*.08,.32);}}else emitPuff(v.pos.x+bx*.6,v.pos.z+bz*.6,.6+Math.abs(v.speed)*.04,.28);}
+  if(puffTimer<=0){puffTimer=Math.max(0,puffTimer+.06); // the rest is carried over, so the rate is the same at every frame rate
+    const v=P.vehicle,inn=TENTS.light>.5; // no dust on a floor
+    stepDust-=.06;
+    if(inn);else if(v&&Math.abs(v.speed)>2){const bx=-Math.sin(v.heading),bz=-Math.cos(v.heading);if(v.kind==='art'){for(const sx of[-1,1]){const px=Math.cos(v.heading)*sx*2.2,pz=-Math.sin(v.heading)*sx*2.2;emitPuff(v.pos.x+bx*4+px,v.pos.z+bz*4+pz,1.4+Math.abs(v.speed)*.08,.32);}}else emitPuff(v.pos.x+bx*.6,v.pos.z+bz*.6,.6+Math.abs(v.speed)*.04,FIRE?.4:.28);}
     else if(!v&&P.onGround&&Math.hypot(P.vel.x,P.vel.z)>5.5)emitPuff(P.pos.x,P.pos.z,.55,.22);
-    else if(FIRE&&!v&&P.onGround&&P.pos.y<.3&&Math.hypot(P.vel.x,P.vel.z)>1.5&&--stepPuff<0){stepPuff=5;emitPuff(P.pos.x,P.pos.z,.34,.20);} // a small puff at every step
+    else if(FIRE&&!v&&P.onGround&&P.pos.y<.3&&Math.hypot(P.vel.x,P.vel.z)>1.5&&stepDust<=0){stepDust=.36;emitPuff(P.pos.x,P.pos.z,.34,.20);} // a small puff at every step
     for(const c of artCars)if(!c.driven&&c.speed>2&&d2(c.pos,focusPos())<80){const bx=-Math.sin(c.heading),bz=-Math.cos(c.heading);emitPuff(c.pos.x+bx*4,c.pos.z+bz*4,1.3,.22);}
     if(ranger.active&&ranger.speed>3){const bx=-Math.sin(ranger.heading),bz=-Math.cos(ranger.heading);emitPuff(ranger.pos.x+bx*2.5,ranger.pos.z+bz*2.5,1.6,.35);}
   }
@@ -3115,7 +3115,7 @@ function toggleFly(){
   for(let i=0;i<crowdN;i++){if((cX[i]-P.pos.x)**2+(cZ[i]-P.pos.z)**2<900)crowdCheer(i,3);}
 }
 const TR_N=700;const trPos=new Float32Array(TR_N*3),trCol=new Float32Array(TR_N*3),trLife=new Float32Array(TR_N),trVel=new Float32Array(TR_N*3);let trCur=0,trGeo=null;
-function initTrail(){trGeo=new THREE.BufferGeometry();trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3));trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3));const pts=new THREE.Points(trGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.45:.13,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(nap(fxPts('trail',pts),trLife));}
+function initTrail(){trGeo=new THREE.BufferGeometry();trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3));trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3));const pts=new THREE.Points(trGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.45:.13,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(nap(pts,trLife));}
 function emitTrail(x,y,z,k){if(FIRE){const r=Math.random;VFX.ember(x+r()*.5-.25,y+r()*.5-.25,z+r()*.5-.25,r()*1.2-.6,.3+r()*1.3,r()*1.2-.6,(.6+r()*.5)*k,.045+r()*.05);return;}if(!trGeo)return;const i=trCur;trCur=(trCur+1)%TR_N;trPos[i*3]=x+R(-.25,.25);trPos[i*3+1]=y+R(-.25,.25);trPos[i*3+2]=z+R(-.25,.25);trVel[i*3]=R(-.6,.6);trVel[i*3+1]=R(.2,1.4);trVel[i*3+2]=R(-.6,.6);trLife[i]=R(.5,.9)*k;}
 function updateTrail(dt){if(!trGeo||FIRE)return;for(let i=0;i<TR_N;i++){if(trLife[i]<=0){trCol[i*3]=trCol[i*3+1]=trCol[i*3+2]=0;continue;}trLife[i]-=dt;const l=Math.max(0,trLife[i]);for(let j=0;j<3;j++)trPos[i*3+j]+=trVel[i*3+j]*dt;trCol[i*3]=2.2*Math.min(1,l*2);trCol[i*3+1]=1.3*l*l;trCol[i*3+2]=.3*Math.max(0,l-.5);}trGeo.attributes.position.needsUpdate=true;trGeo.attributes.color.needsUpdate=true;}
 function updateFlight(dt,inp){
@@ -3378,7 +3378,7 @@ function initMotes(){
   const g=new THREE.BufferGeometry();for(let i=0;i<MOTE_N;i++){motePos[i*3]=R(-30,30);motePos[i*3+1]=R(0,14);motePos[i*3+2]=R(-30,30);moteV[i*3]=R(.2,.9);moteV[i*3+1]=R(-.08,.12);moteV[i*3+2]=R(-.2,.4);}
   g.setAttribute('position',new THREE.BufferAttribute(motePos,3));
   motes=new THREE.Points(g,new THREE.PointsMaterial({size:.07,map:glowMap,color:0xfff0d8,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
-  motes.frustumCulled=false;scene.add(motes=fxPts('motes',motes));
+  motes.frustumCulled=false;scene.add(motes);
 }
 function updateMotes(dt){
   if(!motes||!motes.visible)return;const c=camera.position;const t=performance.now()*.001;
@@ -3543,7 +3543,7 @@ async function loadWeapons(){try{WP=await import('./weapons.js?v=22');if(WP.init
 const W={sys:null,guns:{},gun:null,def:null,heat:0,over:false,aiming:false,zoom:1,shake:0,nextShot:0,beamOn:false,hitT:0,spin:0,
   // gun feel: kick = pitch still to recover, kickY = yaw still to recover, punch = view kick (looks only), gunKick/dip = gun model motion,
   // aimD = smoothed aim distance (gun pose only, shots use the exact aim point), zf/sf = smoothed zoom and speed FOV, ml = muzzle light
-  kick:0,kickY:0,burst:0,lastShot:-9,clock:0,seed:0,punch:0,gunKick:0,dip:0,aimD:-1,snap:true,gq:null,shT:0,zf:1,sf:0,ml:null,mlI:0,mlS:{},mlK:1,shotK:1,shotNow:false,hmT:0,
+  kick:0,kickY:0,burst:0,lastShot:-9,clock:0,seed:0,punch:0,gunKick:0,dip:0,aimD:-1,snap:true,gq:null,shT:0,sway:0,zf:1,sf:0,ml:null,mlI:0,mlS:{},mlK:1,shotK:1,shotNow:false,hmT:0,
   // reloadT = seconds of reload left (0 = not reloading), dryT = when the last 'out of ammo' click played
   reloadT:0,dryT:-9};
 const mouse={l:false,r:false};
@@ -4468,7 +4468,7 @@ function flareTexture(){const c=document.createElement('canvas');c.width=c.heigh
 function initFlares(){
   FL.pos=new Float32Array(FL.max*3);FL.col=new Float32Array(FL.max*3);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(FL.pos,3));geo.setAttribute('color',new THREE.BufferAttribute(FL.col,3));
-  FL.pts=new THREE.Points(geo,new THREE.PointsMaterial({size:LOOKS.OLD?5:2.3,map:flareTexture(),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));FL.pts.frustumCulled=false;FL.pts.renderOrder=5;scene.add(FL.pts=fxPts('flares',FL.pts));
+  FL.pts=new THREE.Points(geo,new THREE.PointsMaterial({size:LOOKS.OLD?5:2.3,map:flareTexture(),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));FL.pts.frustumCulled=false;FL.pts.renderOrder=5;scene.add(FL.pts);
   const add=(x,y,z,c,s)=>FL.static.push([x,y,z,new THREE.Color(c),s||1]);
   for(const l of lamps)add(l.pos.x,3.05,l.pos.z,0xffb35a,.6);
   for(const h of [12,3,9])for(let r=40;r<(h===12?170:ESP-6);r+=32){const p=clockPos(h+.06,r);add(p.x+Math.cos(-h/12*TAU)*.8,3.05,p.z-Math.sin(-h/12*TAU)*.8,0xffb35a,.6);}
@@ -4494,7 +4494,7 @@ function updateFlares(t){
 const skyFlares={list:[],t:2};
 const SF_N=1600;const sfPos=new Float32Array(SF_N*3),sfCol=new Float32Array(SF_N*3),sfLife=new Float32Array(SF_N),sfVel=new Float32Array(SF_N*3),sfBase=new Float32Array(SF_N*3);let sfCur=0,sfGeo=null;
 const FLARE_COLS=[0xff2a2a,0xff2fd6,0x39ff6a,0xffffff,0xffb020,0x46f1ff].map(c=>new THREE.Color(c));
-function initSkyFlares(){sfGeo=new THREE.BufferGeometry();sfGeo.setAttribute('position',new THREE.BufferAttribute(sfPos,3));sfGeo.setAttribute('color',new THREE.BufferAttribute(sfCol,3));const p=new THREE.Points(sfGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.9:.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(nap(fxPts('skyFlares',p),sfLife));}
+function initSkyFlares(){sfGeo=new THREE.BufferGeometry();sfGeo.setAttribute('position',new THREE.BufferAttribute(sfPos,3));sfGeo.setAttribute('color',new THREE.BufferAttribute(sfCol,3));const p=new THREE.Points(sfGeo,new THREE.PointsMaterial({size:LOOKS.OLD?.9:.5,map:glowMap,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(nap(p,sfLife));}
 function emitSpark(x,y,z,c,vy,life){if(FIRE){const r=Math.random;VFX.spark(x,y,z,r()*1.6-.8,vy+r()-.5,r()*1.6-.8,life,c,2,.10);return;}const i=sfCur;sfCur=(sfCur+1)%SF_N;sfPos[i*3]=x;sfPos[i*3+1]=y;sfPos[i*3+2]=z;sfVel[i*3]=R(-.8,.8);sfVel[i*3+1]=vy+R(-.5,.5);sfVel[i*3+2]=R(-.8,.8);sfLife[i]=life;sfBase[i*3]=c.r;sfBase[i*3+1]=c.g;sfBase[i*3+2]=c.b;}
 function launchFlare(){
   const f=focusPos();const a=R(0,TAU),r=R(40,320);let o=new THREE.Vector3(f.x+Math.cos(a)*r,1,f.z+Math.sin(a)*r);if(Math.hypot(o.x,o.z)>FENCE_IN-20)o=clockPos(R(2,10),R(260,440)).setY(1);
@@ -4768,10 +4768,10 @@ function updateRainbowTrail(dt){if(!rbGeo||rbAlive<=0)return;rbAlive-=dt;
   for(let i=0;i<RB_N;i++){if(rbLife[i]<=0)continue;rbLife[i]-=dt;const k=rbLife[i]<=0?0:Math.min(1,rbLife[i]/6)*.6;rbCol[i*3]=rbBase[i*3]*k;rbCol[i*3+1]=rbBase[i*3+1]*k;rbCol[i*3+2]=rbBase[i*3+2]*k;if(rbLife[i]<=0)rbPos[i*3+1]=-999;}
   rbGeo.attributes.position.needsUpdate=true;rbGeo.attributes.color.needsUpdate=true;}
 let tfT=0;
-function turboFlames(v,k){
-  if(!poofGeo)return;const K=turboOf(v),s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9,y=v.pos.y+Math.max(1,(v.deck||2)*.55);
+function turboFlames(v,k,dt){
+  const K=turboOf(v),s=Math.sin(v.heading),c=Math.cos(v.heading),back=v.r*.9,y=v.pos.y+Math.max(1,(v.deck||2)*.55);
   const n=Math.max(1,Math.round(K.flameN*k));
-  if(FIRE){tfT-=1;if(tfT<=0){tfT=2;for(const side of[-1,1]){const lx=side*K.flameX,a=Math.random()*.16-.08;_tb.set(v.pos.x-s*back+c*lx,y,v.pos.z-c*back-s*lx);FIRE.jet(_tb.x,_tb.y,_tb.z,-s+a,.02+Math.random()*.08,-c-a,11,(v.kind==='bike'?.75:1.5)*(.55+.45*k),.26+.12*k,1);VFX.ember(_tb.x,_tb.y,_tb.z,-s*9+Math.random()*2-1,Math.random()*2,-c*9+Math.random()*2-1,.5,.06);}}}
+  if(FIRE){tfT-=dt;if(tfT<=0){tfT=Math.max(0,tfT+1/30);for(const side of[-1,1]){const lx=side*K.flameX,a=Math.random()*.16-.08;_tb.set(v.pos.x-s*back+c*lx,y,v.pos.z-c*back-s*lx);FIRE.jet(_tb.x,_tb.y,_tb.z,-s+a,.02+Math.random()*.08,-c-a,11,(v.kind==='bike'?.75:1.5)*(.55+.45*k),.26+.12*k,1);VFX.ember(_tb.x,_tb.y,_tb.z,-s*9+Math.random()*2-1,Math.random()*2,-c*9+Math.random()*2-1,.5,.06);}}}
   else for(const side of[-1,1])for(let j=0;j<n;j++){
     const lx=side*K.flameX,i=poofCursor;poofCursor=(poofCursor+1)%POOF_N;
     _tb.set(v.pos.x-s*back+c*lx,y,v.pos.z-c*back-s*lx);
@@ -4796,7 +4796,7 @@ function artTurbo(v,dt,thr,steer,jumpEdge){
   if(T.ph==='charge'){
     v.speed=Math.min(K.speed,v.speed+40*dt);
     v.heading+=steer*v.turn*dt;
-    turboFlames(v,1);
+    turboFlames(v,1,dt);
     if(T.t>=K.charge){T.ph='air';T.t=0;T.vy=11;sfx.whoosh(0);sfx.boing();W.shake=Math.max(W.shake,bike?.4:.7);
       for(let a=0;a<14;a++){const q=a/14*TAU;emitPuff(v.pos.x+Math.sin(q)*K.ring*.8,v.pos.z+Math.cos(q)*K.ring*.8,bike?1.4:2.4,.4);}}
   }else{
@@ -4806,11 +4806,11 @@ function artTurbo(v,dt,thr,steer,jumpEdge){
     if(air){
       v.speed=lerp(v.speed,K.speed+(thr>0?K.up:thr<0?K.down:0),Math.min(1,dt*1.5));
       const tgt=K.alt+Math.sin(T.t*1.3)*1.2;T.vy=lerp(T.vy,clamp((tgt-(v.pos.y-gh))*1.1,-6,11),Math.min(1,dt*2.5));
-      turboFlames(v,1);
+      turboFlames(v,1,dt);
     }else{
       v.speed=lerp(v.speed,K.glide,Math.min(1,dt*.35));
       T.vy=lerp(T.vy,-K.sink,Math.min(1,dt*.8));
-      if(rnd()<.35)turboFlames(v,.4); // sputtering
+      if(rnd()<.35)turboFlames(v,.4,dt); // sputtering
     }
     // bike tricks: Space in the air spins the bike (0.7 s each, one every 0.8 s)
     if(bike){T.trickCd-=dt;
@@ -5126,8 +5126,8 @@ function updateBurns(dt){
   const t=state.time,f=focusPos();
   if(t>MB-.45&&t<MB+.05){fwTimer-=dt;if(fwTimer<=0){fwTimer=R(.12,.45);burst(R(-40,40),R(70,120),R(-40,40),pick([0xff4fa8,0x46f1ff,0xffd23f,0xb4ff39,0xffffff,0xff6b35]));}}
   crowd.visible=(t>MB-.8&&t<MB+2.5)||(t>TB-.4&&t<TB+1.5)||NB.party();
-  if(crowd.visible){const gas=NB.party(),at=gas||atMan()?MAN:TEMPLE;if(crowd.position.distanceTo(at)>1)crowd.position.copy(at);const near=d2(at,f)<200;if(near)for(let i=0;i<crowdPeople.length;i++){if((i+frameNo)%2)continue;animPerson(crowdPeople[i],gas||atMan()?'dance':'idle',dt*2,0);}}
-  manFire.intensity=t<MB?0:t<MB+.4?(t-MB)/.4:t<MB+2?lerp(1,.35,(t-MB-.4)/1.6):Math.max(.12,lerp(.35,.12,(t-MB-2)/3));
+  if(crowd.visible){const gas=NB.party(),at=gas||atMan()?MAN:TEMPLE;if(crowd.position.distanceTo(at)>1)crowd.position.copy(at);const near=d2(at,f)<200;if(near){const c=camera.position,x=c.x-crowd.position.x,z=c.z-crowd.position.z;for(let i=0;i<crowdPeople.length;i++){const p=crowdPeople[i],g=p.g.position,n=LOOKS.OLD||(g.x-x)**2+(g.z-z)**2<3600?2:4;if((i+frameNo)%n)continue;animPerson(p,gas||atMan()?'dance':'idle',dt*n,0);}}}   // past 60 m four pictures a step are enough
+  manFire.intensity=t<MB?0:t<MB+.4?(t-MB)/.4:t<MB+2?lerp(1,.35,(t-MB-.4)/1.6):t<MB+5?lerp(.35,.12,(t-MB-2)/3):Math.max(0,lerp(.12,0,(t-MB-5)/4)); // embers until morning, then nothing
   manFire.intensity=Math.max(manFire.intensity,NB.fire()); // Phoenix's gas-can burn (nightburn.js)
   if(t>=MB&&!state.manBurnt){state.manBurnt=true;toast('The Man is burning.');}
   if(t>=MB&&t<MB+.4&&d2(f,MAN)<170)state.sawMan=true;
@@ -5139,7 +5139,7 @@ function updateBurns(dt){
     for(let i=0;i<crowdN;i++)if(cX[i]*cX[i]+cZ[i]*cZ[i]<200*200)crowdCheer(i,6);if(d2(focusPos(),MAN)<250){toast('The Man falls! Seventy thousand people roar.');if(sfx.boom)sfx.boom();}}
   // the heat pushes walkers back; high above the fire nothing pushes, and lower down wings are only pushed sideways
   if(manFire.intensity>.25){const fp=focusPos();const dd=Math.hypot(fp.x,fp.z);if(dd<22&&!(P.vehicle&&P.vehicle.kind==='art')&&!(fp.y>25)){const k=22/Math.max(dd,.1);fp.x*=k;fp.z*=k;if(fp.y>0&&!P.flying&&!P.sky&&!FC.isUp(P.vehicle)&&!(P.vehicle&&P.vehicle.turbo)){fp.y=groundHeight(fp.x,fp.z);}if(!state.hotWarn||performance.now()-state.hotWarn>5000){state.hotWarn=performance.now();toast('Too hot! The heat pushes you back from the fire.');}}}
-  templeFire.intensity=t<TB?0:t<TB+.3?(t-TB)/.3:t<TB+1.6?1:Math.max(.1,lerp(1,.1,(t-TB-1.6)/2));
+  templeFire.intensity=t<TB?0:t<TB+.3?(t-TB)/.3:t<TB+1.6?1:t<TB+3.6?lerp(1,.1,(t-TB-1.6)/2):Math.max(0,lerp(.1,0,(t-TB-3.6)/4));
   if(t>=TB&&!state.templeBurnt){state.templeBurnt=true;toast('The Temple is burning. The crowd is silent.');}
   if(t>=TB&&t<TB+.4&&d2(f,TEMPLE)<160)state.sawTemple=true;
   if(t>=TB){const k=clamp((t-TB)/.6,0,1);templeWood.color.setHex(0xd8b37a).lerp(tmpC.setHex(0x1a120c),k);const c=clamp((t-TB-.9)/.3,0,1);temple.scale.y=1-c*.85;if(templeNeon)templeNeon.emissiveIntensity*=1-k;}
@@ -5149,7 +5149,8 @@ function updateBurns(dt){
 // rain streaks in a box around the camera (Math.random, so the seeded world generation is untouched)
 const RAIN_N=1400;let rainMesh=null,rainPos=null;
 function updateRain(dt){
-  if(FIRE){VFX.weather({rain:clamp(state.rain,0,1),sand:clamp(state.dust*1.2-.1,0,1)});SKYW.billows(dt,state.dust,camera.position);return;}
+  // under a roof it neither rains nor blows. It thins out over the third of a second in which the camera follows Phoenix through the door
+  if(FIRE){const q=clamp((TENTS.light-.15)/.6,0,1),o=1-q*q*(3-2*q);VFX.weather({rain:clamp(state.rain,0,1)*o,sand:clamp(state.dust*1.2-.1,0,1)*o});SKYW.billows(dt,state.dust*o,camera.position);return;}
   if(!rainMesh){if(state.rain<.02)return;rainPos=new Float32Array(RAIN_N*6);for(let i=0;i<RAIN_N;i++){const x=Math.random()*70-35,y=Math.random()*40,z=Math.random()*70-35;rainPos.set([x,y,z,x-.25,y-1.8,z-.08],i*6);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(rainPos,3));rainMesh=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xbfd8ff,transparent:true,opacity:0,depthWrite:false}));rainMesh.frustumCulled=false;scene.add(rainMesh);}
   rainMesh.visible=state.rain>.02;if(!rainMesh.visible)return;rainMesh.material.opacity=.7*state.rain;
@@ -5214,8 +5215,10 @@ function updateCamera(dt,cinematic){
   // looking through the scope: the camera sits just in front of Phoenix's eye and looks straight down the aim
   if(SC.k>0){const k=SC.k*SC.k*(3-2*SC.k);_eye.set(f.x-ux*.8+Math.cos(camYaw)*.25,f.y+1.8-uy*.3,f.z-uz*.8-Math.sin(camYaw)*.25);camera.position.lerp(_eye,k>.98?1:k);_eye.set(camera.position.x-ux*dd,camera.position.y-uy*dd,camera.position.z-uz*dd);_v.lerp(_eye,k);}
   camera.lookAt(_v);camAimQ.copy(camera.quaternion);
-  // shake: smooth wobble that fades, plus an upward punch per shot (looks only; aim uses camAimQ)
-  if(W.shake>0||W.punch>1e-4){W.shT+=dt;const a=W.shake*.012,t=W.shT;camera.rotateX(W.punch+a*(Math.sin(t*41)*.6+Math.sin(t*67+1.3)*.4));camera.rotateY(a*(Math.sin(t*37+2.1)*.6+Math.sin(t*59+.4)*.4));}
+  // shake: a fine tremble that fades, plus an upward punch per shot (looks only; aim uses camAimQ). A trembling picture flickers wherever
+  // something bright has an edge, so the tremble stays under a third of a degree and what is stronger becomes a slow sway (SAFE)
+  if(W.shake>0||W.punch>1e-4||W.sway>1e-3){W.shT+=dt;const s=LOOKS.SAFE.amount(W.shake),f=Math.min(s,.4),a=f*.012,t=W.shT,w=TAU*LOOKS.SAFE.hz(1.1);W.sway+=(s-f-W.sway)*(1-Math.exp(-dt*6));const b=W.sway*.011;
+    camera.rotateX(W.punch+a*(Math.sin(t*41)*.6+Math.sin(t*67+1.3)*.4)+b*Math.sin(t*w));camera.rotateY(a*(Math.sin(t*37+2.1)*.6+Math.sin(t*59+.4)*.4)+b*Math.sin(t*w*.77+2.1));}
   const spd=P.sky?P.sky.vel.length()*.5:P.flying?P.fv.length()*.6:v?Math.abs(v.speed):Math.hypot(P.vel.x,P.vel.z);
   // aim zoom (and the wider view inside a tent) eases in fast, about 0.15 s; the running FOV kick stays slow and soft
   W.zf+=((scoped()?(SC.k>.5?W.zoom:.8):W.aiming?W.zoom:inT?70/60:1)-W.zf)*Math.min(1,dt*(SC.k>.5?22:12));W.sf+=(clamp(spd/26,0,1)*12-W.sf)*Math.min(1,dt*3);

@@ -20,7 +20,7 @@ export function dome(me) {
   const u = { op: { value: 0 }, uT: VFX.CLOCK, uLow: V3(), uHigh: V3(), uSun: V3(), uSunC: V3() };
   me.material = own({ side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform sampler2D uNoise; uniform float op, uT; uniform vec3 uLow, uHigh, uSun, uSunC; varying vec3 vD;
-void main() { vec3 d = normalize( vD ); float y = max( d.y, 0. ), an = atan( d.x, d.z ) / 6.2832;
+void main() { vec3 d = normalize( vD ); float y = max( d.y, 0. ), an = atan( d.x, d.z + 1e-5 ) / 6.2832;
   float n = texture2D( uNoise, vec2( an * 2. - uT * .012, y * .55 - uT * .004 ) ).r * .6 + texture2D( uNoise, vec2( an * 1. - uT * .026, y * .9 + .4 ) ).a * .4;
   float up = smoothstep( .015, .75, y + ( n - .45 ) * .5 * smoothstep( .0, .12, y ) ); vec3 c = mix( uLow, uHigh, up );
   float s = max( dot( d, uSun ), 0. ); c += uSunC * ( pow( s, 7. ) * .30 + smoothstep( .9975, .9990, s ) * .30 ) * ( .7 + .6 * n );
@@ -42,12 +42,15 @@ void main() { float u = position.x, v = position.y, seed = iL * 3.7, h = ( 118. 
 const FFS = `uniform sampler2D uNoise; uniform float uT, uK; uniform vec3 uLit, uMid, uDark; uniform vec2 uL; varying vec4 vP; varying vec2 vW;
 #include <common>
 #include <fog_pars_fragment>
-float bil( vec2 p ) { float a = texture2D( uNoise, p ).r, b = texture2D( uNoise, p * 2.3 + .37 ).r; return 1. - abs( a * 2. - 1. ) * .9 - abs( b * 2. - 1. ) * .35; }
-void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 9. ) * .0020 + vec2( vP.w * .31, - uT * .006 ); float h = bil( p ), e = bil( p + uL * .022 );
-  float edge = vP.z + ( .55 - h ) * .34, a = ( 1. - smoothstep( .74, .92, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
-  float k = clamp( .48 + ( h - e ) * 2.2 + ( vP.z - .42 ) * 1.0, 0., 1. ); k = mix( k, smoothstep( .36, .64, k ), .35 );
+// heaps piled up like the clouds of a picture book: each is a round lump, the lower ones stand in front. -> which way it faces, how high it is, how high the pile is here (for the outline)
+vec4 heaps( vec2 p ) { vec2 g = floor( p ), f = p - g; float top = 0., all = 0.; vec2 n = vec2( 0. );
+  for ( int j = 1; j >= -1; j-- ) for ( int i = -1; i <= 1; i++ ) { vec2 o = vec2( float( i ), float( j ) ), q = g + o, r = fract( sin( vec2( dot( q, vec2( 127.1, 311.7 ) ), dot( q, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ), c = f - o - .5 - .20 * sin( r * 6.2832 + uT * .35 ); float R = .70 + .22 * r.x, H = 1. - dot( c, c ) / ( R * R ), s = smoothstep( .0, .16, H ); n = mix( n, c / R, s ); top = mix( top, max( H, 0. ), s ); all = max( all, H ); }   // row by row from the top down, so every lump covers the one behind it with a round edge
+  return vec4( n, top, all ); }
+void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 5. ); vec4 A = heaps( p / 62. + vP.w * 7.3 ), B = heaps( p / 26. + vP.w * 3.9 + 3.1 ); float h = A.z * .68 + B.z * .34; vec2 n = A.xy * .78 + B.xy * .30;
+  float edge = vP.z + ( .55 - A.w * .68 - B.w * .34 ) * .40, a = ( 1. - smoothstep( .80, .86, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
+  float k = clamp( .56 + dot( n, uL ) * .34 + n.y * .30 + ( vP.z - .45 ) * .45, 0., 1. ); k = smoothstep( .08, .92, k );
   if ( a < .04 ) discard;   // it writes depth, so the low clouds stay behind it
-  vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .06, .56, vP.z + ( h - .55 ) * .30 ); c = mix( c, uDark, foot * .95 );   // the dark band underneath
+  vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .02, .50, vP.z + ( h - .55 ) * .16 ); c = mix( c, uDark, foot * .72 );   // the dark band underneath
   c = mix( c, uMid, ( 1. - smoothstep( .0, .045, vP.z ) ) * .5 ); gl_FragColor = vec4( c, 1. );
   #include <fog_fragment>
   gl_FragColor.rgb = mix( c, gl_FragColor.rgb, .30 );   // it is the haze itself, so the haze in front of it hides little of it
@@ -62,7 +65,7 @@ export function front(dt, on, f, dust, root) {
     wall.name = 'storm front'; wall.frustumCulled = false; wall.renderOrder = .5; wall.raycast = () => { }; root.add(wall);
   }
   go -= dt * 82; const u = wall.material.uniforms, s = stormCol(), kd = .35 + .65 * E.day; wall.visible = true; u.uGo.value = go; u.uAt.value.set(f.x, 0, f.z); u.uK.value = clamp((go + 60) / 110, 0, 1) * clamp((640 - go) / 90, 0, 1);
-  const g = E.key; u.uLit.value.set(s.r * 1.06 * (.72 + .28 * g.r), s.g * 1.02 * (.72 + .28 * g.g), s.b * .96 * (.72 + .28 * g.b)); u.uMid.value.set(s.r * .70, s.g * .60, s.b * .56); u.uDark.value.set(s.r * .34 * kd + .01, s.g * .25 * kd, s.b * .27 * kd + .012);
+  const g = E.key; u.uLit.value.set(s.r * 1.06 * (.72 + .28 * g.r), s.g * 1.02 * (.72 + .28 * g.g), s.b * .96 * (.72 + .28 * g.b)); u.uMid.value.set(s.r * .74 * (.80 + .20 * g.r), s.g * .62 * (.80 + .20 * g.g), s.b * .60 * (.80 + .20 * g.b)); u.uDark.value.set(s.r * .34 * kd + .01, s.g * .25 * kd, s.b * .27 * kd + .012);
   u.uL.value.set(E.keyDir.x * -WZ + E.keyDir.z * WX, Math.max(.35, E.keyDir.y)).normalize();
   if (go < 260 && go > -40 && q().level > 0) for (let i = 0; i < 2; i++) { const w = R(-55, 55), d = go * .25 + R(4, 26); VFX.puff({ x: f.x - WX * d - WZ * w, y: R(.4, 3), z: f.z - WZ * d + WX * w, vx: WX * 30, vz: WZ * 30, vy: R(0, 2), size: R(2, 4), to: R(7, 11), life: R(1.2, 2), a: .34 }); }
   return clamp((150 - go) / 190, 0, 1);
@@ -86,7 +89,8 @@ void main() { float t = uv.y, a = uv.x * 6.28318, in_ = position.z, r = mix( .55
 const DFS = `uniform sampler2D uNoise; uniform float uT, uOp; uniform vec3 uLit, uDark; uniform float uSide; varying vec3 vP; varying float vK;
 #include <common>
 #include <fog_pars_fragment>
-void main() { float spin = uT * ( .75 - .35 * vP.y ); vec2 p = vec2( vP.x * .25 * 1. - spin * .25, vP.y * .42 - uT * .07 + vP.x * .25 ); p.x = fract( vP.x - spin ) ; float s = abs( p.x * 2. - 1. );
+void main() { float spin = uT * .62 - vP.y * ( 1.1 + .25 * sin( uT * .4 ) );   // a fixed twist. (A top that turns slower than the foot winds up for ever: after some minutes it was all thin stripes)
+  vec2 p = vec2( vP.x * .25 * 1. - spin * .25, vP.y * .42 - uT * .07 + vP.x * .25 ); p.x = fract( vP.x - spin ) ; float s = abs( p.x * 2. - 1. );
   float n = texture2D( uNoise, vec2( s * .16, vP.y * .50 - uT * .09 + s * .10 ) ).r * .65 + texture2D( uNoise, vec2( s * .30 + .4, vP.y * 1.1 - uT * .16 ) ).g * .35;
   float a = smoothstep( .30 + vP.y * .16, .62 + vP.y * .12, n ) * vK * uOp; if ( a < .005 ) discard; float k = smoothstep( -.35, .55, vP.z * uSide + ( n - .5 ) * 1.6 );
   gl_FragColor = vec4( mix( uDark, uLit, k ), 1. );

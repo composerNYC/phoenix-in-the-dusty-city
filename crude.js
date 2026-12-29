@@ -9,7 +9,7 @@
 // Uses Math.random only, so the seeded world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { lamp } from './gfx/lamps.js?v=4';
-import { OLD } from './gfx/look.js?v=5';
+import { OLD, SAFE } from './gfx/look.js?v=5';
 import { Shape, frame, on } from './gfx/shapes.js?v=2';
 import { M_, lantern } from './gfx/campkit.js?v=2';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
@@ -173,7 +173,7 @@ const P_FRAG_FIRE = `varying vec3 vC;varying float vA;void main(){vec2 q=gl_Poin
 const P_FRAG_SMOKE = `varying vec3 vC;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;float a=(1.-smoothstep(.15,1.,d))*vA;gl_FragColor=vec4(vC,a);}`;
 // the blast dome: only its rim shows (bright where you look along the surface), like the air itself bending
 const DOME_VERT = `varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
-const DOME_FRAG = `uniform vec3 uCol;uniform float uA;varying vec3 vN;varying vec3 vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));f=pow(f,4.);gl_FragColor=vec4(uCol*f*uA,1.);}`;
+const DOME_FRAG = `uniform vec3 uCol;uniform float uA;varying vec3 vN;varying vec3 vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));f=pow(f,4.)*smoothstep(15.,90.,length(vV));gl_FragColor=vec4(uCol*f*uA,1.);}`;   // it fades where it is close, so its wall never fills the picture as it goes by
 const B = { fire: null, smoke: null, pos: null, fc: null, fa: null, sc: null, sa: null, fs: null, ss: null, th: null, ph: null, rr: null, u: null, j: null, light: null, flash: null, shell: null, ring: null, ring2: null, dome: null, ringMat: null, ring2Mat: null, shellMat: null, flashMat: null, domeMat: null };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 function buildBlast() {
@@ -212,7 +212,7 @@ function erupt() {
   const p = C.pos, dd = d2(X.focusPos(), p);
   // the boom and the punch come with the shock front (or, past where it fades out, at the speed of sound)
   const delay = dd < SHOCK_MAX * .97 ? -SHOCK_K * Math.log(1 - dd / SHOCK_MAX) : -SHOCK_K * Math.log(.03) + (dd - SHOCK_MAX * .97) / 340;
-  C.blast = { t: 0, heard: false, x: p.x, z: p.z, delay, lastR: 0, punch: 0 };
+  C.blast = { t: 0, heard: false, x: p.x, z: p.z, delay, lastR: 0, punch: 0, want: 0 };
   for (const o of [B.fire, B.smoke]) o.visible = true;
   B.flash.visible = B.shell.visible = B.ring.visible = B.ring2.visible = B.dome.visible = true;
   drawBoard(-1); C.shown = -2;
@@ -238,25 +238,26 @@ const _fr = new THREE.Frustum(), _m4 = new THREE.Matrix4(), _sph = new THREE.Sph
 function updateBlast(dt) {
   const E = C.blast; if (!E) { setGrade(null, 0); return; }
   E.t += dt; const t = E.t, px = E.x, pz = E.z, f = X.focusPos(), dist = d2(f, C.pos);
-  const S = shockR(t), less = window.__reduceFlash === true, soft = less ? .25 : B.sh ? .7 : 1, rise = less ? 1.3 : B.sh ? .6 : .28;   // Reduce flashing: everything swells once, slowly, and the picture hardly shakes
+  const S = shockR(t), less = SAFE.reduced, soft = less ? .25 : B.sh ? .7 : 1, rise = less ? 1.3 : B.sh ? .6 : .28;   // Reduce flashing: everything swells once, slowly, and the picture hardly shakes
   // the shock front shoves everything it passes: cars slide and rock, Phoenix is thrown back (game.js decides how)
   if (X.shock && S > E.lastR && S < SHOCK_MAX * .97) X.shock(px, pz, E.lastR, S);
   E.lastR = S;
   if (!E.heard && t >= E.delay) { E.heard = true; const near = clamp(1 - dist / 900, 0, 1); X.sfx.boom(); setTimeout(() => X.sfx.boom(), 140); setTimeout(() => X.sfx.boom(), 420); setTimeout(() => X.sfx.boom(), 900);
-    X.W.shake = Math.max(X.W.shake, (.4 + near * 3) * soft); E.punch = (.35 + near * .65) * soft;
+    X.W.shake = Math.max(X.W.shake, (.4 + near * 3) * soft); E.want = (.35 + near * .65) * soft;
     if (dist < 400) { const Cr = X.crowd; for (let i = 0; i < Cr.n; i++) if ((Cr.cX[i] - px) ** 2 + (Cr.cZ[i] - pz) ** 2 < 400 * 400 && Math.random() < .75) Cr.cheer(i, R(2, 6)); }
     if (dist < 700 && X.stuntText) X.stuntText('SHOCKWAVE!', dist < 200 ? 'right in the face' : 'felt that from ' + Math.round(dist) + ' m'); }
   if (E.heard && t < E.delay + 7) X.W.shake = Math.max(X.W.shake, clamp(1 - dist / 900, 0, 1) * (1 - (t - E.delay) / 7) * 1.5 * soft);
-  E.punch *= Math.pow(.02, dt); setGrade(E, t);
+  E.want *= Math.pow(.02, dt); E.punch += (E.want - E.punch) * (1 - Math.exp(-dt * 9)); setGrade(E, t);   // the punch swells in over a quarter of a second
   // the flash and the light
   const fl = sstep(0, rise, t) * Math.exp(-t * (less ? .5 : 1.4)) * (less ? .16 : 1);   // the light swells, it never snaps on
-  B.light.position.set(px, 40 + t * 10, pz); B.light.intensity = 2.2e7 * fl + 7e5 * Math.max(0, 1 - t / 14);
+  B.light.position.set(px, 40 + t * 10, pz); B.light.intensity = 2.2e7 * fl + 7e5 * Math.min(1, t / .3) * soft * Math.max(0, 1 - t / 14);
   B.flash.position.set(px, 22 + t * 10, pz); B.flash.scale.setScalar(10 + 110 * Math.min(1, t / .6)); B.flashMat.opacity = (less ? .14 : B.sh ? .34 : .7) * sstep(0, rise, t) * Math.max(0, 1 - t / 2.2);
   // the condensation shell, the blast dome and the ground rings
   const sr = 16 + 260 * (1 - Math.exp(-t * 1.4)); B.shell.position.set(px, -sr * .25, pz); B.shell.scale.setScalar(sr); B.shellMat.opacity = (less ? .25 : B.sh ? .5 : 1) * (t < .3 ? t / .3 * .36 : Math.max(0, .36 * (1 - (t - .3) / 1.8)));
-  B.dome.position.set(px, 0, pz); B.dome.scale.set(S, S * .62, S); B.domeMat.uniforms.uA.value = (t < .15 ? t / .15 : 1) * (1 - sstep(2.5, 7, t)) * (.55 + .45 * X.night);
-  B.ring.position.set(px, .45, pz); B.ring.scale.setScalar(S); B.ringMat.opacity = Math.max(0, 1 - t / 7);
-  const S2 = S * .86; B.ring2.position.set(px, .4, pz); B.ring2.scale.setScalar(S2); B.ring2Mat.opacity = Math.max(0, .75 * (1 - t / 4.5));
+  B.dome.position.set(px, 0, pz); B.dome.scale.set(S, S * .62, S); B.domeMat.uniforms.uA.value = sstep(0, .35, t) * (less ? .25 : B.sh ? .7 : 1) * (1 - sstep(2.5, 7, t)) * (.55 + .45 * X.night);
+  const by = Math.min(1, t / .25) * (less ? .3 : 1) * (.35 + .65 * sstep(10, 90, Math.abs(S - Math.hypot(X.camera.position.x - px, X.camera.position.z - pz))));   // the rings swell in, and dim while they run under the camera
+  B.ring.position.set(px, .45, pz); B.ring.scale.setScalar(S); B.ringMat.opacity = by * Math.max(0, 1 - t / 7);
+  const S2 = S * .86; B.ring2.position.set(px, .4, pz); B.ring2.scale.setScalar(S2); B.ring2Mat.opacity = by * Math.max(0, .75 * (1 - t / 4.5));
   // the cloud: a fireball that climbs and turns into a rolling torus on a tall stem, with a base surge of dust
   const H = 20 + 400 * (1 - Math.exp(-t / 9)), Rm = 10 + 90 * (1 - Math.exp(-t / 7)), rm = 12 + 40 * (1 - Math.exp(-t / 6.5));
   const morph = sstep(1.2, 6, t), roll = t * .5, grow = sstep(0, 4.5, t);

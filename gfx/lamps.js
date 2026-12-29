@@ -41,7 +41,8 @@ export function update(focus, camera) {
   for (let i = 0; i < n && holders.length < most; i++) { const l = list[i]; if (l.held > 0) continue; l.held = l.fresh ? 1 : Math.max(.01, Math.min(1, dt / FADE)); holders.push(l); }
   for (let i = 0; i < SLOTS; i++) {
     const r = real[i], l = holders[i]; if (!l) { r.intensity = 0; continue; }
-    r.position.copy(l.at); r.color.copy(l.color); r.intensity = l.intensity * l.held * l.held * (3 - 2 * l.held); r.distance = l.distance; r.decay = l.decay;
+    r.position.copy(l.at); r.updateMatrix(); r.matrixWorld.copy(r.matrix);   // at once: the frame's matrices are made before this, and a strong light in the place of the lamp before it is a flash of one picture
+    r.color.copy(l.color); r.intensity = l.intensity * l.held * l.held * (3 - 2 * l.held); r.distance = l.distance; r.decay = l.decay;
   }
   AIR.fxLampN.value = holders.length;
 }

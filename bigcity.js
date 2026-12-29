@@ -14,6 +14,7 @@ import * as LAN from './gfx/lanterns.js?v=1';
 import { soft } from './gfx/air.js?v=4';
 import { thinning } from './gfx/thin.js?v=4';
 import * as KIT from './gfx/campkit.js?v=2';
+import * as FIRE from './gfx/fire.js?v=2';
 import { edge as lakeEdge } from './lake.js?v=5';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
@@ -268,7 +269,7 @@ function makeKits() {
   for (let i = 0; i < 3; i++) { const b = B.hexayurt(); prop('camp', b, 1, 3.5, { solid: 'hex', r: b.obs[0][2], c: new THREE.Color(/[?&]look=old/.test(location.search) ? 0xd9dde0 : 0xefe0c6) }); }
   for (let i = 0; i < 2; i++) prop('camp', B.shade(6, 5), 1.2, 4.2, box(6.4, .12, 5.4, 0xc9ccd0, 2.65));
   for (const f of ['van', 'delivery', 'suv', 'truck', 'sedan']) { const g = new THREE.Group(), c = X.carModel(f, { bare: false, seed: 31 + f.length }); g.add(c); const L = X.CAR_LEN[f]; prop('camp', { g, obs: [[0, -L * .28, 1.4], [0, L * .28, 1.4]] }, .5, L * .5 + .4, box(2, 1.9, L * .9, 0x9aa4ad, .2)); }
-  prop('camp', B.burnBarrel(), .8, 1.2, null);
+  prop('camp', B.burnBarrel(), .8, 1.2, null).flame = !OLD_LOOK; if (!OLD_LOOK && !flames.length) for (let i = 0; i < 12; i++) { const f = FIRE.torch({ x: 0, y: .92, z: 0 }, 1.05, .58); f.on = 0; flames.push(f); }
   for (const k of ['couch', 'lounge', 'rug', 'bikepile', 'banner', 'sign']) if (X.PR && X.PR.buildCampDecor) { const d = X.PR.buildCampDecor(k, 4242); prop('decor', { g: d.g, obs: d.obs || [] }, 1, 2.4, null); }
   for (let i = 0; i < 5; i++) prop('flag', B.flag(), 1, .5, null);
   prop('lamp', B.lampPost(false), 1, .4, null);
@@ -386,18 +387,22 @@ function buildTiles() {
 }
 
 // ================= drawing: who is near enough for the real model =================
+const flames = [];   // small living flames for the burn barrels nearest to the camera
 let lx = 1e9, ly = 0, lz = 0, fairy = null; const FAIRY = 1600;
 export function lod(force) {
   if (!X) return; if (groups.length) farPass(); const cp = X.camera.position; LAN.see(cp); const moved = (cp.x - lx) ** 2 + (cp.y - ly) ** 2 + (cp.z - lz) ** 2; if (!force && moved < 6) return;
   lx = cp.x; ly = cp.y; lz = cp.z; const V = X.VIEW / 200, near = 88 * V, fog = X.scene.fog.far * 1.15 + 120;
   for (const k of kits) { k.shell.n = 0; if (k.interior) k.interior.n = 0; }
+  for (const f of flames) { f.on = 0; f.q = 1e9; }
   let nf = 0; const room = (34 * V + 10) ** 2;
   for (const b of blocks) { const d = Math.hypot(Math.max(0, Math.abs(cp.x - b.x) - TILE), Math.max(0, Math.abs(cp.z - b.z) - TILE), Math.max(0, cp.y - 8)); b.far = d > 700 * V; if (b.thin) b.thin.visible = b.far && d < fog; }
   for (const t of tiles.values()) {
     const dx = Math.max(0, Math.abs(cp.x - t.x) - TILE / 2), dz = Math.max(0, Math.abs(cp.z - t.z) - TILE / 2), d = Math.hypot(dx, dz, Math.max(0, cp.y - 8));
     t.near = d < (t.near ? near + 10 : near); if (t.mesh) t.mesh.visible = !t.near && d < fog && !(t.block && t.block.far); if (t.door) { const on = !t.near && d < 420 * V; if (on !== !!t.door.parent) on ? X.scene.add(t.door) : X.scene.remove(t.door); } if (!t.near) continue;
     for (const i of t.items) {
-      const k = kits[iKit[i]], S = k.shell; put(S, i); if (!k.interior) continue;
+      const k = kits[iKit[i]], S = k.shell; put(S, i);
+      if (k.flame) { const q = (iX[i] - cp.x) ** 2 + (iZ[i] - cp.z) ** 2; let w = flames[0]; for (const f of flames) if (f.q > w.q) w = f; if (q < w.q) { w.q = q; w.on = 1; w.at.x = iX[i]; w.at.z = iZ[i]; w.seed = i * .37 % 1; } }
+      if (!k.interior) continue;
       const q = (iX[i] - cp.x) ** 2 + (iZ[i] - cp.z) ** 2 + cp.y * cp.y; if (q > room) continue; put(k.interior, i);
       if (q < 900 && k.bulbs) for (const b of k.bulbs) { if (nf >= FAIRY) break; fairy.p[nf * 3] = iX[i] + b[0] * iC[i] + b[2] * iS[i]; fairy.p[nf * 3 + 1] = b[1]; fairy.p[nf * 3 + 2] = iZ[i] - b[0] * iS[i] + b[2] * iC[i]; const c = bulbColor(b[3]); fairy.c[nf * 3] = c.r; fairy.c[nf * 3 + 1] = c.g; fairy.c[nf * 3 + 2] = c.b; nf++; }
     }
@@ -889,4 +894,4 @@ export function interact() { const a = X && nearAction(); if (!a) return false; 
 export const RINGS = STREETS.map(s => s[1]);   // radius of every ring street
 // every tent of the Giant City, for the lights of the night: fn(x, z, colour)
 export function eachTent(fn) { for (let i = 0; i < nTents; i++) { const d = OLD_LOOK ? 0 : kits[iKit[i]].foot * .95; fn(iX[i] + iS[i] * d, iZ[i] + iC[i] * d, PAL[iCol[i]]); } }
-export const _test = { groups, kits, tiles, PL, at, STATIONS, actions, chests, dyn, RL, get n() { return { nTents, N, spare, tiles: tiles.size, cells: cells.size }; }, tent: i => ({ x: iX[i], z: iZ[i], T: tentOf(i) }) };
+export const _test = { flames, groups, kits, tiles, PL, at, STATIONS, actions, chests, dyn, RL, get n() { return { nTents, N, spare, tiles: tiles.size, cells: cells.size }; }, tent: i => ({ x: iX[i], z: iZ[i], T: tentOf(i) }) };

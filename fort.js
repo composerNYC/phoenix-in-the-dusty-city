@@ -331,7 +331,7 @@ function confetti(x, y, z, n, spd, cols) {
   cfPts.geometry.attributes.color.needsUpdate = true; cfPts.visible = true;
 }
 function updateConfetti(dt) {
-  if (!cfAlive) { cfPts.visible = false; return; }
+  if (!cfPts) return; if (!cfAlive) { cfPts.visible = false; return; }
   let alive = 0;
   for (let i = 0; i < CF_N; i++) {
     if (cfL[i] <= 0) continue; cfL[i] -= dt; if (cfL[i] <= 0) { cfP[i * 3 + 1] = -999; continue; } alive++;
@@ -614,7 +614,7 @@ export function initVehicles() {
   for (let i = 0; i < PJ_N; i++) { PJ.push({ on: false, t: 0 }); pjMesh.setMatrixAt(i, _m4.makeScale(0, 0, 0)); pjMesh.setColorAt(i, _c.set(0xffffff)); } X.scene.add(pjMesh);
   spMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: splatTex(), transparent: true, depthWrite: false, roughness: .55, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), SP_N);
   spMesh.count = 0; spMesh.frustumCulled = false; spMesh.receiveShadow = true; for (let i = 0; i < SP_N; i++) spMesh.setColorAt(i, _c.set(0xffffff)); X.scene.add(spMesh);
-  { const g = new THREE.BufferGeometry(); cfP.fill(-999); g.setAttribute('position', new THREE.BufferAttribute(cfP, 3)); g.setAttribute('color', new THREE.BufferAttribute(cfC, 3));
+  if (VFX_OLD) { const g = new THREE.BufferGeometry(); cfP.fill(-999); g.setAttribute('position', new THREE.BufferAttribute(cfP, 3)); g.setAttribute('color', new THREE.BufferAttribute(cfC, 3));
     cfPts = new THREE.Points(g, new THREE.PointsMaterial({ size: .5, vertexColors: true, sizeAttenuation: true })); cfPts.frustumCulled = false; cfPts.visible = false; X.scene.add(cfPts); }
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(smP, 3)); g.setAttribute('color', new THREE.BufferAttribute(smC, 3)); g.setAttribute('birth', new THREE.BufferAttribute(smB, 1)); g.setAttribute('psize', new THREE.BufferAttribute(smS, 1));
     smPts = new THREE.Points(g, smokeMat()); smPts.frustumCulled = false; smPts.renderOrder = 2; X.scene.add(smPts); }
