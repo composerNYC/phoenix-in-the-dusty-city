@@ -85,7 +85,7 @@ export async function prewarm(ctx, step) {
   try {
     for (let i = 0; i < SHOTS.length; i++) {
       await step(i, SHOTS.length); const Q = SHOTS[i]; X.state.time = Q.hour;
-      for (const k of [.05, .85]) { pose(i, k * (Q.to - Q.from), 0); X.world(1 / 60, !!Q.stage); X.draw(1 / 60); }
+      for (const k of [.05, .85]) { pose(i, k * (Q.to - Q.from), 0); X.world(1 / 60, !!Q.stage); if (X.warm) { const w = X.warm; X.warm = null; await w(); } X.draw(1 / 60); }   // warm: shaders and shadows ahead of the first picture
     }
   } finally { giveBack(); }
 }

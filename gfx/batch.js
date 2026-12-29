@@ -283,3 +283,4 @@ export function reset() { for (const p of pages) for (const s in p.mesh) { p.mes
 export function bypass(v) { off = v; }
 export const multi = () => !!gl && !!gl.getExtension('WEBGL_multi_draw');   // hundreds of things in one call: every Mac and every current browser
 export const stats = () => ({ pages: pages.length, shapes: S.geos, verts: S.verts, drawn: S.lastMain, shadows: S.lastShadow, pictures: ATLAS.stats() });
+export function sendNow() { send(); }   // what absorb() has gathered goes to the card now

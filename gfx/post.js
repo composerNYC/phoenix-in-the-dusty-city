@@ -42,6 +42,7 @@ export function install(ctx) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null), mats = {}; quad.frustumCulled = false; let samples = 0, tried = 0, broken = false;
   const pass = { enabled: false, needsSwap: false, clear: false, renderToScreen: false, dispose() { }, setSize(w, h) { half.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1)); },
     render() {
+      if (tried === 1) for (let i = 0; i < 5 && renderer.getContext().getError(); i++);   // the question below is about this pass only: an older mistake must not switch it off
       const w = sceneRT.width, h = sceneRT.height, t = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1); if (half.width !== w >> 1 || half.height !== h >> 1) this.setSize(w, h);
       U.tDepth.value = sceneRT.depthTexture; U.uCam.value.set(camera.near, camera.far, t, camera.aspect); U.uPx.value.set(1 / w, 1 / h); cover.uniforms.uHalf.value.set(1 / half.width, 1 / half.height);
       const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; quad.material = mats[samples] || (mats[samples] = aoMat(samples)); renderer.setRenderTarget(half); renderer.render(quad, cam); renderer.setRenderTarget(old); renderer.autoClear = ac;

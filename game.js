@@ -51,6 +51,8 @@ import * as SKYW from './gfx/weather.js?v=2';
 import * as HUD from './gfx/hud.js?v=4';
 import * as MENU from './gfx/menu.js?v=4';
 import * as CROWD from './gfx/crowd.js?v=3';
+import * as CTX from './gfx/context.js?v=1';
+import * as SHARE from './gfx/share.js?v=1';
 const OLD_PEOPLE=!/[?&]people=new\b/.test(location.search); // the owner's choice (12-27): everyone is the short figure with the big head, Phoenix too; ?people=new shows the tall ones
 let PEOPLE=null,PHX=null; // gfx/people.js and gfx/phoenix.js: the tall people. Loaded (loadAssets) only when they are asked for; without them nothing of theirs runs
 installFX();
@@ -120,6 +122,8 @@ HTMLCanvasElement.prototype.getContext=function(t,o){return canvasCtx.call(this,
 const canvas=$('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+// the graphics card can drop everything it holds: save, say so, load again (gfx/context.js)
+CTX.init({renderer,canvas,save:()=>saveGame(),quiet(){if(document.pointerLockElement)document.exitPointerLock();if(audio.ctx)audio.ctx.suspend();},lighter(){const L=['low','medium','high','ultra'],i=L.indexOf(settings.gfx);return i<1?null:()=>{settings.gfx=L[i-1];saveSettings();};}});
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=LOOKS.OLD?THREE.ACESFilmicToneMapping:THREE.NeutralToneMapping; // the painted look: a colour from the script arrives on screen as it was chosen
@@ -196,7 +200,7 @@ function sunMap(L){const s=L&&L.shadow;if(LOOKS.OLD||!s)return;
   if(!s.map){const w=Math.min(renderer.capabilities.maxTextureSize,s.mapSize.x),d=new THREE.DepthTexture(w,w,THREE.UnsignedIntType);d.compareFunction=THREE.LessEqualCompare;d.minFilter=d.magFilter=THREE.LinearFilter;
     s.map=new THREE.WebGLRenderTarget(w,w,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:d});s.map.texture.name=L.name+'.shadowMap';s.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;}   // drawn now, even in a frame that would have skipped its shadows: until then there is no picture on the card to read
   FX.fxShMap.value=s.map.depthTexture;}
-{const sm=renderer.shadowMap,r0=sm.render.bind(sm);sm.render=function(a,b,c){sunMap(a[0]);CULL.shadow=true;if(b===scene){if(FARSH.pending&&FARSH.light)WALK.restore();else if(CULL.main)WALK.use('shade',c);}try{
+{const sm=renderer.shadowMap,r1=sm.render.bind(sm),r0=(a,b,c)=>CTX.watch(()=>r1(a,b,c));sm.render=function(a,b,c){sunMap(a[0]);CULL.shadow=true;if(b===scene){if(FARSH.pending&&FARSH.light)WALK.restore();else if(CULL.main)WALK.use('shade',c);}try{
   if(FARSH.pending&&b===scene&&FARSH.light){FARSH.pending=false;const L=FARSH.light;r0(a.concat([L]),b,c);if(L.shadow.map){const U=FARSH.U;U.uFarSh.value=L.shadow.map.texture;U.uFarM.value.copy(L.shadow.matrix);U.uFarTx.value=1/L.shadow.mapSize.x;}}
   else r0(a,b,c);}finally{CULL.shadow=false;if(b===scene)WALK.restore();}};
   THREE.Frustum.prototype.intersectsObject=function(o){if(o._fuse&&o._fuse.on)return false; // its fused copy is showing (fuse.js)
@@ -5433,6 +5437,7 @@ function veil(){
   const p=P.pos;if(LOOKS.OLD||!p||!state.started||P.hidden||P.dead>0||scoped()||CIN.active()||MOON.away()){BT.hole(null,null,false);return false;}
   const a=_vlA.copy(camera.position),b=_vlB.set(p.x,p.y+1.15,p.z),L=a.distanceTo(b);let hit=false;
   if(L<60&&(a.y<20||b.y<16)){const n=Math.min(48,Math.ceil(L/.45)),home=tentAt(p.x,p.z,0);let was=null;
+  if(CTX.lost()){last=now;requestAnimationFrame(frame);return;} // nothing moves while there is no picture
     for(let i=0;i<=n&&!hit;i++){const t=i/n,x=lerp(a.x,b.x,t),y=lerp(a.y,b.y,t),z=lerp(a.z,b.z,t),over=[];
       for(const r of gridAt(ROOFS,x,z)){const h=roofHeight(r,x,z);if(h>0)over.push(r,y>h);}
       if(was)for(let k=0;k<over.length;k+=2){const j=was.indexOf(over[k]);if(j>=0&&was[j+1]!==over[k+1])hit=true;else if(j<0&&!/rect|cone/.test(over[k].t)&&!over[k+1])hit=true;}
@@ -5450,7 +5455,7 @@ function indoors(){const t=performance.now();homeIn+=((!LOOKS.OLD&&P.pos&&inHome
 // is exact; only the shadow of something that moves is a sixtieth of a second old. A jump to another place redraws at once.
 const SHD={x:1e9,z:0};
 function shadowTurn(){const m=renderer.shadowMap,p=P.pos,far=Math.abs(p.x-SHD.x)+Math.abs(p.z-SHD.z)>4;m.autoUpdate=MOON.away()||far||!sun.shadow.map||settings.gfx==='ultra'||FARSH.pending||(drawN&1)===1;if(m.autoUpdate){SHD.x=p.x;SHD.z=p.z;}}
-function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,veil());if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:null});MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
+function draw(dt){if(CTX.lost())return;WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,veil());if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:null});MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
   if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:P.pos||null});
   if(GD){drawTimed(dt);return;}
   // building fused props and far stand-ins a slice at a time: they take turns, so their costs never land in the same frame
@@ -5501,7 +5506,21 @@ function playIntro(){MENU.end();$('#start').hidden=true;initAudio();IN.play(inCt
 $('#goIntro').addEventListener('click',e=>{e.currentTarget.blur();if(ready&&!state.started&&!IN.S.on)playIntro();});
 // The baked city goes into the batches (gfx/batch.js) behind the loading screen. bigcity.js then "primes" its meshes by drawing
 // them once into nothing; the ones the batches already hold skip that.
-function absorbCity(){BT.start();const l=[];scene.traverse(o=>{if(o.isMesh)l.push(o);});BT.absorb(l);}
+// A slice at a time: everything the card gets for the first time used to arrive in one go, together with all the shaders.
+async function absorbCity(tick){SHARE.done();BT.start();const l=[];scene.traverse(o=>{if(o.isMesh)l.push(o);});let t=performance.now();
+  for(let i=0;i<l.length;i+=60){BT.absorb(l.slice(i,i+60));if(performance.now()-t>40){BT.sendNow();await tick(i/l.length);t=performance.now();}}BT.sendNow();}
+// Before the first picture (intro.js, prewarm; the light is set by then): the shaders first, side by side, until the card has them all; then the
+// shadows alone, with one of every sort of thing that casts one, so that their shaders are linked here too and not in the middle of the first picture.
+async function warmCard(){
+  if(!scene.environment||CTX.lost())return;const gl=renderer.getContext(),beat=()=>new Promise(r=>setTimeout(r,30));
+  BC.warm(renderer,composer.renderTarget1);gl.flush();for(const t=performance.now();performance.now()-t<20000&&renderer.info.programs.some(p=>!p.isReady());)await beat();
+  if(!sun.castShadow)return;const kinds=new Map(),was=[],up=camera.clone(),rt1=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType}),old=renderer.getRenderTarget(),K=renderer.shadowMap;
+  scene.traverseVisible(o=>{if(!o.isMesh||!o.castShadow||!o.geometry||o.geometry._gone||o._batch||!o.material||Array.isArray(o.material)||o.renderOrder<0)return;const a=o.geometry.attributes,m=o.material,k=[o.isSkinnedMesh,o.isInstancedMesh,!!o.instanceColor,!!o.morphTargetInfluences,o.customDepthMaterial&&o.customDepthMaterial.uuid,m.alphaTest>0&&!!m.map,!!m.alphaMap,m.side,!!a.color].join();if(!kinds.has(k))kinds.set(k,o);});
+  up.near=.1;up.far=.2;up.updateProjectionMatrix();up.position.y+=400;up.rotation.set(Math.PI/2,0,0);up.updateMatrixWorld();
+  for(const o of kinds.values()){was.push([o,o.frustumCulled]);o.frustumCulled=false;}
+  try{K.autoUpdate=true;fastUMW(scene,false);renderer.setRenderTarget(rt1);renderer.render(scene,up);}catch(e){console.warn('warm shadows',e);}finally{renderer.setRenderTarget(old);for(const [o,f] of was)o.frustumCulled=f;rt1.dispose();}
+  gl.flush();await beat();
+}
 function primeRenderer(){return{getRenderTarget:()=>renderer.getRenderTarget(),setRenderTarget:t=>renderer.setRenderTarget(t),
   render(root,cam){const l=[];root.traverse(o=>{if(o.isMesh&&o.layers.isEnabled(6))l.push(o);});BT.absorb(l);let n=0;for(const o of l)if(o.geometry._gone)o.layers.disable(6);else n++;if(n)renderer.render(root,cam);}};}
 async function boot(data){
@@ -5518,15 +5537,16 @@ async function boot(data){
     MENU.init({world:inCtx,play,scene});
     HUD.init({state,P,settings,saveSettings,applySettings,touch,night:()=>night,frames:()=>frameNo});applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={FIRE,SKYW,LOOKS,burst,poof,emitPuff,get manFire(){return manFire;},get templeFire(){return templeFire;},HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,CROWD,cH,setCrowdMode,get crowdVerts(){return CROWD.on?JSON.stringify(CROWD.stats()):crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={CTX,SHARE,FIRE,SKYW,LOOKS,burst,poof,emitPuff,get manFire(){return manFire;},get templeFire(){return templeFire;},HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,CROWD,cH,setCrowdMode,get crowdVerts(){return CROWD.on?JSON.stringify(CROWD.stats()):crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.mk=makeCharacter;window.__game.playClip=play;window.__game.EG=EG;window.__game.FU=FU;window.__game.BT=BT;window.__game.VFX=VFX;window.__game.WALK=WALK;window.__game.LOOKS=LOOKS;Object.assign(window.__game,{LOOK,SC,toggleLook,scoped,handleKey,setArmDist(d){armDist=d;}});window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.HB=HB;window.__game.FIND=FIND;window.__game.GPS=GPS;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
   // build the shaders and draw every shot of the opening once, while the loading screen still covers it
-  try{absorbCity();}catch(e){console.warn('batches',e);}
-  try{await IN.prewarm(inCtx(),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
+  try{await absorbCity(f=>LS.set(.83+.03*f));}catch(e){console.warn('batches',e);}
+  try{await IN.prewarm(Object.assign(inCtx(),{warm:warmCard}),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
   try{await BC.prebuild(primeRenderer(),f=>LS.set(.99,'Raising the far city'));}catch(e){console.warn('far city',e);}BT.loaded(); // the city's tiles go to the graphics card now, not mid-ride (bigcity.js)
+  LOOKS.applyQuality(settings.gfx); // before anything is built: tents, camps and soft edges ask for the level as they are made
   initAudio();
   // browsers keep the sound off until you press something; the Windows app does not
   if(!introSeen())$('#loader').classList.add('gentle'); // first launch: whoever wants softer lights has not been asked yet
