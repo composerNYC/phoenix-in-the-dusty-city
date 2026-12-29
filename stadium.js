@@ -428,7 +428,7 @@ export function buildStadium(opts = {}) {
   }
   // at night each obelisk pours a soft cone of light over the pitch
   const cones = [];
-  if (!OLD) { const cm = soft(new THREE.MeshBasicMaterial({ color: 0xfff0cc, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), 'y');
+  if (!OLD) { const cm = soft(new THREE.MeshBasicMaterial({ color: 0xfff0cc, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), 'y');   // the near side only: the far side as well was a second screen of see-through light, and on the pitch, inside a cone, nothing else
     for (const h of lampHeads) { const to = new THREE.Vector3(h.position.x * .3, 0, h.position.z * .25), d = to.clone().sub(h.position), L = d.length(), c = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 10, L, 28, 1, true).translate(0, -L / 2, 0), cm); c.position.copy(h.position); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize()); c.renderOrder = 4; root.add(c); cones.push(c); } }
   // scoreboards above both ends, plus a "STONE CUP" banner
   const sbCanvas = document.createElement('canvas'); sbCanvas.width = 768; sbCanvas.height = 256;
@@ -711,7 +711,7 @@ export function buildStadium(opts = {}) {
     // floodlights come up at night
     const n = ctx.night || 0;
     headMat.emissiveIntensity = 0.4 + n * 2.5; night.light.intensity = n * 140;
-    if (dress) { dress(n); for (const c of cones) { c.visible = n > .03; c.material.opacity = n * .085; } if (!lit) { lit = 1; pools(); } }
+    if (dress) { dress(n); const cone = n * .17 * Math.max(0, Math.min(1, (430 - (ctx.player ? Math.hypot(ctx.player.x, ctx.player.z) : 0)) / 130)); for (const c of cones) { c.visible = cone > .005; c.material.opacity = cone; } if (!lit) { lit = 1; pools(); } }
     for (const h of lampHeads) if (h.userData.sprite) h.userData.sprite.material.opacity = n * 0.6;
   };
   S.excitePhoenix = function () { S.excite[0] = S.excite[1] = 1; };
