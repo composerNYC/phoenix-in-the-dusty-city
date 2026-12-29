@@ -7,7 +7,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { OLD, AIR, E, MIRROR, U as LK } from './look.js?v=7';
 import * as VFX from './vfx.js?v=7';
 
-export const TUNE = { rays: 1.1, mirror: 1 };   // how strong: the sun's rays, the mirror
+export const TUNE = { rays: .4, mirror: 1 };   // how strong: the sun's rays, the mirror
 const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const Z = 'uniform sampler2D tDepth;uniform vec4 uCam;/* near, far, tan of half the view, aspect */float zAt(vec2 u){float d=texture2D(tDepth,u).x;return uCam.x*uCam.y/(uCam.y-d*(uCam.y-uCam.x));}';
 const U = { tDepth: { value: null }, uCam: { value: new THREE.Vector4(.3, 9000, .577, 1.6) }, uPx: { value: new THREE.Vector2(1, 1) } };
@@ -27,8 +27,9 @@ void main(){
   vec2 s=uPx*2.;float w0=1./z,bend=max(1./zAt(vU-vec2(s.x,0.))+1./zAt(vU+vec2(s.x,0.)),1./zAt(vU-vec2(0.,s.y))+1./zAt(vU+vec2(0.,s.y)))-2.*w0;
   float edge=smoothstep(.05,.5,bend/w0)*(1.-smoothstep(60.,240.,z));
   gl_FragColor=vec4(ao,min(z/260.,1.),edge,0.);}` });
-// rays of the low sun: open sky near the sun streams past whatever stands in front of it. Two passes of 8 reads at a quarter of the size make 64
-// smooth steps (no noise, so nothing shimmers); the source fades out toward the edge of the picture, so nothing pops when the camera turns
+// dust lit by the low sun: open sky near the sun streams past whatever stands in front of it and falls on the hills, tents and ground beyond.
+// Two passes of 8 reads at a quarter of the size make 64 smooth steps (no noise, so nothing shimmers); the source fades out toward the edge
+// of the picture, so nothing pops when the camera turns
 const RAY = { tSrc: { value: null }, uSun: { value: new THREE.Vector2() }, uAsp: { value: 1.6 } };
 const rayMat = fine => new THREE.ShaderMaterial({ uniforms: RAY, vertexShader: VS, depthTest: false, depthWrite: false, fog: false, toneMapped: false,
   fragmentShader: `varying vec2 vUv;uniform sampler2D tSrc;uniform vec2 uSun;uniform float uAsp;
@@ -41,9 +42,9 @@ void main(){vec2 to=(uSun-vUv)*vec2(uAsp,1.);float far=length(to);vec2 dir=to/ma
 // bounced off the ground and followed through the depth of the picture until it meets something; if it meets nothing it shows what is far
 // away in that direction: the hills, the lights of the shore, the writing in the sky. What is not in the picture cannot be seen in it: the
 // mirror fades out there, and the painted reflections of each surface stay
-const MIR = { ...U, tSrc: { value: null }, uM: { value: new THREE.Matrix4() }, uT: LK.lkTime, uLake: { value: new THREE.Vector3(0, 0, -1) } };
+const MIR = { ...U, tSrc: { value: null }, uM: { value: new THREE.Matrix4() }, uT: LK.lkTime, uLake: { value: new THREE.Vector3(0, 0, -1) }, uRoom: { value: 0 } };
 const mirMat = n => new THREE.ShaderMaterial({ uniforms: MIR, vertexShader: VS, depthTest: false, depthWrite: false, fog: false, toneMapped: false, defines: { N: n },
-  fragmentShader: `varying vec2 vUv;uniform vec2 uPx;uniform sampler2D tSrc;uniform mat4 uM;uniform float uT;uniform vec3 uLake;${Z}
+  fragmentShader: `varying vec2 vUv;uniform vec2 uPx;uniform sampler2D tSrc;uniform mat4 uM;uniform float uT,uRoom;uniform vec3 uLake;${Z}
 vec2 mid(vec2 u){return(floor(u/uPx+.01)+.5)*uPx;}
 vec2 on(vec3 q){return vec2(q.x/(uCam.z*uCam.w),q.y/uCam.z)/-q.z*.5+.5;}
 void main(){gl_FragColor=vec4(0.);
@@ -51,15 +52,18 @@ void main(){gl_FragColor=vec4(0.);
   vec2 vU=mid(vUv);float z=zAt(vU);if(z>1500.)return;
   vec3 P=vec3((vU*2.-1.)*vec2(uCam.z*uCam.w,uCam.z)*z,-z),W=(uM*vec4(P,1.)).xyz,V=normalize(mat3(uM)*P);
   float lake=1.-step(uLake.z,distance(W.xz,uLake.xy)),up=clamp(-V.y,0.,1.);
-  vec2 r=vec2(sin(W.x*2.1+uT*1.6)+sin(W.z*3.3-uT*1.9+W.x),sin(W.z*2.4-uT*1.3)+sin(W.x*3.7+W.z*1.1+uT*2.1))*mix(.006,.045,lake)/(1.+z*.02);
+  vec2 r=vec2(sin(W.x*2.1+uT*1.6)+sin(W.z*3.3-uT*1.9+W.x),sin(W.z*2.4-uT*1.3)+sin(W.x*3.7+W.z*1.1+uT*2.1))*mix(.0025*(1.-uRoom),.04,lake)/(1.+z*.05);   // a dance floor lies still
   vec3 R=reflect(V,normalize(vec3(r.x,1.,r.y)));R.y=max(R.y,.012);R=normalize(R)*mat3(uM);
   float a=0.,b=.12+z*.004,hit=0.;vec2 u=vec2(0.);
   for(int i=0;i<N;i++){vec3 q=P+R*b;if(q.z>-.3)break;u=on(q);if(min(min(u.x,u.y),min(1.-u.x,1.-u.y))<0.)break;
-    float d=-q.z-zAt(mid(u));if(d>0.&&d<.5+(b-a)*1.3){hit=1.;break;}a=b;b=b*1.36+.1;}
-  if(hit>.5){for(int i=0;i<4;i++){float c=(a+b)*.5;vec3 q=P+R*c;if(-q.z-zAt(mid(on(q)))>0.)b=c;else a=c;}u=on(P+R*b);}
-  else{vec3 q=P+R*4000.;if(q.z>-1.)return;u=on(q);if(min(min(u.x,u.y),min(1.-u.x,1.-u.y))<0.||zAt(mid(u))<max(60.,z*1.2))return;}
-  vec4 s=texture2D(tSrc,u);vec2 e=min(u,1.-u);float g=1.-up,k=smoothstep(0.,.08,e.x)*smoothstep(0.,.10,e.y)*clamp(s.a,0.,1.)*mix(.20+.62*g*g*g,.05+.72*g*g*g*g,lake);
-  if(any(isnan(s.rgb))||any(isinf(s.rgb)))return;gl_FragColor=vec4(min(s.rgb,vec3(6.))*k,k);}` });
+    float d=-q.z-zAt(mid(u));if(d>0.&&d<.5+(b-a)*1.3){float lo=a,hi=b;for(int j=0;j<5;j++){float c=(lo+hi)*.5;vec3 h=P+R*c;if(-h.z-zAt(mid(on(h)))>0.)hi=c;else lo=c;}
+      vec3 h=P+R*hi;if(-h.z-zAt(mid(on(h)))<.12+z*.012+(b-a)*.1){hit=1.;b=hi;u=on(h);break;}}   // farther behind it than that: the line of sight passes behind a thin thing, a ring or a rope, and goes on
+    a=b;b=b*1.36+.1;}
+  if(hit<.5){vec3 q=P+R*4000.;if(q.z>-1.)return;u=on(q);if(min(min(u.x,u.y),min(1.-u.x,1.-u.y))<0.||zAt(mid(u))<max(60.,z*1.2))return;}
+  // what is close to the ground mirrors sharp, what is higher runs out up and down, as on real water and polish
+  float sp=mix(.003,.012,lake)+min(hit>.5?b*.0022:.022,mix(.005,.022,lake));vec4 s=vec4(0.);for(int i=0;i<5;i++){float o=(float(i)-2.)*.5;vec4 t=texture2D(tSrc,clamp(u+vec2(0.,o*sp),.001,.999));if(!(any(isnan(t))||any(isinf(t))))s+=vec4(min(t.rgb,vec3(6.)),t.a)*(1.-abs(o)*.6);}s/=3.2;
+  vec2 e=min(u,1.-u);float g=1.-up,k=smoothstep(0.,.08,e.x)*smoothstep(0.,.10,e.y)*clamp(s.a,0.,1.)*mix(.20+.62*g*g*g,.05+.72*g*g*g*g,lake);
+  gl_FragColor=vec4(s.rgb*k,k);}` });
 const coverMat = () => new THREE.ShaderMaterial({
   uniforms: { tDiffuse: { value: null }, tAO: { value: null }, uAmt: { value: 0 }, uTint: { value: new THREE.Color() }, uHalf: { value: new THREE.Vector2(1, 1) }, tRays: { value: null }, uRay: { value: new THREE.Color(0, 0, 0) }, tMir: { value: null }, uMir: { value: 0 }, ...U },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -68,7 +72,7 @@ void main(){vec4 c=texture2D(tDiffuse,vUv);if(any(isnan(c.rgb))||any(isinf(c.rgb
   if(uMir>0.&&c.a<.98){vec4 q=texture2D(tMir,vUv)*(uMir*clamp(1.-c.a,0.,1.));c.rgb=c.rgb*(1.-q.a)+q.rgb;}
   if(uAmt>0.){float z=min(zAt(vUv)/260.,1.);if(z<1.){float a=0.,e=0.,s=1e-4;for(int i=0;i<4;i++){vec2 o=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.);vec4 q=texture2D(tAO,vUv+o*uHalf);float w=1./(1e-3+abs(q.g-z)/(z+.004));a+=q.r*w;e+=q.b*w;s+=w;}
     float lum=max(c.r,max(c.g,c.b)),k=uAmt*(1.-smoothstep(.9,1.8,lum));c.rgb*=mix(vec3(1.),uTint,clamp((1.-a/s)*k,0.,.85));c.rgb*=mix(vec3(1.),uTint,e/s*.25*k);}}
-  if(uRay.r+uRay.g+uRay.b>0.){float n=min(zAt(vUv)/90.,1.);c.rgb+=uRay*texture2D(tRays,vUv).r*(.25+.75*n*n*(3.-2.*n));}   // the rays veil what is far, Phoenix stays clear
+  if(uRay.r+uRay.g+uRay.b>0.){float z=zAt(vUv);if(z<7000.){float v=texture2D(tRays,vUv).r,n=min(z/90.,1.);c.rgb+=uRay*v*v*2.2*(.12+.88*n*n*(3.-2.*n));}}   // lit dust over what is far; Phoenix stays clear, and the sky keeps its colours (its own glow comes from fx.js)
   gl_FragColor=vec4(clamp(c.rgb,0.,40.),1.);}` });
 export const _shaders = () => [['ao', aoMat(8)], ['cover', coverMat()], ['rayFine', rayMat(true)], ['rayCoarse', rayMat(false)], ['mirror', mirMat(16)]];
 
@@ -84,14 +88,13 @@ export function install(ctx) {
       U.tDepth.value = sceneRT.depthTexture; U.uCam.value.set(camera.near, camera.far, t, camera.aspect); U.uPx.value.set(1 / w, 1 / h); cover.uniforms.uHalf.value.set(1 / half.width, 1 / half.height);
       const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; quad.material = mats[samples] || (mats[samples] = aoMat(samples)); renderer.setRenderTarget(half); renderer.render(quad, cam);
       const g = grade.uniforms, k0 = g.uRays.value, d = Math.min(1, Math.max(0, (E.dust - .55) / .4)), kd = 1 - d * d * (3 - 2 * d);   // more dust, stronger rays; inside the storm there is no sun
-      if (k0 > .002 && kd > 0) { RAY.uSun.value.copy(g.uSunUV.value); RAY.uAsp.value = camera.aspect;
+      if (TUNE.rays > 0 && k0 > .002 && kd > 0) { RAY.uSun.value.copy(g.uSunUV.value); RAY.uAsp.value = camera.aspect;
         RAY.tSrc.value = half.texture; quad.material = rayFine; renderer.setRenderTarget(ra); renderer.render(quad, cam);
         RAY.tSrc.value = ra.texture; quad.material = rayCoarse; renderer.setRenderTarget(rb); renderer.render(quad, cam);
         cover.uniforms.tRays.value = rb.texture; cover.uniforms.uRay.value.copy(E.key).lerp(E.horizon, .5).multiplyScalar(k0 * TUNE.rays * (1 + 2 * E.dust) * kd);
-        g.uRays.value = 0;   // the older, grainy rays of the grade pass (fx.js) are for Medium only
       } else cover.uniforms.uRay.value.setRGB(0, 0, 0);
       const L = MIRROR.lake, p = camera.position, by = L && Math.hypot(p.x - L.cx, p.z - L.cz) < L.r + 260 && p.y < 160;
-      if (LK.lkWet.value > .003 || MIRROR.room || by) { MIR.tSrc.value = read.texture; MIR.uM.value.copy(camera.matrixWorld); if (L) MIR.uLake.value.set(L.cx, L.cz, L.r); quad.material = mirror; renderer.setRenderTarget(rm); renderer.render(quad, cam); cover.uniforms.tMir.value = rm.texture; cover.uniforms.uMir.value = TUNE.mirror; } else cover.uniforms.uMir.value = 0;
+      if (TUNE.mirror > 0 && (LK.lkWet.value > .003 || MIRROR.room || by)) { MIR.tSrc.value = read.texture; MIR.uM.value.copy(camera.matrixWorld); if (L) MIR.uLake.value.set(L.cx, L.cz, L.r); MIR.uRoom.value = MIRROR.room; quad.material = mirror; renderer.setRenderTarget(rm); renderer.render(quad, cam); cover.uniforms.tMir.value = rm.texture; cover.uniforms.uMir.value = TUNE.mirror; } else cover.uniforms.uMir.value = 0;
       renderer.setRenderTarget(old); renderer.autoClear = ac;
       cover.uniforms.tAO.value = half.texture; cover.uniforms.uAmt.value = 1 - E.dust * .7; const s = AIR.fxShade.value, m = Math.max(s.r, s.g, s.b, 1e-4); cover.uniforms.uTint.value.setRGB(.16 + .22 * s.r / m, .14 + .2 * s.g / m, .2 + .26 * s.b / m);
       VFX.depth(sceneRT.samples > 0 ? sceneRT.depthTexture : null, w, h, camera.near, camera.far);
