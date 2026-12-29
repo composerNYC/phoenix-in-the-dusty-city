@@ -53,7 +53,11 @@ export function onQuality(f) { listeners.push(f); f(now); }
 
 // ---------------------------------------------------------------- shared uniforms
 export const U = { lkTime: { value: 0 }, lkNight: { value: 0 }, lkShade: { value: C(0) }, lkBounce: { value: C(0) }, lkKey: { value: C(0) }, lkHero: { value: new THREE.Vector4(0, 0, 0, 0) },
-  lkWet: { value: 0 }, lkSky: { value: C(0) }, lkTop: { value: C(0) } };   // how wet the ground is (0..1), and the sky it mirrors: low down and overhead
+  lkWet: { value: 0 }, lkSky: { value: C(0) }, lkTop: { value: C(0) }, lkSheen: { value: 0 } };   // how wet the ground is (0..1), and the sky it mirrors: low down and overhead
+
+// what mirrors the picture (gfx/post.js, High and Ultra). A surface that is a mirror writes 1 - how much into the alpha of the scene: puddles (ground.js),
+// Oasis Lake, the floor of a club. lake: { cx, cz, r } once it is built; room: 1 while a club can be seen
+export const MIRROR = { lake: null, room: 0 };
 
 // ---------------------------------------------------------------- flash safety (G38)
 // Nothing blinks faster than 3 times a second; with "Reduce flashing" once a second, smooth, at 40% of the strength.
@@ -202,7 +206,7 @@ function painted(E, h, elev, dust, rain, goggles, fire) {
 }
 
 export function onFrame(f) { frames.push(f); }
-export function frame(env) { U.lkTime.value = performance.now() * .001 % (Math.PI * 320); /* about 1005 s: a whole number of turns for every wave that is a multiple of .1 fast (all of them are), so nothing jumps when it starts over */ U.lkNight.value = env.night; pal('shade', env.hour, U.lkShade.value); pal('bounce', env.hour, U.lkBounce.value); U.lkKey.value.copy(env.key); U.lkSky.value.copy(env.haze).lerp(env.horizon, .5); U.lkTop.value.copy(env.top); for (const f of frames) f(env); }
+export function frame(env) { U.lkTime.value = performance.now() * .001 % (Math.PI * 320); /* about 1005 s: a whole number of turns for every wave that is a multiple of .1 fast (all of them are), so nothing jumps when it starts over */ U.lkNight.value = env.night; pal('shade', env.hour, U.lkShade.value); pal('bounce', env.hour, U.lkBounce.value); U.lkKey.value.copy(env.key); U.lkSky.value.copy(env.haze).lerp(env.horizon, .5); U.lkTop.value.copy(env.top); /* packed mud shows a faint tail of the lights near it (gfx/ground.js): not in a storm, not at a burn, more while it is wet */ U.lkSheen.value = OLD || now.level < 2 ? 0 : .5 * env.night * (1 - env.dust) * (1 - Math.min(1, (env.burn || 0) * 1.5)) * (1 + 2 * U.lkWet.value); for (const f of frames) f(env); }
 // a scene that is not the playa (the Moon, a flight): the same paint box, none of the playa's air, pools, dust or clouds
 export function elsewhere() { AIR.fxLampN.value = 99; AIR.fxNearG.value.setRGB(0, 0, 0); AIR.fxSideC.value.setRGB(0, 0, 0); AIR.fxSide.value.w = 0; AIR.fxShade.value.setRGB(0, 0, 0); AIR.fxLFk.value.set(0, 0, 0); AIR.fxCloud.value.z = 0; AIR.fxDet.value = 0; AIR.fxFloor.value.setRGB(0, 0, 0); AIR.fxEnvD.value = 1; AIR.fxFogFar.value.setRGB(0, 0, 0); }
 // under a roof (k: 0 outdoors .. 1 inside) there is no open sky to colour the shade: it is quieter, and warm from what the ground outside throws in

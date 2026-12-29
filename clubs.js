@@ -6,7 +6,7 @@
 // Local axes of a club: +Z is the front door (it faces the Man), the DJ booth stands at the back (-Z).
 // game.js calls build(ctx) once, update(dt) with the sound camps, late(dt) after the lights are set, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE, OLD as CONF_OLD } from './gfx/look.js?v=7';
+import { SAFE, OLD as CONF_OLD, MIRROR } from './gfx/look.js?v=7';
 import * as VFX from './gfx/vfx.js?v=7';
 import { soft } from './gfx/air.js?v=6';
 import * as LF from './gfx/lightfield.js?v=6';
@@ -323,7 +323,7 @@ void main(){vec2 p=vL.xz;vec3 V=vL-vC;float far=length(V);V/=far;
   {float s=r.x<0.?-1.:1.,t=(s*11.94-p.x)/r.x,y=r.y*t,z=p.y+r.z*t;if(y<7.&&abs(z)<15.){m+=wash(z,y);float d=abs(z-(-5.+4.4*floor((z+5.)/4.4+.5)));m+=pal(floor((z+5.)/4.4+.5)/3.)*exp(-(y-4.6)*(y-4.6)*9.)*(1.-smoothstep(1.2,1.9,d))*.9;}}
   {float t=5.3/r.y;vec2 a=p+r.xz*t;float d=length(a-vec2(0.,${FLOOR.z.toFixed(1)}));${st ? 'm+=vec3(1.1,1.,.95)*(1.-smoothstep(.7,1.1,d));' : 'for(int i=0;i<3;i++){float rw=(d-(4.4-1.4*float(i)))*3.2;m+=pal(float(i)/3.)*exp(-rw*rw)*(.5+.8*uP);}'}}
   float f=1.-max(-V.y,0.);f=.10+.62*f*f*f;c+=min(m,vec3(1.6))*f*mix(.75,1.,seam);
-  gl_FragColor=vec4(c,1.);}`;
+  gl_FragColor=vec4(c,${CONF_OLD ? '1.' : '1.-.6*seam'});}`;   // a polished floor (LOOKS.MIRROR)
 const WALL_FS = PIC.map(q => HEAD + q + 'void main(){vec2 e=abs(vUv-.5)*vec2(12.6,4.6);float r=length(max(e-vec2(5.8,1.8),0.));vec3 c=pic(vUv);gl_FragColor=vec4(mix(c,c0*1.4,smoothstep(.36,.42,r)),1.);if(r>.5)discard;}');
 // colour on the walls and the ceiling, added to their paint: a room lit by its own show has no black corner
 const ROOM_FS = st => HEAD + WASH + `varying vec3 vL;varying float vWall;
@@ -400,9 +400,9 @@ function beatNow(c) {
   return performance.now() / 60000 * bpm;
 }
 export function update(dt) {
-  const f = X.focusPos(), P = X.P;
+  const f = X.focusPos(), P = X.P; MIRROR.room = 0;
   for (const c of list) {
-    c.on = true; const d = X.d2(c.pos, f), vis = d < 75 && !P.sky; c.g.visible = vis;
+    c.on = true; const d = X.d2(c.pos, f), vis = d < 75 && !P.sky; c.g.visible = vis; if (vis) MIRROR.room = 1;
     const decks = X.djCamp() === c; if (!decks) c.build = 0;
     c.dj.g.visible = vis && !decks; for (const s of c.staff) s.g.visible = vis; for (const r of c.regulars) r.p.g.visible = vis;
     if (c.want) { c.flash = Math.min(c.want, c.flash + dt * 3.4); if (c.flash >= c.want) c.want = 0; } else c.flash = Math.max(0, c.flash - dt * 1.1); if (!vis) continue;
