@@ -144,7 +144,7 @@ export const strongest = () => { let b = null; for (const f of greats) if (!b ||
 // ================================================================ the smoke over it
 const SVS = `
 attribute vec4 iA; uniform float uT, uPow, uTurn; uniform vec4 uAt; uniform vec2 uWind; uniform vec3 uKey;   // uAt: x, base, z, radius
-varying vec2 vUvA; varying vec4 vS; varying vec2 vDn, vKy;   // vS: how thick, heat from below, seed, torn
+varying vec2 vUvA, vQ; varying vec4 vS; varying vec2 vDn, vKy;   // vS: how thick, heat from below, seed, torn
 #include <common>
 #include <fog_pars_vertex>
 void main() {
@@ -152,18 +152,18 @@ void main() {
   float on = smoothstep( iA.y * .8, iA.y * .8 + .25, uPow ), s = uAt.w * mix( 1.5, 5.6, pow( p, .75 ) ) * iA.z;
   vec3 c = vec3( uAt.x + cos( a ) * uAt.w * ( .35 + p * .8 ), uAt.y + up, uAt.z + sin( a ) * uAt.w * ( .35 + p * .8 ) ); c.xz += uWind * ( up + up * up * .0042 );
   float r = iA.w + ( iA.x - .5 ) * p * 2.2, C = cos( r ), S = sin( r ); vec2 q = position.xy * s; vec4 mvPosition = viewMatrix * vec4( c, 1. ); mvPosition.xy += vec2( C * q.x - S * q.y, S * q.x + C * q.y ); gl_Position = projectionMatrix * mvPosition;
-  float id = floor( iA.x * 3.99 ); vUvA = ( uv + vec2( mod( id, 2. ), floor( id / 2. ) ) ) * .5;
+  vQ = position.xy * 2.; float id = floor( iA.x * 3.99 ); vUvA = ( uv + vec2( mod( id, 2. ), floor( id / 2. ) ) ) * .5;
   // where 'down' and the key light are, seen from the turned picture
   vec3 dn = ( viewMatrix * vec4( normalize( vec3( uAt.x, uAt.y, uAt.z ) - c + vec3( 0., - 1., 0. ) ), 0. ) ).xyz, ky = ( viewMatrix * vec4( uKey, 0. ) ).xyz; vDn = vec2( C * dn.x + S * dn.y, - S * dn.x + C * dn.y ); vKy = vec2( C * ky.x + S * ky.y, - S * ky.x + C * ky.y );
   vS = vec4( on * smoothstep( 0., .10, p ) * ( 1. - smoothstep( .45, 1., p ) ), exp( - up / ( uAt.w * 7.5 ) ), iA.x, p );
   #include <fog_vertex>
 }`;
 const SFS = `
-uniform sampler2D map; uniform vec3 uLit, uDark, uHot; uniform float uThick; varying vec2 vUvA, vDn, vKy; varying vec4 vS;
+uniform sampler2D map; uniform vec3 uLit, uDark, uHot; uniform float uThick; varying vec2 vQ, vUvA, vDn, vKy; varying vec4 vS;
 #include <common>
 #include <fog_pars_fragment>
 void main() {
-  vec4 t = texture2D( map, vUvA ); float cut = vS.w * .18, a = smoothstep( cut, cut + .75, t.a * ( .30 + .85 * smoothstep( .04, .62, t.b ) ) ) * vS.x; if ( a < .006 ) discard;   // thick in the middle, nothing at the rim: the heaps melt into one another
+  vec4 t = texture2D( map, vUvA ); float cut = vS.w * .18, a = smoothstep( cut, cut + .75, t.a * ( .30 + .85 * smoothstep( .04, .62, t.b ) ) ) * ( 1. - smoothstep( .10, .88, dot( vQ, vQ ) ) ) * vS.x; if ( a < .006 ) discard;   // thick in the middle, nothing at the rim: the heaps melt into one another
   vec2 n = t.rg * 2. - 1.; float k = smoothstep( -.6, .95, dot( n, vKy ) + .15 ), g = smoothstep( -.5, .9, dot( n, vDn ) + .10 );
   vec3 c = mix( uDark, uLit, k ) * ( .86 + .24 * t.b );
   float h = vS.y * g * ( .55 + .45 * t.b ) + vS.y * vS.y * .35; c = mix( c, uHot * vec3( 1., .62 + .38 * h, .6 + .4 * h ), clamp( h, 0., 1. ) );
@@ -174,7 +174,7 @@ void main() {
 export function smoke(o) {
   const N = 40, geo = new THREE.InstancedBufferGeometry(), A = new Float32Array(N * 4); geo.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
   for (let i = 0; i < N; i++) A.set([(i * .61803) % 1, 0, R(.85, 1.2), R(0, TAU)], i * 4); geo.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
-  const u = Object.assign({}, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uT: CLOCK, uPow: { value: 0 }, uTurn: { value: o.calm ? 30 : 21 }, uAt: { value: new THREE.Vector4(o.x, o.base * (o.calm ? 1.7 : .62), o.z, o.radius * (o.calm ? 1.6 : 1.3)) }, uThick: { value: o.calm ? .72 : .66 }, uWind: { value: WIND.clone().multiplyScalar(3.4) }, uKey: { value: new THREE.Vector3(0, 1, 0) }, map: { value: VFX.puffPicture() }, uLit: { value: new THREE.Vector3() }, uDark: { value: new THREE.Vector3() }, uHot: { value: new THREE.Vector3() } });
+  const u = Object.assign({}, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uT: CLOCK, uPow: { value: 0 }, uTurn: { value: o.calm ? 30 : 21 }, uAt: { value: new THREE.Vector4(o.x, o.base * (o.calm ? 1.15 : .62), o.z, o.radius * (o.calm ? 1.9 : 1.45)) }, uThick: { value: o.calm ? .95 : .88 }, uWind: { value: WIND.clone().multiplyScalar(3.4) }, uKey: { value: new THREE.Vector3(0, 1, 0) }, map: { value: VFX.puffPicture() }, uLit: { value: new THREE.Vector3() }, uDark: { value: new THREE.Vector3() }, uHot: { value: new THREE.Vector3() } });
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: SVS, fragmentShader: SFS, transparent: true, depthWrite: false, fog: true }); m.onBeforeCompile = sh => VFX.air(sh); m.userData.fxWrapped = true; const me = mesh(geo, m, 'fire smoke', 2); o.scene.add(me);
   let n = 0; const s = { intensity: 0, alive: false, k: 0, update(dt) {
     if (s.intensity <= .02 && s.k < .02) { me.visible = false; s.alive = false; return; }

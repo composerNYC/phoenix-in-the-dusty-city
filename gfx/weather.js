@@ -42,12 +42,15 @@ void main() { float u = position.x, v = position.y, seed = iL * 3.7, h = ( 118. 
 const FFS = `uniform sampler2D uNoise; uniform float uT, uK; uniform vec3 uLit, uMid, uDark; uniform vec2 uL; varying vec4 vP; varying vec2 vW;
 #include <common>
 #include <fog_pars_fragment>
-float bil( vec2 p ) { float a = texture2D( uNoise, p ).r, b = texture2D( uNoise, p * 2.3 + .37 ).r; return min( abs( a - .5 ) * 3.4, 1. ) * .72 + min( abs( b - .5 ) * 3.4, 1. ) * .34; }   // round heaps with creases between them
-void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 9. ) * .0020 + vec2( vP.w * .31, - uT * .006 ); float h = bil( p ), e = bil( p + uL * .022 );
-  float edge = vP.z + ( .55 - h ) * .34, a = ( 1. - smoothstep( .74, .92, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
-  float k = clamp( .48 + ( h - e ) * 2.2 + ( vP.z - .42 ) * 1.0, 0., 1. ); k = mix( k, smoothstep( .36, .64, k ), .35 );
+// heaps piled up like the clouds of a picture book: each is a round lump, the lower ones stand in front. -> which way it faces, how high it is
+vec3 heaps( vec2 p ) { vec2 g = floor( p ), f = p - g; float best = -9., top = 0.; vec2 n = vec2( 0. );
+  for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) { vec2 o = vec2( float( i ), float( j ) ), q = g + o, r = fract( sin( vec2( dot( q, vec2( 127.1, 311.7 ) ), dot( q, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ), c = f - o - .5 - .26 * sin( r * 6.2832 + uT * .35 ); float R = .74 + .26 * r.x, H = 1. - dot( c, c ) / ( R * R ), w = H - ( o.y + r.y * .4 ) * .22; if ( w > best ) { best = w; top = H; n = c / R; } }
+  return vec3( n, max( top, 0. ) ); }
+void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 5. ); vec3 A = heaps( p / 62. + vP.w * 7.3 ), B = heaps( p / 24. + A.xy * .35 + 3.1 ); float h = A.z * .68 + B.z * .34; vec2 n = A.xy * .72 + B.xy * .42;
+  float edge = vP.z + ( .55 - h ) * .34, a = ( 1. - smoothstep( .80, .86, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
+  float k = clamp( .50 + dot( n, uL ) * .52 + ( vP.z - .45 ) * .55, 0., 1. ); k = smoothstep( .10, .90, k );
   if ( a < .04 ) discard;   // it writes depth, so the low clouds stay behind it
-  vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .06, .56, vP.z + ( h - .55 ) * .30 ); c = mix( c, uDark, foot * .95 );   // the dark band underneath
+  vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .02, .50, vP.z + ( h - .55 ) * .16 ); c = mix( c, uDark, foot * .72 );   // the dark band underneath
   c = mix( c, uMid, ( 1. - smoothstep( .0, .045, vP.z ) ) * .5 ); gl_FragColor = vec4( c, 1. );
   #include <fog_fragment>
   gl_FragColor.rgb = mix( c, gl_FragColor.rgb, .30 );   // it is the haze itself, so the haze in front of it hides little of it
@@ -62,7 +65,7 @@ export function front(dt, on, f, dust, root) {
     wall.name = 'storm front'; wall.frustumCulled = false; wall.renderOrder = .5; wall.raycast = () => { }; root.add(wall);
   }
   go -= dt * 82; const u = wall.material.uniforms, s = stormCol(), kd = .35 + .65 * E.day; wall.visible = true; u.uGo.value = go; u.uAt.value.set(f.x, 0, f.z); u.uK.value = clamp((go + 60) / 110, 0, 1) * clamp((640 - go) / 90, 0, 1);
-  const g = E.key; u.uLit.value.set(s.r * 1.06 * (.72 + .28 * g.r), s.g * 1.02 * (.72 + .28 * g.g), s.b * .96 * (.72 + .28 * g.b)); u.uMid.value.set(s.r * .70, s.g * .60, s.b * .56); u.uDark.value.set(s.r * .34 * kd + .01, s.g * .25 * kd, s.b * .27 * kd + .012);
+  const g = E.key; u.uLit.value.set(s.r * 1.06 * (.72 + .28 * g.r), s.g * 1.02 * (.72 + .28 * g.g), s.b * .96 * (.72 + .28 * g.b)); u.uMid.value.set(s.r * .74 * (.80 + .20 * g.r), s.g * .62 * (.80 + .20 * g.g), s.b * .60 * (.80 + .20 * g.b)); u.uDark.value.set(s.r * .34 * kd + .01, s.g * .25 * kd, s.b * .27 * kd + .012);
   u.uL.value.set(E.keyDir.x * -WZ + E.keyDir.z * WX, Math.max(.35, E.keyDir.y)).normalize();
   if (go < 260 && go > -40 && q().level > 0) for (let i = 0; i < 2; i++) { const w = R(-55, 55), d = go * .25 + R(4, 26); VFX.puff({ x: f.x - WX * d - WZ * w, y: R(.4, 3), z: f.z - WZ * d + WX * w, vx: WX * 30, vz: WZ * 30, vy: R(0, 2), size: R(2, 4), to: R(7, 11), life: R(1.2, 2), a: .34 }); }
   return clamp((150 - go) / 190, 0, 1);
