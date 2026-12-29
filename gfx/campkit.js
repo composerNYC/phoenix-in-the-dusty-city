@@ -32,7 +32,7 @@ const of = (r, a) => a[Math.floor(r() * a.length) % a.length], low = () => q().l
 // far away only the cloth is left: poles, frames and struts (userData.lod = 'mid') are thinner than a pixel past 220 m
 const shell = (s, into) => { const old = into.children.length; s.build(into); const L = into.children.slice(old).filter(m => m.isMesh && [2, 4, 6].includes(m.material.userData.fam)); if (!L.length || L.length === into.children.length - old) return into; const g = new THREE.Group(); g.userData.lod = 'mid'; g.add(...L); into.add(g); return into; };
 // two layers: s = what you see from far (casts shadows), f = the small parts
-function two(fn) { const s = new Shape(), f = new Shape(); fn(s, f); const g = shell(s, new THREE.Group()); if (f.B.size) { const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; g.add(k); } return g; }
+function two(fn) { const s = new Shape(), f = new Shape(); f.wind = []; fn(s, f); const g = shell(s, new THREE.Group()); if (f.B.size) { const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; g.add(k); } if (f.wind.length) g.add(windMesh(f.wind)); return g; }
 let count = 0; const next = () => rng(hash(++count, 77));
 
 // ---------------------------------------------------------------- parts
@@ -102,7 +102,14 @@ const flagMat = own('wind', () => {
   }; m.customProgramCacheKey = () => 'flags'; return m;
 });
 export function flagMesh(p, w, h, ry, c, c2, tail) { const s = new Shape(); s.W = []; cloth(s, flagMat, p, w, h, ry, c, c2, tail); const { g } = s.one()[0]; g.setAttribute('aWind', new THREE.Float32BufferAttribute(s.W, 1)); const o = new THREE.Mesh(g, flagMat); o.userData.wind = true; o.castShadow = false; o.receiveShadow = false; return o; }
-export function pennant(f, p, w, h, c, ry) { f.tri(M_.sail(c), p, [p[0], p[1] - h, p[2]], [p[0] + Math.cos(ry) * w, p[1] - h * .5, p[2] - Math.sin(ry) * w]); }
+// small loose cloth (the little flags along a tarp, the pennants on the tents) goes the same way: three corners each, w = how freely the last corner blows.
+// All of the city's comes out as part of the one flags mesh, so the wind costs no draw call. Things drawn in great numbers (set.still) keep it plain.
+function blow(f, c, a, b, tip, w) { if (set.still || !f.wind) { f.tri(M_.sail(c), a, b, tip); return; } f.wind.push([c, a, b, tip, w]); }
+function windMesh(L) {
+  const P = [], N = [], C = [], W = [], I = []; for (const [c, a, b, t, w] of L) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [t[0] - a[0], t[1] - a[1], t[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, k = P.length / 3; _c1.set(c); for (const p of [a, b, t]) { P.push(...p); N.push(n[0] / l, n[1] / l, n[2] / l); C.push(_c1.r, _c1.g, _c1.b); } W.push(0, 0, w); I.push(k, k + 1, k + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aWind', new THREE.Float32BufferAttribute(W, 1)); g.setIndex(I); const o = new THREE.Mesh(g, flagMat); o.userData.wind = true; o.castShadow = o.receiveShadow = false; return o;
+}
+export function pennant(f, p, w, h, c, ry) { blow(f, c, p, [p[0], p[1] - h, p[2]], [p[0] + Math.cos(ry) * w, p[1] - h * .5, p[2] - Math.sin(ry) * w], .7); }
 export function gather(root, scene) {
   if (OLD) return; root.updateMatrixWorld(true); const L = []; root.traverse(o => { if (o.isMesh && o.userData.wind) L.push(o); }); if (!L.length) return;
   let nv = 0, ni = 0; for (const o of L) { nv += o.geometry.attributes.position.count; ni += o.geometry.index.count; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), W = new Float32Array(nv), I = new Uint32Array(ni); let v = 0, i = 0;
@@ -163,7 +170,7 @@ function shade({ w, d }) {
       guy(f, [px, 2.8, pz], [px + x * 1.1, 0, pz + z * .25]); guy(f, [px, 2.8, pz], [px + x * .25, 0, pz + z * 1.1]);
     }
     // little flags along the edges
-    const E = (z, n) => { for (let i = 0; i < n; i++) { const p = at((i + .1) / n, z), q2 = at((i + .9) / n, z), m = at((i + .5) / n, z); f.tri(i % 2 ? M_.sail(c3) : i % 4 ? a : b, [p[0], p[1] - .02, p[2]], [m[0], m[1] - .3, m[2]], [q2[0], q2[1] - .02, q2[2]]); } }; if (!low()) { const n = big ? 24 : 12; E(1, n); E(0, n); }
+    const E = (z, n) => { for (let i = 0; i < n; i++) { const p = at((i + .1) / n, z), q2 = at((i + .9) / n, z), m = at((i + .5) / n, z); blow(f, i % 2 ? c3 : i % 4 ? c1 : c2, [q2[0], q2[1] - .02, q2[2]], [p[0], p[1] - .02, p[2]], [m[0], m[1] - .3, m[2]], .5); } }; if (!low()) { const n = big ? 24 : 12; E(1, n); E(0, n); }
     lantern(f, [0, 2.72 - Math.min(w, d) * .05, 0], big ? 2 : 1.25);
     if (big || low()) return;
     const c = of(h, DEEP), t = h() * .6 - .3; rug(f, 0, 0, w * .62, d * .6, t, c, of(h, CREAM), c3); const n = 3 + Math.floor(h() * 3);
@@ -186,7 +193,7 @@ const flap = (s, m, a, r, h, e) => { const p = pt(a, r + .04, h * .96), q2 = pt(
 export function walkIn(kind, o, shell) {
   const s = new Shape(), f = new Shape(), { R, wallH: W, peak: T, half, color, accent } = o, h = rng(hash(R, T, W)), body = M_.cloth(color), tone = M_.cloth(color === 0xffffff ? 0xcfc4d8 : mixHex(color, kind === 'dome' ? 0xfff2d8 : accent, kind === 'dome' ? .55 : .5)), wood = M_.wood(TIMBER), acc = M_.paint(accent), cream = M_.sail(0xfbeed2), dz = Math.cos(half) * R, dx = Math.sin(half) * R;
   const porch = (H, c) => { const m = M_.paint(c), b = [[-dx - .04, 0], [-dx - .04, H - .42], [-dx * .55, H - .05], [0, H + .06], [dx * .55, H - .05], [dx + .04, H - .42], [dx + .04, 0]].map(p => [p[0], p[1], dz + .04]); for (let i = 0; i < 6; i++) s.bar(m, b[i], b[i + 1], .085, .085, 4); const l = [dx + .32, H - .1, dz + .12]; f.bar(wood, [dx, H - .1, dz], l, .035, .035, 4); lantern(f, l, 1.05); };
-  if (kind === 'bell') {
+  if (kind === 'bell') { f.wind = [];
     const n = 12, A = seams(half, n), eave = [R + .3, W + .1], roof = [eave, [R * .56, W + (T - W) * .36], [.1, T]]; skin(s, A, [[R, 0], [R, .38], [R, W + .16]], (i, j) => i === n ? 0 : j === 0 ? tone : i % 2 ? tone : body);   // the edge of the roof is 2 m up and has no fringe over the door: Phoenix walks in upright
     const B = [...A.slice(0, -1).flatMap((a, i) => [a, (a + A[i + 1]) / 2]), A[n], TAU];
     skin(s, B, roof, i => (i >> 1) % 2 ? tone : body); s.lathe(acc, [[.2, T - .12], [.14, T + .1], [0, T + .16]], 6); s.bar(wood, [0, 0, 0], [0, T + .95, 0], .07, .05, 6); pennant(f, [0, T + .92, 0], .85, .5, accent, h() * TAU);
@@ -205,7 +212,7 @@ export function walkIn(kind, o, shell) {
   if (!low()) rug(f, 0, dz + .75, 1.35, .8, 0, accent, 0xfbeed2, mixHex(accent, 0x301028, .5));
   finish(s, f, shell);
 }
-function finish(s, f, into) { shell(s, into); if (f.B.size) { const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; into.add(k); } }
+function finish(s, f, into) { shell(s, into); if (f.B.size) { const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; into.add(k); } if (f.wind) into.add(windMesh(f.wind)); }
 // the Moroccan tent: tents.js draws the patterned walls, this is everything else
 export function moroccan(o, shell) {
   const s = new Shape(), f = new Shape(), { hw, hd, wallH: W, peak: T, color, door: D } = o, a = M_.cloth(color), b = M_.cloth(mixHex(color, 0xf6d9a0, .8)), gold = M_.paint(0xe0a83a), wood = M_.wood(DARK), X = hw + .32, Z = hd + .34, yE = W - .14, n = 10;
@@ -214,7 +221,7 @@ export function moroccan(o, shell) {
   s.bar(gold, [-X - .1, T + .02, 0], [X + .1, T + .02, 0], .07, .07, 4, 2); for (const e of [-1, 1]) { s.lathe(gold, [[.09, 0], [.17, .16], [.05, .32], [0, .62]], 6, e * X, T + .04, 0, false); s.bar(gold, [-X, yE, e * Z], [X, yE, e * Z], .06, .06, 4); const m = 14; for (let i = 0; i < m; i++) { const x0 = -X + i * 2 * X / m, x1 = x0 + 2 * X / m; if (e > 0 && Math.abs(x0 + x1) < D) continue;   // none over the way in
     const P = [[x0, yE, e * Z], [(x0 + x1) / 2, yE - .34, e * Z], [x1, yE, e * Z]]; f.tri(i % 2 ? b : a, ...(e > 0 ? P : P.reverse())); } }
   for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [-D / 2, hd], [D / 2, hd]]) { s.bar(wood, [x, 0, z], [x, W, z], .085, .075, 5); if (Math.abs(x) === hw) { guy(f, [x, W - .1, z], [x * 1.32, 0, z * 1.4]); f.ball(gold, .1, .1, .1, x, W + .03, z, 0); } } for (const e of [-1, 1]) s.bar(wood, [e * hw * .5, 0, 0], [e * hw * .5, T, 0], .07, .06, 6);
-  const K = Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI, k = i === 4 ? .12 : 0; return [Math.cos(t) * D / 2, W - .62 + Math.sin(t) * .5 + k, hd + .05]; }); s.bend(gold, K, .08, 4); for (const e of [-1, 1]) { s.poly(b, frame(0, 0, hd + .03), e > 0 ? [[D / 2, W - .62], [D / 2, W], [0, W], [.35, W - .13], [.66, W - .3]] : [[-D / 2, W - .62], [-.66, W - .3], [-.35, W - .13], [0, W], [-D / 2, W]]); const P = [[e * D / 2, .04, hd + .08], [e * (D / 2 - .34), .04, hd + .3], [e * (D / 2 - .14), 1.0, hd + .22], [e * D / 2, 1.0, hd + .08]], Q = [[e * D / 2, 1.0, hd + .08], [e * (D / 2 - .14), 1.0, hd + .22], [e * .3, W - .2, hd + .08], [e * D / 2, W - .45, hd + .08]]; for (const q2 of [P, Q]) s.quad(a, ...(e > 0 ? q2.reverse() : q2)); lantern(f, [e * (D / 2 + .3), W - .28, hd + .34], 1.1); }
+  const K = Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI, k = i === 4 ? .12 : 0; return [Math.cos(t) * D / 2, W - .62 + Math.sin(t) * .5 + k, hd + .05]; }); s.bend(gold, K, .08, 4); for (const e of [-1, 1]) { s.poly(b, frame(0, 0, hd + .03), e > 0 ? [[D / 2, W - .62], [D / 2, W], [0, W], [.35, W - .13], [.66, W - .3]] : [[-D / 2, W - .62], [-.66, W - .3], [-.35, W - .13], [0, W], [-D / 2, W]]); const P = [[e * D / 2, .04, hd + .08], [e * (D / 2 - .34), .04, hd + .3], [e * (D / 2 - .14), 1.0, hd + .22], [e * D / 2, 1.0, hd + .08]], Q = [[e * D / 2, 1.0, hd + .08], [e * (D / 2 - .14), 1.0, hd + .22], [e * .46, W - .16, hd + .08], [e * D / 2, W - .45, hd + .08]]; for (const q2 of [P, Q]) s.quad(a, ...(e > 0 ? q2.reverse() : q2)); lantern(f, [e * (D / 2 + .3), W - .28, hd + .34], 1.1); }
   if (!low()) rug(f, 0, hd + .9, 1.7, 1.1, 0, color, 0xf2e0b8, 0xe0a83a); finish(s, f, shell);
 }
 
