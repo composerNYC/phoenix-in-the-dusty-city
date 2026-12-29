@@ -7,7 +7,7 @@
 // Hooks in game.js: initTrip(ctx) at boot (after the obstacle grid), update(dt) each frame, prompt()/interact() for E,
 // post(renderer, rt) inside the grade pass (returns the target the grade should read), resize(w, h), places() for the map.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js?v=5';
+import { SAFE } from './gfx/look.js?v=6';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 import { FullScreenQuad } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js/+esm';
 

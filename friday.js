@@ -7,11 +7,11 @@
 // (compass, hunts painted, dome found). Fights start over after a reload; stages and found pieces are kept.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
-import * as SAT from './saturday.js?v=8';
-import { setKit } from './missionkit.js?v=5';
-import * as RAID from './raid.js?v=7';
-import * as SUN from './sunday.js?v=7';
-import * as SIDE from './sides.js?v=7';
+import * as SAT from './saturday.js?v=9';
+import { setKit } from './missionkit.js?v=6';
+import * as RAID from './raid.js?v=8';
+import * as SUN from './sunday.js?v=8';
+import * as SIDE from './sides.js?v=8';
 
 let X = null;
 const TAU = Math.PI * 2;

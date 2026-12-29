@@ -6,8 +6,8 @@
 //   funnel()              one dust devil: {mesh, tick(dt, x, z, grow)}
 //   bow()                 the rainbow, painted in six bands with a faint second one: a mesh with material.uniforms.op
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { AIR, E, SPECIAL, q } from './look.js?v=5';
-import * as VFX from './vfx.js?v=5';
+import { AIR, E, SPECIAL, q } from './look.js?v=6';
+import * as VFX from './vfx.js?v=6';
 
 const R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, V3 = () => ({ value: new THREE.Vector3() }), FOGU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 const WX = .943, WZ = .333;   // where the wind blows to

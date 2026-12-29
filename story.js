@@ -4,8 +4,8 @@
 //   chatLine() from rangerChat. Everything that must survive a reload lives in state.story (defaults()).
 // Wave 1 = Thursday: S2 Join the match, S3 the camp crew, S4 Tinker's paint range, S6 the Ember Ceremony, S7 Get away, S8 the first sleep (dream).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { lamp } from './gfx/lamps.js?v=4';
-import { SAFE } from './gfx/look.js?v=5';
+import { lamp } from './gfx/lamps.js?v=5';
+import { SAFE } from './gfx/look.js?v=6';
 
 let X = null;
 const TAU = Math.PI * 2;

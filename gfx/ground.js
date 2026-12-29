@@ -6,7 +6,7 @@
 //   tracks(ctx,S,o)  ruts, footpaths and soft berms, drawn into the ground picture once, with its own random numbers (seed 5150)
 //   late(ctx,S,o)    after the city stands: trodden ground at tent doors, the coloured light under every tarp
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { U } from './look.js?v=5';
+import { U } from './look.js?v=6';
 
 export const defines = { FX_NO_DUST: '', FX_NO_RIM: '', FX_GROUND: '' };
 // a tiling picture of dried mud, 8 m wide: r = how near a crack is, g = a tone for each plate, b = a second, finer net of cracks

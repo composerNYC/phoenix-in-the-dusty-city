@@ -25,9 +25,9 @@ import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examp
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js/+esm';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js/+esm';
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js/+esm';
-import { installFX, FX } from '/fx.js?v=14';
+import { installFX, FX } from '/fx.js?v=15';
 installFX();
-const PEOPLE = await import('/gfx/people.js?v=2'); let PHX = null; try { PHX = await import('/gfx/phoenix.js?v=2'); } catch (e) { console.warn('no phoenix', e.message); }
+const PEOPLE = await import('/gfx/people.js?v=3'); let PHX = null; try { PHX = await import('/gfx/phoenix.js?v=3'); } catch (e) { console.warn('no phoenix', e.message); }
 const W = innerWidth, Hh = innerHeight, r = new THREE.WebGLRenderer({ canvas: document.querySelector('#c'), antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W, Hh); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, W / Hh, .1, 200); scene.fog = new THREE.Fog(0xbcd5ea, 60, 400);
 const rt = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(r, rt); comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, Hh), .4, .5, 1); comp.addPass(bloom); comp.addPass(new OutputPass());

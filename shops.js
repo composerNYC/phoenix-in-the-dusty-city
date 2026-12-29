@@ -7,10 +7,10 @@
 // game.js calls build(ctx) once after the city is built, update(dt) every frame, late(dt) after the lights are set.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
-import { OLD } from './gfx/look.js?v=5';
-import * as LF from './gfx/lightfield.js?v=4';
-import { share } from './gfx/share.js?v=1';
-import { slabs, turn, lantern, merge } from './gfx/placekit.js?v=2';
+import { OLD } from './gfx/look.js?v=6';
+import * as LF from './gfx/lightfield.js?v=5';
+import { share } from './gfx/share.js?v=2';
+import { slabs, turn, lantern, merge } from './gfx/placekit.js?v=3';
 
 const T = .3, DOOR = 1.5, DOOR_H = 3, FRONT_R = 245;   // wall, half door width, door height, the front wall's distance from the Man
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);

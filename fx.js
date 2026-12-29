@@ -4,9 +4,9 @@
 //  - stylized rim light: a soft sky-colored edge on characters, cars and art, masked off flat ground
 // All values live in shared uniform objects (FX), updated once per frame by the game.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { AIR, OLD } from './gfx/look.js?v=5';
-import * as SHADE from './gfx/shade.js?v=4';
-import { famOf } from './gfx/surface.js?v=4';
+import { AIR, OLD } from './gfx/look.js?v=6';
+import * as SHADE from './gfx/shade.js?v=5';
+import { famOf } from './gfx/surface.js?v=5';
 
 export const FX = {
   fxSunDir: { value: new THREE.Vector3(0, 1, 0) },   // normalized, world space

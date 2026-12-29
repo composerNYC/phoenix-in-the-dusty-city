@@ -11,7 +11,7 @@
 // Hooks in game.js: fire() adds to manFire, party() keeps the burn crowd dancing, spot()/music() steer the crowd.
 // Uses Math.random only, so the seeded world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { show } from './gfx/vfx.js?v=5';
+import { show } from './gfx/vfx.js?v=6';
 
 let X = null;
 const TAU = Math.PI * 2;

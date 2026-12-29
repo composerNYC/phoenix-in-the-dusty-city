@@ -3,7 +3,7 @@
 //   wide(instancedMesh)    a second, broad and faint drawing of the same beams (shares their positions and colours)
 //   soft(material)         a cone or tube of light whose edge fades instead of ending in a line
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { OLD, E, q } from './look.js?v=5';
+import { OLD, E, q } from './look.js?v=6';
 
 const N = 40, W = 46; let tex = null, X = null, halo = null; const _c = new THREE.Color();
 function wispPicture() {   // own numbers: a long soft smear with torn ends

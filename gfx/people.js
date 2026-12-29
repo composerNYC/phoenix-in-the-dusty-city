@@ -2,7 +2,7 @@
 //   makeCharacter (game.js) keeps its random draws and hands the picks to PEOPLE.make(); the look comes from a small JSON spec,
 //   so the same spec builds the same person on any machine. One skinned mesh, one shared material, three levels of detail.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { Sculpt, TAU, clamp, lerp, smooth, gauss, rng, hex, mix, mul, sat, shadeOf, lightOf, lum, FIN, J, HEAD, EYE, CHIN, BONES, B, W, Y, X, mapBody, mapHead, real, curve, sub, add3, sc, norm, dot, cross } from './peoplekit.js?v=4';
+import { Sculpt, TAU, clamp, lerp, smooth, gauss, rng, hex, mix, mul, sat, shadeOf, lightOf, lum, FIN, J, HEAD, EYE, CHIN, BONES, B, W, Y, X, mapBody, mapHead, real, curve, sub, add3, sc, norm, dot, cross } from './peoplekit.js?v=5';
 
 // ================= body shapes =================
 // hip, waist, belly, chest, shoulder width, limb thickness, head size, width and height of the whole figure

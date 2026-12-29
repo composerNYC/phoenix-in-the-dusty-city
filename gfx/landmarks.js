@@ -6,10 +6,10 @@
 // the Man's platform is 10 m up inside 7.4 m and slopes to the playa at 12.05 m, the Temple's floor is 30 m wide with posts at 13 m,
 // Center Camp's roof runs from 7 m at r 25 to 13 m in the middle.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { OLD } from './look.js?v=5';
-import * as LF from './lightfield.js?v=4';
-import { Shape, rng, hash, frame, on, archPts, TAU } from './shapes.js?v=2';
-import { M_, flagMesh, lantern, rug, mixHex, BRIGHT, CREAM, guy } from './campkit.js?v=2';
+import { OLD } from './look.js?v=6';
+import * as LF from './lightfield.js?v=5';
+import { Shape, rng, hash, frame, on, archPts, TAU } from './shapes.js?v=3';
+import { M_, flagMesh, lantern, rug, mixHex, BRIGHT, CREAM, guy } from './campkit.js?v=3';
 
 const small = (f, g) => { if (!f.B.size) return; const k = f.build(new THREE.Group(), false); k.userData.lod = 'small'; g.add(k); };
 const rgb = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
