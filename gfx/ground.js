@@ -26,6 +26,21 @@ export function cracks() {
   layer(19, .34, .22, (o, e, t) => { d[o] = Math.min(255, e * 420); d[o + 1] = t * 255; d[o + 3] = 255; }); layer(43, .2, .3, (o, e) => { d[o + 2] = Math.min(255, e * 520); });
   net = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); net.wrapS = net.wrapT = THREE.RepeatWrapping; net.magFilter = THREE.LinearFilter; net.minFilter = THREE.LinearMipmapLinearFilter; net.generateMipmaps = true; net.anisotropy = 8; net.needsUpdate = true; return net;
 }
+// The playa as Phoenix sees it falling out of the plane: soft washes of colour, every street a painted ribbon, a sun raked round the Man,
+// lilac shade under the clouds. It comes in with height (from 26 m, whole at 120 m), so on the ground nothing changes and nothing is paid.
+const fromAir = streets => `
+	float air = smoothstep( 26., 120., cameraPosition.y ) * ( 1. - lkNight * .8 );
+	if ( air > .01 ) { float wa = texture2D( fxNoise, pos.xz * .00105 + .2 ).r, wb = texture2D( fxNoise, pos.xz * .0023 + .6 ).b; vec3 wash = mix( vec3( 1.13, .92, .92 ), vec3( 1.10, 1.05, .80 ), smoothstep( .44, .56, wa ) );
+	  wash = mix( wash, vec3( .86, 1.06, .98 ), smoothstep( .54, .64, wb ) * .85 ); wash = mix( wash, vec3( 1., .88, 1.16 ), ( 1. - smoothstep( .36, .46, wb ) ) * .85 );
+	  ${streets ? `float rr = length( pos.xz ), clk = fract( atan( pos.x, - pos.z ) / 6.283185 + 1. ) * 12., aa = max( .5, gDist * .002 ), town = step( 2., clk ) * step( clk, 10. ), far = step( 620., rr );
+	  float sun = smoothstep( - .12, .12, sin( clk * 12.566 + .6 * sin( rr * .03 ) ) ) * smoothstep( 16., 30., rr ) * ( 1. - smoothstep( 150., 232., rr ) ); wash = mix( wash, vec3( 1.20, 1.08, .74 ), sun * .7 );
+	  float ring = far > .5 ? ( rr - 650. ) / 52. : ( rr - 260. ) / 30., id = floor( ring + .5 ), rd = abs( ring - id ) * ( far > .5 ? 52. : 30. ), on = step( - .5, id ) * ( far > .5 ? step( id, 13.5 ) * ( 1. - step( 4.5, clk ) * step( clk, 5.1 ) * step( rr, 790. ) ) : step( id, 6.5 ) * town );
+	  float inTown = far > .5 ? step( 646., rr ) * step( rr, 1330. ) : town * step( 256., rr ) * step( rr, 444. ), sd = abs( fract( clk * 2. + .5 ) - .5 ) * .2618 * rr;
+	  vec3 hue = 1.02 + vec3( .34, .30, .46 ) * cos( 6.283185 * ( id * .382 + far * .2 + vec3( 0., .36, .68 ) ) );
+	  float sp = ( 1. - smoothstep( 2.6 - aa * .5, 2.6 + aa, sd ) ) * inTown, st = ( 1. - smoothstep( 3.4 - aa * .5, 3.4 + aa, rd ) ) * on, rim = ( 1. - smoothstep( 4.6 - aa * .5, 4.6 + aa, rd ) ) * on;
+	  wash = mix( wash, vec3( 1.26, 1.20, 1.22 ), max( sp, rim ) * .85 ); wash = mix( wash, hue, st * .9 );` : ''}
+	  if ( fxCloud.z > 0. ) { float cl = texture2D( fxNoise, pos.xz * .00042 + fxCloud.xy ).b * .7 + texture2D( fxNoise, pos.xz * .0011 + fxCloud.xy * 2. ).b * .3; wash *= mix( vec3( 1. ), vec3( .80, .80, 1.02 ), smoothstep( .5, .6, cl ) ); }
+	  patt *= mix( vec3( 1. ), wash, air ); }`;
 export function paint(sh, o) {
   const b = new THREE.Color(o.base), v = `vec3( ${b.r.toFixed(4)}, ${b.g.toFixed(4)}, ${b.b.toFixed(4)} )`;
   sh.uniforms.lkNight = U.lkNight; if (o.cracks) Object.assign(sh.uniforms, { lkWet: U.lkWet, lkRain: U.lkTime, lkSky: U.lkSky, lkTop: U.lkTop }); if (o.cracks) sh.uniforms.gNet = { value: cracks() };
@@ -37,7 +52,7 @@ export function paint(sh, o) {
 	${o.cracks ? `// dried mud close by: plates of every size, half buried by drifts, their cracks fine and here and there healed
 	float near = 1. - smoothstep( 9., 34., gDist ); if ( near > 0. ) { vec4 q = texture2D( gNet, pos.xz / 8. ); float open = ( 1. - drift * .92 ) * near * smoothstep( .40, .58, meso );
 	  float line = ( 1. - smoothstep( .01, .11, q.r ) ) * smoothstep( .30, .62, micro + ( q.g - .5 ) * .5 );
-	  patt *= 1. + ( ( q.g - .5 ) * .075 + ( smoothstep( .12, .24, q.r ) - smoothstep( .24, .60, q.r ) ) * .05 - ( 1. - smoothstep( .04, .18, q.b ) ) * .03 ) * open; patt *= mix( vec3( 1. ), vec3( .80, .74, .82 ), line * open ); }` : ''}
+	  patt *= 1. + ( ( q.g - .5 ) * .075 + ( smoothstep( .12, .24, q.r ) - smoothstep( .24, .60, q.r ) ) * .05 - ( 1. - smoothstep( .04, .18, q.b ) ) * .03 ) * open; patt *= mix( vec3( 1. ), vec3( .80, .74, .82 ), line * open ); }` : ''}${fromAir(o.cracks)}
 	// the side of a ridge that turns away from the sun goes toward the shade colour, not toward grey
 	vec3 c = mix( fxGroundSh, fxGround, lit * clamp( 1. - ( 1. - rel ) * 1.5, .4, 1. ) ) * patt * mix( 1., max( rel, 1. ), lit );
 	#ifdef USE_AOMAP
