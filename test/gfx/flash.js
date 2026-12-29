@@ -53,12 +53,14 @@
   const bus = () => g.artCars.find(v => v.stadenco), quiet = () => { g.clearAir(); S.landed = true; if (!S.quest) S.quest = 1; S.paused = false; S.time = 23; S.dust = S.dustTarget = S.rain = S.rainTarget = 0; S.nextStorm = S.nextRain = S.time + 50; if (!document.querySelector('#modal').hidden) document.querySelector('#mbtn').click(); };
   const crude = d => () => { const p = g.CR._dbg.C.pos, l = Math.hypot(p.x, p.z), b = g.CR._dbg.C.blast; if (b) b.t = 61; g.CR._dbg.setTimer(20); g.P.pos.set(p.x - p.x / l * d, 0, p.z - p.z / l * d); g.cam(Math.atan2(-p.x, -p.z), -.1, 10); }, club = z => () => { const c = g.CLUBS._test.list[0], p = g.CLUBS._test.toWorld(c, 0, 0, z); g.P.pos.set(p.x, 0, p.z); g.cam(c.rot, .1, 5); };
   const behind = d => () => { const v = bus(), s = Math.sin(v.heading), c = Math.cos(v.heading); g.P.pos.set(v.pos.x - s * d, 0, v.pos.z - c * d); g.cam(v.heading + Math.PI, .02, 8); }, apart = (near = 30) => { const c = g.camera.position; for (let i = 0; i < g.cX.length; i++) if ((g.cX[i] - c.x) ** 2 + (g.cZ[i] - c.z) ** 2 < 196) { g.cX[i] = c.x * 1.5; g.cZ[i] = c.z * 1.5 + 60; } for (const v of g.artCars) if (!v.stadenco && Math.hypot(v.pos.x - c.x, v.pos.z - c.z) < near) v.pos.x += v.pos.x < 0 ? -300 : 300; }, out_ = (d, pitch) => () => { g.P.pos.set(10, 0, d); g.cam(0, pitch, 9); for (const v of g.artCars) if (Math.hypot(v.pos.x - g.P.pos.x, v.pos.z - g.P.pos.z) < 60) v.pos.x += v.pos.x < 0 ? -300 : 300; };
-  const NO = 1e9, MAN = { 78: out_(78, -.08), 105: out_(105, -.02), 200: out_(200, 0) }, C = [0xff4fa8, 0x46f1ff, 0xffd23f, 0xb4ff39, 0xffffff, 0xff6b35];
+  const NO = 1e9, MAN = { 78: out_(78, -.08), 105: out_(105, -.02), 200: out_(200, 0) }, lit = (place, man, temple) => () => { place(); g.setBurns(S.time - man, S.time - temple); }, temple = d => () => { g.P.pos.set(g.TEMPLE.x + 8, 0, g.TEMPLE.z + d); g.cam(0, -.05, 9); }, C = [0xff4fa8, 0x46f1ff, 0xffd23f, 0xb4ff39, 0xffffff, 0xff6b35];
   // name: [where to stand, for each distance], what starts it, seconds
   const E = {
     'bus drop': [{ 14: behind(14), 24: behind(24), 60: behind(60) }, () => { g.SB.fx('drop', 1.2); setTimeout(() => g.SB.fx('flames'), 600); setTimeout(() => g.SB.fx('drop', 1), 1300); }],
     'club drop': [{ 8: club(8), 5: club(5), 1: club(1) }, () => { const c = g.CLUBS._test.list[0]; c.drop(1); setTimeout(() => c.drop(1), 2500); }],
-    'the Man burn': [MAN, () => { S.manBurnt = S.manFell = false; g.setBurns(S.time - .01, NO); }, 9],
+    'the Man is lit': [{ 78: out_(78, -.35), 105: out_(105, -.28), 200: out_(200, -.16) }, () => { S.manBurnt = S.manFell = false; g.setBurns(S.time + .04, NO); }, 9],   // with the show in the sky that opens the burn
+    'the Man in full fire': [{ 78: lit(MAN[78], .3, -NO), 105: lit(MAN[105], .3, -NO), 200: lit(MAN[200], .3, -NO) }, () => { }],
+    'the Temple in full fire': [{ 70: lit(temple(70), -NO, .4), 92: lit(temple(92), -NO, .4), 125: lit(temple(125), -NO, .4) }, () => { }],
     'the gas can burn': [MAN, () => { g.NB._dbg.light(); }, 9],
     'the Man falls': [MAN, () => { S.manFell = false; g.setBurns(S.time - .415, NO); }],
     'fireworks': [{ 80: out_(80, -.3), 150: out_(150, -.16), 240: out_(240, -.12) }, () => { for (let k = 0; k < 60; k++) setTimeout(() => g.burst((k * 37 % 120) - 60, 60 + k * 17 % 60, -30 + k * 23 % 50, C[k % 6]), k * 90); }],
