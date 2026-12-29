@@ -45,7 +45,7 @@ void main(){vec2 to=(uSun-vUv)*vec2(uAsp,1.);float far=length(to);vec2 dir=to/ma
 // bounced off the ground and followed through the depth of the picture until it meets something; if it meets nothing it shows what is far
 // away in that direction: the hills, the lights of the shore, the writing in the sky. What is not in the picture cannot be seen in it: the
 // mirror fades out there, and the painted reflections of each surface stay
-const MIR = { ...U, tSrc: { value: null }, uM: { value: new THREE.Matrix4() }, uT: LK.lkTime, uLake: { value: new THREE.Vector4(0, 0, -1, 0) }, uRoom: { value: 0 } };
+const MIR = { ...U, tSrc: { value: null }, uM: { value: new THREE.Matrix4() }, uT: LK.lkTime, uLake: { value: new THREE.Vector4(0, 0, -100, 0) }, uRoom: { value: 0 } };
 const mirMat = n => new THREE.ShaderMaterial({ uniforms: MIR, vertexShader: VS, depthTest: false, depthWrite: false, fog: false, toneMapped: false, defines: { N: n },
   fragmentShader: `varying vec2 vUv;uniform vec2 uPx;uniform sampler2D tSrc;uniform mat4 uM;uniform float uT,uRoom;uniform vec4 uLake;/* centre, middle radius, how much (0 from far or high) */${Z}
 vec2 mid(vec2 u){return(floor(u/uPx+.01)+.5)*uPx;}
