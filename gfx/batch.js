@@ -147,7 +147,7 @@ function store(g, kind, flat, uv) {
   if (flat && kind !== 4) for (let i = 0; i + 2 < n; i += 3) { _a.fromArray(pos, i * 3); _b.fromArray(pos, i * 3 + 3).sub(_a); _c.fromArray(pos, i * 3 + 6).sub(_a); _b.cross(_c).normalize(); nor[i] = nor[i + 1] = nor[i + 2] = N10(_b.x, _b.y, _b.z); }
   else if (N.array instanceof Int16Array && N.itemSize === 4 && N.normalized) for (let i = 0, a = N.array; i < n; i++) nor[i] = N10(a[i * 4] / 32767, a[i * 4 + 1] / 32767, a[i * 4 + 2] / 32767);
   else for (let i = 0; i < n; i++) { const j = at(i), x = N.getX(j), y = N.getY(j), z = N.getZ(j), l = 1 / (Math.hypot(x, y, z) || 1); nor[i] = N10(x * l, y * l, z * l); }
-  const col = new Uint8Array(n * 4).fill(255), em = new Uint8Array(n * 4).fill(255); let k;
+  const col = new Uint8Array(n * 4).fill(255), em = new Uint8Array(n * 4).fill(255); let k, gain = 1;
   if (kind === 4) { const c = A.fCol.array, e = A.fEm.array; k = A.fK.array; for (let i = 0; i < n * 4; i++) { col[i] = Q8(c[i] / 65535); em[i] = Q8(e[i] / 65535); } }
   else if (kind === 5) {   // glowing trim follows the neon, the lamp light baked into the paint follows the night; family 8 is painted by hand
     k = new Uint16Array(n * 4); const C = A.color, F = A.uv, B = A.lit;
@@ -158,7 +158,9 @@ function store(g, kind, flat, uv) {
   }
   else {
     k = new Uint16Array(n * 4); const one = 65535 / K_MAX + .5 | 0; for (let i = 0; i < n; i++) k[i * 4] = one;
-    const C = kind && A.color; if (C) for (let i = 0; i < n; i++) { const j = at(i); col[i * 4] = Q8(C.getX(j)); col[i * 4 + 1] = Q8(C.getY(j)); col[i * 4 + 2] = Q8(C.getZ(j)); }
+    const C = kind && A.color; if (C) {   // paint lighter than 1 (the pale edges of the Man and the Temple) does not fit in 8 bits: the shape carries its brightest, each drawn row multiplies by it
+      for (let i = 0; i < n; i++) { const j = at(i); gain = Math.max(gain, C.getX(j), C.getY(j), C.getZ(j)); }
+      for (let i = 0; i < n; i++) { const j = at(i); col[i * 4] = Q8(C.getX(j) / gain); col[i * 4 + 1] = Q8(C.getY(j) / gain); col[i * 4 + 2] = Q8(C.getZ(j) / gain); } }
     const E = kind === 2 ? C : kind === 3 ? A.emis : null; if (E) for (let i = 0; i < n; i++) { const j = at(i), r = E.getX(j), gg = E.getY(j), b = E.getZ(j), top = Math.max(1, r, gg, b); em[i * 4] = Q8(r / top); em[i * 4 + 1] = Q8(gg / top); em[i * 4 + 2] = Q8(b / top); k[i * 4] = U(top / K_MAX); }
   }
   if (A.fam && kind < 4) for (let i = 0; i < n; i++) k[i * 4 + 3] = U(A.fam.getX(at(i)) / 255);   // material family per corner (G12)
@@ -167,7 +169,7 @@ function store(g, kind, flat, uv) {
   put('position', s.v * 12, pos); put('normal', s.v * 4, nor); put('aCol', s.v * 4, col); put('aEm', s.v * 4, em); put('aK', s.v * 8, k);
   if (uv) { const V = A.uv, uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const j = at(i); uv[i * 2] = V.getX(j); uv[i * 2 + 1] = V.getY(j); } put('uv', s.v * 8, uv); }
   put('index', s.i * 4, idx); upN += n * 40; if (upN > 6e6) send(); S.verts += n; S.geos++;
-  return { p: s.p, v: s.v, nv: n, i: s.i, ni, dead: false };
+  return { p: s.p, v: s.v, nv: n, i: s.i, ni, gain, dead: false };
 }
 // Uploads. Writing straight into a page the graphics card is still drawing from makes the driver copy the whole 36 MB page first
 // (measured: 57 GB of dead copies). So everything new goes into one small buffer, and the card copies it into the pages itself.
@@ -253,7 +255,7 @@ function part(o, m, b, shadow, test) {
   Q.starts[n] = (e.i + (b.at || 0)) * 4; Q.counts[n] = b.count || e.ni; const d = Q.data; let k = n * ROW; Q.n = n + 1;
   d[k] = w[0]; d[k + 1] = w[1]; d[k + 2] = w[2]; d[k + 3] = 0; d[k + 4] = w[4]; d[k + 5] = w[5]; d[k + 6] = w[6]; d[k + 7] = 0; d[k + 8] = w[8]; d[k + 9] = w[9]; d[k + 10] = w[10]; d[k + 11] = 0; d[k + 12] = w[12]; d[k + 13] = w[13]; d[k + 14] = w[14]; d[k + 15] = 1;
   if (shadow) return false;
-  k += 16; const c = m.color; d[k] = c.r; d[k + 1] = c.g; d[k + 2] = c.b;
+  k += 16; const c = m.color; const G = e.gain; d[k] = c.r * G; d[k + 1] = c.g * G; d[k + 2] = c.b * G;
   if (L.unlit) { d[k + 3] = 1; d[k + 4] = d[k + 5] = d[k + 6] = d[k + 7] = 0; }
   else { const E = m.emissive, i = m.emissiveIntensity; d[k + 3] = m.roughness; d[k + 4] = E.r * i; d[k + 5] = E.g * i; d[k + 6] = E.b * i; d[k + 7] = m.metalness; if (L.kind >= 4) { d[k + 4] = d[k + 5] = d[k + 6] = 1; d[k + 3] = d[k + 7] = 1; } }
   d[k + 8] = (o.receiveShadow ? 1 : 0) + (L.tex && m.map ? 2 : 0) + (L.em ? 4 : 0) + (T && T.wrapS !== THREE.RepeatWrapping ? 8 : 0) + (L.unlit ? 16 : 0) + L.fam * 32; d[k + 9] = cls; d[k + 10] = lay; d[k + 11] = m.alphaTest > 0 ? m.alphaTest : -1;

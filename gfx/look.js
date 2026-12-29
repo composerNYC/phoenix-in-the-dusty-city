@@ -202,7 +202,7 @@ function painted(E, h, elev, dust, rain, goggles, fire) {
 }
 
 export function onFrame(f) { frames.push(f); }
-export function frame(env) { U.lkTime.value = performance.now() * .001 % 1000; U.lkNight.value = env.night; pal('shade', env.hour, U.lkShade.value); pal('bounce', env.hour, U.lkBounce.value); U.lkKey.value.copy(env.key); U.lkSky.value.copy(env.haze).lerp(env.horizon, .5); U.lkTop.value.copy(env.top); for (const f of frames) f(env); }
+export function frame(env) { U.lkTime.value = performance.now() * .001 % (Math.PI * 320); /* about 1005 s: a whole number of turns for every wave that is a multiple of .1 fast (all of them are), so nothing jumps when it starts over */ U.lkNight.value = env.night; pal('shade', env.hour, U.lkShade.value); pal('bounce', env.hour, U.lkBounce.value); U.lkKey.value.copy(env.key); U.lkSky.value.copy(env.haze).lerp(env.horizon, .5); U.lkTop.value.copy(env.top); for (const f of frames) f(env); }
 // a scene that is not the playa (the Moon, a flight): the same paint box, none of the playa's air, pools, dust or clouds
 export function elsewhere() { AIR.fxLampN.value = 99; AIR.fxNearG.value.setRGB(0, 0, 0); AIR.fxSideC.value.setRGB(0, 0, 0); AIR.fxSide.value.w = 0; AIR.fxShade.value.setRGB(0, 0, 0); AIR.fxLFk.value.set(0, 0, 0); AIR.fxCloud.value.z = 0; AIR.fxDet.value = 0; AIR.fxFloor.value.setRGB(0, 0, 0); AIR.fxEnvD.value = 1; AIR.fxFogFar.value.setRGB(0, 0, 0); }
 // under a roof (k: 0 outdoors .. 1 inside) there is no open sky to colour the shade: it is quieter, and warm from what the ground outside throws in
