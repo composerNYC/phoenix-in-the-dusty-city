@@ -124,7 +124,7 @@ export function temple(ctx) {
 
 // ---------------------------------------------------------------- Center Camp: a big top in two colours
 export function centerCamp(ctx) {
-  if (OLD) return null; LF.add(ctx.CENTER.x, ctx.CENTER.z, 0xffb35a, 36, 1.5); for (let i = 0; i < 9; i++) { const a = (i * 2 + 1) / 18 * TAU; LF.add(ctx.CENTER.x + Math.cos(a) * 17, ctx.CENTER.z + Math.sin(a) * 17, i % 3 ? 0xffc070 : 0xff8ab0, 12, 1.1); }   // the lanterns under the roof, a warm one over the rugs
+  if (OLD) return null; LF.add(ctx.CENTER.x, ctx.CENTER.z, 0xffdcae, 36, 1.6); for (let i = 0; i < 9; i++) { const a = (i * 2 + 1) / 18 * TAU; LF.add(ctx.CENTER.x + Math.cos(a) * 17, ctx.CENTER.z + Math.sin(a) * 17, i % 3 ? 0xffe0b4 : 0xffc0d4, 12, 1.25); }   // the lanterns under the roof, a warm one over the rugs
   const g = new THREE.Group(), s = new Shape(), f = new Shape(), n = 18, wood = M_.wood(0x9a6a3e), A = M_.cloth(0xe8584a), B = M_.cloth(0xfbeed2), C = M_.cloth(0x1fa3b4), gold = M_.paint(0xffb52e), W = 36;
   const top = (u, r) => { const a = u * TAU, t = (25 - r) / 25, k = Math.cos(u * TAU * n) * .5 + .5; return [Math.cos(a) * r, 7 + 6 * t - Math.sin(t * Math.PI) * .35 - (1 - k) * .28 * Math.min(1, r / 12), Math.sin(a) * r]; }, S = [25, 17, 8.5, 2.2];
   // cloth in gores, swagged between the posts; a blue ring round the crown
