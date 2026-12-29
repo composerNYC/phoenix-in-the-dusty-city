@@ -466,11 +466,11 @@
           ],
           "dev": "story.js · buildDog() at CAMP + (-1.5, 0, 1.5) · state.story.dog · _dog() (story.js is not on window.__game)",
           "photo": {
-            "setup": "g.P.pos.set(clock(7.3,372).x,0,clock(7.3,372).z),g.state.story.dog='with',g.step(300)",
+            "setup": "g.P.pos.set(clock(11,130).x,0,clock(11,130).z),g.state.story.dog='with',g.step(300)",
             "target": "(g.P.pos,(()=>{let r=null;g.scene.traverse(o=>{const m=o.material;if(!r&&o.isMesh&&m&&m.color&&m.color.getHex()===0xd9a35a)r=o.getWorldPosition(new g.P.pos.constructor());});return r})())",
-            "cam": "(d=>{const p=g.P.pos,l=Math.hypot(d.x-p.x,d.z-p.z)||1;return{x:d.x+(d.x-p.x)/l*2.6,y:1,z:d.z+(d.z-p.z)/l*2.6}})((()=>{let r=null;g.scene.traverse(o=>{const m=o.material;if(!r&&o.isMesh&&m&&m.color&&m.color.getHex()===0xd9a35a)r=o.getWorldPosition(new g.P.pos.constructor());});return r})())",
+            "cam": "(d=>{const p=g.P.pos,l=Math.hypot(d.x-p.x,d.z-p.z)||1;return{x:d.x+(d.x-p.x)/l*2.6+.8,y:1.1,z:d.z+(d.z-p.z)/l*2.6}})((()=>{let r=null;g.scene.traverse(o=>{const m=o.material;if(!r&&o.isMesh&&m&&m.color&&m.color.getHex()===0xd9a35a)r=o.getWorldPosition(new g.P.pos.constructor());});return r})())",
             "look": "(d=>({x:d.x,y:.6,z:d.z}))((()=>{let r=null;g.scene.traverse(o=>{const m=o.material;if(!r&&o.isMesh&&m&&m.color&&m.color.getHex()===0xd9a35a)r=o.getWorldPosition(new g.P.pos.constructor());});return r})())",
-            "wait": 400
+            "wait": 60
           }
         },
         {
@@ -837,9 +837,11 @@
           "dev": "friday.js · makeGrey() · greyHit() · recolour()",
           "photo": {
             "target": "g.FR._test.S.greys[0].pos",
-            "portrait": true,
-            "time": 10.5,
-            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='contact'),g.step(3)"
+            "dist": 4,
+            "height": 2,
+            "lookY": 1.2,
+            "setup": "g.state.quest=g.QUESTS.findIndex(q=>q.id==='contact'),g.step(3)",
+            "yaw": 270
           }
         },
         {
@@ -1541,7 +1543,7 @@
             "Dance (G) and burners nearby join in. Dancing in a crowd hides you from Rangers.",
             "They gather to watch the Man and Temple burns, follow DJ Stadenco’s bus, and dance at your DJ sets."
           ],
-          "dev": "game.js · buildPeople() (72 npcs) · CROWD_MAX 1500 instanced crowd · NAMES",
+          "dev": "game.js · buildPeople() (72 npcs) · CROWD_MAX 1500, drawn by gfx/crowd.js (the same five figures) · NAMES",
           "photo": {
             "target": "clock(6,251)",
             "dist": 14,
@@ -1582,7 +1584,7 @@
           "about": "Everybody who keeps the city busy without ever giving you a job.",
           "does": [
             "Every sound camp has a resident DJ and twenty dancers (the Sunrise Bus has fourteen) once the music starts.",
-            "Every night club has sixteen regulars on the LED floor, a DJ in the booth and two staff, one of them at the door.",
+            "Every night club has sixteen regulars on the shiny LED floor, a DJ in the booth and two staff, one of them at the door.",
             "At the Picture Palace a popcorn seller in red with a yellow hat runs the Pop Star Popcorn cart, and twelve film fans fill the seats in the evening (never the front-row middle seat).",
             "Art cars carry crews of dancers on their decks.",
             "Skydivers float down under their canopies all over the inner playa and cheer when they land."

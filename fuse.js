@@ -6,7 +6,7 @@
 // hides or changes color drops out of the fused copy and draws itself from then on.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
-import { OLD } from './gfx/look.js?v=8';
+import { OLD } from './gfx/look.js?v=9';
 
 const NEAR = 25;                  // closer than this (meters from the prop's edge) the original parts are drawn
 const K_MAX = 16;                 // glow strengths are stored as 0..1 of this

@@ -205,7 +205,8 @@ async function startGL() {
   const mods = {};
   // the game starts the art builders once before it uses them (their paints and glow); here the page has to
   const START = ['initArtCars', 'initArtCars2', 'initDali', 'initMasters'];
-  const mod = name => mods[name] || (mods[name] = import(`./mod/${name}`).then(m => { for (const k of START) if (m[k]) m[k](); return m; }));
+  const MAT = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85 }, o)), NEON = (c, k = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k * .5 });
+  const mod = name => mods[name] || (mods[name] = import(`./mod/${name}`).then(async m => { for (const k of START) if (m[k]) m[k](); if (name === 'tents.js') (await import('./mod/gfx/campkit.js')).init({ mat: MAT, neon: NEON }); return m; }));   // the tents take their lamp paint from the game
   const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
 
   const views = [];
@@ -257,7 +258,7 @@ async function startGL() {
       else {
         const M = await mod(s.mod); let r;
         if (s.list) { const e = M[s.list].find(x => x.type === s.type || x.id === s.type); r = e.build(); }
-        else { let args = (s.args || []).slice(); if (s.fn === 'buildTent' && typeof args[1] !== 'function') args = [args[0], rng, args[2] || {}]; r = M[s.fn](...args); }
+        else { let args = (s.args || []).slice(); if (s.fn === 'buildTent' && typeof args[1] !== 'function') args = [args[0], rng, args[2] || {}]; if (s.fn === 'birdPlane') args = [{ glow: { add() { } }, neon: NEON, wave: () => .6 }]; r = M[s.fn](...args); }
         const n = toObj(r); if (!n) throw new Error('no object'); o = n.o;
         if (typeof n.u === 'function') { const u = n.u.bind(r); upd = (dt, t) => u(dt, t, { night: .3, speed: 0 }); }
       }

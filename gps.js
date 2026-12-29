@@ -5,8 +5,8 @@
 // and show up three ways: a blue line on both maps, a glowing chevron path on the ground, and a turn-by-turn bar.
 // game.js hands this module a context (initGPS) and calls view(), drawMap(), drawTop(), update(dt) and onMap(open).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as ART from './gfx/mapart.js?v=7';
-import * as IC from './gfx/icons.js?v=7';
+import * as ART from './gfx/mapart.js?v=8';
+import * as IC from './gfx/icons.js?v=8';
 
 let X = null;
 const TAU = Math.PI * 2;

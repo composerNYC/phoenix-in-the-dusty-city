@@ -16,13 +16,13 @@
             "5 rules"
           ],
           "does": [
-            "1. Dusty and warm underneath, neon on top. Sand, wood and dark brown for the big surfaces; neon only for small glowing things: belts, lines, signs and paint.",
+            "1. Dusty and warm underneath, neon on top. Sand, wood and painted cloth for the big surfaces; neon only for small glowing things: belts, lines, signs and paint.",
             "2. Colour is life. The villains are flat beige and grey with no pattern and no glow; painting them gives the colour back.",
-            "3. Chunky toys. Big heads, simple boxes and round shapes, nothing thin or realistic.",
+            "3. Chunky toys. Big heads, fat round shapes and soft edges, nothing thin or realistic.",
             "4. Nobody gets hurt. Blasters fire paint, glitter, confetti and bubbles; Rangers want “a chat”; Phoenix burns up and rises again.",
             "5. It changes with the clock. Soft and dusty by day, golden at sunset, and neon about three times brighter at night."
           ],
-          "dev": "game.js · NEONS, neonMats emissive 0.7 → 2.3 · makeCharacter({flat:true}) for villains · KINDS (5 KayKit figures) · fx.js grade",
+          "dev": "game.js · NEONS · gfx/look.js colour script (ROW, KEYS), E.neon 0.7 → 2.3 · makeCharacter({flat:true}) for villains · KINDS (5 KayKit figures) · gfx/surface.js (rounded boxes, painted surfaces)",
           "photo": {
             "same": "style-sunset"
           }
@@ -32,19 +32,20 @@
           "name": "Do and don’t",
           "sub": "Quick checks for anything new",
           "chips": [
-            "8 rules"
+            "9 rules"
           ],
           "does": [
             "Do keep villains patternless and matt (flat cloth). Don’t give them a coloured glowing belt.",
             "Do scale bosses up from the same figures (Phoenix and the Baron 1.12, Mr. Mute 1.35, Big Boulder 1.9). Don’t invent new body shapes.",
             "Do write signs in extra-bold Rubik on a dark plate with a neon edge (the camp sign: #1a1124 plate, #ff4fa8 edge, #ffe9f5 letters; Fort Confetti signs: #ffd23f letters with a black outline on #16062e). Don’t use thin or script fonts.",
             "Do use neon for small things. Don’t paint a whole wall in neon.",
-            "Do keep green #7dffa0 for money only. Don’t use red for anything friendly.",
-            "Do use Dust #eadcc0 for text. Don’t use pure white text on screen.",
+            "Do keep green on screen for good news: money you earned, a key you have learned. Don’t use red for anything friendly, except your hearts.",
+            "Do write in plum ink #3b1733 on cream paper by day and in cream #ffeed0 on indigo by night. Don’t use pure white text on screen.",
             "Do make every sound with the game’s own synthesizer. Don’t add recorded audio files.",
-            "Do make danger silly (paint, glitter, “a chat”). Don’t show anyone getting hurt."
+            "Do make danger silly (paint, glitter, “a chat”). Don’t show anyone getting hurt.",
+            "Do let lights swell softly. Don’t let anything blink more than three times a second."
           ],
-          "dev": "game.js buildCamp() sign canvas (800 50px Rubik) · fort.js sign() (900 Rubik, #16062e, #ffd23f, black stroke) · attachBird() g.scale 1.12 · friday.js / saturday.js boss scale k · index.html --dust"
+          "dev": "game.js buildCamp() sign canvas (800 50px Rubik) · fort.js sign() (900 Rubik, #16062e, #ffd23f, black stroke) · attachBird() g.scale 1.12 · friday.js / saturday.js boss scale k · gfx/ui.css --pen, body.nite · gfx/look.js SAFE (3 a second at most, 1 with Reduce flashing)"
         }
       ]
     },
@@ -67,14 +68,14 @@
           ],
           "about": "The same seven colours glow on every burner’s belt, in paint splats, on recoloured Greyscales and in fireworks. They glow softly by day and about three times brighter at night.",
           "does": [
-            "Use them small: belts, trims, lines, signs, splats. Never a whole wall.",
+            "Use them small: belts, trims, lines, signs, splats. Never a whole wall. At night every light also paints a soft pool of its colour on the ground.",
             "On a dark plate they glow; on sand they look like paint."
           ],
           "swatches": [
             {
               "hex": "#ff4fa8",
               "name": "Playa Pink",
-              "use": "The main colour: buttons, the quest panel edge, the title, paint splats, glowing belts."
+              "use": "The main colour: paint splats, glowing belts, neon signs."
             },
             {
               "hex": "#46f1ff",
@@ -89,7 +90,7 @@
             {
               "hex": "#ffd23f",
               "name": "Yellow",
-              "use": "Wanted stars, stunt text, Phoenix’s crest tip, paint splats."
+              "use": "Yellow lights, Phoenix’s crest tip, paint splats."
             },
             {
               "hex": "#9b6bff",
@@ -107,7 +108,7 @@
               "use": "Neon belts and paint splats."
             }
           ],
-          "dev": "game.js · NEONS · friday.js / missionkit.js PAINT"
+          "dev": "game.js · NEONS · gfx/look.js E.neon 0.7 → 2.3 · gfx/lightfield.js (pools of light) · friday.js / missionkit.js PAINT"
         },
         {
           "id": "style-fire",
@@ -123,7 +124,7 @@
           ],
           "about": "Every feather on Phoenix is one of five fire colours, from yellow tip to deep red. The wings run from bright at the front to dark at the back.",
           "does": [
-            "Fire colours belong to Phoenix and the Ember. Use them for flames and feathers, not for buttons."
+            "Fire colours belong to Phoenix and the Ember. Use them for flames and feathers. The game’s title and the big buttons borrow them, because pressing one starts something."
           ],
           "swatches": [
             {
@@ -164,222 +165,267 @@
           "name": "What colours mean on screen",
           "sub": "One job per colour",
           "chips": [
-            "Pink = press",
-            "Cyan = this way",
-            "Green = money"
+            "Orange = press",
+            "Blue = this way",
+            "Green = well done"
           ],
           "swatches": [
             {
-              "hex": "#ff4fa8",
-              "name": "Pink",
-              "use": "Things you can press, and your main mission (buttons, the mission panel edge, phone buttons)."
+              "hex": "#ff8a3c",
+              "name": "Orange",
+              "use": "Things you can press: the big buttons, and the pill buttons in the phone and the shop."
             },
             {
-              "hex": "#46f1ff",
-              "name": "Cyan",
-              "use": "Guidance: “Follow the blue light”, key names on the title screen, the focus ring on buttons."
+              "hex": "#f0559b",
+              "name": "Mission pink",
+              "use": "The stub of the ticket for your main mission. Labels are a darker pink (#b81f63)."
             },
             {
-              "hex": "#ffb35a",
-              "name": "Amber",
-              "use": "Information and side jobs: the stars panel edge, phone labels, the side-job panel edge, job givers’ ! and their map spots."
+              "hex": "#ff9a3c",
+              "name": "Job orange",
+              "use": "The stub of a side-job ticket."
             },
             {
-              "hex": "#ffd23f",
+              "hex": "#8a5bd6",
+              "name": "Dream violet",
+              "use": "The stub of the dream mission’s ticket."
+            },
+            {
+              "hex": "#35a9c4",
+              "name": "Moon teal",
+              "use": "The stub of the ticket when you are on the Moon."
+            },
+            {
+              "hex": "#0a6276",
+              "name": "Sea blue",
+              "use": "Guidance: “Follow the blue light” and the key names. At night it turns into bright cyan (#7feaf6)."
+            },
+            {
+              "hex": "#1f86f2",
+              "name": "Route blue",
+              "use": "The GPS line on the map."
+            },
+            {
+              "hex": "#ffcb3d",
               "name": "Gold",
-              "use": "Stars and stunts: wanted stars that are on, stunt text."
+              "use": "Wanted stars that are on. Stunt text is a paler gold (#ffd552)."
             },
             {
-              "hex": "#7dffa0",
-              "name": "Green",
-              "use": "Money only: Dusty Dollars, +$ pop-ups, star pay."
+              "hex": "#256b37",
+              "name": "Leaf green",
+              "use": "Good news: +$ pop-ups and keys you have learned (#8df0a6 at night)."
             },
             {
-              "hex": "#ff3b4e",
-              "name": "Red",
+              "hex": "#ef3d4a",
+              "name": "Heart red",
               "use": "Hearts. Red means hurt or danger, never “friendly”."
             },
             {
-              "hex": "#ff7a45",
-              "name": "Warn orange",
-              "use": "Warnings: low water, over the speed limit, hearts flashing."
-            },
-            {
-              "hex": "#c9b57c",
-              "name": "Khaki",
-              "use": "Rangers, and the edge and title of pop-up cards."
-            },
-            {
-              "hex": "#b07cff",
-              "name": "Dream violet",
-              "use": "The dream mission panel."
+              "hex": "#c0271a",
+              "name": "Alarm red",
+              "use": "Money you lose and low water (#ff9a86 at night)."
             }
           ],
           "does": [
-            "Text on a pink button is #1a0610 (almost black), never white.",
-            "Body text is Dust #eadcc0 on Ink #140f0b panels at 66%. Labels are Dust dim #b6a585.",
-            "Green is for money and nothing else."
+            "Text on an orange button is #2a0a14 (almost black), never white.",
+            "Body text is plum ink #3b1733 on cream paper #fcedcb by day, and cream ink #ffeed0 on indigo paper #232862 at night.",
+            "Green is for good news and nothing else."
           ],
-          "dev": "index.html · :root (--pink, --cyan, --amber, --khaki, --warn), .btn, .quest / .quest.side / .quest.dream, .cash, .badges .on, .mph.over, .meter.low, #modal"
+          "dev": "gfx/ui.css · :root (--hot, --sea, --earth, --leaf, --alarm, --flame, --gold), body.nite, .btn, .quest / .quest.side / .quest.dream, #moonQuest, #cashpop .cp, .water.low · gps.js route line"
         },
         {
           "id": "style-hud-colours",
           "name": "Screen colours",
           "sub": "The HUD and menus",
           "chips": [
-            "#140f0b Ink",
-            "#eadcc0 Dust",
-            "#b6a585 Dust dim",
-            "#7dffa0 Cash",
-            "#9fe6ff Water",
-            "#fff3dc Title cream"
+            "Paper by day",
+            "Indigo by night"
           ],
-          "about": "Warm dark panels with sandy text, a pink edge for your mission, an amber edge for your stars.",
+          "about": "Everything on screen is cut out of paper: cream paper with plum ink by day, and indigo paper with cream ink after dark. The game swaps the two by itself.",
           "swatches": [
             {
-              "hex": "#140f0b",
-              "name": "Ink",
-              "use": "Background behind everything; dark panels are this at 66%."
+              "hex": "#fcedcb",
+              "name": "Paper",
+              "use": "Tickets, tags and cards by day."
             },
             {
-              "hex": "#eadcc0",
-              "name": "Dust",
-              "use": "Main text colour."
+              "hex": "#f6dba6",
+              "name": "Paper shade",
+              "use": "The lower, warmer end of the same paper."
             },
             {
-              "hex": "#b6a585",
-              "name": "Dust dim",
-              "use": "Labels and small print."
+              "hex": "#fff8e6",
+              "name": "Card",
+              "use": "Cards inside the phone, and the second-choice button."
             },
             {
-              "hex": "#ff4fa8",
-              "name": "Pink",
-              "use": "Buttons, the quest panel’s left edge, phone buttons."
+              "hex": "#3b1733",
+              "name": "Plum ink",
+              "use": "Main text by day, and the outline of big letters."
             },
             {
-              "hex": "#ffb35a",
-              "name": "Amber",
-              "use": "The wanted panel’s right edge, phone labels, job givers on the map."
+              "hex": "#75495f",
+              "name": "Soft ink",
+              "use": "Small print by day."
             },
             {
-              "hex": "#46f1ff",
-              "name": "Cyan",
-              "use": "“Follow the blue light” lines."
+              "hex": "#b81f63",
+              "name": "Hot pink",
+              "use": "Labels."
             },
             {
-              "hex": "#c9b57c",
-              "name": "Khaki",
-              "use": "Ranger colour."
+              "hex": "#8f4a00",
+              "name": "Earth",
+              "use": "Side-job labels and timers."
             },
             {
-              "hex": "#ff7a45",
-              "name": "Warn",
-              "use": "Warnings."
+              "hex": "#0a6276",
+              "name": "Sea",
+              "use": "“Follow the blue light”, key names."
             },
             {
-              "hex": "#7dffa0",
-              "name": "Cash green",
-              "use": "Dusty Dollars and the +$ pop-ups."
+              "hex": "#256b37",
+              "name": "Leaf",
+              "use": "Money you earned."
             },
             {
-              "hex": "#ff3b4e",
+              "hex": "#c0271a",
+              "name": "Alarm",
+              "use": "Money you lost, low water."
+            },
+            {
+              "hex": "#ef3d4a",
               "name": "Heart red",
               "use": "Full hearts."
             },
             {
-              "hex": "#ffd23f",
+              "hex": "#ffcb3d",
               "name": "Star gold",
               "use": "Wanted stars that are on."
             },
             {
-              "hex": "#9fe6ff",
+              "hex": "#35bdf2",
               "name": "Water blue",
-              "use": "The water meter label (it switches to “Thirsty”)."
+              "use": "The water bar."
             },
             {
-              "hex": "#fff3dc",
-              "name": "Title cream",
-              "use": "The intro title card, ammo numbers, the GPS panel title."
+              "hex": "#232862",
+              "name": "Night paper",
+              "use": "Tickets, tags and cards at night."
             },
             {
-              "hex": "#1a0610",
-              "name": "Button ink",
-              "use": "Text on pink buttons."
+              "hex": "#1a1c4c",
+              "name": "Night paper shade",
+              "use": "The lower, darker end of it."
+            },
+            {
+              "hex": "#ffeed0",
+              "name": "Night ink",
+              "use": "Main text at night."
+            },
+            {
+              "hex": "#c3b9ec",
+              "name": "Soft night ink",
+              "use": "Small print at night."
             }
           ],
-          "dev": "index.html · :root CSS variables · .cash · .hearts · .badges"
+          "dev": "gfx/ui.css · :root CSS variables (day) and body.nite (night) · #purse"
         },
         {
           "id": "style-sky-colours",
           "name": "Sky and light",
           "sub": "Day, dusk and night",
           "chips": [
-            "#1552c4 Noon sky",
-            "#bcd5ea Day haze",
-            "#f2945a Golden haze",
-            "#2c3a86 Dusk sky",
-            "#0b0d1c Night haze",
-            "#03040d Night sky"
+            "Dawn",
+            "Day",
+            "Golden hour",
+            "Dusk",
+            "Night"
           ],
-          "about": "The sky is a painted gradient: deep blue on top, hazy at the horizon, with a sun disc and a moon disc. These colours blend into each other as the clock turns.",
+          "about": "The sky is painted: deep colour on top, bright at the horizon, with a sun, a moon with a ring round it, and stars. Five painted moods, from dawn to night, blend into each other as the clock turns.",
           "swatches": [
             {
-              "hex": "#1552c4",
-              "name": "Noon sky",
+              "hex": "#5b7fd9",
+              "name": "Dawn sky",
+              "use": "Top of the sky at dawn."
+            },
+            {
+              "hex": "#ffc9a8",
+              "name": "Dawn horizon",
+              "use": "The peachy horizon at dawn."
+            },
+            {
+              "hex": "#2a6bd8",
+              "name": "Day sky",
               "use": "Top of the sky by day."
             },
             {
-              "hex": "#bcd5ea",
-              "name": "Day haze",
-              "use": "The horizon by day."
+              "hex": "#cfe3f2",
+              "name": "Day horizon",
+              "use": "The pale horizon by day."
             },
             {
-              "hex": "#f2945a",
-              "name": "Golden haze",
-              "use": "The horizon at sunrise and sunset."
+              "hex": "#3b4fa8",
+              "name": "Golden sky",
+              "use": "Top of the sky in the golden hour."
             },
             {
-              "hex": "#2c3a86",
+              "hex": "#ffb36b",
+              "name": "Golden horizon",
+              "use": "The horizon in the golden hour."
+            },
+            {
+              "hex": "#1e2a78",
               "name": "Dusk sky",
-              "use": "Top of the sky at sunset."
+              "use": "Top of the sky at dusk."
             },
             {
-              "hex": "#0b0d1c",
-              "name": "Night haze",
-              "use": "The horizon at night."
+              "hex": "#ff7a59",
+              "name": "Dusk horizon",
+              "use": "The coral horizon at dusk."
             },
             {
-              "hex": "#03040d",
+              "hex": "#070b2a",
               "name": "Night sky",
               "use": "Top of the sky at night."
             },
             {
-              "hex": "#ffb27a",
-              "name": "Low sun",
-              "use": "Sunlight near sunrise and sunset."
+              "hex": "#1a2456",
+              "name": "Night horizon",
+              "use": "The horizon at night."
             },
             {
-              "hex": "#fff3e0",
-              "name": "Noon sun",
-              "use": "Sunlight at midday."
+              "hex": "#fff1d6",
+              "name": "Day sun",
+              "use": "Sunlight by day."
             },
             {
-              "hex": "#9fb4ff",
+              "hex": "#ff9a4a",
+              "name": "Golden sun",
+              "use": "Sunlight in the golden hour."
+            },
+            {
+              "hex": "#8fb2ff",
               "name": "Moonlight",
-              "use": "The one light at night."
+              "use": "Moonlight at night."
             },
             {
-              "hex": "#cab08a",
+              "hex": "#7c84be",
+              "name": "Day shade",
+              "use": "Shadows by day: blue-violet, never grey."
+            },
+            {
+              "hex": "#704a88",
+              "name": "Golden shade",
+              "use": "Shadows in the golden hour: plum."
+            },
+            {
+              "hex": "#d8be94",
               "name": "Dust storm",
-              "use": "The air in a dust storm by day (#261f19 at night)."
-            },
-            {
-              "hex": "#7d8399",
-              "name": "Mountains",
-              "use": "The far mountains by day (#0c0e1a at night)."
+              "use": "The air in a dust storm by day (#4a3f4f at night)."
             }
           ],
-          "dev": "game.js · C (sky and light colours) · envUpdate()"
+          "dev": "gfx/look.js · ROW (five moods), KEYS (hours), SPECIAL (storm, burn) · gfx/sky.js"
         },
         {
           "id": "style-grey",
@@ -601,7 +647,7 @@
             "#5b4632 Post wood",
             "#d9a441 Brass"
           ],
-          "about": "Weathered wood for the Man, the Temple and the posts, and warm brass for fancy things.",
+          "about": "Warm wood for the Man, the Temple and the posts, and brass for fancy things.",
           "swatches": [
             {
               "hex": "#a97c4a",
@@ -629,11 +675,11 @@
         {
           "id": "style-rainbow",
           "name": "The rainbow",
-          "sub": "Camp arch and the Glitter Wing jets",
+          "sub": "Camp rainbow and the Glitter Wing jets",
           "chips": [
             "6 colours"
           ],
-          "about": "A six-colour rainbow for happy, celebrating things: the neon arch of Camp Lost Unicorn and the rainbow smoke and paint of the Glitter Wing at Fort Confetti.",
+          "about": "A six-colour rainbow for happy, celebrating things: the glowing rainbow of Camp Lost Unicorn and the rainbow smoke and paint of the Glitter Wing at Fort Confetti.",
           "swatches": [
             {
               "hex": "#ff3b3b",
@@ -666,7 +712,7 @@
               "use": ""
             }
           ],
-          "dev": "game.js · buildCamp() cols (line ~972) · fort.js rainbow smoke · fortvehicles.js rb"
+          "dev": "gfx/landmarks.js camp() · game.js buildCamp() cols · fort.js rainbow smoke · fortvehicles.js rb"
         },
         {
           "id": "style-team-colours",
@@ -699,7 +745,7 @@
             "12 colours",
             "6 creams"
           ],
-          "about": "Tents are cloth in twelve bright colours or six canvas creams, so the skyline looks busy but stays warm.",
+          "about": "Tents are cloth in twelve bright colours or six canvas creams, so the skyline looks busy but stays warm. By day the sun shines through the cloth; at night paper lanterns hang over the far tents.",
           "swatches": [
             {
               "hex": "#ff6b35",
@@ -792,7 +838,7 @@
               "use": "Canvas"
             }
           ],
-          "dev": "bigcity.js · CLOTH, CREAM"
+          "dev": "bigcity.js · CLOTH, CREAM · gfx/shade.js (cloth lets light through) · gfx/lanterns.js"
         },
         {
           "id": "style-confetti",
@@ -846,24 +892,23 @@
     {
       "id": "fonts",
       "title": "Letters",
-      "intro": "Three Google fonts, each with one job: Rubik Dirt shouts, Rubik talks, Martian Mono counts.",
+      "intro": "Two Google fonts do nearly all the work: Rubik Dirt shouts and Rubik talks. A third one, Martian Mono, counts on the DJ decks.",
       "cards": [
         {
           "id": "style-type-scale",
           "name": "Type scale",
           "sub": "Every size the game uses",
           "chips": [
-            "3 fonts",
-            "Smallest 11 px"
+            "2 main fonts",
+            "Smallest 12 px"
           ],
           "does": [
-            "Rubik Dirt (regular 400 only, never bold): game title clamp(56px, 13vw, 120px), line height 0.9 · stunt text clamp(34px, 6vw, 64px) · pause title 34px · pop-up title 28px · GPS panel title 22px · mission title 19px.",
-            "Rubik: buttons 800 at 16px (the big start button 18px), letter-spacing 0.04em · intro text 16px · mission text, toasts and the key bar 14px · phone card titles 14px · phone tabs and small buttons 600 at 12px.",
-            "Martian Mono: speedometer 44px/600 · cash 22px/700 · clock 20px/600 · ammo 15px/700 · labels, addresses, key caps and the water and gifts lines 12px, uppercase labels with letter-spacing 0.1–0.14em.",
-            "Every number is tabular (all digits the same width), so counters don’t wobble.",
-            "Rules: Rubik Dirt only at 19px and up. Anything that is a number, a key or a label is mono. Nothing under 12px except the little reason line under a cash pop-up (11px)."
+            "Rubik Dirt (regular 400 only, never bold): game title clamp(58px, min(8.4vw, 15.5vh), 124px), line height 0.84 · stunt text clamp(30px, 4vw, 58px) · speedometer 46px · pause title 34px · pop-up title 27px · GPS panel title 25px · mission title 19px.",
+            "Rubik: buttons 800 at 16px (the big start button 21px) · cash pop-ups 800 at 22px · the nearby action 600 at 17px · intro text and cash 16px · phone card titles 15px · clock, mission text and toasts 14px · key hints 13px · labels, address, key caps and phone tabs 12px.",
+            "Numbers are tabular (all digits the same width), so counters don’t wobble.",
+            "Rules: Rubik Dirt only big. Nothing under 12px. Letters on top of the world, with no paper behind them, get a thick plum outline."
           ],
-          "dev": "index.html · .title, #stunt b, #pause h2, #modal h2, #gpsPanel .gp-head b, .quest h3, .btn, .lede, .toast, #prompt, .ph-card, .ph-tabs, .mph, .cash, .clock, #ammo, .label, .where, kbd, .water, .pocket, #cashpop .cp small · fonts: Rubik 400/600/800, Martian Mono 400/600 (700 is synthesized by the browser)"
+          "dev": "gfx/ui.css · .title, #stunt b, #pause h2, #modal h2, .quest h3, .btn, .toast, #prompt, #keys, .ph-card, .ph-tabs, .mph, #cashpop .cp, .label, kbd · index.html .lede · fonts from vendor/fonts"
         },
         {
           "id": "style-font-display",
@@ -873,34 +918,33 @@
             "Titles",
             "Stunts"
           ],
-          "about": "Chunky letters with a dusty, scratched texture. Only ever regular weight, and only big: the game title, mission titles, pop-up titles and stunt text.",
+          "about": "Chunky letters with a dusty, scratched texture. Only ever regular weight, and only big: the game title, mission titles, pop-up titles, stunt text, the speedometer and the road signs.",
           "does": [
-            "The title says “Phoenix in the Dusty City” with City in pink.",
-            "Stunt text (like THE DROP! or BROKE FREE!) is yellow #ffd23f, uppercase, with an orange glow."
+            "The title is painted like fire, from pale yellow at the top to red and purple at the bottom.",
+            "Stunt text (like THE DROP! or BROKE FREE!) is gold #ffd552 with a thick plum outline."
           ],
-          "dev": "index.html · --display · .title · #stunt b · .quest h3"
+          "dev": "gfx/ui.css · --display · .title · #stunt b · .quest h3 · whatsnew.js road signs"
         },
         {
           "id": "style-font-body",
           "name": "Rubik",
           "sub": "The everyday font",
           "chips": [
-            "400 · 600 · 800"
+            "400 to 800"
           ],
-          "about": "A friendly rounded font for all the normal text: mission text, toasts, the phone and buttons. Regular 400 for reading, 600 for emphasis and small buttons, heavy 800 for the big buttons.",
-          "dev": "index.html · --body · .btn"
+          "about": "A friendly rounded font for nearly everything: mission text, toasts, the clock, your money, key caps, the phone and buttons. Regular 400 for reading, 600 and 700 for emphasis, small buttons and labels, heavy 800 for the big buttons and cash.",
+          "dev": "gfx/ui.css · --body · .btn"
         },
         {
           "id": "style-font-mono",
           "name": "Martian Mono",
-          "sub": "The numbers font",
+          "sub": "The deck font",
           "chips": [
-            "Clock",
-            "Keys",
-            "Cash"
+            "DJ decks",
+            "Back to back"
           ],
-          "about": "A wide monospace font for everything that is a number, a key or a label: the clock, the street address, money, the speedometer, key caps and small uppercase labels.",
-          "dev": "index.html · --mono · .clock · .where · .label · kbd · .cash"
+          "about": "A wide font where every letter takes the same space, like on a machine. It lives on the decks when you play back to back with DJ Stadenco: the beat counter and the meters.",
+          "dev": "index.html @font-face · gfx/ui.css --mono · b2b.js #b2b · game.js (name of the art car you are looking for on the big map)"
         },
         {
           "id": "style-font-signs",
@@ -908,10 +952,11 @@
           "sub": "Painted on canvas in the game",
           "chips": [
             "Rubik 800–900",
+            "Rubik Dirt (road signs)",
             "Trebuchet MS (one sign)"
           ],
-          "about": "Signs painted inside the 3D world use extra-bold Rubik: the camp sign, every Fort Confetti sign, the ? and ! over Rangers. One sign, RANGER JAIL, is in bold Trebuchet MS.",
-          "dev": "game.js · camp sign 800 50px Rubik, iconSprite(), buildJailPen() · fort.js sign() 900 Rubik"
+          "about": "Signs painted inside the 3D world use extra-bold Rubik: the camp sign, every Fort Confetti sign, the ? and ! over Rangers. Road signs are cream planks with a coloured end and Rubik Dirt letters in plum. One sign, RANGER JAIL, is in bold Trebuchet MS.",
+          "dev": "game.js · camp sign 800 50px Rubik, iconSprite(), buildJailPen() · fort.js sign() 900 Rubik · whatsnew.js road signs"
         },
         {
           "id": "style-logo",
@@ -919,36 +964,41 @@
           "sub": "Phoenix · in the · Dusty City",
           "chips": [
             "Rubik Dirt",
-            "City in pink"
+            "Painted like fire"
           ],
-          "about": "The game title is set in three lines: “Phoenix”, then a tiny “IN THE” in mono capitals, then “Dusty City” with City in Playa Pink.",
+          "about": "The game title is set in three lines: a huge “Phoenix”, a tiny “in the” between two swooshes, then “Dusty City”.",
           "does": [
-            "Big words: Rubik Dirt, clamp(56px, 13vw, 120px), line height 0.9, Dust #eadcc0 with a soft pink glow and a dark drop shadow.",
-            "“IN THE”: Martian Mono at 0.16 of the title size, uppercase, letter-spacing 0.3em, Dust dim #b6a585, no glow.",
-            "“City”: Playa Pink #ff4fa8.",
-            "In the opening film the title card uses Title cream #fff3dc letters with an orange glow, and the small line in amber with wide letter-spacing (0.4em)."
+            "Big words: Rubik Dirt, clamp(58px, min(8.4vw, 15.5vh), 124px), line height 0.84.",
+            "“Phoenix” burns from #fff6cf through #ffd552 and #ff8a2b to #e23c39. “Dusty City” glows from #ffe9c2 through #ffb35a and #f4597f to #b8337f, like a sunset.",
+            "“in the”: small Rubik 600 in #ffe6c4.",
+            "The title stands in front of the real city in its golden hour. In the opening film the title card is gold #ffd552 with a plum outline."
           ],
-          "dev": "index.html · h1.title (.title small, .title span), #titlecard h1 · intro.js TITLE_AT 26"
+          "dev": "index.html h1.title · gfx/ui.css .title, #titlecard h1 · gfx/menu.js HOUR 17.42 · intro.js"
         }
       ]
     },
     {
       "id": "hud",
       "title": "The HUD",
-      "intro": "The things on screen (clock, hearts, money, keys) pinned to the corners like a dusty dashboard.",
+      "intro": "The things on screen (clock, hearts, money, keys) cut out of paper and pinned to the corners like tickets. A thing only shows when you need it.",
       "cards": [
         {
           "id": "style-hud-top-left",
           "name": "Top left: clock and mission",
           "chips": [
-            "Pink edge"
+            "Paper tickets",
+            "Sun and moon dial"
           ],
-          "about": "The day and time (like SAT 1:00 PM) in big mono letters, your clock address under it, and the mission panel: “Objective 3 of …”, the title in Rubik Dirt, the text, and “Follow the blue light · 120 m” in cyan.",
-          "dev": "index.html · #tl · .clock · .where · .quest · game.js updateHUD()",
+          "about": "A tag with a little dial (the sun by day, the moon at night), the day and time (like SAT 1:00 PM) and your clock address. Under it your mission is a paper ticket with a coloured stub: the title, the text, and “Follow the blue light” with the distance.",
+          "does": [
+            "A new ticket stays open for a few seconds, then folds down to one line. The ? key opens it again.",
+            "Stub colours: pink for the main mission, orange for a side job, violet for the dream, teal on the Moon."
+          ],
+          "dev": "index.html #when, .quest · gfx/ui.css · gfx/hud.js · game.js updateQuest()",
           "photo": {
             "target": "g.P.pos",
             "hud": true,
-            "setup": "g.P.flying&&g.toggleFly(),g.setWanted(0),g.P.pos.set(clock(8.3,150).x,0,clock(8.3,150).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.step(30),document.querySelector('#modal').hidden||document.querySelector('#mbtn').click()",
+            "setup": "g.P.flying&&g.toggleFly(),g.setWanted(0),g.P.pos.set(clock(4.2,100).x,0,clock(4.2,100).z),g.P.heading=Math.atan2(-g.P.pos.x,-g.P.pos.z),g.step(3),document.querySelector('#modal').hidden||document.querySelector('#mbtn').click()",
             "cam": "({x:g.P.pos.x-Math.sin(g.P.heading)*6.5,y:3.4,z:g.P.pos.z-Math.cos(g.P.heading)*6.5})",
             "look": "({x:g.P.pos.x,y:2.2,z:g.P.pos.z})",
             "time": 15
@@ -958,10 +1008,14 @@
           "id": "style-hud-top-right",
           "name": "Top right: hearts, water, stars, cash",
           "chips": [
-            "Amber edge"
+            "Paper tag"
           ],
-          "about": "From top to bottom: three hearts (red when full, flashing when you have one left), the water meter, a line that says what the Rangers are doing (“Rangers · not looking”, “searching”, “they see you!”, “disguised”), five wanted stars (gold when on), your Dusty Dollars in green, your gifts (“Gifts in pocket: 2 · Given: 5”) and your good vibes. With stars, a line shows how much the next minute pays.",
-          "dev": "index.html · #tr (3px amber right border) · .hearts · .water #9fe6ff · #wantedbox .badges · .cash · .pocket · .vibes · game.js updateHUD() · economy.js hud()",
+          "about": "A paper tag with your three hearts, the water bar and your Dusty Dollars next to a gold coin. The Rangers get a plum box of their own, and only while they are looking for you or you are in disguise: it says what they are doing and shows five stars. With stars, a line shows how much the next minute pays.",
+          "does": [
+            "The cash turns green for a moment when it changes.",
+            "Your gifts and good vibes pop up for a few seconds when they change. The rest of the time you find them in the phone."
+          ],
+          "dev": "index.html #purse, #wantedbox · gfx/ui.css .hearts, .water, .cash, .tag · gfx/hud.js · economy.js hud()",
           "photo": {
             "same": "style-hud-top-left"
           }
@@ -970,10 +1024,14 @@
           "id": "style-hud-bottom",
           "name": "Bottom: keys, hotbar, minimap",
           "chips": [
-            "Round minimap"
+            "Round minimap",
+            "Hints that go away"
           ],
-          "about": "The key list for right now sits at the bottom centre with little key caps; a nearby action (E …) shows first and brighter. Above it, the hotbar of your blasters: each slot glows in that blaster’s colour when it’s in your hand. The round minimap is bottom left.",
-          "dev": "index.html · #prompt · kbd · #hotbar · #mm",
+          "about": "A nearby action (E …) shows bottom centre on its own tag with a golden key. Small key hints help you at the start and go away once you have used them. The hotbar shows all your blasters while you choose, then only the one in your hand. The round minimap is bottom left, and the speedometer is bottom right when you drive.",
+          "does": [
+            "Press ? to see every key that works right now."
+          ],
+          "dev": "index.html #prompt, #keys, #hotbar, #mm · gfx/ui.css · gfx/hud.js · game.js footKeys()",
           "photo": {
             "same": "style-hud-top-left"
           }
@@ -984,7 +1042,7 @@
           "chips": [
             "Gun colour"
           ],
-          "about": "The crosshair is four white ticks that spread when you move, with a dot and a heat ring in your blaster’s colour; it flashes red on a hit. Money pops up in green next to it. Big stunt text appears above the middle.",
+          "about": "The crosshair is four white ticks that spread when you move, with a dot and a heat ring in your blaster’s colour; on a hit it turns orange-red and a little X pops up. Money pops up in green on a slip of paper next to it. Big stunt text appears near the top of the screen.",
           "dev": "index.html · #crosshair · #cashpop · #stunt",
           "photo": {
             "same": "style-hud-top-left"
@@ -1000,49 +1058,50 @@
         {
           "id": "style-panels",
           "name": "Panels",
-          "sub": "The see-through dark boxes of the HUD",
+          "sub": "Paper tickets, tags and cards",
           "chips": [
-            "Ink 66%",
-            "3px coloured edge"
+            "Cream by day",
+            "Indigo by night"
           ],
           "does": [
-            "Background Ink at 66% (rgba(20,15,11,.66)) with a 4px blur behind it, padding 10px 12px, square corners.",
-            "One coloured edge, 3px, says what the panel is: pink on the left for your mission, amber on the left for a side job, violet for the dream, amber on the right for the stars panel.",
-            "Pop-up cards: Ink at 92%, a 3px khaki top edge and a khaki Rubik Dirt title at 28px, at most 440px wide. The pause card has a pink top edge and a 34px title."
+            "Tags and tickets are paper: cream (#fcedcb to #f6dba6) by day, indigo (#232862 to #1a1c4c) at night, with corners that look cut by hand and a soft shadow.",
+            "A mission ticket has a coloured stub on the left with a star on it and punched holes along the tear line.",
+            "Pop-up cards and the pause card have a plum edge and a strip of painted dunes on top, with the title in cream Rubik Dirt: 27px on a pop-up (at most 460px wide), 34px on the pause card."
           ],
-          "dev": "index.html · --panel, .quest, .quest.side, .quest.dream, #tr, #modal .card, #pause .card"
+          "dev": "gfx/ui.css · --sheet, --cut, --lift, --dunes, .quest, #modal .card, #pause .card, body.nite"
         },
         {
           "id": "style-buttons",
           "name": "Buttons",
-          "sub": "Pink means press",
+          "sub": "Orange means press",
           "chips": [
-            "Pink",
+            "Orange",
             "Ghost",
             "Pill"
           ],
           "does": [
-            "Main button: Playa Pink background, #1a0610 text, Rubik 800 16px, letter-spacing 0.04em, padding 14px 26px, square corners, a pink glow (0 0 24px rgba(255,79,168,.45)). Hover #ff6fb9. Disabled: Dust at 18% with no glow.",
-            "Ghost button (the second choice): no fill, Dust text, a thin Dust dim outline.",
-            "Pill button (phone and shop): pink, fully round ends (radius 999px), Rubik 600 12px, padding 6px 13px. Disabled: #3a2f25 with Dust dim text.",
-            "Keyboard focus: a 3px cyan ring, 3px away from the button."
+            "Main button: an orange gradient (#ff8a3c to #f4553a), #2a0a14 text, Rubik 800 16px, padding 14px 26px, hand-cut corners and a plum edge 3px thick underneath, so it looks like you can push it in. And you can: it sinks when you click.",
+            "Ghost button (the second choice): a cream card with plum text.",
+            "Pill button (phone and shop): orange, fully round ends, Rubik 700 13px, padding 7px 14px.",
+            "Keyboard focus: a 3px blue ring (#14b6cf), 3px away from the button."
           ],
-          "dev": "index.html · .btn, .btn:hover, .btn:disabled, .btn:focus-visible, .btn.ghost, .ph-card button, .eco-tile button"
+          "dev": "gfx/ui.css · .btn, .btn:active, .btn:disabled, .btn:focus-visible, .btn.ghost, .ph-card button, .eco-tile button"
         },
         {
           "id": "style-prompts",
           "name": "Key caps and the key bar",
           "sub": "How the game shows a key",
           "chips": [
-            "kbd",
-            "12px mono"
+            "Cream key",
+            "Golden E"
           ],
           "does": [
-            "A key cap is Martian Mono 12px in a 1px Dust dim outline with 3px round corners and a little padding (1px 6px).",
-            "The key bar sits at the bottom centre on a panel, Rubik 14px with tall lines. The action you can do right now comes first and brighter; the usual keys follow after a thin divider at 78% opacity and 13px.",
+            "A key cap looks like a real key: cream (#fffaf0) with a plum edge that is thicker at the bottom, Rubik 700 12px, 6px round corners.",
+            "The action you can do right now sits bottom centre on its own tag, Rubik 600 17px, with a golden E key.",
+            "Small hints for the usual keys show at most three at a time and leave once you have used them. ? brings all of them back for a while.",
             "Write it as key, then verb: “E Talk to Juniper”, “V Spread your wings”."
           ],
-          "dev": "index.html · kbd, #prompt, #prompt .pbase · game.js updateHUD() msg / base"
+          "dev": "gfx/ui.css · kbd, #prompt, #keys · gfx/hud.js · game.js footKeys()"
         },
         {
           "id": "style-popups",
@@ -1054,23 +1113,23 @@
             "Stunt"
           ],
           "does": [
-            "Toast: a panel at the top centre, Rubik 14px, that slides down 6px and fades in (0.35 s).",
-            "Cash pop-up: green Martian Mono 700 at 22px on a dark rounded chip (radius 10px), with the reason in small Dust letters underneath. It rises and fades away in 1.8 seconds.",
-            "Stunt text: big yellow Rubik Dirt capitals with an orange glow, a third of the way down the screen, with a smaller line under it."
+            "Toast: a paper slip at the top centre with an orange edge on the left, Rubik 14px, that slides down 6px and fades in (0.35 s).",
+            "Cash pop-up: green Rubik 800 at 22px on a slip of paper, with the reason in small letters underneath. It rises and fades away in 1.8 seconds. Money you lose is red.",
+            "Stunt text: big gold Rubik Dirt letters with a thick plum outline near the top of the screen, with a smaller line under it."
           ],
-          "dev": "index.html · .toast @keyframes tin · #cashpop .cp (cpUp 1.8s) · #stunt b"
+          "dev": "gfx/ui.css · .toast @keyframes tin · #cashpop .cp (cpUp 1.8s) · #stunt b"
         },
         {
           "id": "style-phone-look",
           "name": "The phone",
           "sub": "A phone in the bottom right",
           "chips": [
-            "#0f0b09",
-            "28px corners",
-            "Pink pills"
+            "Paper inside",
+            "6 tabs",
+            "Orange pills"
           ],
-          "about": "A dark rounded phone (#0f0b09, 28px corners, a 3px #3a2f25 ring, up to 340 by 620 px) in the bottom right with five tabs. The open tab is underlined in pink. Cards inside are dark brown (#1e1712, 14px corners) with amber mono labels, Rubik titles and pink pill buttons.",
-          "dev": "index.html · #phone, .ph-tabs, .ph-card, .ph-card .meta, .ph-card button"
+          "about": "A fat plum phone with an orange ring round it (up to 372 by 660 px) in the bottom right, with six tabs, each with its own little picture. The open tab is underlined in orange. The pages are paper like the rest of the screen, with pink labels, Rubik titles and orange pill buttons.",
+          "dev": "index.html #phone · gfx/ui.css #phone, .ph-tabs, .ph-card, .ph-card .meta, .ph-card button · gfx/icons.js"
         }
       ]
     },
@@ -1084,14 +1143,14 @@
           "name": "Sunrise",
           "sub": "About 5:30 to 7 AM",
           "chips": [
-            "#f2945a haze",
+            "#ffc9a8 horizon",
             "Sun rays"
           ],
-          "about": "The horizon turns orange, the low sun is warm peach, and sun rays stream past anything standing in front of the sun. Shadows go violet and highlights go gold.",
+          "about": "The horizon turns peach, the low sun is soft pink-gold, and the shadows are violet. The dust in the air lights up, and sun rays stream past anything that stands in front of the sun.",
           "does": [
             "The Sunrise Bus plays its last track and everyone hugs: be there for +20 good vibes."
           ],
-          "dev": "game.js · envUpdate() · dusk factor · grade uRays, uShadowTint, uHighTint",
+          "dev": "gfx/look.js · ROW dawn, KEYS 5.5–7 · gfx/post.js sun dust (High and Ultra) · gfx/sky.js",
           "photo": {
             "target": "g.MAN",
             "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
@@ -1104,14 +1163,14 @@
           "name": "Noon",
           "sub": "Bright desert day",
           "chips": [
-            "#1552c4 sky",
+            "#2a6bd8 sky",
             "Heat shimmer"
           ],
-          "about": "Deep blue sky, a pale hazy horizon, near-white sunlight and long clear views. Shadows are cool blue. Close to the ground the far playa wobbles in the heat.",
+          "about": "Clear blue sky, a pale horizon, creamy sunlight and long views. Shadows are blue-violet, never grey, and the shadows of the clouds slide over the city. Close to the ground the far playa wobbles in the heat.",
           "does": [
-            "Colours are a little stronger by day, and the neon glow is turned down."
+            "The neon glow is turned down by day, and the sun shines through the cloth of tents and flags."
           ],
-          "dev": "game.js · envUpdate() · grade uShimmer (heat shimmer), uSat · fog far 2300",
+          "dev": "gfx/look.js · ROW day, KEYS 9–16 · fog far 2300 · game.js envUpdate() uShimmer (heat shimmer)",
           "photo": {
             "target": "g.MAN",
             "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
@@ -1124,14 +1183,14 @@
           "name": "Golden hour and sunset",
           "sub": "About 5 to 7 PM",
           "chips": [
-            "#2c3a86 sky",
-            "#ffb27a sun"
+            "#ffb36b horizon",
+            "#ff9a4a sun"
           ],
-          "about": "The longest, warmest look in the game: orange haze, purple-blue sky, glowing rim light on everyone’s edges, sun rays, violet shadows and gold highlights.",
+          "about": "The warmest look in the game: an orange horizon under a blue-violet sky, a golden edge on everyone, plum shadows and shining dust. Then dusk: the horizon turns coral, the sky indigo, and the lights come on.",
           "does": [
             "The Lamplighters light the 6:00 promenade from 5 PM."
           ],
-          "dev": "game.js · dusk = longer golden hour and afterglow · FX rimDusk · sunFogDusk",
+          "dev": "gfx/look.js · ROW golden and dusk, KEYS 16.75–17.75 and 18.4–19.25 · gfx/post.js sun dust (High and Ultra)",
           "photo": {
             "target": "g.MAN",
             "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
@@ -1144,14 +1203,15 @@
           "name": "Night",
           "sub": "The neon city",
           "chips": [
-            "#03040d sky",
-            "#9fb4ff moon"
+            "#070b2a sky",
+            "#8fb2ff moon"
           ],
-          "about": "A nearly black sky full of stars, blue moonlight, and every neon light about three times brighter, with a soft glow round it. Art cars switch on their spotlights and the string lights come up.",
+          "about": "A deep indigo sky full of stars with a rosy-blue Milky Way, blue moonlight, and every neon light about three times brighter. Each lamp, sign and art car throws a soft pool of its own colour on the sand.",
           "does": [
-            "Burns, the Sky Scribe, the fuel depot and most party missions happen after dark."
+            "Burns, the Sky Scribe, the fuel depot and most party missions happen after dark.",
+            "Paper lanterns come on over the far tents, so the whole Giant City twinkles. Watch the sky too: now and then a shooting star goes by."
           ],
-          "dev": "game.js · envUpdate() · neonMats emissive 0.7 → 2.3 · bloom 0.2 → 0.55 · stars",
+          "dev": "gfx/look.js · ROW night, E.neon 0.7 → 2.3, bloom 0.14 → 0.42 · gfx/lightfield.js, gfx/lamps.js, gfx/lanterns.js · gfx/sky.js",
           "photo": {
             "target": "g.MAN",
             "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
@@ -1164,11 +1224,11 @@
           "name": "Dust storm",
           "sub": "Whiteout",
           "chips": [
-            "#cab08a",
+            "#d8be94",
             "28 m / 80 m"
           ],
-          "about": "The whole sky turns sandy brown and you can see only about 28 m, or about 80 m with goggles. The sun and stars disappear.",
-          "dev": "game.js · envUpdate() · state.dust · fog far with/without goggles",
+          "about": "First you see it coming: a tall wall of dust rolls over the city. Then everything turns sandy and you can see only about 28 m, or about 80 m with goggles. The sun and stars disappear.",
+          "dev": "gfx/weather.js front() · gfx/look.js SPECIAL.dustDay / dustNight, fog far 28 or 80 with goggles · game.js state.dust",
           "photo": {
             "target": "g.MAN",
             "cam": "({x:clock(6.6,40).x,y:6,z:clock(6.6,40).z})",
@@ -1184,16 +1244,17 @@
           "sub": "Rare as a unicorn",
           "chips": [
             "Mud",
+            "Puddles",
             "Rainbow"
           ],
-          "about": "Colours go flatter, the sun dims, the dust on everything darkens, and by day a rainbow stretches across the sky afterwards.",
-          "dev": "game.js · envUpdate() · state.rain · skyBow · fx.js fxDustCol",
+          "about": "The sky goes soft and grey-blue, the ground turns dark and wet, and puddles spread that mirror the tents and the lights. After the rain they take a little more than a minute to dry, and by day a rainbow stretches across the sky.",
+          "dev": "game.js · envUpdate() · state.rain · gfx/look.js SPECIAL.rainHaze · gfx/post.js mirror (High and Ultra) · gfx/weather.js bow()",
           "photo": {
             "target": "g.MAN",
             "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
             "look": "({x:0,y:23,z:0})",
             "time": 15,
-            "setup": "g.state.rainTarget=1,g.state.rain=1",
+            "setup": "g.state.rainTarget=1,g.state.rain=1,g.LOOKS.U.lkWet.value=1",
             "wait": 3000
           }
         },
@@ -1202,20 +1263,52 @@
           "name": "The camera look",
           "sub": "Applied to every picture",
           "chips": [
-            "Warm",
-            "Dark corners",
-            "Film grain"
+            "Violet shadows",
+            "Soft corners",
+            "Fine grain"
           ],
-          "about": "Every picture gets a camera look on top: a bit more contrast, slightly warmer bright parts, slightly stronger colours, darker corners and a fine film grain. Dust haze is thick near the ground and thin up high, so the view from the sky stays clear.",
+          "about": "Every picture gets a camera look on top: a bit more contrast, slightly stronger colours, shadows that lean toward violet, softly darker corners and a very fine film grain. Dust haze is thick near the ground and thin up high, so the view from the sky stays clear.",
           "does": [
             "Dust settles on low walls and on everything that faces up.",
-            "With stars, the screen edges flash red and blue like Ranger lights. When hurt, the edges go red.",
+            "With stars, the screen edges glow slowly from amber to blue and back, like Ranger lights. When hurt, the edges go red.",
             "Stretching time turns the picture warm, wobbly and sepia, like a dream."
           ],
-          "dev": "fx.js · GRADE_FRAG (S-curve, warm highlight tint, saturation, vignette, chromatic fringe, grain) · height fog · rim light · fxDust · uAlert · uHurt · uDream",
+          "dev": "gfx/look.js E.grade · fx.js GRADE_FRAG (contrast, saturation, vignette, grain) · height fog · rim light · fxDust · uAlert · uHurt · uDream",
           "photo": {
             "same": "style-sunset"
           }
+        },
+        {
+          "id": "style-mirrors",
+          "name": "Mirrors",
+          "sub": "Puddles, the lake and the dance floors",
+          "chips": [
+            "High and Ultra",
+            "Best at night"
+          ],
+          "about": "Wet and polished ground shows the world upside down: puddles after rain mirror the tents and the lights, Oasis Lake mirrors its shore, and the shiny floors of the night clubs mirror the dancers and the light show.",
+          "does": [
+            "You see the full mirror on Graphics High and Ultra. On Medium and Low, water and floors keep a simpler painted shine.",
+            "Best spots: a neon street right after rain, the beach of Oasis Lake at night, the middle of a club floor."
+          ],
+          "dev": "gfx/post.js the mirror (mirMat) · gfx/look.js MIRROR · game.js envUpdate() puddles · lake.js · clubs.js FLOOR_FS",
+          "photo": {
+            "target": "g.P.pos",
+            "cam": "({x:g.P.pos.x+Math.sin(.6)*7,y:2.7,z:g.P.pos.z+Math.cos(.6)*7})",
+            "look": "({x:g.P.pos.x,y:1.5,z:g.P.pos.z})",
+            "time": 23,
+            "setup": "g.P.pos.set(clock(4.25,335).x,0,clock(4.25,335).z),g.LOOKS.U.lkWet.value=1"
+          },
+          "see": [
+            {
+              "id": "style-rain",
+              "label": "Rain"
+            },
+            {
+              "id": "howto-settings",
+              "label": "Graphics settings"
+            }
+          ]
         }
       ]
     },
@@ -1237,9 +1330,9 @@
             "About 4 in 10 burners wear one of eight painted papier-mâché masks: sun, moon, fox, owl, cloud, cat, flower and wave.",
             "Villains wear “flat” plain cloth with no pattern, so they look extra dull.",
             "Bosses are scaled up: Mr. Mute is 1.35 times bigger, the Baron 1.12.",
-            "The big crowd (up to 1,500 people) is drawn all at once from simpler shapes."
+            "The big crowd (up to 1,500 people) is made of the same five figures, with the same costumes, tints and masks."
           ],
-          "dev": "game.js · makeCharacter() · KINDS · attachMask() · MASK_N 8 · CROWD_MAX · CREDITS.md",
+          "dev": "game.js · makeCharacter() · KINDS · attachMask() · MASK_N 8 · CROWD_MAX · gfx/crowd.js · CREDITS.md",
           "photo": {
             "same": "people-burners"
           }
@@ -1267,8 +1360,8 @@
           "chips": [
             "Simple shapes"
           ],
-          "about": "Many things are built from simple boxes, cylinders and spheres in flat colours: Biscuit the dog, the food dishes, the bosses’ machines, the camp props.",
-          "dev": "story.js buildDog() · economy.js foodModel()"
+          "about": "Many things are built from simple boxes, cylinders and spheres with soft, rounded edges: Biscuit the dog, the food dishes, the bosses’ machines, the camp props.",
+          "dev": "gfx/surface.js (rounds every box) · story.js buildDog() · economy.js foodModel()"
         },
         {
           "id": "style-rim",
@@ -1277,8 +1370,8 @@
           "chips": [
             "Sky coloured"
           ],
-          "about": "Characters, cars and art get a soft edge of light in the colour of the sky: blue-grey by day, orange at sunset, purple at night. It helps them stand out from the sand. Flat ground doesn’t get it.",
-          "dev": "fx.js · fxRim · game.js C.rimDay / rimDusk / rimNight"
+          "about": "Characters, cars and art get a soft edge of light in the colour of the sky: cool white by day, gold in the golden hour, pink at dusk, blue-violet at night. It helps them stand out from the sand. Flat ground doesn’t get it.",
+          "dev": "fx.js · fxRim · gfx/look.js ROW.rim"
         }
       ]
     },

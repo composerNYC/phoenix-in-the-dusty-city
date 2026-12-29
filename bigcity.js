@@ -9,14 +9,14 @@
 // The old city is not touched: this module has its own random numbers, and game.js only asks it about places past 620 m.
 // game.js calls build(ctx) in buildWorld, update(dt) every frame, lod() before drawing, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as MID from './playa.js?v=9';
-import * as LAN from './gfx/lanterns.js?v=4';
-import { soft } from './gfx/air.js?v=7';
-import { thinning } from './gfx/thin.js?v=7';
-import * as KIT from './gfx/campkit.js?v=5';
-import * as FIRE from './gfx/fire.js?v=5';
-import * as BT from './gfx/batch.js?v=8';
-import { edge as lakeEdge } from './lake.js?v=8';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
+import * as MID from './playa.js?v=10';
+import * as LAN from './gfx/lanterns.js?v=5';
+import { soft } from './gfx/air.js?v=8';
+import { thinning } from './gfx/thin.js?v=8';
+import * as KIT from './gfx/campkit.js?v=6';
+import * as FIRE from './gfx/fire.js?v=6';
+import * as BT from './gfx/batch.js?v=9';
+import { edge as lakeEdge } from './lake.js?v=9';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;

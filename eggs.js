@@ -77,7 +77,7 @@ const DUCKS = [
 ];
 const bus = () => { try { return X.SB && X.SB._dbg && X.SB._dbg().bus; } catch (_) { return null; } };
 const busDuck = () => (X.SB && X.SB.DUCK_SPOT) || [2, 4.25, 7.6];   // on the bus's top deck (stadenco.js)
-// the cinema's front-row middle seat (row 1 at local z 18, x 0) and the top of its screen frame (y 13.2)
+// the cinema's front-row middle seat (row 1 at local z 18, x 0) and the tip of the star on top of its screen (y 16.25)
 function seatSpot(forDuck) {
   const C = cin(); let p = null;
   if (C && C.seatPos) { try { const i = frontMiddle(); const q = i >= 0 && C.seatPos(i); if (q) p = V(q.x, 0, q.z); } catch (_) { } }
@@ -92,7 +92,7 @@ function frontMiddle() { // the seat index nearest local (0, 18): works whatever
   for (let i = 0; i < 60; i++) { let q = null; try { q = C.seatPos(i); } catch (_) { q = null; } if (!q) { if (i > 34) break; continue; } const d = d2(q, want); if (d < bd) { bd = d; best = i; } }
   frontIdx = bd < 3 ? best : 3; return frontIdx;
 }
-function screenTop() { const C = cin(); if (C && C.screenTop) { try { const q = C.screenTop(); if (q) return V(q.x, q.y != null && q.y > 5 ? q.y + .02 : 13.2, q.z); } catch (_) { } } return at(CINF, 0, 36, 13.2); }
+function screenTop() { const C = cin(); if (C && C.screenTop) { try { const q = C.screenTop(); if (q) return V(q.x, q.y != null && q.y > 5 ? q.y + .02 : 16.25, q.z); } catch (_) { } } return at(CINF, 0, 35.6, 16.25); }
 function towerRoof() { const F = fort(); if (F && F.towerRoof) { try { const q = F.towerRoof(); if (q) return V(q.x, q.y != null && q.y > 5 ? q.y + .02 : 24.5, q.z); } catch (_) { } } return fortAt(250, 96, 24.5); }
 
 // ======================================================================= saved state

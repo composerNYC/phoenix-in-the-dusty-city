@@ -13,12 +13,14 @@
 // export chassis, torches, finishCar  what every art car shares
 // export rbox, slab, puffy, hornTube, ringG, star, scallop, softDisc: chunky rounded shapes
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { lamp } from './gfx/lamps.js';
 
 const PI = Math.PI, TAU = PI * 2;
 export const HUE = { pink: 0xff4fa8, cyan: 0x46f1ff, sun: 0xffd23f, lime: 0xb4ff39, violet: 0x9b6bff, flame: 0xff6b35, mint: 0x2ee59d, lantern: 0xffb35a };
 
 let neonRef = { emissiveIntensity: 1 }, API = null;
-export function initKit(api) { API = api; if (api && api.neon) neonRef = api.neon(0xffffff, 1); }
+export function initKit(api, standIn) { if (standIn && API) return; API = api;   // standIn: a module that was used before its init brings a plain neon of its own, which must not take the game's away
+  if (api && api.neon) neonRef = api.neon(0xffffff, 1); }
 export const kitReady = () => !!API;
 export const artNeon = (c, k = 1) => API.neon(c, k);
 
@@ -27,7 +29,7 @@ const mats = [];
 export function artMat(double) {
   const i = double ? 1 : 0; if (mats[i]) return mats[i];
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1, side: double ? THREE.DoubleSide : THREE.FrontSide });
-  m.name = 'painted-dust'; m.userData.art = true; m.defines = Object.assign(m.defines || {}, { FX_NO_DUST: '' });   // brush work and dust are baked in, and must not swim as the car drives
+  m.name = 'painted-dust'; m.userData.art = true; if (!/[?&]look=old/.test(location.search)) m.userData.bt = 5;   /* gfx/batch.js draws this surface too: change the brush work there as well */ m.defines = Object.assign(m.defines || {}, { FX_NO_DUST: '' });   // brush work and dust are baked in, and must not swim as the car drives
   // the neon ramp runs from .7 (day) to 2.3 (night): night light is read off the same number
   const uNeon = { get value() { return neonRef.emissiveIntensity; }, set value(_) {} };
   m.onBeforeCompile = sh => {
@@ -240,7 +242,7 @@ const NOCTX = { night: 0, speed: 0 };
 // the last step of every art car: flame horns, the coloured spot, one painted surface, and the shared update
 export function finishCar(type, g, o) {
   for (const e of o.nightMats || []) e[0].userData.own = true;   // these follow the night by themselves
-  const poofers = o.bareHorns ? o.poofers.map(p => [p[0], p[1] + 1.15, p[2]]) : torches(g, o.poofers), spot = new THREE.PointLight(o.spotColor, 0, 28, 2); spot.name = 'spot'; spot.position.set(0, o.deck + 3, o.spotZ || 0); g.add(spot);
+  const poofers = o.bareHorns ? o.poofers.map(p => [p[0], p[1] + 1.15, p[2]]) : torches(g, o.poofers), spot = lamp(o.spotColor, 0, 28, 2); spot.name = 'spot'; spot.position.set(0, o.deck + 3, o.spotZ || 0); g.add(spot);
   if (o.lasers) g.add(o.lasers);
   const nm = o.nightMats || [], sprites = o.sprites || [], wheels = o.wheels || [], Rw = o.Rw || .75, own = o.update, gl = o.glowM, pool = gl && gl.userData.pool; if (pool) delete gl.userData.pool;
   const update = (dt, t, ctx) => {

@@ -718,10 +718,10 @@
           "dev": "eggs.js · DUCKS[4] · fort.js towerRoof()",
           "photo": {
             "target": "g.EG._dbg.DUCKS[4].where()",
-            "size": 4,
             "dist": 6,
-            "height": 28,
-            "lookY": 24.6
+            "height": 27,
+            "lookY": 24.6,
+            "yaw": 270
           }
         },
         {
@@ -821,14 +821,14 @@
             "11 of 12",
             "Fly"
           ],
-          "where": "On top of the big screen's frame, about 13 m up · about 7:07 & 105 m",
+          "where": "On the tip of the star on top of the big screen, about 16 m up · about 7:07 & 105 m",
           "dev": "eggs.js · DUCKS[10] · cinema.js screenTop()",
           "photo": {
             "target": "g.EG._dbg.DUCKS[10].where()",
-            "size": 4,
-            "dist": 6,
-            "height": 16,
-            "lookY": 13.2
+            "dist": 7,
+            "height": 18.2,
+            "lookY": 16.2,
+            "yaw": 180
           }
         },
         {

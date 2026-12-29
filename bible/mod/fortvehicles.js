@@ -13,6 +13,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 const wrapA = a => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
 const R = (a, b) => a + Math.random() * (b - a);
 
+import { OLD } from './gfx/look.js';
+import { rng as dice, slabs, turn } from './gfx/placekit.js';
+
 // ================= a tiny mesh kit: parts collected per bucket, merged into one mesh each =================
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
 export class Kit {
@@ -58,11 +61,13 @@ export function triplanar(g, k) {
 // a flat slab from an outline in the XZ plane (x, z pairs), `t` thick, centred on y=0
 export function slab(pts, t) {
   const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+  if (!OLD) { const b = Math.min(.16, t * .5), g = new THREE.ExtrudeGeometry(s, { depth: t * .5, bevelEnabled: true, bevelThickness: t * .55, bevelSize: b, bevelSegments: 2, curveSegments: 4 }); g.rotateX(PI / 2); g.translate(0, t * .25, 0); return g; }   // a soft, thick toy wing
   const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false }); g.rotateX(PI / 2); g.translate(0, t / 2, 0); return g;
 }
 // a fin in the YZ plane from (z, y) pairs, `t` thick in x
 export function fin(pts, t) {
   const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+  if (!OLD) { const g = new THREE.ExtrudeGeometry(s, { depth: t * .6, bevelEnabled: true, bevelThickness: t * .5, bevelSize: Math.min(.16, t * .6), bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -t * .3); g.rotateY(-PI / 2); return g; }
   const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false }); g.translate(0, 0, -t / 2); g.rotateY(-PI / 2); return g;
 }
 const G = {
@@ -76,18 +81,14 @@ export { G };
 let camoT = null;
 export function camoTex() {
   if (camoT) return camoT;
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#ece4f4'; g.fillRect(0, 0, 256, 256);
-  const cols = ['#ff4fa8', '#22c7b8', '#ffd23f', '#8a5cf6'];
-  // big soft blobs that wrap around the tile edges
-  for (let i = 0; i < 26; i++) {
-    const x = Math.random() * 256, y = Math.random() * 256, r = 16 + Math.random() * 26; g.fillStyle = cols[i % 4];
-    for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) {
-      g.beginPath(); for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU, rr = r * (.7 + .3 * Math.sin(a * 3 + i)); const px = x + dx + Math.cos(a) * rr, py = y + dy + Math.sin(a) * rr * .8; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.fill();
-    }
-  }
-  // confetti specks
-  for (let i = 0; i < 260; i++) { g.fillStyle = ['#ffffff', ...cols][i % 5]; g.save(); g.translate(Math.random() * 256, Math.random() * 256); g.rotate(Math.random() * TAU); g.fillRect(-2.5, -1.2, 5, 2.4); g.restore(); }
+  // candy camouflage: fat drops of strawberry, mint, lemon and grape on cream, each with a darker lower edge and a sugar shine
+  const W = OLD ? 256 : 512, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), r = dice(57), q = W / 256;
+  g.fillStyle = '#fff1dc'; g.fillRect(0, 0, W, W);
+  const cols = [['#ff5f9e', '#e03a80', '#ff9cc4'], ['#35d0bd', '#17a596', '#8ff0e2'], ['#ffd23f', '#f2a81c', '#ffeb9a'], ['#9a6cf4', '#7446d2', '#c8a8ff']], put = [];
+  for (let i = 0, n = 0; i < 400 && n < 19; i++) { const x = r() * W, y = r() * W, R0 = (19 + r() * 17) * q; if (put.some(p => { let dx = Math.abs(p[0] - x), dy = Math.abs(p[1] - y); dx = Math.min(dx, W - dx); dy = Math.min(dy, W - dy); return Math.hypot(dx, dy) < (p[2] + R0) * .86; })) continue; put.push([x, y, R0]); const C = cols[n++ % 4], ph = r() * 6, lob = r() < .5 ? 3 : 4;
+    const blob = (k, ox, oy) => { for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) { g.beginPath(); for (let j = 0; j <= 40; j++) { const a = j / 40 * TAU, rr = R0 * k * (.86 + .2 * Math.sin(a * lob + ph)); g.lineTo(x + dx + ox + Math.cos(a) * rr, y + dy + oy + Math.sin(a) * rr * .86); } g.fill(); } };
+    g.fillStyle = C[1]; blob(1, 0, 2.4 * q); g.fillStyle = C[0]; blob(.96, 0, 0); g.fillStyle = C[2]; blob(.2, -R0 * .36, -R0 * .34); }
+  for (let i = 0; i < 150; i++) { g.fillStyle = ['#ffffff', '#ff5f9e', '#35d0bd', '#ffd23f', '#9a6cf4'][i % 5]; g.save(); g.translate(r() * W, r() * W); g.rotate(r() * TAU); g.beginPath(); g.roundRect(-3 * q, -1.1 * q, 6 * q, 2.2 * q, 1.1 * q); g.fill(); g.restore(); }
   camoT = new THREE.CanvasTexture(c); camoT.wrapS = camoT.wrapT = THREE.RepeatWrapping; camoT.colorSpace = THREE.SRGBColorSpace; camoT.anisotropy = 4;
   return camoT;
 }
@@ -109,12 +110,15 @@ export function textTex(lines, w, h, o) {
 }
 
 // ================= materials =================
+// toys keep a little of their own colour after dark: night(0..1), called by fort.js
+const GL = []; export const night = n => { for (const m of GL) m.emissiveIntensity = n * m.userData.nk; };
+export function glows(m, k = .2) { if (OLD) return m; m.emissive.setHex(0xffffff); m.emissiveIntensity = 0; m.userData.nk = k; GL.push(m); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=diffuseColor.rgb;'); }; return m; }
 let MAT = null;
 export function mats() {
   if (MAT) return MAT;
   MAT = {
-    camo: new THREE.MeshStandardMaterial({ map: camoTex(), vertexColors: true, roughness: .55, metalness: .15 }),
-    plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .25 }),
+    camo: glows(new THREE.MeshStandardMaterial({ map: camoTex(), vertexColors: true, roughness: OLD ? .55 : .42, metalness: OLD ? .15 : 0 })),
+    plain: glows(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: OLD ? .6 : .45, metalness: OLD ? .25 : 0 })),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
     flame: new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false }),
   };
@@ -134,8 +138,15 @@ function finish(g, parts) { for (const p of parts) if (p) { p.castShadow = p.nam
 export function buildJet(name, tint, decoy) {
   const k = new Kit(), M = mats(), Y = 1.9;
   const glass = 0x1d3550, dark = 0x2b2d36, grey = 0x8a909c;
-  k.add('camo', G.cone, { x: 0, y: Y, z: 8.1, rx: PI / 2, sx: .95, sy: 3.2, sz: .82, col: tint });
-  k.add('plain', G.cone, { x: 0, y: Y, z: 9.55, rx: PI / 2, sx: .3, sy: .4, sz: .26, col: dark });
+  if (OLD) { k.add('camo', G.cone, { x: 0, y: Y, z: 8.1, rx: PI / 2, sx: .95, sy: 3.2, sz: .82, col: tint });
+  k.add('plain', G.cone, { x: 0, y: Y, z: 9.55, rx: PI / 2, sx: .3, sy: .4, sz: .26, col: dark }); }
+  else { // a toy: a plump body, a round nose with a button, two shiny eyes and a smile
+    const pink = 0xff5f9e, cream = 0xfff1dc;
+    k.add('camo', turn([[0, 9.0], [.7, 8.75], [1.15, 7.9], [1.42, 6.4], [1.5, 4], [1.5, 1], [1.62, -2], [1.5, -5.5], [1.1, -8]].reverse(), 20), { y: Y + .1, rx: PI / 2, sz: .92, col: tint });
+    k.add('plain', turn([[0, 9.06], [.71, 8.8], [1.02, 8.2], [1.03, 8.12]].reverse(), 20), { y: Y + .1, rx: PI / 2, sz: .92, col: pink }); k.add('plain', G.sph, { y: Y + .1, z: 9.15, sx: .3, sy: .3, sz: .3, col: 0xffd23f });
+    for (const s of [-1, 1]) { k.add('plain', G.sph, { x: s * .78, y: Y + .72, z: 7.35, sx: .4, sy: .46, sz: .4, col: 0xffffff }); k.add('plain', G.sph, { x: s * .9, y: Y + .74, z: 7.66, sx: .22, sy: .28, sz: .2, col: 0x2a1a32 }); k.add('glow', G.sph, { x: s * .92, y: Y + .87, z: 7.82, sx: .07, sy: .07, sz: .06, col: 0xffffff, k: 1 }); }
+    k.add('plain', new THREE.TorusGeometry(1.18, .13, 6, 24), { y: Y + 1.06, z: 4.2, rx: PI / 2, sy: 1.75, col: 0xffd23f });
+  }
   k.add('camo', G.cyl, { x: 0, y: Y, z: 4.3, rx: PI / 2, sx: .96, sy: 4.4, sz: .86, col: tint });
   k.add('camo', G.box, { x: 0, y: Y - .05, z: -2.6, sx: 3.5, sy: 1.5, sz: 9.6, col: tint });
   k.add('camo', G.box, { x: 0, y: Y + .55, z: 1.2, sx: 1.6, sy: .8, sz: 6, col: tint });  // spine behind the canopy
@@ -154,9 +165,9 @@ export function buildJet(name, tint, decoy) {
     k.add('glow', G.sph, { x: s * (1.45 + .75), y: Y + 3.75, z: -9, sx: .12, sy: .12, sz: .12, col: 0xffffff, k: 1.6 });
     // main gear
     k.add('plain', G.cyl8, { x: s * 1.6, y: .75, z: -2.2, sx: .1, sy: 1.1, sz: .1, col: grey });
-    k.add('plain', G.cyl, { x: s * 1.6, y: .42, z: -2.2, rz: PI / 2, sx: .42, sy: .3, sz: .42, col: 0x161616 });
+    k.add('plain', G.cyl, { x: s * 1.6, y: .42, z: -2.2, rz: PI / 2, sx: .42, sy: OLD ? .3 : .55, sz: .42, col: OLD ? 0x161616 : 0x3a2a4a });
   }
-  k.add('plain', G.sph, { x: 0, y: Y + .72, z: 4.4, sx: .62, sy: .62, sz: 1.9, col: glass });   // canopy
+  k.add('plain', G.sph, OLD ? { x: 0, y: Y + .72, z: 4.4, sx: .62, sy: .62, sz: 1.9, col: glass } : { x: 0, y: Y + 1.0, z: 4.2, sx: 1.08, sy: 1.05, sz: 1.95, col: 0x7fdcf6 });   // canopy
   k.add('plain', G.cyl8, { x: 0, y: .75, z: 6.4, sx: .08, sy: 1.1, sz: .08, col: grey });
   k.add('plain', G.cyl, { x: 0, y: .35, z: 6.4, rz: PI / 2, sx: .35, sy: .22, sz: .35, col: 0x161616 });
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
@@ -173,17 +184,19 @@ export function buildJet(name, tint, decoy) {
 export function buildBomber(name, tint) {
   const k = new Kit(), M = mats(), Y = 3.3, grey = 0x8a909c, dark = 0x2b2d36;
   k.add('camo', G.cyl, { x: 0, y: Y, z: 0, rx: PI / 2, sx: 1.9, sy: 16, sz: 1.9, col: tint });
-  k.add('plain', G.sph, { x: 0, y: Y, z: 8, sx: 1.9, sy: 1.9, sz: 2.6, col: 0x2a4a6c });       // glazed nose
+  k.add('plain', G.sph, { x: 0, y: Y, z: 8, sx: 1.9, sy: 1.9, sz: 2.6, col: OLD ? 0x2a4a6c : 0x7fdcf6 });       // glazed nose
+  if (!OLD) for (const s of [-1, 1]) { k.add('plain', G.sph, { x: s * 1.05, y: Y + .8, z: 9.35, sx: .52, sy: .6, sz: .5, col: 0xffffff }); k.add('plain', G.sph, { x: s * 1.2, y: Y + .84, z: 9.72, sx: .28, sy: .36, sz: .24, col: 0x2a1a32 }); }
   k.add('camo', G.cone, { x: 0, y: Y + .5, z: -10, rx: -PI / 2, sx: 1.9, sy: 4, sz: 1.5, col: tint });
-  k.add('plain', G.sph, { x: 0, y: Y + 1.5, z: 5.4, sx: 1.1, sy: .75, sz: 1.6, col: 0x1d3550 });  // cockpit
+  k.add('plain', G.sph, { x: 0, y: Y + 1.5, z: 5.4, sx: 1.1, sy: OLD ? .75 : 1.1, sz: 1.6, col: OLD ? 0x1d3550 : 0x7fdcf6 });  // cockpit
   k.add('plain', G.box, { x: 0, y: Y - 1.85, z: 0, sx: 1.6, sy: .1, sz: 6, col: 0x3a3048 });       // bomb bay
   k.add('camo', fin([[-7.2, 0], [-10.6, 5.6], [-12.2, 5.6], [-12, 0]], .35), { x: 0, y: Y + 1, col: tint });
   for (const s of [-1, 1]) {
     k.add('camo', slab([[s * 1.6, 4.2], [s * 16, 2.4], [s * 16, .2], [s * 1.6, -1.6]], .45), { y: Y + .4, col: tint });
     k.add('camo', slab([[s * .6, -9], [s * 5.6, -10], [s * 5.6, -11.6], [s * .6, -11.8]], .25), { y: Y + 1, col: tint });
     for (const x of [5.5, 10.5]) {
-      k.add('plain', G.cyl, { x: s * x, y: Y + .25, z: 3.1, rx: PI / 2, sx: .85, sy: 4.4, sz: .85, col: grey });
-      k.add('plain', G.cone, { x: s * x, y: Y + .25, z: 5.6, rx: PI / 2, sx: .5, sy: .8, sz: .5, col: 0xff4fa8 });
+      k.add('plain', G.cyl, { x: s * x, y: Y + .25, z: 3.1, rx: PI / 2, sx: OLD ? .85 : 1.0, sy: 4.4, sz: OLD ? .85 : 1.0, col: OLD ? grey : 0x35d0bd });
+      if (!OLD) k.add('plain', G.torus, { x: s * x, y: Y + .25, z: 5.25, sx: 1, sy: 1, sz: 2, col: 0xffd23f });
+      k.add('plain', OLD ? G.cone : G.sph, { x: s * x, y: Y + .25, z: 5.6, rx: PI / 2, sx: .5, sy: .8, sz: .5, col: 0xff4fa8 });
     }
     k.add('plain', G.cyl8, { x: s * 5.5, y: 1.3, z: 2.5, sx: .14, sy: 2.4, sz: .14, col: grey });
     k.add('plain', G.cyl, { x: s * 5.5, y: .6, z: 2.5, rz: PI / 2, sx: .6, sy: .45, sz: .6, col: 0x161616 });

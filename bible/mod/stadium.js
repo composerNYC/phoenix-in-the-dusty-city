@@ -2,6 +2,11 @@
 // play soccer with a huge carved stone ball. Everything here is in the stadium's LOCAL frame:
 // x runs the length of the pitch (goals at x = ±PITCH.hx), z runs across it.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { lamp } from './gfx/lamps.js';
+import { OLD } from './gfx/look.js';
+import { soft } from './gfx/air.js';
+import * as LF from './gfx/lightfield.js';
+import { rng as dice, tube, turn, pleats, puff, slabs, merge } from './gfx/placekit.js';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 export const PITCH = { hx: 32, hz: 20, goalHalf: 7, goalH: 5.2, goalDepth: 3.2 };
@@ -33,6 +38,96 @@ const stoneMat = (col, rough = 0.9) => new THREE.MeshStandardMaterial({ color: c
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+// ------------------------------------------------------------------ carved stone
+// one picture of a wall, 8 x 8 m, laid on every block in metres: rows of rounded blocks in honey, peach, rose and ochre, worn at the corners,
+// sand blown into the joints. 'plain' is the same stone without joints (columns, lintels, posts).
+const STONE = {};
+function stoneTex(kind) {
+  if (STONE[kind]) return STONE[kind];
+  const t = canvasTex(1024, 1024, (x, w) => {
+    const r = dice(kind === 'plain' ? 3 : 8), tones = kind === 'dark' ? ['#a86a58', '#b87a5c', '#9c6466', '#c08a5e'] : ['#efc690', '#e8b27e', '#f3d3a2', '#dfa47c', '#eebc94', '#e6c08a'];
+    x.fillStyle = kind === 'dark' ? '#6b4048' : '#a8714f'; x.fillRect(0, 0, w, w);
+    const block = (bx, by, bw, bh) => { for (const o of [0, w]) { const X = bx - o; if (X + bw < 0) continue;
+      const c = tones[r.k = (r() * tones.length) | 0], q = 9; x.save(); x.beginPath(); x.roundRect(X + 3, by + 3, bw - 6, bh - 6, 16); x.clip(); x.fillStyle = c; x.fillRect(X, by, bw, bh);
+      let g = x.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, 'rgba(255,248,220,.5)'); g.addColorStop(.18, 'rgba(255,240,210,.08)'); g.addColorStop(.75, 'rgba(120,60,60,.03)'); g.addColorStop(1, 'rgba(110,50,60,.36)'); x.fillStyle = g; x.fillRect(X, by, bw, bh);
+      x.fillStyle = 'rgba(255,250,230,.25)'; x.fillRect(X + 3, by, q, bh); x.fillStyle = 'rgba(110,50,60,.2)'; x.fillRect(X + bw - q - 3, by, q, bh); x.restore(); } };
+    if (kind === 'plain') { x.fillStyle = tones[0]; x.fillRect(0, 0, w, w); }
+    else for (let y = 0, n = 0; y < w; y += 128, n++) { let px = n % 2 ? -90 : 0; const end = px + w; while (px < end - 1) { let bw = 150 + r() * 150; if (end - px - bw < 140) bw = end - px; block(px + (px < 0 ? w : 0), y, bw, 128); if (px < 0) block(px, y, bw, 128); px += bw; } }
+    // weather: soft stains, pits and chips
+    for (let i = 0; i < 60; i++) { const a = r() * w, b = r() * w, s = 40 + r() * 130, c = r() < .5 ? '255,236,200' : r() < .5 ? '190,96,84' : '150,110,140'; for (const o of [-w, 0, w]) for (const q of [-w, 0, w]) { const g = x.createRadialGradient(a + o, b + q, 0, a + o, b + q, s); g.addColorStop(0, `rgba(${c},.2)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(a + o - s, b + q - s, s * 2, s * 2); } }
+    for (let i = 0; i < 420; i++) { const a = r() * w, b = r() * w, s = 1.5 + r() * r() * 9; x.fillStyle = 'rgba(120,64,60,.34)'; x.beginPath(); x.ellipse(a, b, s, s * .7, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,246,222,.4)'; x.beginPath(); x.ellipse(a, b + s * .8, s * .9, s * .35, 0, 0, 7); x.fill(); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return STONE[kind] = t;
+}
+// texture coordinates in metres from the way each face looks (box, wall or column alike); the foot of a wall is sandier and rosier
+function carve(g) {
+  g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) { const nx = Math.abs(n.getX(i) + n.getX(i + 1) + n.getX(i + 2)), ny = Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2)), nz = Math.abs(n.getZ(i) + n.getZ(i + 1) + n.getZ(i + 2));
+    for (let j = i; j < i + 3; j++) { const X = p.getX(j), Y = p.getY(j), Z = p.getZ(j); uv[j * 2] = (ny > nx && ny > nz ? X : nx > nz ? Z : X) / 8; uv[j * 2 + 1] = (ny > nx && ny > nz ? Z : Y) / 8;
+      const k = Math.min(1, Math.max(0, Y / 3.4)), up = ny > nx && ny > nz ? 1.1 : 1; c[j * 3] = (.95 + .1 * k) * up; c[j * 3 + 1] = (.80 + .24 * k) * up; c[j * 3 + 2] = (.76 + .28 * k) * up; } }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+}
+const carved = (kind, color = 0xffffff) => { const m = new THREE.MeshStandardMaterial({ map: stoneTex(kind), color, roughness: .92, vertexColors: true }); m.userData.carved = 1; return m; };
+// everything new round the bowl: striped sails over the back rows, arches with lanterns in the outer wall, banners, a tiled band, bowls of fire
+function dressBowl({ box, addStatic, stone, stoneD, root, TIERS, tierH }) {
+  const nightMats = [], glowy = (color, day, nite) => { const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: day, roughness: .6 }); nightMats.push([m, day, nite]); return m; };
+  const put = (list, m, shadow = true) => { const o = new THREE.Mesh(merge(list), m); o.castShadow = shadow; o.receiveShadow = true; root.add(o); return o; };
+  const vc = (nite, tex) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0 });
+    m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=diffuseColor.rgb;'); }; nightMats.push([m, 0, nite]); return m; };
+  const LAVA = [0xff7a2e, 0xffe2b0], GRAN = [0x2fb4e8, 0xf4fbff], sails = [], cloth = [];
+  // sails: strips of cloth from the crown down to poles over the third row, each with a round scallop at its edge
+  const strip = (w, L, drop) => { const nx = 6, nz = 6, pos = [], idx = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / nz, sc = j === nz ? Math.sin(u * Math.PI) * .7 : 0; pos.push((u - .5) * w, -drop * v - Math.sin(v * Math.PI) * .7 - sc, v * L); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  const s1 = strip(2.42, 6.6, 1.9), poles = [];
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 24; i++) { const x = -27.8 + i * 2.42, T = x < 0 ? LAVA : GRAN; if (Math.abs(x) < 15.2) continue; sails.push([s1, x, 14.5, s * 33, 1, 1, 1, 0, s > 0 ? Math.PI : 0, 0, T[i % 2]]); }
+    for (let i = 0; i < 12; i++) { const z = -13.3 + i * 2.42, T = s < 0 ? LAVA : GRAN; if (Math.abs(z) < 10.2) continue; sails.push([s1, s * 46, 14.5, z, 1, 1, 1, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, 0, T[i % 2]]); }
+    for (const x of [-28.6, -21.4, -16.4, 16.4, 21.4, 28.6]) poles.push([new THREE.CylinderGeometry(.13, .17, 7.8, 8), x, 8.6, s * 26.6], [new THREE.SphereGeometry(.34, 10, 8), x, 12.6, s * 26.6]);
+  }
+  if (sails.length) put(sails, vc(.34)); put(poles, new THREE.MeshStandardMaterial({ color: 0xffc23c, roughness: .4, metalness: .2 }));
+  // the outer wall: an arch between every two buttresses, dark plum inside, a lantern in each; a band of coloured tiles above
+  const arch = (w, h, d) => { const c = []; for (let i = 0; i <= 10; i++) { const a = Math.PI - i / 10 * Math.PI; c.push([Math.cos(a) * w / 2, h - w / 2 + Math.sin(a) * w / 2]); } return slabs([[w / 2, 0], ...c.reverse(), [-w / 2, 0]].reverse(), d, .04); };
+  const inA = arch(3.0, 5.4, .3), rim = tube([[-1.7, 0, 0], [-1.7, 3.8, 0], [-1.2, 5.1, 0], [0, 5.7, 0], [1.2, 5.1, 0], [1.7, 3.8, 0], [1.7, 0, 0]], .32, 20, 6), inn = [], rims = [], lights = [[], []], tiles = [], pots = [];
+  const face = (x, z, ry, T) => { const c = Math.cos(ry), q = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * q, z - lx * q + lz * c];
+    let [a, b] = at(0, .02); inn.push([inA, a, 0, b, 1, 1, 1, 0, ry, 0]); [a, b] = at(0, .2); rims.push([rim, a, 0, b, 1, 1, 1, 0, ry, 0]); [a, b] = at(0, .55); lights[T].push([turn([[0, -.62], [.3, -.5], [.52, 0], [.4, .44], [.12, .6], [0, .62]], 10), a, 3.7, b]);
+    for (let i = -4; i <= 4; i++) { [a, b] = at(i * .66, .1); tiles.push([slabs([[-.28, 0], [0, -.42], [.28, 0], [0, .42]], .16, .05), a, 7.1, b, 1, 1, 1, 0, ry, 0, [0x18b0b0, 0xff6f91, 0xffd23f][(i + 6) % 3]]); } };
+  for (const s of [-1, 1]) { for (let x = -24; x <= 24; x += 6) face(x, s * 34.42, s > 0 ? 0 : Math.PI, x < 0 ? 0 : 1); for (const z of [-10.5, -3.5, 3.5, 10.5]) face(s * 47.42, z, s * Math.PI / 2, s < 0 ? 0 : 1); }
+  put(inn, new THREE.MeshStandardMaterial({ color: 0x6a3a5c, roughness: 1 }), false); addStatic(merge(rims), stone); put(tiles, vc(.25), false);
+  put(lights[0], glowy(0xffa040, .35, 1.9), false); put(lights[1], glowy(0x48d8ff, .35, 1.9), false);
+  // fish-scale teeth along the back walls, and stone balls on the buttresses
+  const teeth = [], balls = [], tooth = slabs([[-.8, 0], [-.8, .7], [-.5, 1.15], [0, 1.32], [.5, 1.15], [.8, .7], [.8, 0]], 1.1, .14);
+  for (const s of [-1, 1]) { for (let x = -30; x <= 30; x += 2) { const near = [-26, -13, 13, 26].some(q => Math.abs(x - q) < 4.4); if (!near) teeth.push([tooth, x, 8.5, s * 33.7]); } for (let z = -16; z <= 16; z += 2) if (![-11, 11].some(q => Math.abs(z - q) < 4.4)) teeth.push([tooth, s * 46.7, 8.5, z, 1, 1, 1, 0, Math.PI / 2, 0]);
+    for (let x = -27; x <= 27; x += 6) balls.push([puff(.95, 2, 4, .05), x, 8.75, s * 34.9]); for (let z = -14; z <= 14; z += 7) balls.push([puff(.95, 2, 5, .05), s * 47.9, 8.75, z]); }
+  addStatic(merge(teeth), stone); addStatic(merge(balls), stoneD);
+  // long banners in the four open corners and between the uprights: team colours, a sun for Lava, a mountain for Granite
+  const flag = (T, k) => canvasTex(256, 640, (x, w, h) => { const c = T ? ['#1f8fd8', '#8fe6ff', '#f4fbff'] : ['#f0582a', '#ffc23c', '#fff0d0']; x.fillStyle = c[0]; x.fillRect(0, 0, w, h); x.fillStyle = c[1]; x.fillRect(0, 0, w, 40); x.fillRect(18, 0, 12, h); x.fillRect(w - 30, 0, 12, h); for (let y = 420; y < h; y += 60) { x.beginPath(); x.moveTo(30, y + 50); x.lineTo(w / 2, y); x.lineTo(w - 30, y + 50); x.lineTo(w - 30, y + 74); x.lineTo(w / 2, y + 24); x.lineTo(30, y + 74); x.fill(); }
+    x.fillStyle = c[2]; x.beginPath(); x.arc(w / 2, 220, 78, 0, 7); x.fill(); x.fillStyle = c[0]; if (T) { x.beginPath(); x.moveTo(w / 2 - 56, 254); x.lineTo(w / 2 - 14, 176); x.lineTo(w / 2 + 6, 212); x.lineTo(w / 2 + 22, 190); x.lineTo(w / 2 + 58, 254); x.fill(); } else { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; x.beginPath(); x.moveTo(w / 2 + Math.cos(a - .2) * 40, 220 + Math.sin(a - .2) * 40); x.lineTo(w / 2 + Math.cos(a) * 68, 220 + Math.sin(a) * 68); x.lineTo(w / 2 + Math.cos(a + .2) * 40, 220 + Math.sin(a + .2) * 40); x.fill(); } x.beginPath(); x.arc(w / 2, 220, 34, 0, 7); x.fill(); } });
+  const hang = (w, h) => { const g = new THREE.PlaneGeometry(w, h, 8, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / w, v = .5 - p.getY(i) / h; p.setZ(i, Math.sin(u * 9 + v * 3) * .16 * v); if (v > .99) p.setY(i, p.getY(i) + (Math.abs(u) - .5) * 1.4 + .3); } g.computeVertexNormals(); return g; }, hg = hang(3.4, 8.2);
+  const flags = [0, 1].map(T => { const t = flag(T), m = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: .8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0 }); nightMats.push([m, .04, .5]); return m; });
+  const fl = [[], []]; const fly = (T, x, y, z, ry) => { const g = hg.clone(); g.rotateY(ry); g.translate(x, y, z); fl[T].push(g); };
+  for (const s of [-1, 1]) { for (const x of [-26, -13, 13, 26]) { fly(x < 0 ? 0 : 1, x, 10.6, s * 34.9, s > 0 ? 0 : Math.PI); } for (const z of [-11, 11]) fly(s < 0 ? 0 : 1, s * 47.9, 10.6, z, s * Math.PI / 2); for (const x of [-13, 13]) fly(x < 0 ? 0 : 1, x, 10.6, s * 32.6, s > 0 ? Math.PI : 0); }
+  fl.forEach((l, T) => { const m = new THREE.Mesh(mergeGeometries(l), flags[T]); m.castShadow = true; root.add(m); });
+  // bowls of fire on the trilithons: steady coloured flames, one shape
+  const bowl = turn([[0, 0], [.5, .05], [.7, .3], [1.3, .75], [1.35, 1], [1.1, 1]], 14), fire = turn([[0, 0], [.75, .1], [.95, .55], [.6, 1.3], [.2, 2.1], [0, 2.5]], 10), bw = [], fr = [[], []];
+  for (const s of [-1, 1]) { for (const x of [-26, 26]) { bw.push([bowl, x, 16.2, s * 33.7]); fr[x < 0 ? 0 : 1].push([fire, x, 17, s * 33.7]); } for (const z of [-11, 11]) { bw.push([bowl, s * 46.7, 16.2, z]); fr[s < 0 ? 0 : 1].push([fire, s * 46.7, 17, z]); } }
+  addStatic(merge(bw), stoneD); put(fr[0], glowy(0xff8a2a, .8, 2.6), false); put(fr[1], glowy(0x4fdcff, .8, 2.4), false);
+  return n => { for (const [m, a, b] of nightMats) m.emissiveIntensity = a + (b - a) * n; };
+}
+// a sandstone square with a rose running track and a sun carved round the pitch
+function floorTex() {
+  return canvasTex(1504, 1088, (x, w, h) => { const k = 16, r = dice(4); x.fillStyle = '#f0cd9c'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; x.fillStyle = i % 2 ? 'rgba(236,150,104,.35)' : 'rgba(255,238,206,.5)'; x.beginPath(); x.moveTo(w / 2, h / 2); x.arc(w / 2, h / 2, w, a, a + Math.PI / 23); x.fill(); }
+    const rr = (a, b, rad, c, lw) => { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); x.roundRect(w / 2 - a * k, h / 2 - b * k, a * 2 * k, b * 2 * k, rad * k); x.stroke(); };
+    rr(34.7, 21.7, 3, '#e0705a', 2.6 * k); for (const d of [-1.3, -.45, .45, 1.3]) rr(34.7 + d, 21.7 + d, 3 + d, 'rgba(255,244,224,.85)', 3);
+    for (let i = 0; i < 90; i++) { const a = r() * w, b = r() * h, s = 30 + r() * 110, g = x.createRadialGradient(a, b, 0, a, b, s); g.addColorStop(0, 'rgba(255,226,180,.42)'); g.addColorStop(1, 'rgba(255,226,180,0)'); x.fillStyle = g; x.fillRect(a - s, b - s, s * 2, s * 2); }
+  });
+}
+// the grass: bright mown stripes, soft tufts, and sand worn through where the players run most
+function dustPitch(x, w, h, m) {
+  const r = dice(12); for (let i = 0; i < 5200; i++) { x.fillStyle = r() < .5 ? 'rgba(190,236,110,.28)' : 'rgba(24,96,58,.2)'; x.fillRect(r() * w, r() * h, 1.5, 3 + r() * 4); }
+  const worn = (a, b, s, k) => { for (let i = 0; i < 26; i++) { const an = r() * 6.28, d = Math.sqrt(r()) * s, q = s * (.16 + r() * .3), px = a + Math.cos(an) * d, py = b + Math.sin(an) * d * .8, g = x.createRadialGradient(px, py, 0, px, py, q); g.addColorStop(0, `rgba(240,198,136,${k})`); g.addColorStop(1, 'rgba(240,198,136,0)'); x.fillStyle = g; x.fillRect(px - q, py - q, q * 2, q * 2); } };
+  worn(w / 2, h / 2, m(5), .22); for (const s of [-1, 1]) { worn(w / 2 + s * m(PITCH.hx - 3), h / 2, m(6), .3); worn(w / 2 + s * m(PITCH.hx * .5), h / 2 + s * m(7), m(6), .1); } for (let i = 0; i < 34; i++) worn(r() * w, r() < .5 ? 0 : h, m(2.2), .2);
 }
 
 // ------------------------------------------------------------------ the players (human athletes)
@@ -135,8 +230,8 @@ function buildBaller(team, idx, ti) {
   ];
   for (const sx of [-1, 1]) {
     H.push([SPH, skin, [sx * 0.096, 0.112, 0, 0.018, 0.03, 0.022]]);                     // ears
-    H.push([SPH, 0xffffff, [sx * 0.037, 0.13, 0.09, 0.02, 0.014, 0.012]]);               // eye whites
-    H.push([SPH, 0x231a14, [sx * 0.037, 0.13, 0.1, 0.009, 0.009, 0.006]]);                // pupils
+    if (OLD) H.push([SPH, 0xffffff, [sx * 0.037, 0.13, 0.09, 0.02, 0.014, 0.012]]);       // eye whites
+    H.push(OLD ? [SPH, 0x231a14, [sx * 0.037, 0.13, 0.1, 0.009, 0.009, 0.006]] : [SPH, 0x2a1a22, [sx * 0.04, 0.118, 0.094, 0.0135, 0.02, 0.01]]); if (!OLD) H.push([SPH, 0xffffff, [sx * 0.04 + .004, 0.126, 0.1035, 0.0045, 0.0055, 0.003]], [SPH, 0xff9a8a, [sx * .06, .086, .084, .016, .01, .008]]);                // pupils
     H.push([BOX, hair, [sx * 0.04, 0.156, 0.097, 0.038, 0.009, 0.012, 0, 0, sx * -0.12]]); // brows
   }
   // hair: 0 short crop, 1 buzz, 2 ponytail, 3 afro, 4 top knot
@@ -185,6 +280,8 @@ function buildBaller(team, idx, ti) {
   const A = arm(-1), B = arm(1), L = leg(-1), R = leg(1);
   const tall = keeper ? 1.93 : 1.72 + ((h * 37) % 10) / 50;
   g.scale.setScalar(tall / 1.8);
+  // toy figures like the rest of the city: a big head, a round body, sturdy arms and legs (the joints stay where they were)
+  if (!OLD) { g.scale.multiplyScalar(.9); head.scale.set(2.35, 2.15, 2.25); head.position.y = 1.47; jm.scale.set(1.22, 1, 1.4); for (const l of [A, B]) l.sh.scale.set(1.5, 1, 1.5); A.sh.position.x = -.262; B.sh.position.x = .262; for (const l of [L, R]) l.hp.scale.set(1.42, 1, 1.42); L.hp.position.x = -.125; R.hp.position.x = .125; }
   return { g, body, head, armL: A.sh, armR: B.sh, elbowL: A.el, elbowR: B.el, legL: L.hp, legR: R.hp, kneeL: L.kn, kneeR: R.kn,
     scale: 0.46 * tall / 1.8, name: stoneName, team, idx,
     pos: new THREE.Vector3(), vel: new THREE.Vector3(), face: 0, ph: Math.random() * 6, kickT: 0, cool: 0, aimZ: 0, side: 1 };
@@ -216,16 +313,19 @@ export function buildStadium(opts = {}) {
   const addStatic = (geo, mat) => { if (!statics.has(mat)) statics.set(mat, []); statics.get(mat).push(geo); };
   const box = (mat, w, h, d, x, y, z, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); addStatic(g, mat); };
 
-  const stoneA = stoneMat(0xb89a74, 0.95), stoneB = stoneMat(0x9a7f5f, 0.95), stoneC = stoneMat(0x7d6850, 0.95), crown = stoneMat(0xa89c8c, 0.9);
+  const stoneA = OLD ? stoneMat(0xb89a74, 0.95) : carved('wall'), stoneB = OLD ? stoneMat(0x9a7f5f, 0.95) : carved('wall', 0xf4c8b4), stoneC = OLD ? stoneMat(0x7d6850, 0.95) : carved('dark', 0xffe6d8), crown = OLD ? stoneMat(0xa89c8c, 0.9) : carved('plain', 0xfff0dc);
+  // blocks with soft edges for the crown and the buttresses
+  const block = OLD ? box : (mat, w, h, d, x, y, z, ry = 0) => { const a = w / 2, b = h / 2, g = slabs([[-a, -b], [a, -b], [a, b], [-a, b]], d, Math.min(.28, d * .2)).clone(); if (ry) g.rotateY(ry); g.translate(x, y, z); addStatic(g, mat); };
 
   // packed-sandstone floor inside the bowl, then the pitch
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(FOOT.hx * 2 - 2, FOOT.hz * 2 - 2),
-    new THREE.MeshStandardMaterial({ color: 0xc9b08a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    new THREE.MeshStandardMaterial({ color: OLD ? 0xc9b08a : 0xffffff, map: OLD ? null : floorTex(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = 0.03; floor.receiveShadow = true; root.add(floor);
   const PX = 16; // pixels per meter
   const pitchTex = canvasTex((PITCH.hx * 2 + 4) * PX, (PITCH.hz * 2 + 4) * PX, (x, w, h) => {
     const m = (v) => v * PX, cx = w / 2, cy = h / 2;
-    for (let i = 0; i < 17; i++) { x.fillStyle = i % 2 ? '#3e8a38' : '#4b9a42'; x.fillRect(i * w / 17, 0, w / 17 + 1, h); }
+    for (let i = 0; i < 17; i++) { x.fillStyle = OLD ? (i % 2 ? '#3e8a38' : '#4b9a42') : i % 2 ? '#4fae4a' : '#78c850'; x.fillRect(i * w / 17, 0, w / 17 + 1, h); }
+    if (!OLD) dustPitch(x, w, h, m);
     x.strokeStyle = 'rgba(255,255,255,.92)'; x.lineWidth = 4;
     x.strokeRect(m(2), m(2), m(PITCH.hx * 2), m(PITCH.hz * 2));
     x.beginPath(); x.moveTo(cx, m(2)); x.lineTo(cx, h - m(2)); x.stroke();
@@ -271,11 +371,11 @@ export function buildStadium(opts = {}) {
   // Stonehenge crown: trilithons along the rim
   // chunky trilithons (two uprights + a lintel), like Stonehenge, spaced around the rim
   for (const s of [-1, 1]) {
-    for (const x of [-26, -13, 13, 26]) { box(crown, 2.2, 6.2, 1.9, x - 2.6, 8.6 + 3.1, s * 33.7); box(crown, 2.2, 6.2, 1.9, x + 2.6, 8.6 + 3.1, s * 33.7); box(crown, 8.4, 1.5, 2.2, x, 15.45, s * 33.7, (s * x % 3) * 0.02); }
-    for (const z of [-11, 11]) { box(crown, 1.9, 6.2, 2.2, s * 46.7, 8.6 + 3.1, z - 2.6); box(crown, 1.9, 6.2, 2.2, s * 46.7, 8.6 + 3.1, z + 2.6); box(crown, 2.2, 1.5, 8.4, s * 46.7, 15.45, z); }
+    for (const x of [-26, -13, 13, 26]) { block(crown, 2.2, 6.2, 1.9, x - 2.6, 8.6 + 3.1, s * 33.7); block(crown, 2.2, 6.2, 1.9, x + 2.6, 8.6 + 3.1, s * 33.7); block(crown, 8.4, 1.5, 2.2, x, 15.45, s * 33.7, (s * x % 3) * 0.02); }
+    for (const z of [-11, 11]) { block(crown, 1.9, 6.2, 2.2, s * 46.7, 8.6 + 3.1, z - 2.6); block(crown, 1.9, 6.2, 2.2, s * 46.7, 8.6 + 3.1, z + 2.6); block(crown, 2.2, 1.5, 8.4, s * 46.7, 15.45, z); }
     // buttresses on the outside walls so the stadium reads as stone from the playa
-    for (let x = -27; x <= 27; x += 6) box(stoneB, 1.8, 8.2, 1.1, x, 4.1, s * 34.9);
-    for (let z = -14; z <= 14; z += 7) box(stoneB, 1.1, 8.2, 1.8, s * 47.9, 4.1, z);
+    for (let x = -27; x <= 27; x += 6) block(stoneB, 1.8, 8.2, 1.1, x, 4.1, s * 34.9);
+    for (let z = -14; z <= 14; z += 7) block(stoneB, 1.1, 8.2, 1.8, s * 47.9, 4.1, z);
   }
   // pitch boards with playa slogans (the ball bounces off these)
   const boardTex = canvasTex(1024, 64, (x, w, h) => {
@@ -299,7 +399,7 @@ export function buildStadium(opts = {}) {
   // goals: marble posts, crossbar and a rope net
   const netTex = canvasTex(128, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 3; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 16); x.lineTo(w, i * 16); x.stroke(); } });
   netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
-  const netMat = new THREE.MeshStandardMaterial({ map: netTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 1 });
+  const netMat = new THREE.MeshStandardMaterial({ map: netTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, forceSinglePass: true, roughness: 1 });
   const marble = stoneMat(0xf1ece2, 0.5);
   for (const s of [-1, 1]) {
     const gx = s * PITCH.hx, D = PITCH.goalDepth, Hh = PITCH.goalH, W = PITCH.goalHalf;
@@ -326,6 +426,10 @@ export function buildStadium(opts = {}) {
     head.position.set(x, 22, z); head.lookAt(0, 0, 0); root.add(head); lampHeads.push(head);
     if (glowMap) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: 0xfff1d6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.scale.setScalar(16); sp.position.set(x * 0.97, 22, z * 0.97); root.add(sp); head.userData.sprite = sp; }
   }
+  // at night each obelisk pours a soft cone of light over the pitch
+  const cones = [];
+  if (!OLD) { const cm = soft(new THREE.MeshBasicMaterial({ color: 0xfff0cc, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), 'y');   // the near side only: the far side as well was a second screen of see-through light, and on the pitch, inside a cone, nothing else
+    for (const h of lampHeads) { const to = new THREE.Vector3(h.position.x * .3, 0, h.position.z * .25), d = to.clone().sub(h.position), L = d.length(), c = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 10, L, 28, 1, true).translate(0, -L / 2, 0), cm); c.position.copy(h.position); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize()); c.renderOrder = 4; root.add(c); cones.push(c); } }
   // scoreboards above both ends, plus a "STONE CUP" banner
   const sbCanvas = document.createElement('canvas'); sbCanvas.width = 768; sbCanvas.height = 256;
   const sbTex = new THREE.CanvasTexture(sbCanvas); sbTex.colorSpace = THREE.SRGBColorSpace;
@@ -348,9 +452,11 @@ export function buildStadium(opts = {}) {
     box(stoneC, 29, 5, 0.8, 0, 17.6, s * 34.2);
   }
 
+  const dress = OLD ? null : dressBowl({ box, addStatic, stone: crown, stoneD: stoneC, root, TIERS, tierH });
   // merge all static stone by material (one draw call each)
   for (const [mat, geos] of statics) {
-    const merged = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g), false);
+    const merged = mergeGeometries(geos.map(g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(k === 'uv' && !mat.userData.carved)) g.deleteAttribute(k); return g; }), false);
+    if (mat.userData.carved) carve(merged);
     const m = new THREE.Mesh(merged, mat); m.castShadow = mat !== nOr && mat !== nCy; m.receiveShadow = true; root.add(m);
   }
 
@@ -362,15 +468,15 @@ export function buildStadium(opts = {}) {
     const x0 = 36 + i * 2;
     for (let z = -14.5; z <= 14.5; z += 1.5) if (fr() < 0.62) fanSpots.push([s * (x0 + 1), h, z + (fr() - 0.5) * 0.5, s < 0 ? 0 : 1]);
   }
-  const fanGeo = rockGeo(7, 0, 0.2);
-  const fans = new THREE.InstancedMesh(fanGeo, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), fanSpots.length);
-  const fanEyes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), fanSpots.length);
+  const fanGeo = OLD ? rockGeo(7, 0, 0.2) : puff(1, 1, 7, .05);
+  const fans = new THREE.InstancedMesh(fanGeo, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: OLD }), fanSpots.length);
+  const fanEyes = new THREE.InstancedMesh(OLD ? new THREE.BoxGeometry(0.42, 0.08, 0.05) : merge([[new THREE.SphereGeometry(.17, 6, 4), -.3, 0, 0, 1, 1.25, .5], [new THREE.SphereGeometry(.17, 6, 4), .3, 0, 0, 1, 1.25, .5], [tube([[-.86, -.62, -.5], [-.6, -.74, .02], [0, -.8, .16], [.6, -.74, .02], [.86, -.62, -.5]], .15, 4, 4), 0, 0, 0]]), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), fanSpots.length);
   const allStones = [...TEAMS[0].stones, ...TEAMS[1].stones].map(s => s[1]);
   const _c = new THREE.Color(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = new THREE.Vector3(), _pv = new THREE.Vector3(), _e = new THREE.Euler();
   const fanPh = fanSpots.map(() => fr() * 6.28), fanSz = fanSpots.map(() => 0.42 + fr() * 0.2);
   fanSpots.forEach((f, i) => {
     fans.setColorAt(i, _c.setHex(allStones[(fr() * allStones.length) | 0]));
-    fanEyes.setColorAt(i, _c.setHex(TEAMS[f[3]].glow).multiplyScalar(2.2));
+    fanEyes.setColorAt(i, _c.setHex(TEAMS[f[3]].glow).multiplyScalar(OLD ? 2.2 : 1.25));
   });
   fans.castShadow = false; root.add(fans, fanEyes);
   const fanFace = (f) => Math.atan2(-f[0], -f[2]);
@@ -382,7 +488,7 @@ export function buildStadium(opts = {}) {
       const y = f[1] + s * 1.25 + hop, ry = fanFace(f);
       _q.setFromEuler(_e.set(0, ry, 0)); _m4.compose(_pv.set(f[0], y, f[2]), _q, _sv.set(s, s * 1.3, s)); fans.setMatrixAt(i, _m4);
       const ex = f[0] + Math.sin(ry) * s * 0.92, ez = f[2] + Math.cos(ry) * s * 0.92;
-      _m4.compose(_pv.set(ex, y + s * 0.35, ez), _q, _sv.set(s * 1.1, 1, 1)); fanEyes.setMatrixAt(i, _m4);
+      _m4.compose(_pv.set(ex, y + s * 0.35, ez), _q, OLD ? _sv.set(s * 1.1, 1, 1) : _sv.set(s, s, s)); fanEyes.setMatrixAt(i, _m4);
     }
     fans.instanceMatrix.needsUpdate = true; fanEyes.instanceMatrix.needsUpdate = true;
   }
@@ -393,7 +499,10 @@ export function buildStadium(opts = {}) {
   const ball = { g: buildBall(), p: new THREE.Vector3(0, BALL_R, 0), v: new THREE.Vector3(), vy: 0 };
   root.add(ball.g);
 
-  const night = { light: new THREE.PointLight(0xfff0d8, 0, 120, 1.1) };
+  // pools for the night light field: a bright pitch, team colours under the stands and along the outer wall
+  let lit = 0; const pools = () => { const v = new THREE.Vector3(), add = (x, z, c, r, k) => { v.set(x, 0, z).applyMatrix4(root.matrixWorld); LF.add(v.x, v.z, c, r, k); };
+    for (const x of [-22, 0, 22]) for (const z of [-11, 11]) add(x, z, 0xffe0c0, 17, .5); for (const s of [-1, 1]) { for (const x of [-21, -9, 9, 21]) { add(x, s * 26, x < 0 ? 0xffa05a : 0xbfe8ff, 11, x < 0 ? .8 : 1.1); add(x, s * 38, x < 0 ? 0xff8a3a : 0x48c8ff, 9, .9); } for (const z of [-9, 9]) { add(s * 40, z, s < 0 ? 0xffa05a : 0xbfe8ff, 11, s < 0 ? .8 : 1.1); add(s * 51, z, s < 0 ? 0xff8a3a : 0x48c8ff, 9, .9); } } };
+  const night = { light: lamp(0xfff0d8, 0, 120, 1.1) };
   night.light.position.set(0, 26, 0); root.add(night.light);
 
   const S = {
@@ -602,6 +711,7 @@ export function buildStadium(opts = {}) {
     // floodlights come up at night
     const n = ctx.night || 0;
     headMat.emissiveIntensity = 0.4 + n * 2.5; night.light.intensity = n * 140;
+    if (dress) { dress(n); const cone = n * .17 * Math.max(0, Math.min(1, (430 - (ctx.player ? Math.hypot(ctx.player.x, ctx.player.z) : 0)) / 130)); for (const c of cones) { c.visible = cone > .005; c.material.opacity = cone; } if (!lit) { lit = 1; pools(); } }
     for (const h of lampHeads) if (h.userData.sprite) h.userData.sprite.material.opacity = n * 0.6;
   };
   S.excitePhoenix = function () { S.excite[0] = S.excite[1] = 1; };

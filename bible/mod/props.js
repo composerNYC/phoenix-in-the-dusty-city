@@ -2,7 +2,7 @@
 // Every builder returns { g, update(dt, t, ctx), ...extras }. g origin = ground centre (unless noted), facing +Z, metres.
 // ctx = { night: 0..1 }. Emissive parts > 1 glow through the game's bloom at night.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE } from './gfx/look.js';
+import { SAFE, OLD } from './gfx/look.js';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -133,7 +133,7 @@ const G = {
   torus: new THREE.TorusGeometry(1, .08, 6, 28),
   torusFat: new THREE.TorusGeometry(1, .3, 8, 20),
   plane: new THREE.PlaneGeometry(1, 1),
-  bulb: new THREE.SphereGeometry(1, 7, 5),
+  bulb: OLD ? new THREE.SphereGeometry(1, 7, 5) : new THREE.OctahedronGeometry(1.1, 0),
   ico: new THREE.IcosahedronGeometry(1, 0),
   oct: new THREE.OctahedronGeometry(1, 0),
 };
@@ -798,7 +798,7 @@ function makeRangerDrone() {
     update(dt, t, ctx, night) {
       for (const r of rotors) r.rotation.y += dt * 40 * r.userData.dir;
       hov.position.y = .04 * Math.sin(t * 2.1); hov.rotation.z = .03 * Math.sin(t * 1.3); hov.rotation.x = .025 * Math.sin(t * 1.7);
-      const on = (t * 1.6 % 1) < .12; blinkM.emissiveIntensity = on ? 7 : .2; blinkS.material.opacity = on ? .6 + .4 * night : 0;
+      const on = SAFE.pulse(t, 1.6, .2); blinkM.emissiveIntensity = .2 + 6.8 * on; blinkS.material.opacity = on * (.6 + .4 * night);
       iris.position.x = .03 * Math.sin(t * .7);
       setBeam(cone, .25 + .75 * night);
     },
@@ -960,7 +960,7 @@ function makeRangerBlimp() {
     update(dt, t, ctx, night) {
       led.offset.x = (led.offset.x + dt * .045) % 1;
       for (const p of props) if (p.userData.pu) { p.userData.pu.position.x = .12 * Math.sin(t * 1.7 + p.position.x); p.userData.pu.position.y = -.1 + .06 * Math.cos(t * 2.3); } else p.rotation.z += dt * 20;
-      tail.material.opacity = (t * 1.1 % 1) < .1 ? 1 : 0;
+      tail.material.opacity = SAFE.pulse(t, 1.1, .2);
       setBeam(beam, .3 + .7 * night);
     },
   });
@@ -1037,7 +1037,7 @@ function makeRangerHeli() {
     update(dt, t, ctx, night) {
       rotor.rotation.y += dt * 26; tail.rotation.x += dt * 40;
       body.position.y = .08 * Math.sin(t * 1.9);
-      const on = (t * 1.3 % 1) < .14; bcnM.emissiveIntensity = on ? 8 : .3; bcn.material.opacity = on ? .5 + .5 * night : 0;
+      const on = SAFE.pulse(t, 1.3, .2); bcnM.emissiveIntensity = .3 + 7.7 * on; bcn.material.opacity = on * (.5 + .5 * night);
       setBeam(beam, .3 + .7 * night);
     },
   });
@@ -1247,8 +1247,8 @@ export function buildRangerOutpost() {
   return finish(g, {
     nm, sprites, strings, extras: { obs, spot: V(.6, 0, 1.0) },
     update(dt, t, ctx, night) {
-      wave(t); const on = (t * .8 % 1) < .5; beaconM.emissiveIntensity = on ? 4 : .2; beacon.material.opacity = on ? .3 + .7 * night : 0;
-      radioLed.emissiveIntensity = (t * 3 % 1) < .5 ? 2.5 : .3;
+      wave(t); const on = SAFE.pulse(t, .8, .5); beaconM.emissiveIntensity = .2 + 3.8 * on; beacon.material.opacity = on * (.3 + .7 * night);
+      radioLed.emissiveIntensity = .3 + 2.2 * SAFE.pulse(t, 3, .5);
     },
   });
 }
@@ -1362,14 +1362,14 @@ export function buildCampDecor(kind = 'couch', opts = {}) {
     M(G.cylLo, mat(0x2a2a2a, { roughness: .4, metalness: .6 }), .06, 4, .06, 0, 2, 0, g); M(G.cyl, mat(0x2a2a2a), .3, .1, .3, 0, .05, 0, g);
     const pts = []; for (let i = 0; i <= 80; i++) { const u = i / 80; pts.push(V(Math.cos(u * TAU * 7) * .1, .3 + u * 3.5, Math.sin(u * TAU * 7) * .1)); }
     const sm = ownNeon(c0, 1.6); nm.push([sm, 1.2, 2.6]);
-    noSh(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, .025, 4), sm, 1, 1, 1, 0, 0, 0, g));
+    noSh(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), OLD ? 160 : 72, OLD ? .025 : .04, OLD ? 4 : 3), sm, 1, 1, 1, 0, 0, 0, g));
     const orbM = ownNeon(c1, 1.2); nm.push([orbM, 1.0, 3.0]); const orb = keep(noSh(M(G.ico, orbM, .32, .32, .32, 0, 4.25, 0, g)));
     M(G.torus, mat(0xffc93c, { metalness: .7, roughness: .3 }), .38, .38, 1.2, 0, 4.25, 0, g).rotation.x = PI / 2;
     const sp = glowSprite(c1, 3.5); sp.position.set(0, 4.25, 0); g.add(sp); sprites.push([sp, .8]);
     own = (dt, t, ctx, night) => { orbM.emissiveIntensity = (1 + 2 * night) * (.75 + .25 * Math.sin(t * 2.2)); orb.rotation.y = t * .7; };
     obs = [[0, 0, .25]];
   } else if (kind === 'bikepile') {
-    const tire = mat(0x1a1a1a, { roughness: .8 }), tg = new THREE.TorusGeometry(.33, .035, 6, 20);
+    const tire = mat(0x1a1a1a, { roughness: .8 }), tg = OLD ? new THREE.TorusGeometry(.33, .035, 6, 20) : new THREE.TorusGeometry(.33, .05, 4, 12);
     const frames = new Map(), wheels = [], furs = [];
     const bikes = 6;
     for (let b = 0; b < bikes; b++) {
@@ -1407,7 +1407,7 @@ export function buildCampDecor(kind = 'couch', opts = {}) {
     keep(M(new THREE.CircleGeometry(1.9, 32).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: persianTex(variant + 1), roughness: 1 }), 1, 1, 1, 0, .155, 0, g)).castShadow = false;
     const cols = [0xff3d7f, 0xffd23f, 0x2ec4ff, 0xb15cff, 0xff6b2b, 0x3ddc97, 0xff9ad5, 0x7dfcff];
     const byCol = new Map();
-    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, c = cols[i]; if (!byCol.has(c)) byCol.set(c, []); byCol.get(c).push([G.sph, mtx(Math.sin(a) * 1.45, .3, Math.cos(a) * 1.45, 0, a, 0, .6, .2, .42)]); byCol.get(c).push([G.sph, mtx(Math.sin(a) * 1.75, .55, Math.cos(a) * 1.75, -.3 * Math.cos(a) * 0, a, 0, .5, .32, .16)]); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, c = cols[i]; if (!byCol.has(c)) byCol.set(c, []); byCol.get(c).push([OLD ? G.sph : G.sphLo, mtx(Math.sin(a) * 1.45, .3, Math.cos(a) * 1.45, 0, a, 0, .6, .2, .42)]); byCol.get(c).push([OLD ? G.sph : G.sphLo, mtx(Math.sin(a) * 1.75, .55, Math.cos(a) * 1.75, -.3 * Math.cos(a) * 0, a, 0, .5, .32, .16)]); }
     for (const [c, parts] of byCol) M(mergeList(parts), mat(c, { roughness: .95 }), 1, 1, 1, 0, 0, 0, g);
     M(G.cyl, mat(0x4a2a14, { roughness: .6 }), .45, .35, .45, 0, .33, 0, g); M(G.cyl, mat(0xffc93c, { metalness: .7, roughness: .3 }), .48, .04, .48, 0, .52, 0, g);
     const lan = ownNeon(0xffb35a, .5); nm.push([lan, .5, 3]); noSh(M(G.oct, lan, .13, .2, .13, 0, .72, 0, g));

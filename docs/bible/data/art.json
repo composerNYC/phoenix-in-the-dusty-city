@@ -977,9 +977,9 @@
             "0 m",
             "Burns Saturday night"
           ],
-          "about": "A huge wooden figure, about 46 m tall, with glowing blue neon edges and raised arms, on a big wooden base. Everything in the city is measured from him.",
+          "about": "A huge wooden figure, about 46 m tall, with glowing cyan edges, a pink heart, a golden smile and raised arms, on a big wooden pavilion with arches. Everything in the city is measured from him.",
           "where": "The centre of the city (0 m)",
-          "dev": "game.js · buildMan(), MAN · the night photo shows his neon edges (the day photo is on place-the-man)",
+          "dev": "gfx/landmarks.js man() · game.js · buildMan(), MAN · the night photo shows his neon edges (the day photo is on place-the-man)",
           "photo": {
             "target": "g.MAN",
             "cam": "({x:clock(6.6,72).x,y:12,z:clock(6.6,72).z})",
@@ -1005,9 +1005,9 @@
             "12:00 & 190 m",
             "Burns Sunday night"
           ],
-          "about": "A pale wooden temple: a ring of 12 posts with arches, and a tower of four shrinking roofs with a glowing orange light on the very top.",
+          "about": "A pale wooden temple: a ring of 12 posts with walls cut like lace, and a tower of four shrinking roofs with a star of light on the very top.",
           "where": "12:00 & 190 m",
-          "dev": "game.js · buildTemple(), TEMPLE · the night photo shows the glowing top (the day photo is on place-temple)",
+          "dev": "gfx/landmarks.js temple() · game.js · buildTemple(), TEMPLE · the night photo shows the glowing top (the day photo is on place-temple)",
           "photo": {
             "target": "g.TEMPLE",
             "yaw": 25,
@@ -1036,7 +1036,7 @@
             "36 m tall",
             "10:45 & 230 m"
           ],
-          "about": "A 36 m steel oil derrick, a nodding pumpjack and eight giant rusted-steel figures kneeling around it. Every 5 minutes it erupts into a giant (harmless) mushroom cloud.",
+          "about": "A 36 m oil derrick painted red and cream, a nodding pumpjack with a face and eight giant rust-red figures kneeling around it. Every 5 minutes it erupts into a giant (harmless) mushroom cloud.",
           "where": "10:45 & 230 m",
           "dev": "crude.js · initCrude(), erupt(), AT={h:10.75,r:230}, EVERY=300",
           "photo": {
@@ -1275,12 +1275,12 @@
             "+15 good vibes",
             "Bike jump"
           ],
-          "about": "Two big glowing neon rings standing on a small base, about 15 m wide. Each one has a ramp set up near it.",
+          "about": "A big glowing neon ring in the middle of a wooden sunburst, about 19 m wide. Each one has a ramp set up near it.",
           "does": [
             "Jump a bike through the ring in the air for a “Portal jump” trick: +15 good vibes on top of your stunt bonus."
           ],
           "where": "All six: 12:33 & 438 m · 2:56 & 114 m · 11:32 & 355 m · 5:42 & 173 m · 3:41 & 119 m · 1:30 & 447 m",
-          "dev": "game.js · artRing(), portals[], addRamp in buildRamps; trick in bike landing (v.portal) · stunt points are paid as good vibes (addKarma(max(2,pts),\"stunt\")) · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
+          "dev": "gfx/landmarks.js art('ring') · game.js · artRing(), portals[], addRamp in buildRamps; trick in bike landing (v.portal) · stunt points are paid as good vibes (addKarma(max(2,pts),\"stunt\")) · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
           "photo": {
             "target": "(o=>{const i=o.findIndex((q,i)=>q.r===1.2&&o[i+1].r===1.8&&o[i+2].r===4.6&&o[i+3].r===3&&o[i+4].r===2);return o[i+0];})(g.obstacles)",
             "size": 16,
@@ -1297,9 +1297,9 @@
           "chips": [
             "6 on the playa"
           ],
-          "about": "A stack of 4 to 7 colourful boxes and hexagons with a glowing neon ball on top.",
+          "about": "A tall stack of colourful blocks with faces, some with wings or ears, and a sun on top.",
           "where": "All six: 9:04 & 117 m · 2:40 & 209 m · 4:47 & 87 m · 5:58 & 127 m · 4:11 & 212 m · 12:11 & 419 m",
-          "dev": "game.js · artTotem() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
+          "dev": "gfx/landmarks.js art('totem') · game.js · artTotem() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
           "photo": {
             "target": "(o=>{const i=o.findIndex((q,i)=>q.r===1.2&&o[i+1].r===1.8&&o[i+2].r===4.6&&o[i+3].r===3&&o[i+4].r===2);return o[i+1];})(g.obstacles)",
             "size": 16,
@@ -1316,9 +1316,9 @@
           "chips": [
             "6 on the playa"
           ],
-          "about": "A 6 m mirror cube balanced on one corner, reflecting the sky and the dust.",
+          "about": "A 6 m mirror cube balanced on one corner, reflecting the sky and the dust. It has a brass frame with pink lights on the corners and stands in a ring of cyan light.",
           "where": "All six: 11:23 & 378 m · 10:48 & 466 m · 4:33 & 119 m · 3:36 & 215 m · 12:44 & 207 m · 9:37 & 118 m",
-          "dev": "game.js · artMirror() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
+          "dev": "gfx/landmarks.js art('mirror') · game.js · artMirror() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
           "photo": {
             "target": "(o=>{const i=o.findIndex((q,i)=>q.r===1.2&&o[i+1].r===1.8&&o[i+2].r===4.6&&o[i+3].r===3&&o[i+4].r===2);return o[i+2];})(g.obstacles)",
             "size": 16,
@@ -1336,9 +1336,9 @@
             "6 on the playa",
             "Glows"
           ],
-          "about": "Ten tall glowing petals in pink, purple or blue opening around a chrome ball.",
+          "about": "Fifteen glowing petals in pink, purple or blue, curling open around a pearl of warm light.",
           "where": "All six: 11:19 & 112 m · 10:50 & 390 m · 11:28 & 212 m · 8:38 & 200 m · 12:29 & 165 m · 7:59 & 208 m",
-          "dev": "game.js · artLotus() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
+          "dev": "gfx/landmarks.js art('lotus') · game.js · artLotus() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
           "photo": {
             "target": "(o=>{const i=o.findIndex((q,i)=>q.r===1.2&&o[i+1].r===1.8&&o[i+2].r===4.6&&o[i+3].r===3&&o[i+4].r===2);return o[i+3];})(g.obstacles)",
             "size": 16,
@@ -1357,9 +1357,9 @@
             "18–30 m tall",
             "Glows"
           ],
-          "about": "A tall wooden spike wrapped in glowing neon rings that get smaller toward the top.",
+          "about": "A tall twisted tower of wooden boards with glowing rings that get smaller toward the top, and a yellow light on the tip.",
           "where": "All six: 1:01 & 244 m · 4:08 & 172 m · 1:40 & 495 m · 1:33 & 235 m · 6:10 & 194 m · 7:56 & 62 m",
-          "dev": "game.js · artSpire() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
+          "dev": "gfx/landmarks.js art('spire') · game.js · artSpire() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
           "photo": {
             "target": "(o=>{const i=o.findIndex((q,i)=>q.r===1.2&&o[i+1].r===1.8&&o[i+2].r===4.6&&o[i+3].r===3&&o[i+4].r===2);return o[i+4];})(g.obstacles)",
             "size": 16,
@@ -1378,9 +1378,9 @@
             "10 m tall",
             "Walk through"
           ],
-          "about": "A tall red gate with two posts, two crossbeams and a strip of warm orange neon underneath.",
+          "about": "A tall red gate with two carved posts, gold bands, a beam curved like a boat, lanterns, and a glowing sun hanging in the middle.",
           "where": "All six: 3:56 & 77 m · 12:00 & 240 m · 4:47 & 151 m · 12:00 & 406 m · 1:14 & 486 m · 10:20 & 432 m",
-          "dev": "game.js · artArch() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
+          "dev": "gfx/landmarks.js art('arch') · game.js · artArch() · game.js deep-playa art loop: 46 pieces, ARTS[i % 8] → 6 each of the first six kinds, 5 of Tumbling Cubes and Wire Dome",
           "photo": {
             "target": "(o=>{const i=o.findIndex((q,i)=>q.r===1.2&&o[i+1].r===1.8&&o[i+2].r===4.6&&o[i+3].r===3&&o[i+4].r===2),a=o[i+5],b=o[i+6];return{x:(a.x+b.x)/2,z:(a.z+b.z)/2};})(g.obstacles)",
             "size": 16,
@@ -1419,9 +1419,9 @@
             "Walk through",
             "Glows"
           ],
-          "about": "A big glowing wireframe ball made only of neon lines in pink, blue or lime. Nothing solid: you can walk right through it.",
+          "about": "Half a globe of glowing bars in pink, blue or lime, with painted balls where they meet. Nothing solid gets in your way: you can walk right through it.",
           "where": "Five stand on the playa; one is near 12:50 & 520 m with a Floating Eye hovering beside it.",
-          "dev": "game.js · artGym() (LineSegments, no collision, so its spots are not in obstacles; dali.eyes[3] is placed within 8 m of artSpots[15], a Wire Dome) · addresses of the other four need artSpots on window.__game",
+          "dev": "gfx/landmarks.js art('gym') · game.js · artGym() (no collision, so its spots are not in obstacles; dali.eyes[3] is placed within 8 m of artSpots[15], a Wire Dome) · addresses of the other four need artSpots on window.__game",
           "photo": {
             "target": "g.dali.eyes[3].g.position",
             "size": 22,
@@ -1446,7 +1446,7 @@
             "40% of tents",
             "Walk in"
           ],
-          "about": "A tall cabin dome tent in a bright colour (orange, blue, green, gold, purple, red…) with two crossing poles. Inside: a bed, a hanging lantern and fairy lights.",
+          "about": "A tall cabin dome tent in a bright colour (orange, blue, green, gold, purple, red…) with bent coloured poles and a little porch. Inside: a bed, a hanging lantern and fairy lights.",
           "does": [
             "Walk in through the door. Every tent belongs to a burner: you will see a name like “Captain Glitter’s dome tent”."
           ],
@@ -1468,7 +1468,7 @@
             "30% of tents",
             "Walk in"
           ],
-          "about": "A cream canvas bell tent with a centre pole, tied-back door flaps, a little pennant on top and guy ropes with stakes. A lantern hangs inside.",
+          "about": "A round, pointy tent of striped cloth with a coloured fringe, a centre pole, tied-back door flaps, a little pennant on top and guy ropes with stakes. A lantern hangs inside.",
           "does": [
             "Walk in through the door and look around: bed, crates, cushions and fairy lights."
           ],
@@ -1490,7 +1490,7 @@
             "15% of tents",
             "Walk in"
           ],
-          "about": "A round yurt with a wooden roof crown and skylight, wooden rafters inside, a coloured band around the wall and a painted wooden door that stands open.",
+          "about": "A round yurt with a glowing roof crown, wooden rafters inside, a coloured band around the wall and a painted wooden door that stands open.",
           "where": "The walk-in tent rows, 505–604 m from the Man, between 2:09 and 9:51",
           "dev": "tents.js · buildTent('yurt', rng) · rng = function; returns {shell, interior} · the flat painted panel beside the doorway is the open door leaf (tents.js yurt `leaf`), the same in the game",
           "model": {
@@ -1530,12 +1530,12 @@
             "Shade roofs",
             "Mask posts"
           ],
-          "about": "Silver six-sided hexayurts, little pup tents in fabric colours, pale geodesic domes, shiny shade roofs on four poles, parked cars and vans, flags with a neon ball on top, posts carrying painted festival masks and wooden lamp posts. Walk-in Camping adds burn barrels with a flame.",
+          "about": "Cream six-sided hexayurts with coloured bands and striped roofs, little striped tents, domes made of cloth triangles, striped shade sails on four posts with cushions underneath, parked cars and vans, two-colour flags that wave, with a glowing ball on top, posts carrying painted festival masks and wooden lamp posts. Walk-in Camping adds burn barrels with a flame.",
           "does": [
             "These are scenery: you can walk between them and under the shade roofs."
           ],
           "where": "Every camp block between 2:00 and 10:00, Esplanade to Fable",
-          "dev": "game.js · hexayurt() tent() dome() shade() parkedCar() flag() maskPost() lampPost() burnBarrel() potty() · fillBlock()",
+          "dev": "gfx/campkit.js · game.js · hexayurt() tent() dome() shade() parkedCar() flag() maskPost() lampPost() burnBarrel() potty() · fillBlock()",
           "photo": {
             "target": "clock(4.25, 335)",
             "size": 34,

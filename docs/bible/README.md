@@ -1,6 +1,6 @@
 # The Phoenix Bible
 
-Everything in the game on one page: 606 entries in 9 chapters, about 160 spinning 3D models (built by the game's own code) and about 300 in-game photos. Reviewed by Fable four times (review/fable-*.md); every finding applied.
+Everything in the game on one page: 609 entries in 9 chapters, about 160 spinning 3D models (built by the game's own code) and about 300 in-game photos. Reviewed by Fable four times (review/fable-*.md); every finding applied.
 
 - Live page (composer646 account): https://claude.ai/artifact/Km4ZKLPuwQWPJEqGiUV7V7 (slug 97eb69f8-637c-4d7a-8b21-16482500d5a6)
 - First sample (composer79 account): https://claude.ai/artifact/FpEP66ENhps4rXQjByL3cu (sample.html)
@@ -19,4 +19,4 @@ Everything in the game on one page: 606 entries in 9 chapters, about 160 spinnin
 4. Republish dist to the same artifact.
 
 ## In the game
-The start screen has a gold GAME BIBLE button (gamebible.js) that opens `bible/index.html` full screen inside the game (Esc or Close returns to the menu). `bible/` is a copy of dist: refresh it with `docs/bible/build.sh --game`. To hide the button, set `BIBLE_ON = false` at the top of gamebible.js.
+The start screen has a GAME BIBLE button (gamebible.js) that opens `bible/index.html` full screen inside the game (Esc or Close returns to the menu). `bible/` is a copy of dist: refresh it with `docs/bible/build.sh --game`. To hide the button, set `BIBLE_ON = false` at the top of gamebible.js.

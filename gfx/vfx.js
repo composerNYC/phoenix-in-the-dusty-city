@@ -13,7 +13,7 @@
 //   weather({rain, sand})                              streaks of rain with splashes, sand that races by
 //   beam(kind)                                         a material for a line of light: hot core, soft body, dust drifting through it
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { AIR, E, q } from './look.js?v=8';
+import { AIR, E, q } from './look.js?v=9';
 
 const AT = 1024, PAD = 3;
 let X = null, root = null, off = false, ready = false, cv = null, cx = null, tex = null, dirty = false, shelfX = PAD, shelfY = PAD, shelfH = 0;

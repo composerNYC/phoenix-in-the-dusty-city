@@ -23,7 +23,7 @@
             "Out on the open desert there are no streets, so an address is just metres: “10:45 & 230 m”.",
             "The streets go in alphabet order as you walk out: Esplanade, Aether, Bazaar, Cosmos… all the way to Twilight. A letter near the start of the alphabet means close to the Man.",
             "The game also uses names like “Inner playa”, “Deep playa”, “Walk-in Camping” or the name of a place.",
-            "The big map (M) shows all of this; your own address is always under the clock, top left."
+            "The big map (M) shows all of this; your own address is always next to the clock, top left."
           ],
           "dev": "game.js · clockPos(h, r), clockOf(), address(); bigcity.js address()",
           "photo": {
@@ -98,14 +98,14 @@
             "0 m",
             "Burns at night"
           ],
-          "about": "A huge wooden man, about 46 m tall from the ground to his raised hands, with glowing blue neon lines, standing on a tall wooden base right in the middle of the playa. Every address in the game is measured from him.",
+          "about": "A huge wooden man, about 46 m tall from the ground to his raised hands, with glowing cyan lines, a pink heart that lights up, a golden smile and a crest of feathers, standing on a tall wooden pavilion with arches and lanterns right in the middle of the playa. Every address in the game is measured from him.",
           "does": [
             "The big story burn on Saturday night sets him on fire, and the whole crowd comes to watch.",
             "Any night (8 PM to 5:30 AM) when no story burn is on, you can light him yourself with a gas can from the fuel depot (see Burn fuel).",
-            "His base is a ramp: you can run right up it."
+            "His base has ramps: you can run right up it."
           ],
           "where": "The middle of the map (0 m)",
-          "dev": "game.js · buildMan(), const MAN",
+          "dev": "gfx/landmarks.js man() · game.js · buildMan(), const MAN",
           "photo": [
             {
               "target": "g.MAN",
@@ -129,14 +129,14 @@
             "12:00 & 190 m",
             "Burns on the last night"
           ],
-          "about": "A tall wooden temple with twelve pillars, arches and four stacked roofs, topped with a glowing orange light.",
+          "about": "A tall wooden temple with twelve pillars, walls cut like lace and four stacked roofs that curl up at the corners. Warm light shines through it, and a star of light sits on the very top.",
           "does": [
             "People write names on its walls.",
             "When its burn comes, people sit down around it in silence, then it burns.",
             "Driving an art car here finishes one of the early missions (+20 good vibes)."
           ],
           "where": "12:00 & 190 m",
-          "dev": "game.js · buildTemple(), const TEMPLE",
+          "dev": "gfx/landmarks.js temple() · game.js · buildTemple(), const TEMPLE",
           "photo": {
             "target": "g.TEMPLE",
             "yaw": -35,
@@ -155,7 +155,7 @@
             "+15 good vibes a goal",
             "1:36 & 112 m"
           ],
-          "about": "A stadium of big stone blocks with five rows of stone seats full of little pebble fans with glowing eyes, a green pitch 64 m long and 40 m wide, and a scoreboard over each end. Two teams of five play all day: the Lava Rocks in orange and the Granite Giants in blue. Every player is named after a stone (Red Jasper, Amber, Basalt, Jade, Marble…). The ball is carved from stone and comes up to their knees.",
+          "about": "A stadium of big honey-coloured stone blocks, with striped sails for shade and a lantern in every arch. It has five rows of stone seats full of little pebble fans with glowing eyes, a green pitch 64 m long and 40 m wide, and a scoreboard over each end. Two teams of five play all day: the Lava Rocks in orange and the Granite Giants in blue. Every player is named after a stone (Red Jasper, Amber, Basalt, Jade, Marble…). The ball is carved from stone and comes up to their knees.",
           "does": [
             "Every week starts here: you skydive out of the plane and land on the pitch.",
             "Run into the stone ball to push it. Get it into either net to score.",
@@ -189,17 +189,17 @@
         {
           "id": "place-center-camp",
           "name": "Center Camp",
-          "sub": "A giant shade tent at 6:00 on the Esplanade",
+          "sub": "A giant striped tent at 6:00 on the Esplanade",
           "chips": [
             "6:00 & 286 m",
             "Safe spot"
           ],
-          "about": "A huge round shade tent: a cream canvas roof like a flat cone, held up by a ring of 18 wooden poles and one tall pole in the middle. It is about 50 m across and people hang out underneath.",
+          "about": "A huge round big top with red and cream stripes, held up by a ring of 18 painted posts and one tall mast in the middle, with rugs, cushions, lanterns and flags. It is about 50 m across and people hang out underneath.",
           "does": [
             "In the rescue job you can bring a lost burner here, and the Center Camp volunteers give them a hug."
           ],
           "where": "6:00 & 286 m",
-          "dev": "game.js · const CENTER, buildCity(): 18 poles on a 22 m ring, 12 m centre pole, cone canvas",
+          "dev": "gfx/landmarks.js centerCamp() (seam in game.js:1063) · game.js const CENTER · 18 posts on a 22 m ring, mast in the middle",
           "photo": {
             "target": "g.CENTER",
             "yaw": 200,
@@ -262,11 +262,11 @@
           "dev": "nightburn.js · DEPOT_AT {h:7.5, r:30}, depotOpen() = isNight && !storyOwnsMan, PARTY 180, light() addKarma(20)",
           "photo": {
             "target": "g.NB._dbg.fd.pos",
-            "yaw": 180,
-            "dist": 9,
-            "height": 2.4,
-            "lookY": 1.2,
-            "time": 21.5
+            "dist": 8,
+            "height": 2.6,
+            "lookY": 1.4,
+            "time": 21.5,
+            "yaw": 215
           }
         },
         {
@@ -277,7 +277,7 @@
             "10 films",
             "7:07 & 141 m"
           ],
-          "about": "A 20 by 10 m screen, five rows of beanbags, couches and deck chairs, a projector tower with a beam you can see at night, a marquee with chaser bulbs, and the Pop Star Popcorn cart.",
+          "about": "A 20 by 10 m screen between two candy-striped columns, with a big golden shell on top, five rows of beanbags, couches and deck chairs, a projector tower with a beam you can see at night, a marquee with chaser bulbs, and the Pop Star Popcorn cart.",
           "does": [
             "Press E at a seat to sit down. 1–9 pick a film, ← → next, Space pauses, F goes full screen, E stands up.",
             "O plays your own video file from this computer (nothing is uploaded or kept).",
@@ -311,9 +311,9 @@
             "Every 5 minutes",
             "10:45 & 230 m"
           ],
-          "about": "A 36 m steel oil derrick with a nodding pumpjack, oil barrels and eight giant rusted-steel figures kneeling and reaching up to it. A neon board counts down to the next eruption.",
+          "about": "A 36 m oil derrick painted in red and cream, with a nodding pumpjack that has a face, bright oil barrels and eight giant rust-red figures with fire in their hearts, kneeling and reaching up to it. A neon board counts down to the next eruption.",
           "does": [
-            "Every 5 minutes of play the rig erupts: a white flash, a fireball and a mushroom cloud about 420 m tall.",
+            "Every 5 minutes of play the rig erupts: a warm glow, a fireball and a mushroom cloud about 420 m tall.",
             "The shockwave races out about 950 m, shoving cars and throwing you back.",
             "It is art: nobody gets hurt and the rig stays standing."
           ],
@@ -420,13 +420,13 @@
             "7:15 & 366 m",
             "Home"
           ],
-          "about": "A neon rainbow arch, a white unicorn statue, a blue water tank, a dome, a shade and a big box truck, with rainbow light strings along the street and a CAMP LOST UNICORN sign.",
+          "about": "A glowing rainbow that grows out of two white clouds, a white unicorn with a rainbow mane and a golden horn, a big blue water barrel, a dome, a shade and a camper van, with rainbow light strings along the street and a CAMP LOST UNICORN sign.",
           "does": [
             "It is your home camp, right next door to your Tent Mansion.",
             "Friends sit around here."
           ],
           "where": "7:15 & 366 m (between Cosmos and Dune)",
-          "dev": "game.js · buildCamp(), const CAMP",
+          "dev": "gfx/landmarks.js camp() · game.js · buildCamp(), const CAMP",
           "photo": {
             "target": "g.CAMP",
             "yaw": -70,
@@ -494,7 +494,7 @@
             "4:48 & 478 m",
             "Fly the plane"
           ],
-          "about": "A runway out past the city at 4:48 with a parked plane, a windsock, a hangar shade and a PLAYA AIRPORT sign.",
+          "about": "A painted runway with candy-coloured lights out past the city at 4:48, with a parked plane that looks like a big toy bird, a little round tower with the windsock, a striped hangar roof and a PLAYA AIRPORT sign.",
           "does": [
             "Walk up to the plane and press E to fly it yourself.",
             "Once you are up: A/D or the mouse steer, W faster, S slower, Space jumps out.",
@@ -511,13 +511,13 @@
               "label": "Skydiving keys"
             }
           ],
-          "dev": "game.js · buildAirport(), boardPlane()",
+          "dev": "gfx/airfield.js plane(), dress() · game.js · buildAirport(), boardPlane()",
           "photo": {
             "target": "g.airport.plane.g.position",
-            "yaw": 100,
-            "dist": 20,
-            "height": 4.5,
-            "lookY": 2
+            "dist": 22,
+            "height": 5,
+            "lookY": 2.5,
+            "yaw": 180
           }
         },
         {
@@ -584,7 +584,7 @@
             "Fort Confetti sits in the fence corner at 7:12."
           ],
           "where": "All the way round, corners at 1,760 m",
-          "dev": "game.js · FENCE_R = BC.FENCE (1760), FENCE_IN, fenceClamp(), buildCity() fence posts · bigcity.js FENCE",
+          "dev": "game.js · FENCE_R = BC.FENCE (1760), FENCE_IN, fenceClamp(), “trash fence” posts (game.js:1073) · bigcity.js FENCE",
           "photo": {
             "target": "clock(2.4, 1755)",
             "yaw": 0,
@@ -760,7 +760,7 @@
             "650–1,326 m",
             "$10,000 for all 35 places"
           ],
-          "about": "Past Walk-in Camping the city keeps going: fourteen more ring streets, Gypsum to Twilight, with twenty big plazas full of clubs, shops, rides and art. Every single tent shows on the skyline.",
+          "about": "Past Walk-in Camping the city keeps going: fourteen more ring streets, Gypsum to Twilight, with twenty big plazas full of clubs, shops, rides and art. Every single tent shows on the skyline, and at night paper lanterns hang over them.",
           "does": [
             "Each place you discover in the Giant City and the Deep Playa pays +$250 and +5 good vibes.",
             "See all 35 places: +$10,000.",
@@ -778,7 +778,7 @@
               "label": "All the golden chests"
             }
           ],
-          "dev": "bigcity.js · TOTAL = 28000, STREETS, PLACES, discover() earn(250) addKarma(5), chest() earn(1000) addKarma(15)",
+          "dev": "bigcity.js · TOTAL = 28000, STREETS, PLACES, gfx/lanterns.js, discover() earn(250) addKarma(5), chest() earn(1000) addKarma(15)",
           "photo": {
             "target": "clock(6, 1000)",
             "cam": "({x:clock(6,560).x,y:170,z:clock(6,560).z})",
@@ -1414,7 +1414,7 @@
     {
       "id": "deep-playa",
       "title": "The Deep Playa",
-      "intro": "Fifteen giant art pieces on the open desert at the top of the map, in clock order from 12:00. First visit to each: +$250 and +5 good vibes.",
+      "intro": "Fifteen giant art pieces on the open desert at the top of the map, in clock order from 12:00. First visit to each: +$250 and +5 good vibes. Oasis Lake is out there too.",
       "cards": [
         {
           "id": "place-deep-playa",
@@ -1843,7 +1843,7 @@
             "Golden chest",
             "11:40 & 582 m"
           ],
-          "about": "A giant octopus built from rusty scrap metal, with a lever next to it.",
+          "about": "A giant coral-red octopus with a big smile, pink cheeks and golden cuffs on its curly arms. There is a lever next to it.",
           "does": [
             "Pull the lever: FWOOOSH! All eight arms shoot fire (+1 good vibe).",
             "The game says: “It is made of scrap metal and it loves attention. There is a lever.”"
@@ -1862,6 +1862,47 @@
             "height": 6,
             "lookY": 6
           }
+        },
+        {
+          "id": "place-oasis-lake",
+          "name": "Oasis Lake",
+          "sub": "A huge lake in the middle of the desert",
+          "chips": [
+            "1st place $300",
+            "8 boats to take",
+            "Free to swim",
+            "11:40 & 863 m"
+          ],
+          "about": "A big round lake with a sandy beach, palm trees and real rolling waves, turquoise near the shore and deep blue-green in the middle. After dark the waves glow, paper lotus lights float on the water and the lake mirrors the lights of the shore.",
+          "does": [
+            "Wade in and swim. Space leaps like a dolphin, V flies you out of the water. Nobody can drown here.",
+            "Walk to the dock and press E at a boat: speedboats, jet skis and a slow, sparkly party boat. W is throttle, Shift is boost, Space jumps the waves.",
+            "Press R at the dock to race the Oasis Cup: three laps against Captain Coral, Skipper Sky and Admiral Aloha. First place pays $300 and +20 good vibes, second $140, third $70, fourth $30.",
+            "Careful in the middle: the whirlpool pulls boats in, spins them round and spits them out."
+          ],
+          "where": "11:40 & 863 m (the middle of the lake)",
+          "see": [
+            {
+              "id": "style-mirrors",
+              "label": "Mirrors"
+            }
+          ],
+          "dev": "lake.js · LAKE {cx:-150, cz:-850, R0:170}, DOCK_BOATS, RIVALS, startRace(), whirlFlow()",
+          "photo": [
+            {
+              "target": "({x:g.LK._dbg.LAKE.cx,z:g.LK._dbg.LAKE.cz})",
+              "cam": "({x:g.LK._dbg.LAKE.cx+75,y:78,z:g.LK._dbg.LAKE.cz+300})",
+              "look": "({x:g.LK._dbg.LAKE.cx,y:0,z:g.LK._dbg.LAKE.cz})",
+              "time": 13
+            },
+            {
+              "target": "g.P.pos",
+              "cam": "({x:g.P.pos.x+Math.sin(Math.atan2(Math.cos(__a),Math.sin(__a))+1)*9,y:3,z:g.P.pos.z+Math.cos(Math.atan2(Math.cos(__a),Math.sin(__a))+1)*9})",
+              "look": "({x:g.P.pos.x,y:1.6,z:g.P.pos.z})",
+              "time": 23,
+              "setup": "window.__a=Math.atan2(-g.LK._dbg.LAKE.cz,-g.LK._dbg.LAKE.cx)+.35,g.P.pos.set(g.LK._dbg.LAKE.cx+Math.cos(__a)*(g.LK._dbg.shoreR(__a)+7),0,g.LK._dbg.LAKE.cz+Math.sin(__a)*(g.LK._dbg.shoreR(__a)+7))"
+            }
+          ]
         }
       ]
     },
@@ -1878,12 +1919,13 @@
             "$2,000 Wing Commander",
             "7:12 & 1,500 m"
           ],
-          "about": "A military base in the fence corner where everything fires paint, glitter, confetti and bubbles. Every target is plywood and nobody gets hurt. Jets, bombers, helicopters and tanks are parked on the field and General Glitter hands out the keys.",
+          "about": "A military base as sweet as a candy shop, in the fence corner, where everything fires paint, glitter, confetti and bubbles. Every target is plywood and nobody gets hurt. Jets, bombers, helicopters and tanks are parked on the field and General Glitter hands out the keys.",
           "does": [
             "Four badge challenges, and all four make you Wing Commander Phoenix ($2,000 and the Wing Commander outfit).",
             "Paint the Big Canvas on the Splat Range into a masterpiece: $100.",
             "The Homeward Cannon fires you home to camp. The Blue Loo flushes you between the fort and camp.",
-            "Sprinkle Canteen sells ration cupcakes."
+            "Sprinkle Canteen sells ration cupcakes.",
+            "Nearly everything is pastel: candy kerbs, lollipop trees, a cupcake canteen and camouflage in strawberry, mint, lemon and grape."
           ],
           "where": "7:12 & 1,500 m (the fence corner past the Giant City)",
           "see": [
@@ -1920,7 +1962,7 @@
             "$10,000 once a week",
             "Low gravity"
           ],
-          "about": "A small grey world of its own: low gravity, craters, and a horizon so close you can see it curve. A giant $10,000 note stands on two towers of gold coins and says IN PHOENIX WE TRUST, and a rocket base waits far over the horizon to fly you home.",
+          "about": "A small cream-coloured world of its own: low gravity, lilac craters, a painted sky full of star dust, and a horizon so close you can see it curve. A giant $10,000 note stands on two towers of gold coins and says IN PHOENIX WE TRUST, and a rocket base waits far over the horizon to fly you home.",
           "does": [
             "Space is a huge moon jump.",
             "The $10,000 waits under the note, once a week.",
@@ -1958,7 +2000,7 @@
             "2:09 & 236 m",
             "DJ here"
           ],
-          "about": "A wooden stage with speaker stacks, a truss frame and cyan and purple neon. Lasers and a searchlight fire up when it opens.",
+          "about": "A wooden stage with speaker stacks, cyan and purple neon and one enormous loudspeaker behind the DJ. Lasers and a searchlight fire up when it opens.",
           "does": [
             "From 7 PM to 7 AM twenty dancers and a resident DJ are on the floor."
           ],
@@ -1973,7 +2015,7 @@
               "label": "Mr. Mute boss fight"
             }
           ],
-          "dev": "game.js · buildSoundCamps()",
+          "dev": "game.js · buildSoundCamps() · clubs.js dressStage()",
           "photo": {
             "target": "g.soundCamps.find(c=>c.name==='Subsonic Dust').pos",
             "yaw": 15,
@@ -1992,7 +2034,7 @@
             "9:51 & 236 m",
             "DJ here"
           ],
-          "about": "A wooden stage with speaker stacks, a truss frame and pink, yellow and orange neon.",
+          "about": "A wooden stage with speaker stacks, pink, yellow and orange neon and a golden shell with a mirror ball behind the DJ.",
           "does": [
             "From 7 PM to 7 AM twenty dancers and a resident DJ are on the floor."
           ],
@@ -2003,7 +2045,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "game.js · buildSoundCamps()",
+          "dev": "game.js · buildSoundCamps() · clubs.js dressStage()",
           "photo": {
             "target": "g.soundCamps.find(c=>c.name==='Disco Oasis').pos",
             "yaw": 15,
@@ -2022,7 +2064,7 @@
             "12:42 & 430 m",
             "DJ here"
           ],
-          "about": "A cream and red bus with speakers stacked on its roof, parked out on the deep playa for the sunrise set.",
+          "about": "A cream and red bus with speakers and half a glowing sun on its roof, parked out on the deep playa for the sunrise set.",
           "does": [
             "Be within 45 m while it plays between about 5:20 and 6:35 AM: the sun comes up, everyone hugs, +20 good vibes (once a day).",
             "Fourteen dancers and a resident DJ."
@@ -2034,7 +2076,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "game.js · buildSoundCamps() (bus:true), sunrise check addKarma(20, sunrise at the bus)",
+          "dev": "game.js · buildSoundCamps() (bus:true) · clubs.js dressStage(), sunrise check addKarma(20, sunrise at the bus)",
           "photo": {
             "target": "g.soundCamps.find(c=>c.name==='the Sunrise Bus').pos",
             "yaw": 15,
@@ -2048,7 +2090,7 @@
           "id": "place-bass-canyon-stage",
           "name": "Bass Canyon stage",
           "sub": "Giant City open-air stage · 6 PM to 7 AM",
-          "about": "The stage in front of the red rock wall at Bass Canyon.",
+          "about": "The stage in front of the red rock wall at Bass Canyon, with one enormous loudspeaker behind the DJ.",
           "where": "3:30 & 1,248 m",
           "see": [
             {
@@ -2063,13 +2105,13 @@
           "photo": {
             "same": "place-big-canyon"
           },
-          "dev": "bigcity.js · STAGES"
+          "dev": "bigcity.js · STAGES · clubs.js dressStage()"
         },
         {
           "id": "place-lotus-garden-stage",
           "name": "Lotus Garden stage",
           "sub": "Giant City open-air stage · 6 PM to 7 AM",
-          "about": "The stage inside the ring of glowing lotus flowers.",
+          "about": "The stage inside the ring of glowing lotus flowers. Big petals open behind the DJ.",
           "where": "8:30 & 1,248 m",
           "see": [
             {
@@ -2084,7 +2126,7 @@
           "photo": {
             "same": "place-big-lotus"
           },
-          "dev": "bigcity.js · STAGES"
+          "dev": "bigcity.js · STAGES · clubs.js dressStage()"
         },
         {
           "id": "place-club-underglow",
@@ -2095,7 +2137,7 @@
             "3:45 & 467 m",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits a sleepy glowing jellyfish.",
           "does": [
             "The game says: “Bass in the walls, light in the floor.”"
           ],
@@ -2106,7 +2148,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "clubs.js · DEFS",
+          "dev": "clubs.js · DEFS · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='Club Underglow').pos",
@@ -2132,7 +2174,7 @@
             "8:15 & 467 m",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits a giant mirror ball in a golden crown.",
           "does": [
             "The game says: “A mirror ball, red velvet and a floor that lights up.”"
           ],
@@ -2143,7 +2185,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "clubs.js · DEFS",
+          "dev": "clubs.js · DEFS · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='The Velvet Mirage').pos",
@@ -2169,7 +2211,7 @@
             "At Neon Alley",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits a glowing cactus with a face.",
           "does": [
             "The game says: “Everything in here glows green, including the bouncer.”"
           ],
@@ -2180,7 +2222,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "dev": "bigcity.js · CLUBS; built by clubs.js · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='Electric Cactus').pos",
@@ -2206,7 +2248,7 @@
             "At Neon Alley",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits a planet with a ring and a face.",
           "does": [
             "The game says: “Deep house and deeper purple. Press G to dance.”"
           ],
@@ -2217,7 +2259,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "dev": "bigcity.js · CLUBS; built by clubs.js · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='Ultraviolet').pos",
@@ -2243,7 +2285,7 @@
             "At Velvet Row",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits a rising sun with a face.",
           "does": [
             "The game says: “It is always sunset in here.”"
           ],
@@ -2254,7 +2296,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "dev": "bigcity.js · CLUBS; built by clubs.js · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='The Golden Hour').pos",
@@ -2280,7 +2322,7 @@
             "At Velvet Row",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits an open clam with a pearl in it.",
           "does": [
             "The game says: “An underwater disco, in a desert. The decks are yours if you want them.”"
           ],
@@ -2291,7 +2333,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "dev": "bigcity.js · CLUBS; built by clubs.js · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='Midnight Mermaid').pos",
@@ -2317,7 +2359,7 @@
             "At Phoenix Square",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits a big flame with a face.",
           "does": [
             "The game says: “Named after somebody you know. It is warm in here.”"
           ],
@@ -2328,7 +2370,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "dev": "bigcity.js · CLUBS; built by clubs.js · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='Club Ember').pos",
@@ -2354,7 +2396,7 @@
             "At Balloon Harbor",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits a rhino head with a golden horn.",
           "does": [
             "The game says: “Loud, sweaty and very friendly. Mind the horn.”"
           ],
@@ -2365,7 +2407,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "dev": "bigcity.js · CLUBS; built by clubs.js · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='The Dusty Rhino').pos",
@@ -2391,7 +2433,7 @@
             "At the Jumbo Jet",
             "DJ here"
           ],
-          "about": "A walk-in night club, 24 by 30 m, with an LED dance floor, a light show and a DJ booth at the back.",
+          "about": "A walk-in night club, 24 by 30 m, with a shiny LED dance floor that mirrors the lights, a light show and a DJ booth at the back. On the roof sits a smiling cloud with a halo.",
           "does": [
             "The game says: “Please return your seat to the upright position and dance.”"
           ],
@@ -2402,7 +2444,7 @@
               "label": "Be the DJ"
             }
           ],
-          "dev": "bigcity.js · CLUBS; built by clubs.js",
+          "dev": "bigcity.js · CLUBS; built by clubs.js · clubs.js HEROES (roof), FLOOR_FS (floor)",
           "photo": [
             {
               "target": "g.CLUBS._test.list.find(c=>c.name==='Cloud Nine').pos",

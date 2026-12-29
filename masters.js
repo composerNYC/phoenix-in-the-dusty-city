@@ -3,7 +3,7 @@
 // Every builder returns { g, obs, update(dt, t, ctx), height, title } (+ extras). g origin = ground centre, facing +Z.
 // Paintings become walkable 3D through procedural CanvasTextures: see paintTexture().
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as K from './artkit.js?v=8';
+import * as K from './artkit.js?v=9';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 

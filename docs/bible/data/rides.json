@@ -11,7 +11,7 @@
         {
           "id": "art-car-how",
           "name": "How art cars work",
-          "sub": "The same for all 25 art cars",
+          "sub": "The same for every art car",
           "chips": [
             "Free",
             "E to board",
@@ -501,8 +501,8 @@
             "Free to drive",
             "Only 1 on the playa"
           ],
-          "about": "A big blue metal fish with neon hoops round its body, a wagging tail, googly eyes, and a spinning mirror ball with lasers on the top deck.",
-          "dev": "game.js · buildArtCar('fish') · addArt('fish', …) in buildVehicles() · ART_NAMES",
+          "about": "A big fish with shiny scales from sea green to violet, real little mirrors among them, neon hoops round its body, a wagging tail, big sleepy eyes and pink singing lips. On the top deck a mirror ball spins over a dance floor, with lasers.",
+          "dev": "artcars0.js buildFirstCar('fish') · game.js · buildArtCar('fish') · addArt('fish', …) in buildVehicles() · ART_NAMES",
           "photo": {
             "target": "(a=>{a.wait=1e9;a.speed=0;a.target=null;return a.pos})(g.artCars.find(a=>a.name===\"Disco Fish\"))",
             "size": 16,
@@ -527,8 +527,8 @@
             "Free to drive",
             "Only 1 on the playa"
           ],
-          "about": "A wooden pirate ship on wheels with a pointy bow, a tall mast with two big sails, and pink and yellow neon trim.",
-          "dev": "game.js · buildArtCar('galleon') · addArt('galleon', …) in buildVehicles() · ART_NAMES",
+          "about": "A wooden pirate ship on wheels with a golden pelican on the bow, a crow’s nest, patchwork sails in cream, coral and teal with a big moustache on them, cats looking out of the gunports, and pink neon trim.",
+          "dev": "artcars0.js buildFirstCar('galleon') · game.js · buildArtCar('galleon') · addArt('galleon', …) in buildVehicles() · ART_NAMES",
           "photo": {
             "target": "(a=>{a.wait=1e9;a.speed=0;a.target=null;const p=clock(1.3,300);a.pos.set(p.x,0,p.z);return a.pos})(g.artCars.find(a=>a.name===\"the Dust Galleon\"))",
             "dist": 16,
@@ -553,8 +553,8 @@
             "Free to drive",
             "Only 1 on the playa"
           ],
-          "about": "A green snail with a giant swirly orange-and-pink shell that spins, and glowing lime eye stalks.",
-          "dev": "game.js · buildArtCar('snail') · addArt('snail', …) in buildVehicles() · ART_NAMES",
+          "about": "A green snail with pink cheeks and a giant swirly candy-striped shell hung with little lamps. It rocks as it rolls, and its two eyes look around on long stalks.",
+          "dev": "artcars0.js buildFirstCar('snail') · game.js · buildArtCar('snail') · addArt('snail', …) in buildVehicles() · ART_NAMES",
           "photo": {
             "target": "(a=>{a.wait=1e9;a.speed=0;a.target=null;const p=clock(1.0,330);a.pos.set(p.x,0,p.z);return a.pos})(g.artCars.find(a=>a.name===\"Neon Snail\"))",
             "dist": 16,
@@ -579,8 +579,8 @@
             "Free to drive",
             "Only 1 on the playa"
           ],
-          "about": "A purple octopus dome with big eyes, eight wiggling tentacles and orange neon lights around it.",
-          "dev": "game.js · buildArtCar('octo') · addArt('octo', …) in buildVehicles() · ART_NAMES",
+          "about": "A purple octopus with big eyes, freckles and a golden crown one size too small. Its eight waving arms each have an orange lamp at the tip.",
+          "dev": "artcars0.js buildFirstCar('octo') · game.js · buildArtCar('octo') · addArt('octo', …) in buildVehicles() · ART_NAMES",
           "photo": {
             "target": "(a=>{a.wait=1e9;a.speed=0;a.target=null;return a.pos})(g.artCars.find(a=>a.name===\"Octopus Rex\"))",
             "size": 16,
@@ -607,7 +607,7 @@
             "Biggest art car",
             "Thursday mission"
           ],
-          "about": "A 26 m double-decker party bus: a raised DJ stage at the back with a giant LED screen, bunny ears on top, speaker stacks with CO2 jets, a lit dance floor, mirror balls, lasers, six flame cannons and two confetti cannons. A crowd dances along behind it.",
+          "about": "A 26 m double-decker party bus: a raised DJ stage at the back with a giant LED screen, a giant smiling rabbit on the nose, bunny ears on top, speaker stacks with CO2 jets, a lit dance floor, mirror balls, lasers, six flame cannons shaped like carrots and two confetti cannons. A crowd dances along behind it.",
           "does": [
             "Press E next to it and choose: \"Go B2B!\" (DJ with DJ Stadenco while his crew drives) or \"Just drive the bus\".",
             "It is a normal art car too: Space turbo, Q radio, F flame cannons.",
@@ -859,14 +859,14 @@
             "17 mph with Shift",
             "V to fly"
           ],
-          "about": "Huge. Slow. Absolutely iconic. (Playa Motors' own words.)",
+          "about": "Huge. Slow. Absolutely iconic. (Playa Motors' own words.) It looks like a camper van with a bed over the cab and stripes down the side.",
           "does": [
             "Buy it in the phone Shop tab (Tab) under Playa Motors. It is dropped off right next to you (or at your camp if you are riding or flying).",
             "Press E to drive. Up to 11 mph is fine. Hold Shift to go up to 17 mph, but that is speeding: the Rangers notice and you get stars.",
             "Already own it? “Bring it here” and a valet drops it off.",
             "Put any wrap you own on it."
           ],
-          "dev": "economy.js · CAR_DEFS 'delivery' {max 19, boost 28} · deliverCar()",
+          "dev": "economy.js · CAR_DEFS 'delivery' {max 19, boost 28} · deliverCar() · gfx/carkit.js make('delivery')",
           "photo": {
             "setup": "g.EC.earn(6000,'bible'),g.vehicles.find(v=>v.carId==='delivery')||g.EC.shopAction('buy:car:delivery'),(v=>{const p=clock(12,110);v.pos.set(p.x,0,p.z);v.heading=Math.atan2(-p.x,-p.z)+2.4;v.g.rotation.y=v.heading})(g.vehicles.find(v=>v.carId==='delivery'))",
             "target": "g.vehicles.find(v=>v.carId==='delivery').pos",
@@ -964,15 +964,15 @@
             "You fly it",
             "Space to jump"
           ],
-          "about": "A chunky art plane with a high wing, a beak, eyes and a crest on the nose, festoon lights under the wings, a disco ball under the belly and a glowing JUMP! bulkhead inside.",
+          "about": "A chunky toy bird of a plane: a fat round body with a beak, big eyes and three feathers on its head, striped wings that end in feathers, four engines, a tail like flames, and a striped ramp at the open back.",
           "does": [
             "You fly it yourself: A/D (or the mouse) to steer, W faster, S slower.",
             "Press Space over a spot you like to jump out and skydive."
           ],
-          "dev": "props.js · buildArtPlane() · game.js startDrop() / dropPlaneModel()",
+          "dev": "gfx/airfield.js birdPlane() · game.js startDrop() / dropPlaneModel()",
           "model": {
-            "mod": "props.js",
-            "fn": "buildArtPlane",
+            "mod": "gfx/airfield.js",
+            "fn": "birdPlane",
             "args": []
           }
         },
@@ -984,14 +984,14 @@
             "4:48 & 478 m",
             "E to fly"
           ],
-          "about": "A small white-and-red propeller plane parked at the airport by a runway out at 4:48.",
+          "about": "A chunky little toy plane in cream and red with a gold nose, big friendly eyes and a teal wave down its side, parked at the airport by a runway out at 4:48.",
           "does": [
             "Walk up and press E: \"Fly the plane\".",
             "Full throttle down the runway, take off, then fly it like the drop plane and press Space to jump.",
             "Look up now and then: the same kind of plane flies over the city and seven skydivers jump out."
           ],
           "where": "Airport, 4:48 & 478 m. The runway runs from 465 m to 655 m.",
-          "dev": "game.js · buildPlane() · buildAirport() (runway PlaneGeometry(22,190) centred at 560 m) · boardPlane() · updateAmbientSky() (F.drops < 7)",
+          "dev": "gfx/airfield.js plane() · game.js · buildPlane() · buildAirport() (runway PlaneGeometry(22,190) centred at 560 m) · boardPlane() · updateAmbientSky() (F.drops < 7)",
           "photo": {
             "same": "place-airport"
           }
@@ -1372,7 +1372,7 @@
             "Jet",
             "19 m long"
           ],
-          "about": "An F-15-style twin-tail jet in white camo with its name on the nose. Its smoke is pink and cyan. All six Glitter Eagles look alike; only the name on the side changes.",
+          "about": "A plump toy jet with two tails, shiny eyes and a round pink nose, in white candy camouflage with its name on it. Its smoke is pink and cyan. All six Glitter Eagles look alike; only the name on the side changes.",
           "does": [
             "Press E by it: it lines up on the runway and takes off by itself.",
             "A/D turn, Space climb, C dive, W/S speed.",
@@ -1400,7 +1400,7 @@
             "Jet",
             "19 m long"
           ],
-          "about": "An F-15-style twin-tail jet in bubblegum-pink camo with its name on the nose. Its smoke is pink and white. All six Glitter Eagles look alike; only the name on the side changes.",
+          "about": "A plump toy jet with two tails, shiny eyes and a round pink nose, in bubblegum-pink candy camouflage with its name on it. Its smoke is pink and white. All six Glitter Eagles look alike; only the name on the side changes.",
           "does": [
             "Press E by it: it lines up on the runway and takes off by itself.",
             "A/D turn, Space climb, C dive, W/S speed.",
@@ -1428,7 +1428,7 @@
             "Jet",
             "19 m long"
           ],
-          "about": "An F-15-style twin-tail jet in lavender camo with its name on the nose. Its smoke is purple and yellow. All six Glitter Eagles look alike; only the name on the side changes.",
+          "about": "A plump toy jet with two tails, shiny eyes and a round pink nose, in lavender candy camouflage with its name on it. Its smoke is purple and yellow. All six Glitter Eagles look alike; only the name on the side changes.",
           "does": [
             "Press E by it: it lines up on the runway and takes off by itself.",
             "A/D turn, Space climb, C dive, W/S speed.",
@@ -1456,7 +1456,7 @@
             "Jet",
             "19 m long"
           ],
-          "about": "An F-15-style twin-tail jet in cream camo with its name on the nose. Its smoke is yellow and pink. All six Glitter Eagles look alike; only the name on the side changes.",
+          "about": "A plump toy jet with two tails, shiny eyes and a round pink nose, in cream candy camouflage with its name on it. Its smoke is yellow and pink. All six Glitter Eagles look alike; only the name on the side changes.",
           "does": [
             "Press E by it: it lines up on the runway and takes off by itself.",
             "A/D turn, Space climb, C dive, W/S speed.",
@@ -1484,7 +1484,7 @@
             "Jet",
             "19 m long"
           ],
-          "about": "An F-15-style twin-tail jet in pale-blue camo with its name on the nose. Its smoke is sky blue and pink. All six Glitter Eagles look alike; only the name on the side changes.",
+          "about": "A plump toy jet with two tails, shiny eyes and a round pink nose, in pale-blue candy camouflage with its name on it. Its smoke is sky blue and pink. All six Glitter Eagles look alike; only the name on the side changes.",
           "does": [
             "Press E by it: it lines up on the runway and takes off by itself.",
             "A/D turn, Space climb, C dive, W/S speed.",
@@ -1512,7 +1512,7 @@
             "Jet",
             "19 m long"
           ],
-          "about": "An F-15-style twin-tail jet in lemon-lime camo with its name on the nose. Its smoke is lemon yellow and cyan. All six Glitter Eagles look alike; only the name on the side changes.",
+          "about": "A plump toy jet with two tails, shiny eyes and a round pink nose, in lemon-lime candy camouflage with its name on it. Its smoke is lemon yellow and cyan. All six Glitter Eagles look alike; only the name on the side changes.",
           "does": [
             "Press E by it: it lines up on the runway and takes off by itself.",
             "A/D turn, Space climb, C dive, W/S speed.",
@@ -1540,7 +1540,7 @@
             "12 glitter bombs",
             "32 m wingspan"
           ],
-          "about": "A huge four-propeller bomber in white, with a glazed nose and rainbow smoke.",
+          "about": "A huge four-propeller bomber in white, with big friendly eyes over a glass nose, candy camouflage and rainbow smoke.",
           "does": [
             "Takes off by itself from the runway.",
             "F drops glitter bombs (12, then it reloads). A ring on the ground shows where they will land.",
@@ -1566,7 +1566,7 @@
             "12 glitter bombs",
             "32 m wingspan"
           ],
-          "about": "A huge four-propeller bomber in pale pink, with a glazed nose and rainbow smoke.",
+          "about": "A huge four-propeller bomber in pale pink, with big friendly eyes over a glass nose, candy camouflage and rainbow smoke.",
           "does": [
             "Takes off by itself from the runway.",
             "F drops glitter bombs (12, then it reloads). A ring on the ground shows where they will land.",
@@ -1946,15 +1946,12 @@
           ],
           "dev": "game.js · buildRangerTruck() (carModel(\"truck\"), colour 0xf4f0e6, light bar emissive 0xffa21a) · updateRanger() · spawns 130 m behind you",
           "photo": {
-            "setup": "g.setWanted(2),g.step(10)",
-            "wait": 4000,
             "target": "g.scene.children.find(o=>o.userData&&o.userData.lb).position",
-            "size": 8,
-            "dist": 10,
-            "height": 3.5,
-            "lookY": 1.2,
-            "time": 13,
-            "yaw": 150
+            "setup": "g.setWanted(2),g.step(10)",
+            "cam": "(o=>{const p=o.position||o.pos,h=(o.rotation?o.rotation.y:o.heading||0)+0.6;return{x:p.x+Math.sin(h)*9,y:3.4,z:p.z+Math.cos(h)*9}})(g.scene.children.find(o=>o.userData&&o.userData.lb))",
+            "look": "(o=>{const p=o.position||o.pos;return{x:p.x,y:1.3,z:p.z}})(g.scene.children.find(o=>o.userData&&o.userData.lb))",
+            "wait": 60,
+            "time": 13
           },
           "see": [
             {
@@ -1972,7 +1969,7 @@
             "6 officers",
             "Red and blue lights"
           ],
-          "about": "A dark box truck with SWAT signs on both sides and the back and a flashing red-and-blue light bar on the roof.",
+          "about": "A dark van with SWAT signs on both sides and the back and a red-and-blue light bar on the roof that swells from one colour to the other.",
           "does": [
             "At 4 stars it races to where the Rangers last saw you and six armoured officers pile out of the back.",
             "SWAT officers run faster than Rangers and shake off blaster effects in about half the time.",
@@ -1987,15 +1984,12 @@
             }
           ],
           "photo": {
-            "setup": "g.setWanted(4),g.step(10)",
-            "wait": 12000,
             "target": "g.RG.swat.pos",
-            "size": 9,
-            "dist": 12,
-            "height": 4,
-            "lookY": 1.5,
-            "time": 13,
-            "yaw": 150
+            "setup": "g.setWanted(4),g.step(700)",
+            "cam": "(o=>{const p=o.position||o.pos,h=(o.rotation?o.rotation.y:o.heading||0)+0.6;return{x:p.x+Math.sin(h)*11,y:4,z:p.z+Math.cos(h)*11}})(g.RG.swat)",
+            "look": "(o=>{const p=o.position||o.pos;return{x:p.x,y:1.5,z:p.z}})(g.RG.swat)",
+            "wait": 60,
+            "time": 13
           }
         },
         {
@@ -2119,7 +2113,7 @@
             "3 trucks",
             "After 8 PM"
           ],
-          "about": "Three plain grey box trucks that drive out in a line with their lights off, from 12:00 & 250 m past the Temple all the way to the Beige Dome.",
+          "about": "Three plain grey trucks that drive out in a line with their lights off, from 12:00 & 250 m past the Temple all the way to the Beige Dome.",
           "dev": "friday.js · buildTrucks() (X.carModel('delivery'), truckMat 0x8f8d86) · curve clockPos(12,250) → (11.9,340) → (11.65,450) → the Dome",
           "see": [
             {
@@ -2145,7 +2139,7 @@
             "Boss machine",
             "Yellow beacon"
           ],
-          "about": "A beige street sweeper with a flashing yellow beacon on the cab roof, a big brush roller in front, two round brushes, a swirl of foam and a sign on the back: DAME DUSTMOP · Colour-free streets.",
+          "about": "A beige street sweeper with a glowing yellow beacon on the cab roof, a big brush roller in front, two round brushes, a swirl of foam and a sign on the back: DAME DUSTMOP · Colour-free streets.",
           "dev": "saturday.js · buildSweeper() · quest dustmop",
           "see": [
             {
@@ -2229,7 +2223,7 @@
             "$10,000 on the Moon",
             "12:15 & 790 m"
           ],
-          "about": "A shiny silver flying saucer with a green glass dome and a ring of green, blue and pink lights, hovering over The Landing Site with a green beam. Walk into the beam on foot and it flies you to the Moon.",
+          "about": "A shiny silver flying saucer with a green glowing dome and a ring of lights, hovering over The Landing Site with a green beam. Walk into the beam on foot and it flies you to the Moon. Out in space you see it best: pale lilac, with a pink rim and green, blue and pink lights.",
           "where": "The Landing Site, 12:15 & 790 m",
           "dev": "moon.js · buildSaucer() · bigcity.js landmark \"ufo\"",
           "see": [

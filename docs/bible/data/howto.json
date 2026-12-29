@@ -17,13 +17,14 @@
             "Autosave"
           ],
           "does": [
-            "The pink button says “Enter the playa” the first time, and “Continue the week” when you have a saved week.",
+            "The big orange button says “Enter the playa” the first time, and “Continue the week” when you have a saved week.",
             "“Start a new week” (it shows up when you have a save) starts again on Thursday at 9 PM. Click it twice: the first click asks “Click again to start over”. Your old week is kept as a backup until you first land.",
             "“Watch the intro” plays the opening film, about half a minute long. Any key or a click skips it.",
             "“Controls” opens the list of keys.",
-            "The game saves by itself on this device. There is nothing to press."
+            "The game saves by itself on this device. There is nothing to press.",
+            "The very first time, the game asks “How bright shall we go?”: “Full lights” or “Reduce flashing”. You can change it whenever you like."
           ],
-          "dev": "index.html #start · game.js #go text (pendingSave ? Continue the week : Enter the playa), #go2 (asks twice, backupSave), #goIntro · intro.js END_AT 33.5"
+          "dev": "index.html #start (Reduce flashing: settings.flash) · game.js #go text (pendingSave ? Continue the week : Enter the playa), #go2 (asks twice, backupSave), #goIntro · intro.js END_AT 33.5"
         },
         {
           "id": "howto-glossary",
@@ -38,7 +39,7 @@
             "The Man: the giant wooden figure in the middle. Every address is measured from him.",
             "Esplanade: the street nearest the Man, where the shops are.",
             "Good vibes: your kindness score. Earn them by being nice; they unlock outfits.",
-            "Dusty Dollars: the money of the city, the green number top right.",
+            "Dusty Dollars: the money of the city, the number next to the gold coin, top right.",
             "Stars: how badly the Rangers want “a chat” with you, from 0 to 5.",
             "MOOP: Matter Out Of Place, which means litter. Pick it up!",
             "B2B: back to back, two DJs taking turns on the same decks.",
@@ -51,7 +52,7 @@
     {
       "id": "controls",
       "title": "Controls",
-      "intro": "The bottom of the screen always shows the keys you can use right now.",
+      "intro": "The bottom of the screen shows you the keys you need. Press ? to see every key that works right now.",
       "cards": [
         {
           "id": "howto-keys-foot",
@@ -304,9 +305,10 @@
           "does": [
             "Tab: phone. M: big map. P or Esc: pause and settings.",
             "K: photo mode (hides the HUD; K again brings it back).",
-            "T: skip one hour, only when your mission is waiting for a later time of day."
+            "T: skip one hour, only when your mission is waiting for a later time of day.",
+            "?: every key that works right now, and your whole mission."
           ],
-          "dev": "game.js · handleKey() · skipHour() · MISSION_HOURS"
+          "dev": "game.js · handleKey() · footKeys() · gfx/hud.js · skipHour() · MISSION_HOURS"
         },
         {
           "id": "howto-keys-touch",
@@ -328,7 +330,7 @@
     {
       "id": "money",
       "title": "Money: Dusty Dollars",
-      "intro": "Your cash is the green number in the top right. It’s saved with your week.",
+      "intro": "Your cash is the number next to the gold coin in the top right. It’s saved with your week.",
       "cards": [
         {
           "id": "howto-money-splash",
@@ -582,7 +584,7 @@
             "A box you picked up comes back after 45 seconds.",
             "What you might find: a friendship bracelet, a frozen popsicle, a grilled cheese, a sticker, a tiny disco ball, a hand-drawn postcard, a pickle on a stick, a glow necklace, fresh-pressed lemonade or a foot massage coupon.",
             "You can also buy a mystery gift for $25 at the Midnight Market.",
-            "The panel in the top right of the screen shows “Gifts in pocket” and “Given”."
+            "When you find or give one, a little tag top right counts your gifts. The rest of the time they are in the phone."
           ],
           "see": [
             {
@@ -777,14 +779,16 @@
           "name": "Weather",
           "sub": "Dust storms and rare rain",
           "chips": [
-            "Goggles"
+            "Goggles",
+            "Puddles",
+            "Rainbow"
           ],
           "does": [
-            "Dust storms roll in every 4 to 9 hours and last about half an hour to an hour. Without goggles it’s a whiteout. Tinker gives you goggles at camp.",
+            "Dust storms roll in every 4 to 9 hours and last about half an hour to an hour. You see a tall wall of dust coming first. Without goggles it’s a whiteout. Tinker gives you goggles at camp.",
             "Someone may get lost in a storm: that’s the Whiteout Rescue job.",
-            "Rain is rare. The dust turns to mud and everything slows down. By day, a rainbow comes after."
+            "Rain is rare. The dust turns to mud and everything slows down. Puddles fill up and mirror the tents and the lights, and they take about a minute to dry. By day, a rainbow comes after."
           ],
-          "dev": "game.js · envUpdate() · state.nextStorm / nextRain",
+          "dev": "game.js · envUpdate() · state.nextStorm / nextRain · gfx/weather.js front(), bow()",
           "photo": {
             "same": "style-storm"
           }
@@ -838,10 +842,11 @@
           "name": "The phone",
           "sub": "Press Tab",
           "chips": [
-            "5 tabs"
+            "6 tabs"
           ],
           "does": [
             "Jobs: your main mission, the airport, Fort Confetti, the Gallery Walk and every side job (set a waypoint).",
+            "Rides: call any jet or car and it comes to you, for free.",
             "Wardrobe: gliders and outfits, and your good vibes.",
             "Shop: lemonade, ammo, blasters, wraps and Playa Motors cars.",
             "Secrets: the 18 secrets and what you’ve found.",
@@ -890,10 +895,10 @@
           ],
           "does": [
             "The round minimap sits bottom left. M opens the big map.",
-            "Every place has an icon. Hover for its name, click it (or a row in the list) for directions.",
+            "Every place has a painted sticker, and the map turns dark blue at night. Hover for its name, click it (or a row in the list) for directions.",
             "Click empty map to drop a pin. Scroll to zoom, drag to pan."
           ],
-          "dev": "gps.js · drawMap() · toggleMap()",
+          "dev": "gps.js · drawMap() · toggleMap() · gfx/mapart.js",
           "photo": {
             "same": "style-hud-top-left"
           }
@@ -924,16 +929,40 @@
           "name": "Pause menu",
           "sub": "Press P or Esc",
           "chips": [
-            "Autosave"
+            "Autosave",
+            "Reduce flashing"
           ],
           "does": [
             "Volume and Music sliders.",
             "Mouse speed, Aim speed (right mouse) and Invert mouse Y.",
-            "Graphics: Ultra (strong computers), High, Medium, Low (faster). Lower settings turn off shadows, glow and dust motes.",
+            "Graphics: Ultra (strong computers), High, Medium, Low (faster). Low turns off shadows, glow and dust motes. High and Ultra add the best mirrors in water and on dance floors, and dust that shines in the low sun.",
             "Frame rate: 60 fps (smooth) or 30 fps (steady on slower computers). If the game stutters, it asks you once.",
-            "Start a new week (click twice). Progress saves automatically on this device."
+            "Start a new week (click twice). Progress saves automatically on this device.",
+            "Reduce flashing: softer lights, fire and camera shake."
           ],
-          "dev": "index.html #pause · game.js settings {vol, music, sens, aimSens, invert, gfx, fps} · applySettings() · askFps()"
+          "dev": "index.html #pause · game.js settings {vol, music, sens, aimSens, invert, gfx, fps, flash} · applySettings() · askFps()"
+        },
+        {
+          "id": "howto-reduce-flashing",
+          "name": "Reduce flashing",
+          "sub": "Softer lights for sensitive eyes",
+          "chips": [
+            "On the start screen",
+            "In the pause menu"
+          ],
+          "about": "The game keeps its blinking lights to three a second at most. If flashing lights bother you, or somebody next to you, this makes them softer still.",
+          "does": [
+            "The first time you play, the game asks “How bright shall we go?”. Pick “Reduce flashing” there.",
+            "Change it later with the box on the start screen or in the pause menu (P or Esc).",
+            "With it on, lights swell slowly instead of blinking, and fire and camera shake get softer. Everything else stays the same."
+          ],
+          "dev": "gfx/look.js SAFE (3 a second, 1 a second at 40% when reduced) · game.js settings.flash · index.html",
+          "see": [
+            {
+              "id": "howto-settings",
+              "label": "Pause menu"
+            }
+          ]
         }
       ]
     }

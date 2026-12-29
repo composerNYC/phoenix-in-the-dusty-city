@@ -650,7 +650,7 @@
             "Go to the Oracle Radio and press E to listen.",
             "Find the 7 sleepy sundials and press E on each.",
             "Go back to the Oracle Radio.",
-            "Already collected the 7 clocks before this mission? Then just go back to the phone."
+            "Already collected the 7 clocks before this mission? Then just go back to the radio."
           ],
           "where": "The Oracle Radio, out past the Temple · 11:33 & 330 m",
           "reward": "+20 good vibes · Drowsy Hour Cannon · the power to stretch time (X) · tip: Dust Devil Radio has gone silent",
@@ -2408,7 +2408,7 @@
             "+3 good vibes each",
             "$300 for all 10"
           ],
-          "about": "Once Tinker turns your goggles into the Colour Compass, ten grey patches wait around the city. A grey pill on your screen points at the nearest one and says how far it is (\"Grey patch 85 m · 3/10 painted\"), and they show as grey dots on the map.",
+          "about": "Once Tinker turns your goggles into the Colour Compass, ten grey patches wait around the city. A little paper tag with an arrow points at the nearest one and says how far it is (\"Grey patch 85 m · 3/10 painted\"), and they show as grey dots on the map.",
           "steps": [
             "Finish mission 15 (Get the Colour Compass).",
             "Follow the pointer on your screen, or look for grey dots on the map (M).",
@@ -2707,8 +2707,9 @@
             "size": 60,
             "dist": 90,
             "height": 25,
-            "lookY": 46,
-            "yaw": 0
+            "lookY": 40,
+            "yaw": 0,
+            "wait": 6000
           }
         },
         {

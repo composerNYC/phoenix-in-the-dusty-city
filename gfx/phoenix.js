@@ -2,9 +2,9 @@
 //   the same tools and on the same body as everyone else. Two draws: the body (one skinned mesh, clothes included) and the feathers
 //   (wings, tail, crest) whose folding, flapping and flutter happen in the vertex shader, so any number of feathers costs one draw.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { Sculpt, TAU, clamp, lerp, smooth, hex, mix, shadeOf, lightOf, FIN, CHIN, B, W, mapBody, sub, add3, sc, norm, cross } from './peoplekit.js?v=7';
-import * as PEOPLE from './people.js?v=7';
-import { SAFE } from './look.js?v=8';
+import { Sculpt, TAU, clamp, lerp, smooth, hex, mix, shadeOf, lightOf, FIN, CHIN, B, W, mapBody, sub, add3, sc, norm, cross } from './peoplekit.js?v=8';
+import * as PEOPLE from './people.js?v=8';
+import { SAFE } from './look.js?v=9';
 const K = PEOPLE.KIT, PI = Math.PI;
 
 // ================= plumage colors =================

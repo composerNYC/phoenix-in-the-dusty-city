@@ -15,9 +15,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 let X = null;
-import { OLD, SAFE } from './gfx/look.js?v=8';
-import * as LF from './gfx/lightfield.js?v=7';
-import { slabs, turn, tube, pleats, painted, merge as bits } from './gfx/placekit.js?v=5';
+import { OLD, SAFE } from './gfx/look.js?v=9';
+import * as LF from './gfx/lightfield.js?v=8';
+import { slabs, turn, tube, pleats, painted, merge as bits } from './gfx/placekit.js?v=6';
 
 const TAU = Math.PI * 2;
 const R = (a, b) => a + Math.random() * (b - a);
@@ -1155,7 +1155,7 @@ export const active = () => !!S.seat;
 export const seatIndex = () => S.seat ? S.seat.i : -1;
 export function exitXZ() { return S.seat ? exitSpot(S.seat) : { x: X.P.pos.x, z: X.P.pos.z }; }
 export function seatPos(i) { const s = seats[i]; return s ? W3(s.x, 0, s.z) : null; }
-export function screenTop() { return W3(0, SCR.y + SCR.h / 2 + .6, SCR.z + .2); }
+export function screenTop() { return W3(0, SCR.y + SCR.h / 2 + 3.75, SCR.z - .4); }   // the tip of the star on top of the screen: golden duck 11 sits there, in front of the shell
 export function places() { return C0 ? [{ id: 'cinema', name: 'Phoenix Picture Palace', icon: '🎬', col: '#ffd23f', pos: W3(0, 0, -46), sub: 'films all day · bring your own movie' }] : []; }
 export const films = () => FILMS.map((f, i) => ({ i, id: f.id, title: f.title, len: f.len, locked: !unlocked(f) }));
 export const tex = () => parts.tex;                          // the film texture (for a second screen, e.g. the Drive-In)
