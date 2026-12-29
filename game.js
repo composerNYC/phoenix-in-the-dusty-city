@@ -389,9 +389,23 @@ function fastUMW(o,force){
     const W=WALK.cur;if(W.root){const e=o.matrixWorld.elements;if(o===W.root){W.x=e[12];W.y=e[13];W.z=e[14];}else if((e[12]-W.x)**2+(e[13]-W.y)**2+(e[14]-W.z)**2>W.r2)W.out=true;}}
   const ch=o.children;
   for(let i=0,n=ch.length;i<n;i++){const c=ch[i];
-    if(!c.visible){if(force)c.matrixWorldNeedsUpdate=true;continue;}
+    if(!c.visible||c._hollow&&!c.children.length){if(force)c.matrixWorldNeedsUpdate=true;continue;}   // hollow: compactProp took everything out of it, so it carries nothing
+    if(c._ride&&riding(c,force))continue;
     if(c.matrixWorldAutoUpdate===true||force===true){if(c.updateMatrixWorld!==_nativeUMW)c.updateMatrixWorld(force);else fastUMW(c,force);}}
 }
+// The crew of an art car: 32 bones each, and all of them move when the car does, though the pose changes only when their animation
+// takes a step (updateArtCars says so with _pose). In between, a rider is carried along as one piece: each part that is drawn keeps
+// its place in the body, and the skin stays as it was sent (a skin is stored relative to where the body was when the pose was made).
+function riding(m,force){
+  if(m._pose){m._pose=false;m.matrixWorldNeedsUpdate=true;fastUMW(m,true);_rideM.copy(m.matrixWorld).invert();for(const [o,rel] of m._ride)rel.multiplyMatrices(_rideM,o.matrixWorld);m._skin=true;return true;}
+  if(force||m.matrixWorldNeedsUpdate){m.matrixWorld.multiplyMatrices(m.parent.matrixWorld,m.matrix);m.matrixWorldNeedsUpdate=false;for(const [o,rel] of m._ride)o.matrixWorld.multiplyMatrices(m.matrixWorld,rel);umwN++;}
+  return true;
+}
+const _rideM=new THREE.Matrix4();
+function makeRider(p){const m=p.model,L=[];m._pose=true;
+  m.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints||o.isLine)L.push([o,new THREE.Matrix4()]);
+    if(o.isSkinnedMesh&&!o.skeleton._rider){const k=o.skeleton,up=k.update;k._rider=true;k.update=function(){if(m._skin===false&&this.boneTexture)return;up.call(this);m._skin=m._skins>1;};}});
+  m._skins=new Set(L.filter(q=>q[0].isSkinnedMesh).map(q=>q[0].skeleton)).size;m._ride=L;m.updateMatrixWorld=function(f){m._pose=true;_nativeUMW.call(this,f);};}   // somebody works out the whole car (a stand-in is made of it): start over from the pose
 scene.matrixWorldAutoUpdate=false;
 // distance culling for baked tiles, a slice of the list per frame
 let bakeCursor=0;
@@ -3351,6 +3365,7 @@ function airUpdate(dt,inp){
 // ================= prop compaction: merge a prop's static meshes by material =================
 // Moving parts are found by running the prop's update a few times and seeing which nodes change.
 const _cm=new THREE.Matrix4();
+const still=o=>{o.matrixAutoUpdate=false;o.matrixWorldNeedsUpdate=true;return o;}; // a merged part sits exactly where its parent is, for good: only its place in the world is worked out (fastUMW), and only when the parent moves
 // anchors: nodes the game moves itself (an art car's anims); they stay, and their unmoving parts merge into them
 function compactProp(b,keep,anchors){
   const g=b.g;keep=keep||[];const kept=new Set(keep.filter(Boolean)),moving=new Set((anchors||[]).filter(Boolean));
@@ -3381,8 +3396,9 @@ function compactProp(b,keep,anchors){
     if(bk.victims.length<2&&bk.m===bk.victims[0].material)continue; // nothing to gain
     const mg=mergeGeometries(bk.geos,false);if(!mg)continue; // keep the originals if they can't be merged
     for(const o of bk.victims)o.parent.remove(o);
-    const mesh=new THREE.Mesh(mg,bk.m);mesh.castShadow=bk.cast;mesh.receiveShadow=true;bk.anc.add(mesh);
+    const mesh=still(new THREE.Mesh(mg,bk.m));mesh.castShadow=bk.cast;mesh.receiveShadow=true;bk.anc.add(mesh);
   }
+  g.traverse(o=>{if(o!==g&&!o.children.length&&(o.isGroup||o.type==='Object3D')&&!o.isLight)o._hollow=true;});
   return b;
 }
 // ================= air motes: sunlit dust drifting around the camera =================
@@ -4402,10 +4418,10 @@ function artCarFarLOD(a){
     else{mm=m;key='m'+m.uuid;if(m.vertexColors&&src.attributes.color)geo.setAttribute('color',src.attributes.color.clone());if(src.attributes.lit)geo.setAttribute('lit',src.attributes.lit.clone());if(src.attributes.uv)geo.setAttribute('uv',src.attributes.uv.clone());else geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));}
     if(!buckets.has(key))buckets.set(key,{mm,geos:[]});buckets.get(key).geos.push(geo);});
   const far=new THREE.Group();far.name='far';far.visible=false;
-  for(const b of buckets.values()){let mg=mergeGeometries(b.geos,false);if(!mg)continue;if(!LOOKS.OLD&&!b.mm.map&&!b.mm.emissiveMap)mg=thin(mg,.1);const mesh=new THREE.Mesh(mg,b.mm);mesh.castShadow=false;mesh.receiveShadow=true;far.add(mesh);}
+  for(const b of buckets.values()){let mg=mergeGeometries(b.geos,false);if(!mg)continue;if(!LOOKS.OLD&&!b.mm.map&&!b.mm.emissiveMap)mg=thin(mg,.1);const mesh=still(new THREE.Mesh(mg,b.mm));mesh.castShadow=false;mesh.receiveShadow=true;far.add(mesh);}
   g.add(far);
   // shadow stand-in: the far model, switched on only while the shadow map is drawn (see shadowProxies)
-  const sh=new THREE.Group();sh.name='shadowProxy';sh.visible=false;for(const m of far.children){const c=new THREE.Mesh(m.geometry,m.material);c.castShadow=true;c.receiveShadow=false;sh.add(c);}
+  const sh=new THREE.Group();sh.name='shadowProxy';sh.visible=false;for(const m of far.children){const c=still(new THREE.Mesh(m.geometry,m.material));c.castShadow=true;c.receiveShadow=false;sh.add(c);}
   near.traverse(o=>{if(o.isMesh)o.castShadow=false;});g.add(sh);shadowProxies.push(sh);
   return{near,far,sh};
 }
@@ -4416,7 +4432,7 @@ function addModuleArtCar(def,x,z){
   SHARE.share(a.g); // its twin has the same shapes: one copy of them
   a.g.position.set(x,0,z);scene.add(a.g);
   const v={kind:'art',name:def.name,g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat||[0,a.deck||2,3],deck:a.deck||2,crew:[],target:null,wait:0,spot:a.spot||null,poofers:a.poofers||null,anims:a.anims||[],lasers:a.lasers||null,station:artCars.length%RADIO_N,nextPoof:R(4,12),modUpdate:a.update||null,artist:def.artist,lod};
-  for(const d of (a.dancers||[])){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
+  for(const d of (a.dancers||[])){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);if(!LOOKS.OLD)makeRider(p);}
   vehicles.push(v);artCars.push(v);return v;
 }
 function buildArtistCars(){
@@ -4905,7 +4921,7 @@ let artN=0,cinT=0,cinPos=null;
 function updateArtCars(dt0){
   const f=focusPos()||spawnPt;let turn=artN++;
   for(const v of artCars){
-    // cars more than 160 m away drive every second frame, with the time of both; crews more than 50 m away move every second frame
+    // cars more than 160 m away drive every second frame, with the time of both; crews more than 50 m away move every second frame, more than 100 m every third
     const dc=d2(v.pos,f),odd=turn++&1;let dt=dt0;if(dc>160&&!v.driven){if(odd){v._dt=(v._dt||0)+dt0;continue;}}if(v._dt){dt=Math.min(.1,dt+v._dt);v._dt=0;}const near=dc<160;v.g.visible=dc<VIEW*2.6||v.driven;
     if(v.lod){let fr=dc>160&&!v.driven;const L=v.lod;
       // coming back, the simple model stays up until the graphics card has the full one; a minute after it left, the card may let the full one go
@@ -4913,7 +4929,8 @@ function updateArtCars(dt0){
       if(v.lod.far.visible!==fr){v.lod.far.visible=fr;v.lod.near.visible=!fr;}}
     if(v.lod)v.lod.sh.userData.want=dc<90||!!v.driven; // only nearby art cars cast shadows, from the simple model
     else{const sh=dc<75||!!v.driven;if(v._sh!==sh){v._sh=sh;v.g.traverse(o=>{if(o.isMesh)o.castShadow=sh;});}}
-    for(const c of v.crew){c.g.visible=dc<190;if(near){if(odd&&dc>50)c._dt=(c._dt||0)+dt;else{animPerson(c,night>.35||v.party?'dance':'idle',dt+(c._dt||0),0);c._dt=0;}}}
+    const w=v.g._w,away=dc>30&&w&&!w.keep&&w.r>=0&&!w.on; // the car is not in the picture: its crew holds still until it is
+    for(const c of v.crew){c.g.visible=dc<190;if(near){if(away||dc>50&&(dc>100?(turn+artN)%3:odd))c._dt=(c._dt||0)+dt;else{animPerson(c,night>.35||v.party?'dance':'idle',dt+(c._dt||0),0);c._dt=0;c.model._pose=true;}}}
     if(near){const t=performance.now()*.001;for(const a of v.anims){if(a.k==='spin')a.o.rotation.y+=dt*1.6;else if(a.k==='wag')a.o.rotation.y=Math.sin(t*3+v.pos.x)*.4;else if(a.k==='shell')a.o.rotation.x=Math.sin(t*1.2)*.08;else if(a.k==='wiggle'){a.o.rotation.x=a.bx+Math.sin(t*2.2+a.ph)*.18;a.o.rotation.z=a.bz+Math.cos(t*1.7+a.ph)*.18;}}}
     if(v.lasers)updateLasers(v.lasers,performance.now()*.001,near&&(night>.45||v.forceLasers>0)&&state.dust<.5);
     if(v.modUpdate&&near)v.modUpdate(dt,performance.now()*.001,{night,speed:Math.abs(v.speed)});
