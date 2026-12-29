@@ -5,7 +5,7 @@
 //   Shapes that move by themselves (a waving flag, a spinning shadow play) are left alone: whoever changes one would change them all.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
-let known = new Map();
+let known = new Map(), closed = false;
 export const count = { shapes: 0, bytes: 0 };
 const words = a => a.byteLength % 4 || a.byteOffset % 4 ? null : new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4);
 // every list of numbers of a shape in a fixed order, or null when it is not a plain still one
@@ -18,6 +18,7 @@ function lists(g) {
 const kind = (g, L) => L.map(([k, a]) => k + a.itemSize + (a.normalized ? 'n' : '') + a.array.constructor.name + a.array.length).join() + JSON.stringify(g.groups);
 function same(p, q) { for (let i = 0; i < p.length; i++) { const a = p[i][1].array, b = q[i][1].array; for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) return false; } return true; }
 export function share(root) {
+  if (closed) return;   // later models come one at a time, and the list would keep every one of them alive
   root.traverse(o => {
     if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh) return; const g = o.geometry, L = lists(g); if (!L) return;
     let h = 2166136261; for (const [, a] of L) { const w = words(a.array); if (!w) return; for (let i = 0; i < w.length; i++) h = Math.imul(h ^ w[i], 16777619); }
@@ -26,4 +27,4 @@ export function share(root) {
     e.push({ g, L });
   });
 }
-export function done() { known = new Map(); return count; }   // the city is built: let go of the list
+export function done() { known = new Map(); closed = true; return count; }   // the city is built: let go of the list

@@ -3396,7 +3396,7 @@ function compactProp(b,keep,anchors){
     if(bk.victims.length<2&&bk.m===bk.victims[0].material)continue; // nothing to gain
     const mg=mergeGeometries(bk.geos,false);if(!mg)continue; // keep the originals if they can't be merged
     for(const o of bk.victims)o.parent.remove(o);
-    const mesh=still(new THREE.Mesh(mg,bk.m));mesh.castShadow=bk.cast;mesh.receiveShadow=true;bk.anc.add(mesh);
+    const mesh=still(new THREE.Mesh(mg,bk.m));mesh.castShadow=bk.cast;mesh.receiveShadow=true;bk.anc.add(mesh);SHARE.share(mesh); // forty of the same booth keep one shape
   }
   g.traverse(o=>{if(o!==g&&!o.children.length&&(o.isGroup||o.type==='Object3D')&&!o.isLight)o._hollow=true;});
   return b;
