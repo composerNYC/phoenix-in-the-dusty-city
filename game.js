@@ -5117,7 +5117,7 @@ function updateBurns(dt){
   const t=state.time,f=focusPos();
   if(t>MB-.45&&t<MB+.05){fwTimer-=dt;if(fwTimer<=0){fwTimer=R(.12,.45);burst(R(-40,40),R(70,120),R(-40,40),pick([0xff4fa8,0x46f1ff,0xffd23f,0xb4ff39,0xffffff,0xff6b35]));}}
   crowd.visible=(t>MB-.8&&t<MB+2.5)||(t>TB-.4&&t<TB+1.5)||NB.party();
-  if(crowd.visible){const gas=NB.party(),at=gas||atMan()?MAN:TEMPLE;if(crowd.position.distanceTo(at)>1)crowd.position.copy(at);const near=d2(at,f)<200;if(near)for(let i=0;i<crowdPeople.length;i++){if((i+frameNo)%2)continue;animPerson(crowdPeople[i],gas||atMan()?'dance':'idle',dt*2,0);}}
+  if(crowd.visible){const gas=NB.party(),at=gas||atMan()?MAN:TEMPLE;if(crowd.position.distanceTo(at)>1)crowd.position.copy(at);const near=d2(at,f)<200;if(near){const c=camera.position,x=c.x-crowd.position.x,z=c.z-crowd.position.z;for(let i=0;i<crowdPeople.length;i++){const p=crowdPeople[i],g=p.g.position,n=LOOKS.OLD||(g.x-x)**2+(g.z-z)**2<3600?2:4;if((i+frameNo)%n)continue;animPerson(p,gas||atMan()?'dance':'idle',dt*n,0);}}}   // past 60 m four pictures a step are enough
   manFire.intensity=t<MB?0:t<MB+.4?(t-MB)/.4:t<MB+2?lerp(1,.35,(t-MB-.4)/1.6):t<MB+5?lerp(.35,.12,(t-MB-2)/3):Math.max(0,lerp(.12,0,(t-MB-5)/4)); // embers until morning, then nothing
   manFire.intensity=Math.max(manFire.intensity,NB.fire()); // Phoenix's gas-can burn (nightburn.js)
   if(t>=MB&&!state.manBurnt){state.manBurnt=true;toast('The Man is burning.');}

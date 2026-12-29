@@ -893,4 +893,4 @@ export function interact() { const a = X && nearAction(); if (!a) return false; 
 export const RINGS = STREETS.map(s => s[1]);   // radius of every ring street
 // every tent of the Giant City, for the lights of the night: fn(x, z, colour)
 export function eachTent(fn) { for (let i = 0; i < nTents; i++) { const d = OLD_LOOK ? 0 : kits[iKit[i]].foot * .95; fn(iX[i] + iS[i] * d, iZ[i] + iC[i] * d, PAL[iCol[i]]); } }
-export const _test = { groups, kits, tiles, PL, at, STATIONS, actions, chests, dyn, RL, get n() { return { nTents, N, spare, tiles: tiles.size, cells: cells.size }; }, tent: i => ({ x: iX[i], z: iZ[i], T: tentOf(i) }) };
+export const _test = { flames, groups, kits, tiles, PL, at, STATIONS, actions, chests, dyn, RL, get n() { return { nTents, N, spare, tiles: tiles.size, cells: cells.size }; }, tent: i => ({ x: iX[i], z: iZ[i], T: tentOf(i) }) };
