@@ -501,7 +501,7 @@ export function buildStadium(opts = {}) {
 
   // pools for the night light field: a bright pitch, team colours under the stands and along the outer wall
   let lit = 0; const pools = () => { const v = new THREE.Vector3(), add = (x, z, c, r, k) => { v.set(x, 0, z).applyMatrix4(root.matrixWorld); LF.add(v.x, v.z, c, r, k); };
-    for (const x of [-22, 0, 22]) for (const z of [-11, 11]) add(x, z, 0xffe0c0, 17, .5); for (const s of [-1, 1]) { for (const x of [-21, -9, 9, 21]) { add(x, s * 26, x < 0 ? 0xff8a3a : 0x48c8ff, 10, .8); add(x, s * 38, x < 0 ? 0xff8a3a : 0x48c8ff, 9, .9); } for (const z of [-9, 9]) { add(s * 40, z, s < 0 ? 0xff8a3a : 0x48c8ff, 10, .8); add(s * 51, z, s < 0 ? 0xff8a3a : 0x48c8ff, 9, .9); } } };
+    for (const x of [-22, 0, 22]) for (const z of [-11, 11]) add(x, z, 0xffe0c0, 17, .5); for (const s of [-1, 1]) { for (const x of [-21, -9, 9, 21]) { add(x, s * 26, x < 0 ? 0xffa05a : 0xbfe8ff, 11, x < 0 ? .8 : 1.1); add(x, s * 38, x < 0 ? 0xff8a3a : 0x48c8ff, 9, .9); } for (const z of [-9, 9]) { add(s * 40, z, s < 0 ? 0xffa05a : 0xbfe8ff, 11, s < 0 ? .8 : 1.1); add(s * 51, z, s < 0 ? 0xff8a3a : 0x48c8ff, 9, .9); } } };
   const night = { light: lamp(0xfff0d8, 0, 120, 1.1) };
   night.light.position.set(0, 26, 0); root.add(night.light);
 
