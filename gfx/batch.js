@@ -19,7 +19,7 @@ const PAGE_V = 900000, PAGE_I = 1600000, MAX_PAGES = 28, FULL_HOUSE = 18;   // 3
 let R = null, gl = null, X = null, off = false, frame = 0, ready = false, loading = false;
 export const root = new THREE.Group(); root.name = 'batches'; root.matrixAutoUpdate = false;
 export const pages = [], own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const S = { main: 0, shadow: 0, verts: 0, geos: 0, addMs: 0 };
+const S = { main: 0, shadow: 0, verts: 0, geos: 0, addMs: 0, fetchMs: 0, rested: 0 };
 
 // ---------------------------------------------------------------- the shader
 // No "flat" varyings here or in any shader of this game: on a Mac each draw call with one makes the driver rewrite its index list on
@@ -190,20 +190,40 @@ function send() {
 const taken = new Set(); let swept = -1e9;
 function sweep() { if (frame - swept < 120) return false; swept = frame; const age = pages.length < MAX_PAGES ? 1800 : 600; let n = 0; for (const r of taken) if (!r.g._gone && frame - r.used > age) { n++; gone({ target: r.g }); } return n > 0; }
 // one record per shape, with up to one copy per kind. _bt.no = this shape changes all the time, leave it alone
-function shapeOf(g, kind, flat, tex, hold) {
+function shapeOf(g, kind, flat, tex, hold, far) {
   const uv = !!tex; let G = g._bt; if (!G) { G = g._bt = { k: {}, no: false, ver: vers(g) }; g.addEventListener('dispose', gone); }
   if (G.no) return null; const key = kind * 4 + (flat ? 1 : 0) + (uv ? 2 : 0), e = G.k[key]; if (e) return e;
   const once = g.attributes.position.onUploadCallback && own(g.attributes.position, 'onUploadCallback');   // numbers that go away once uploaded (baked tiles, fused props): take them now
-  if (!once && !loading && S.addMs > 1.2) return null;   // a few a frame; behind the loading screen, all of them
+  if (!once && !loading && (far ? S.fetchMs > 1 : S.addMs > 1.2)) return null;   // a few a frame; behind the loading screen, all of them
   if (G.wait > frame) return undefined;
-  const t = performance.now(), r = store(g, kind, flat, uv); S.addMs += performance.now() - t; if (!r) { if (r === 0) { G.wait = frame + 300; return undefined; } G.no = true; return null; }
-  G.k[key] = r; r.g = g; r.used = frame; taken.add(r);
+  const t = performance.now(), r = store(g, kind, flat, uv); S[far ? 'fetchMs' : 'addMs'] += performance.now() - t; if (!r) { if (r === 0) { G.wait = frame + 300; return undefined; } G.no = true; return null; }
+  G.k[key] = r; r.g = g; r.used = frame; taken.add(r); if (G.three) { G.three = false; twice.push(g); }
   if (once && !KEEP && !hold && !g.userData.keep && (!tex || ATLAS.can(tex, true))) release(g); return r;
+}
+// A shape that had to wait was drawn by three.js meanwhile, which keeps a copy on the card of its own. That one can go as soon as the page has it.
+const twice = [];
+function dropTwice() { for (const g of twice) { const G = g._bt; if (!G || G.no || g._gone) continue; G.own = true; g.dispose(); G.own = false; } twice.length = 0; }
+// A model that is about to be seen (bigcity.js, game.js: its far stand-in is still up). Takes its shapes and pictures in, about a millisecond a frame
+// for all such models together. true: everything is here, show it.
+export function fetch(root) {
+  if (off || !ready) return true; let ok = true;
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry || o.geometry._gone || !ok && S.fetchMs > 1 && !loading) return; const m = o.material; let b = o._b; if (!b || b.m !== m || b.g !== o.geometry || b.many === undefined && b.v !== m.version) b = bind(o); if (b.no) return;
+    for (const q of b.many || [b]) { if (q.m.transparent) continue; let e = q.e; if (!e || e.dead) e = q.e = shapeOf(q.g, q.L.kind, q.L.flat, q.L.tex, true, true); if (e) e.used = frame; else if (e === null && !(q.g._bt && q.g._bt.no)) ok = false; if (q.L.tex && !loading && ATLAS.layer(q.L.tex) === null) ok = false; }
+  });
+  return ok;
+}
+// A model that has been far away for a minute: whatever only it was using leaves the card. The numbers stay in memory, and fetch() brings them back.
+export function rest(root) {
+  if (!ready) return 0; let n = 0;
+  root.traverse(o => { const g = o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry, G = g && g._bt; if (!G || G.no || g._gone || !g.attributes.position.array.length || own(g.attributes.position, 'onUploadCallback')) return;
+    let e = null; for (const k in G.k) { e = G.k[k]; if (frame - e.used < 600) return; } if (e) { n += e.nv; g.dispose(); } });
+  S.rested += n; return n;
 }
 const vers = g => { const A = g.attributes; return (A.position.version || 0) + (A.normal && A.normal.version || 0) * 1e3 + (A.color && A.color.version || 0) * 1e6; };
 // the arrays are on the graphics card now; keep only the bounds
 function release(g) { if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array) a.array = new a.array.constructor(0); g._gone = true; }
-function gone(ev) { const G = ev.target._bt; if (!G) return; for (const k in G.k) { const e = G.k[k]; if (!e) continue; e.dead = true; taken.delete(e); give(e.p.fv, e.v, e.nv); give(e.p.fi, e.i, e.ni); S.verts -= e.nv; S.geos--; } ev.target._bt = null; ev.target.removeEventListener('dispose', gone); }
+function gone(ev) { const G = ev.target._bt; if (!G || G.own) return; for (const k in G.k) { const e = G.k[k]; if (!e) continue; e.dead = true; taken.delete(e); give(e.p.fv, e.v, e.nv); give(e.p.fi, e.i, e.ni); S.verts -= e.nv; S.geos--; } ev.target._bt = null; ev.target.removeEventListener('dispose', gone); }
 
 // ---------------------------------------------------------------- can this material be written as a row?
 const MAPS = ['normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'lightMap', 'bumpMap', 'displacementMap', 'envMap', 'specularMap', 'gradientMap'];
@@ -246,7 +266,7 @@ function take1(o, shadow) {
 function part(o, m, b, shadow, test) {
   if (b.no || m.transparent) return true; const L = b.L; if (L.map !== m.map) { o._b = undefined; b.no = b.many !== undefined; return true; }
   if (shadow && m.alphaTest > 0) return true;   // a cut-out casts its own cut-out shadow
-  let e = b.e; if (!e || e.dead) { e = b.e = shapeOf(b.g, L.kind, L.flat, L.tex, m.alphaTest > 0 || b.at !== undefined || flipped(o)); if (!e) { if (e === undefined) { b.why = 'no room'; return true; } if (b.g._bt && b.g._bt.no) { b.no = true; b.why = 'odd shape'; return true; } b.why = 'waiting'; b.ready = false; return !L.tex || ++b.wait > 60; } b.why = ''; }
+  let e = b.e; if (!e || e.dead) { e = b.e = shapeOf(b.g, L.kind, L.flat, L.tex, m.alphaTest > 0 || b.at !== undefined || flipped(o)); if (!e) { if (e === undefined) { b.why = 'no room'; return true; } if (b.g._bt && b.g._bt.no) { b.no = true; b.why = 'odd shape'; return true; } b.why = 'waiting'; b.ready = false; if (!L.tex || ++b.wait > 60) { b.g._bt.three = true; return true; } return false; } b.why = ''; }
   if (!b.g._gone && b.g._bt.ver !== vers(b.g)) { const g = b.g; gone({ target: g }); g._bt = { k: {}, no: true }; b.e = null; b.no = true; b.why = 'shape changes'; return true; }
   let cls = -1, lay = 0, T = null; if (L.tex && !shadow) { T = L.tex; b.ready = false; if (loading) return false; const q = ATLAS.layer(T); if (!q) { if (q === false) { if (b.g._gone && ATLAS.can(T, true)) return false; b.no = true; b.why = 'picture'; return true; } return ++b.wait > 60 && !b.g._gone; } /* its picture is packed within a frame or two; drawing it the old way meanwhile would upload it twice */ b.wait = 0; cls = q.c; lay = q.l; }
   const w = o.matrixWorld.elements; if (w[0] * (w[5] * w[10] - w[6] * w[9]) - w[4] * (w[1] * w[10] - w[2] * w[9]) + w[8] * (w[1] * w[6] - w[2] * w[5]) <= 0) { b.why = 'mirrored'; return true; }
@@ -278,7 +298,7 @@ export function start() { ready = loading = true; }
 export function loaded() { loading = false; }   // the loading screen is about to go: from here on a little at a time
 // once per frame, before the scene is drawn
 export function begin(scene) {
-  frame++; R && R.getDrawingBufferSize(view.value); S.addMs = 0; S.lastMain = S.main; S.lastShadow = S.shadow; S.main = S.shadow = 0; if (!ready) return;
+  frame++; R && R.getDrawingBufferSize(view.value); S.addMs = S.fetchMs = 0; if (twice.length) dropTwice(); S.lastMain = S.main; S.lastShadow = S.shadow; S.main = S.shadow = 0; if (!ready) return;
   ATLAS.flush(ATLAS.pending() > 30 ? 2.5 : 1.5); const c = scene.children; if (c[c.length - 1] !== root) { const i = c.indexOf(root); if (i >= 0) c.splice(i, 1); c.push(root); root.parent = scene; }
 }
 // at the start of every draw of the scene (a second camera, a picture for a screen): the lists are for this draw only

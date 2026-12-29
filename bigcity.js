@@ -13,6 +13,7 @@ import * as MID from './playa.js?v=6';
 import { soft } from './gfx/air.js?v=4';
 import { thinning } from './gfx/thin.js?v=4';
 import * as KIT from './gfx/campkit.js?v=2';
+import * as BT from './gfx/batch.js?v=5';
 import { edge as lakeEdge } from './lake.js?v=5';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
@@ -580,12 +581,14 @@ function farPass() {
   const cp = X.camera.position, V = X.VIEW / 200;
   if (job) try { standInStep(); } catch (err) { console.warn('stand-in', err); job.e.px = new THREE.Group(); job = null; }
   for (let j = Math.ceil(groups.length / 6); j > 0; j--) {
-    const e = groups[gi = (gi + 1) % groups.length], g = e.g; if (!g.visible || !g.parent) continue;
+    const e = groups[gi = (gi + 1) % groups.length], g = e.g; if (!g.parent) continue;
+    if (!g.visible) { if (!e.v && !e.rest) { if (!e.off) e.off = performance.now(); else if (performance.now() - e.off > 60000) { e.rest = true; e.n = 0; BT.rest(g); } } continue; } e.off = 0;
     const d = Math.hypot(g.position.x - cp.x, g.position.y - cp.y, g.position.z - cp.z), edge = e.st ? -8 : 8;   // 16 m of slack, so nothing flickers at the limit
-    const w = e.v && e.v.driven ? 0 : d > e.hide * V + edge ? 2 : d > e.near + edge && !e.bike ? 1 : 0; if (w === e.st) continue;
+    const w = e.v && e.v.driven ? 0 : d > e.hide * V + edge ? 2 : d > e.near + edge && !e.bike ? 1 : 0; if (w === e.st) { if (w && !e.v && !e.rest && performance.now() - e.t > 60000) { e.rest = true; e.n = 0; BT.rest(g); } if (!w) e.rest = false; continue; }   // a minute out of sight: its shapes leave the graphics card (batch.js)
     if (!e.list) { e.list = []; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o._fused) e.list.push(o); }); }
     if (w === 1 && !e.px) { if (!job) job = { e, it: flattening(g, 2, !e.v, e.near - e.r) }; continue; }
-    e.st = w; g._far = w > 0; for (const o of e.list) o.layers.set(w ? 1 : 0); if (e.px) { if (w === 1) g.add(e.px); else g.remove(e.px); }
+    if (!w && e.rest && d > e.near * .55 && !BT.fetch(g) && ++e.n < 200) continue;   // coming back: the stand-in stays until they are there again
+    e.st = w; e.rest = false; e.t = performance.now(); g._far = w > 0; for (const o of e.list) o.layers.set(w ? 1 : 0); if (e.px) { if (w === 1) g.add(e.px); else g.remove(e.px); }
   }
 }
 

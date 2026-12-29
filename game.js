@@ -1197,8 +1197,8 @@ function spotBad(x,z,r){
   _sp.set(x,0,z);collide(_sp,r);return Math.hypot(_sp.x-x,_sp.z-z)>.5;
 }
 function freeSpot(x,z,r){if(!spotBad(x,z,r))return[x,z];for(let t=0;t<48;t++){const a=Math.random()*TAU,d=2+t*.5,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;if(!spotBad(nx,nz,r))return[nx,nz];}return[x,z];}
-function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%RADIO_N,nextPoof:R(4,12),modUpdate:a.update||null,lod};
-  for(const d of a.dancers){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
+function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}SHARE.share(a.g);a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%RADIO_N,nextPoof:R(4,12),modUpdate:a.update||null,lod};
+  for(const d of a.dancers){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);if(!LOOKS.OLD)makeRider(p);}
   vehicles.push(v);artCars.push(v);return v;}
 function buildRangerTruck(){
   const g=carModel('truck',{color:0xf4f0e6,seed:3});if(!g.userData.paint)
@@ -2921,7 +2921,8 @@ function buildDali(){
     const shim={g:b.g,update:b.update?(dt,t,ctx)=>{for(const pp of spots)b.update(dt,t,{night:ctx.night,speed:ctx.speed,playerPos:pp});if(b.setRinging){b.setRinging(true);b.update(dt,t,{night:1,speed:0,playerPos:gp});b.setRinging(false);}}:null};
     compactProp(shim,keep);
     if(b.update){const snapT=performance.now()*.001;b.update(0,snapT,dreamCtx(0));}
-  }catch(e){console.warn('dali compact',e);}}
+  }catch(e){console.warn('dali compact',e);}
+    SHARE.share(b.g);}
 }
 function dreamCtx(speed){return {night,playerPos:P.pos,speed};}
 const _dv=new THREE.Vector3();
@@ -4396,6 +4397,7 @@ function addModuleArtCar(def,x,z){
   let a;try{a=def.build();}catch(e){console.warn('art car',def.type,e);return null;}
   try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',def.type,e);}
   let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',def.type,e);}
+  SHARE.share(a.g); // its twin has the same shapes: one copy of them
   a.g.position.set(x,0,z);scene.add(a.g);
   const v={kind:'art',name:def.name,g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat||[0,a.deck||2,3],deck:a.deck||2,crew:[],target:null,wait:0,spot:a.spot||null,poofers:a.poofers||null,anims:a.anims||[],lasers:a.lasers||null,station:artCars.length%RADIO_N,nextPoof:R(4,12),modUpdate:a.update||null,artist:def.artist,lod};
   for(const d of (a.dancers||[])){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
@@ -4889,7 +4891,10 @@ function updateArtCars(dt0){
   for(const v of artCars){
     // cars more than 160 m away drive every second frame, with the time of both; crews more than 50 m away move every second frame
     const dc=d2(v.pos,f),odd=turn++&1;let dt=dt0;if(dc>160&&!v.driven){if(odd){v._dt=(v._dt||0)+dt0;continue;}}if(v._dt){dt=Math.min(.1,dt+v._dt);v._dt=0;}const near=dc<160;v.g.visible=dc<VIEW*2.6||v.driven;
-    if(v.lod){const fr=dc>160&&!v.driven;if(v.lod.far.visible!==fr){v.lod.far.visible=fr;v.lod.near.visible=!fr;}}
+    if(v.lod){let fr=dc>160&&!v.driven;const L=v.lod;
+      // coming back, the simple model stays up until the graphics card has the full one; a minute after it left, the card may let the full one go
+      if(fr){if((L.away=(L.away||0)+dt)>60&&!L.rest){L.rest=true;BT.rest(L.near);}}else{L.away=0;L.rest=false;if(L.far.visible&&dc>60&&!v.driven&&!BT.fetch(L.near))fr=true;}
+      if(v.lod.far.visible!==fr){v.lod.far.visible=fr;v.lod.near.visible=!fr;}}
     if(v.lod)v.lod.sh.userData.want=dc<90||!!v.driven; // only nearby art cars cast shadows, from the simple model
     else{const sh=dc<75||!!v.driven;if(v._sh!==sh){v._sh=sh;v.g.traverse(o=>{if(o.isMesh)o.castShadow=sh;});}}
     for(const c of v.crew){c.g.visible=dc<190;if(near){if(odd&&dc>50)c._dt=(c._dt||0)+dt;else{animPerson(c,night>.35||v.party?'dance':'idle',dt+(c._dt||0),0);c._dt=0;}}}
