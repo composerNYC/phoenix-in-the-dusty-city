@@ -6,8 +6,8 @@
 //                    (the one that catches broken numbers) lay them over the picture; the shade in the shade colour of the hour, never black.
 // If a graphics card cannot hand the depth over, the pass turns itself off and the game looks as it does on Medium.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { OLD, AIR, E, MIRROR, U as LK } from './look.js?v=7';
-import * as VFX from './vfx.js?v=7';
+import { OLD, AIR, E, MIRROR, U as LK } from './look.js?v=8';
+import * as VFX from './vfx.js?v=8';
 
 export const TUNE = { rays: .4, mirror: 1 };   // how strong: the sun's rays, the mirror
 const fade = (v, a, b) => Math.min(1, Math.max(0, (b - v) / (b - a)));   // 1 up to a, 0 from b on

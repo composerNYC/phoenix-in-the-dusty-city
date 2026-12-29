@@ -13,8 +13,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 const wrapA = a => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
 const R = (a, b) => a + Math.random() * (b - a);
 
-import { OLD } from './gfx/look.js?v=7';
-import { rng as dice, slabs, turn } from './gfx/placekit.js?v=4';
+import { OLD } from './gfx/look.js?v=8';
+import { rng as dice, slabs, turn } from './gfx/placekit.js?v=5';
 
 // ================= a tiny mesh kit: parts collected per bucket, merged into one mesh each =================
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();

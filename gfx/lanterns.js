@@ -2,8 +2,8 @@
 // Giant City is a field of lights and not a crowd of tents. One draw call of soft round points; nothing by day, nothing close by (there the
 // real tents have their own lamps). bigcity.js: build() once the tents stand, see() every frame.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { U, OLD } from './look.js?v=7';
-import { rng } from './placekit.js?v=4';
+import { U, OLD } from './look.js?v=8';
+import { rng } from './placekit.js?v=5';
 
 const WARM = [0xffb45a, 0xffc97a, 0xff9a4a, 0xffd9a0], GAY = [0xff7fb0, 0x7fe0f0, 0xc39aff, 0xa8f0b0]; let pts = null;
 // each(i) -> [x, height of the peak, z] of tent i

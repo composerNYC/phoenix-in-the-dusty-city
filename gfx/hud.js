@@ -6,7 +6,7 @@
 //                            of the moment, kind = 'foot' | 'fly' | 'sky' | 'drop' | 'drive' | 'ride' | 'now'
 // Everything else runs on its own slow clock: opening and closing the mission tickets, the tags under the hearts, the
 // one-gun hotbar, day and night paper, the settings that belong to the interface.
-import * as IC from './icons.js?v=6';
+import * as IC from './icons.js?v=7';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

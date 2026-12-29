@@ -1,9 +1,9 @@
 // Phoenix in the Dusty City — "Bring back the Ember": story missions S29–S35 (STORY.md), objectives 34–40 in the game.
 // friday.js runs them (see missionkit.js). The last three allies, the raid on the Beige Dome, the Snuffer Mech, the blimp, and lighting the Man.
-import { SAFE } from './gfx/look.js?v=7';
+import { SAFE } from './gfx/look.js?v=8';
 import { K, X, F, S, P, st, got, TAU, R, pick, clamp, d2, V, ang, PAINT, THREE_ as THREE, box, ball, cyl, rock, glowy, group, glow, cloud, disc, person, act, look, GRAYSON,
-  flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=7';
-import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=10';
+  flyThrough, left, tip, ask, later, prize, ally, has, cheer, shove, solid } from './missionkit.js?v=8';
+import { hat, bowler, rangerHat, buildMesa, buildBaron } from './saturday.js?v=11';
 
 export const IDS = ['guardians', 'moonbeam', 'funk', 'raid', 'mech', 'drab', 'lightman'];
 const giver = id => X().GIVERS[id].pos;
