@@ -313,6 +313,9 @@ class Kit {
   mesh(bucket, mat) { const l = this.b[bucket]; if (!l || !l.length) return null; const m = new THREE.Mesh(mergeGeometries(l, false), mat); m.name = bucket; return m; }
 }
 const GB = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 12), cyl6: new THREE.CylinderGeometry(1, 1, 1, 6), sph: new THREE.SphereGeometry(1, 12, 8), cone: new THREE.ConeGeometry(1, 1, 8), cone4: new THREE.ConeGeometry(1, 1, 4) };
+// a cushion: the unit box with fat round edges, for seats, engines and everything else on a toy boat that was a brick
+const CUSHION = OLD ? GB.box : (() => { const g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3(), k = .27; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const a of ['x', 'y', 'z']) if (Math.abs(v[a]) < .4) v[a] = Math.sign(v[a]) * (.5 - k); c.set(clampU(v.x, .5 - k), clampU(v.y, .5 - k), clampU(v.z, .5 - k)); v.sub(c).normalize(); n.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(k).add(c); p.setXYZ(i, v.x, v.y, v.z); } return g; })();
+function clampU(x, m) { return Math.max(-m, Math.min(m, x)); }
 
 // a V hull, stern at -L/2, bow at +L/2, deck edge at y = 0; flat-shaded, three color bands (stripe, side, bottom)
 function hullGeo(L, B, D, cTop, cSide, cBot, cDeck) {
@@ -350,33 +353,33 @@ function buildBoatModel(st, c1, c2, glow, name) {
   if (st === 'party') {
     for (const s of [-1, 1]) { add(GB.cyl, { x: s * 1.3, y: -.2, z: 0, sx: .42, sy: S.L * .95, sz: .42, rx: PI / 2, col: 0xd9dde2 }); add(GB.sph, { x: s * 1.3, y: -.2, z: S.L * .475, sx: .42, sy: .42, sz: .8, col: 0xd9dde2 }); }
     add(GB.box, { y: .15, sx: S.B, sy: .2, sz: S.L, col: 0x7a5a3a });
-    add(GB.box, { y: .7, z: -2.9, sx: 2.2, sy: 1, sz: 1.2, col: c1 });       // the DJ booth
+    add(CUSHION, { y: .7, z: -2.9, sx: 2.2, sy: 1, sz: 1.2, col: OLD ? c1 : c2 });       // the DJ booth
     add(GB.box, { y: 1.23, z: -2.9, sx: 2.3, sy: .06, sz: 1.3, col: 0x222222 });
     for (const [x, z] of [[-1.6, -3.8], [1.6, -3.8], [-1.6, 3.6], [1.6, 3.6], [-1.6, 0], [1.6, 0]]) add(GB.cyl, { x, y: 1.55, z, sx: .06, sy: 2.8, sz: .06, col: 0xe0e0e0 });
-    add(GB.box, { y: 3.0, sx: S.B + .2, sy: .12, sz: S.L - .6, col: c2 });
+    add(CUSHION, { y: 3.0, sx: S.B + .2, sy: OLD ? .12 : .22, sz: S.L - .6, col: c2 });
     for (const s of [-1, 1]) add(GB.box, { x: s * 1.75, y: .62, sx: .05, sy: .05, sz: S.L - .8, col: 0xe0e0e0 }, 'chrome');
-    for (const s of [-1, 1]) add(GB.box, { x: s * 1.0, y: .55, z: 1.6, sx: .9, sy: .6, sz: 3.2, col: 0xf2e6d0 });
+    for (const s of [-1, 1]) add(CUSHION, { x: s * 1.0, y: .55, z: 1.6, sx: .9, sy: .6, sz: 3.2, col: 0xf2e6d0 });
     add(GB.sph, { y: 2.6, z: .5, sx: .35, sy: .35, sz: .35, col: 0xffffff }, 'chrome');   // a mirror ball
     for (const s of [-1, 1]) add(GB.box, { x: s * (S.B / 2 + .06), y: 3.0, sx: .06, sy: .08, sz: S.L - .6, col: glow }, 'neon');
     for (const s of [-1, 1]) add(GB.box, { x: s * 1.3, y: -.05, sx: .05, sy: .05, sz: S.L * .9, col: c2 }, 'neon');
   } else {
     add(hullGeo(S.L, S.B, S.D, c2, c1, st === 'cig' ? 0x1a1a22 : 0xf2efe8, st === 'cig' ? 0xe9e1cf : 0xc79a68));
     if (st === 'jetski') {
-      add(GB.box, { y: .2, z: -.3, sx: .5, sy: .28, sz: 1.3, col: 0x222222 });
-      add(GB.box, { y: .25, z: .55, sx: .8, sy: .35, sz: .8, rx: -.3, col: c1 });
+      add(CUSHION, { y: .2, z: -.3, sx: OLD ? .5 : .6, sy: OLD ? .28 : .36, sz: 1.3, col: OLD ? 0x222222 : 0xfff2e0 });
+      add(CUSHION, { y: .25, z: .55, sx: .8, sy: .35, sz: .8, rx: -.3, col: c1 });
       add(GB.box, { y: .62, z: .6, sx: .85, sy: .06, sz: .08, col: 0x333333 }, 'chrome');
       for (const s of [-1, 1]) add(GB.box, { x: s * .5, y: .02, z: -.6, sx: .08, sy: .06, sz: 1.6, col: glow }, 'neon');
     } else {
       // windscreen, console, seats, engine
       const wz = st === 'cig' ? 1.0 : .6, wy = st === 'cig' ? .28 : .42;
       add(GB.box, { y: .28, z: wz, sx: S.B * .78, sy: wy, sz: .06, rx: -.55 }, 'glass');
-      add(GB.box, { x: st === 'runabout' ? -.45 : 0, y: .25, z: wz - .45, sx: .7, sy: .45, sz: .4, col: 0x222428 });
+      add(CUSHION, { x: st === 'runabout' ? -.45 : 0, y: .25, z: wz - .45, sx: .7, sy: .45, sz: .4, col: OLD ? 0x222428 : c1 });
       const seatC = st === 'cig' ? 0xf2efe8 : 0xf4e3c3;
-      for (const x of st === 'runabout' ? [-.45, .45] : [-.42, .42]) { add(GB.box, { x, y: .15, z: S.seat[2] - .1, sx: .62, sy: .3, sz: .62, col: seatC }); add(GB.box, { x, y: .5, z: S.seat[2] - .45, sx: .62, sy: .55, sz: .14, col: seatC }); }
-      if (st !== 'runabout') add(GB.box, { y: .2, z: -S.L / 2 + .9, sx: S.B * .7, sy: .35, sz: 1.2, col: c2 });
+      for (const x of st === 'runabout' ? [-.45, .45] : [-.42, .42]) { add(CUSHION, { x, y: .15, z: S.seat[2] - .1, sx: .66, sy: .34, sz: .66, col: seatC }); add(CUSHION, { x, y: .5, z: S.seat[2] - .45, sx: .66, sy: .6, sz: OLD ? .14 : .24, col: OLD ? seatC : 0xff8a6a }); }
+      if (st !== 'runabout') add(CUSHION, { y: .2, z: -S.L / 2 + .9, sx: S.B * .7, sy: .35, sz: 1.2, col: c2 });
       const eng = st === 'cig' ? [-.5, .5] : [0];
-      for (const x of eng) { add(GB.box, { x, y: .05, z: -S.L / 2 - .12, sx: .36, sy: .62, sz: .36, col: 0x1b1b1f }); add(GB.box, { x, y: .4, z: -S.L / 2 - .1, sx: .4, sy: .14, sz: .42, col: c2 }, 'chrome'); }
-      if (st === 'racer') add(GB.box, { y: .72, z: -S.L / 2 + .5, sx: S.B * .9, sy: .06, sz: .55, col: c1 });   // a little spoiler
+      for (const x of eng) { add(CUSHION, { x, y: .05, z: -S.L / 2 - .12, sx: OLD ? .36 : .46, sy: .62, sz: OLD ? .36 : .46, col: OLD ? 0x1b1b1f : 0xfff2e0 }); add(CUSHION, { x, y: .4, z: -S.L / 2 - .1, sx: OLD ? .4 : .5, sy: OLD ? .14 : .26, sz: OLD ? .42 : .52, col: OLD ? c2 : c1 }, OLD ? 'chrome' : 'paint'); }
+      if (st === 'racer') add(CUSHION, { y: .72, z: -S.L / 2 + .5, sx: S.B * .9, sy: OLD ? .06 : .12, sz: .55, col: c1 });   // a little spoiler
       for (const s of [-1, 1]) add(GB.box, { x: s * S.B / 2 * .86, y: -.33, z: -.3, sx: .07, sy: .06, sz: S.L * .7, col: glow }, 'neon');
       for (const s of [-1, 1]) add(GB.box, { x: s * S.B / 2 * .99, y: .04, z: -.2, sx: .04, sy: .05, sz: S.L * .6, col: 0xdddddd }, 'chrome');
     }
@@ -524,20 +527,21 @@ function buildDecor() {
     big.add(g); obs.push({ x: pt.x, z: pt.z, r: 3.3 }); LIGHTS.push({ x: pt.x, y: 3, z: pt.z, col: new THREE.Color(0xffb35a), k: 1.4 });
   }
   // ---- the dock: planks, pilings, the T-head, finger piers, bollards, a starter tower
-  const plank = mat(0x9a7048, { roughness: .9 }), pile = mat(0x5a3f28, { roughness: .9 });
+  const plank = mat(OLD ? 0x9a7048 : 0xc08a58, { roughness: .9 }), board = mat(0xd9a873, { roughness: .9 }), pile = mat(OLD ? 0x5a3f28 : 0x9a5a3e, { roughness: .9 }), CAP = [0xff6f5a, 0xfff0d6, 0x35c0c8], pr = OLD ? .16 : .24; let nPile = 0;
   const H = DOCK.Y, rotD = Math.atan2(DOCK.ux, DOCK.uz);
   for (const d of DECKS) {
     const u = (d[0] + d[1]) / 2, w = (d[2] + d[3]) / 2, lu = d[1] - d[0], lw = d[3] - d[2]; dW(u, w, pt);
     const o = M(GB.box, plank, lw, .22, lu, pt.x, H - .11, pt.z); o.rotation.y = rotD; o.receiveShadow = true;
-    const np2 = Math.max(1, Math.floor(lu / 4)); for (let s = 0; s <= np2; s++) for (const side of [d[2], d[3]]) { dW(d[0] + s * lu / np2, side, pt); M(GB.cyl, pile, .16, 2.6, .16, pt.x, H - 1.1, pt.z); }
+    const np2 = Math.max(1, Math.floor(lu / 4)); for (let s = 0; s <= np2; s++) for (const side of [d[2], d[3]]) { dW(d[0] + s * lu / np2, side, pt); M(GB.cyl, pile, pr, 2.6, pr, pt.x, H - 1.1, pt.z); if (!OLD) M(BALL, mat(CAP[nPile++ % 3], { roughness: .5 }), .3, .2, .3, pt.x, H + .24, pt.z); }
+    if (!OLD) { const along = lu > lw, n = Math.floor((along ? lu : lw) / 1.7); for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5; dW(u + (along ? t * lu : 0), w + (along ? 0 : t * lw), pt); const b = M(GB.box, board, along ? lw - .5 : .8, .06, along ? .8 : lu - .5, pt.x, H + .002, pt.z); b.rotation.y = rotD; b.receiveShadow = true; } }   // every other board is a lighter one
     for (const side of [d[2] + .1, d[3] - .1]) { dW(u, side, pt); const n2 = M(GB.box, neon(0x46f1ff, .8), .06, .06, lu, pt.x, H + .02, pt.z); n2.rotation.y = rotD; }
   }
   for (const s of SLOTS) { dW(s[0], s[1] > 0 ? (s[2] ? 15.3 : 2.4) : (s[2] ? -15.3 : -2.4), pt); if (s[2]) dW(58.3, s[1], pt); M(GB.cyl, mat(0x222222), .14, .4, .14, pt.x, H + .2, pt.z); }
   // lamp posts along the pier
-  for (let u = 0; u <= 56; u += 14) for (const w of [-2.1, 2.1]) { dW(u, w, pt); M(GB.cyl, mat(0x333333), .06, 3.4, .06, pt.x, H + 1.7, pt.z); M(GB.sph, neon(0xffe2a8, 1.3), .22, .22, .22, pt.x, H + 3.5, pt.z); if (w > 0) LIGHTS.push({ x: pt.x, y: H + 3.5, z: pt.z, col: new THREE.Color(0xffd9a0), k: 1 }); }
+  for (let u = 0; u <= 56; u += 14) for (const w of [-2.1, 2.1]) { dW(u, w, pt); if (OLD) M(GB.cyl, mat(0x333333), .06, 3.4, .06, pt.x, H + 1.7, pt.z); else { for (let i = 0; i < 6; i++) M(GB.cyl, mat(i % 2 ? 0xfff0d6 : 0x35c0c8, { roughness: .5 }), .11, .57, .11, pt.x, H + .28 + i * .57, pt.z); M(BALL, mat(0xffc23c, { roughness: .4 }), .3, .14, .3, pt.x, H + 3.34, pt.z); } M(OLD ? GB.sph : BALL, neon(0xffe2a8, OLD ? 1.3 : 1), OLD ? .22 : .32, OLD ? .22 : .32, OLD ? .22 : .32, pt.x, H + (OLD ? 3.5 : 3.62), pt.z); if (w > 0) LIGHTS.push({ x: pt.x, y: H + 3.5, z: pt.z, col: new THREE.Color(0xffd9a0), k: 1 }); }
   // the starter tower at the end of the T, checkered flag
   { dW(55, 13.5, pt); const g = new THREE.Group(); g.position.set(pt.x, H, pt.z); g.rotation.y = rotD;
-    for (const [x, z] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) M(GB.box, white, .12, 4.4, .12, x, 2.2, z, g);
+    for (const [x, z] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) OLD ? M(GB.box, white, .12, 4.4, .12, x, 2.2, z, g) : M(GB.cyl, white, .15, 4.4, .15, x, 2.2, z, g);
     M(GB.box, mat(0x1a1a22), 2.3, .2, 2.3, 0, 4.4, 0, g); M(GB.box, mat(0xd7263d), 2.4, .9, 2.4, 0, 5.0, 0, g);
     const sign = signMesh('OASIS CUP', '#ff4fa8', 2.4, .55); sign.position.set(0, 5.0, 1.22); g.add(sign);
     const back = signMesh('OASIS CUP', '#ff4fa8', 2.4, .55); back.position.set(0, 5.0, -1.22); back.rotation.y = PI; g.add(back);

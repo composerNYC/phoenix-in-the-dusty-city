@@ -330,7 +330,7 @@ export function build(ctx) {
       const fall = new THREE.Mesh(new THREE.CylinderGeometry(.96, 1.05, 1.1, 24, 1, true), jm); fall.position.set(P0.x, 1.0, P0.z); dyn.add(fall);
       const jet = new THREE.Mesh(new THREE.ConeGeometry(.08, .8, 8, 1, true), jm); jet.position.set(P0.x, 3.2, P0.z); dyn.add(jet);
       const fall2 = new THREE.Mesh(new THREE.CylinderGeometry(.44, .55, .8, 16, 1, true), jm); fall2.position.set(P0.x, 2.0, P0.z); dyn.add(fall2);
-      anim.push(t => { wt.offset.set(t * .025, Math.sin(t * .4) * .04); jet.scale.y = 1 + Math.sin(t * 6) * .12; fall.material.opacity = .4 + Math.sin(t * 3) * .05; });
+      anim.push(t => { if (wt) wt.offset.set(t * .025, Math.sin(t * .4) * .04); jet.scale.y = 1 + Math.sin(t * 6) * .12; fall.material.opacity = .4 + Math.sin(t * 3) * .05; });
     }
     // palms: ringed trunks that lean a little, a crown of arching leaves and dates
     const fg = frondGeo(), fm = new THREE.MeshStandardMaterial({ map: frondTex(), alphaTest: .45, side: THREE.DoubleSide, roughness: .75 });
