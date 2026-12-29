@@ -219,15 +219,28 @@ function sunMap(L){const s=L&&L.shadow;if(LOOKS.OLD||!s)return;
 // city used to be drawn behind the walls. The room says where its opening is (room.front: half width, half depth, height of the room, half width and
 // height of the opening in the +z wall). Everything is asked with its sphere: is it off the pyramid from the camera through the opening?
 // (a big still piece of the city with its box: its sphere would reach round every corner).
-const ROOM={on:false,T:null,F:null,N:[[0,0,1],[0,0,0],[0,0,0],[0,0,0]],x:0,y:0,z:0,front:0,
-  look(){this.on=false;const T=TENTS.cur,F=T&&T.front;if(!F||LOOKS.OLD)return;const p=camera.position,q=tentLocal(T,p.x,p.z),a=F[1]-q.z,N=this.N;if(Math.abs(q.x)>F[0]||q.z<-F[1]||a<.6||p.y>F[2]||p.y<0)return;
+// The Stone Stadium is the other way round: open to the sky, with a solid 8.6 m back wall on each side (stadium.js). From inside the bowl
+// a thing is hidden when all of it is in the shadow of one of them, as if the camera were a lamp. The corners are open, and everything
+// that looks over the wall stays.
+const BOWL={T:[],w:[[-30.8,33,30.8,33],[-30.8,-33,30.8,-33],[46,-16.8,46,16.8],[-46,-16.8,-46,16.8]],h:8.5,
+  look(p){const T=this.T;T.length=0;if(p.y>7||p.y<0)return false;const q=stadLocal(p.x,p.z);if(Math.abs(q.x)>45||Math.abs(q.z)>32)return false;
+    for(const w of this.w){const A=stadWorld(w[0],w[1]),B=stadWorld(w[2],w[3]),ax=A.x-p.x,az=A.z-p.z,bx=B.x-p.x,bz=B.z-p.z,tx=bx-ax,tz=bz-az,up=this.h-p.y,N=[];
+      const add=(x,y,z,c,k)=>{const l=Math.hypot(x,y,z)*k;N.push(x/l,y/l,z/l,c/l);};   // a point is on the hidden side when n.d-c>=0, d measured from the camera
+      {const k=-tz*ax+tx*az;add(-tz,0,tx,k,Math.sign(k));}{const k=-az*bx+ax*bz;add(-az,0,ax,0,Math.sign(k));add(-bz,0,bx,0,-Math.sign(k));}
+      {const x=-up*tz,y=tz*ax-tx*az,z=up*tx;add(x,y,z,0,y>0?-1:1);}   // through the top edge, pointing down
+      T.push(N);}
+    return true;},
+  hides(p,x,y,z,r){const dx=x-p.x,dy=y-p.y,dz=z-p.z;r+=.3;for(const N of this.T){let k=0;while(k<16&&N[k]*dx+N[k+1]*dy+N[k+2]*dz-N[k+3]>=r)k+=4;if(k===16)return true;}return false;},
+  boxHides(p,x0,x1,y0,y1,z0,z1){for(const N of this.T){let k=0;while(k<16&&N[k]*((N[k]>0?x0:x1)-p.x)+N[k+1]*((N[k+1]>0?y0:y1)-p.y)+N[k+2]*((N[k+2]>0?z0:z1)-p.z)-N[k+3]>=.3)k+=4;if(k===16)return true;}return false;}};
+const ROOM={on:false,bowl:false,T:null,F:null,N:[[0,0,1],[0,0,0],[0,0,0],[0,0,0]],x:0,y:0,z:0,front:0,
+  look(){this.on=this.bowl=false;if(LOOKS.OLD)return;const T=TENTS.cur,F=T&&T.front,p=camera.position;if(!F){this.on=this.bowl=BOWL.look(p);return;}const q=tentLocal(T,p.x,p.z),a=F[1]-q.z,N=this.N;if(Math.abs(q.x)>F[0]||q.z<-F[1]||a<.6||p.y>F[2]||p.y<0)return;
     this.on=true;this.T=T;this.F=F;this.x=p.x;this.y=p.y;this.z=p.z;this.front=a;
     const set=(n,x,y,z)=>{const l=Math.hypot(x,y,z);x/=l;z/=l;n[0]=x*T.c+z*T.s;n[1]=y/l;n[2]=z*T.c-x*T.s;};   // from the room's own directions to the world's
     set(N[0],0,0,1);set(N[1],a,0,q.x+F[3]);set(N[2],-a,0,F[3]-q.x);set(N[3],0,-a,F[4]-p.y);},
-  hides(x,y,z,r){const T=this.T,F=this.F,N=this.N,ex=x-T.x,ez=z-T.z;r+=.5;if(Math.abs(ex*T.c-ez*T.s)<F[0]+r&&Math.abs(ex*T.s+ez*T.c)<F[1]+r&&y<F[2]+r)return false;   // it is in the room, or part of its walls
+  hides(x,y,z,r){if(this.bowl)return BOWL.hides(camera.position,x,y,z,r);const T=this.T,F=this.F,N=this.N,ex=x-T.x,ez=z-T.z;r+=.5;if(Math.abs(ex*T.c-ez*T.s)<F[0]+r&&Math.abs(ex*T.s+ez*T.c)<F[1]+r&&y<F[2]+r)return false;   // it is in the room, or part of its walls
     const dx=x-this.x,dy=y-this.y,dz=z-this.z;for(let i=0;i<4;i++){const n=N[i];if(n[0]*dx+n[1]*dy+n[2]*dz-(i?0:this.front)<-r)return true;}return false;},
   off(o,x,y,z,r){const b=r>12&&o.isMesh&&o.geometry.boundingBox,e=o.matrixWorld.elements;return b&&e[0]===1&&e[5]===1&&e[10]===1?this.boxHides(b,e[12],e[13],e[14]):this.hides(x,y,z,r);},
-  boxHides(b,ox,oy,oz){const T=this.T,F=this.F,N=this.N,lo=b.min,hi=b.max,x0=lo.x+ox,x1=hi.x+ox,z0=lo.z+oz,z1=hi.z+oz,gx=T.x-Math.max(x0,Math.min(x1,T.x)),gz=T.z-Math.max(z0,Math.min(z1,T.z)),R=Math.hypot(F[0],F[1])+1;if(gx*gx+gz*gz<R*R)return false;
+  boxHides(b,ox,oy,oz){const T=this.T,F=this.F,N=this.N,lo=b.min,hi=b.max,x0=lo.x+ox,x1=hi.x+ox,z0=lo.z+oz,z1=hi.z+oz;if(this.bowl)return BOWL.boxHides(camera.position,x0,x1,lo.y+oy,hi.y+oy,z0,z1);const gx=T.x-Math.max(x0,Math.min(x1,T.x)),gz=T.z-Math.max(z0,Math.min(z1,T.z)),R=Math.hypot(F[0],F[1])+1;if(gx*gx+gz*gz<R*R)return false;
     for(let i=0;i<4;i++){const n=N[i];if(n[0]*((n[0]>0?x1:x0)-this.x)+n[1]*((n[1]>0?hi.y:lo.y)+oy-this.y)+n[2]*((n[2]>0?z1:z0)-this.z)-(i?0:this.front)<-.5)return true;}return false;}};
 
 // ================= materials =================
