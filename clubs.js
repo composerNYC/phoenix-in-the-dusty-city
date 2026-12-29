@@ -400,9 +400,9 @@ function beatNow(c) {
   return performance.now() / 60000 * bpm;
 }
 export function update(dt) {
-  const f = X.focusPos(), P = X.P; MIRROR.room = 0;
+  const f = X.focusPos(), P = X.P; MIRROR.room = MIRROR.still = 0;
   for (const c of list) {
-    c.on = true; const d = X.d2(c.pos, f), vis = d < 75 && !P.sky; c.g.visible = vis; if (vis) MIRROR.room = 1;
+    c.on = true; const d = X.d2(c.pos, f), vis = d < 75 && !P.sky; c.g.visible = vis; if (vis) { MIRROR.room = 1; if (inside(c, f.x, f.z)) MIRROR.still = 1; }
     const decks = X.djCamp() === c; if (!decks) c.build = 0;
     c.dj.g.visible = vis && !decks; for (const s of c.staff) s.g.visible = vis; for (const r of c.regulars) r.p.g.visible = vis;
     if (c.want) { c.flash = Math.min(c.want, c.flash + dt * 3.4); if (c.flash >= c.want) c.want = 0; } else c.flash = Math.max(0, c.flash - dt * 1.1); if (!vis) continue;

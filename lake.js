@@ -163,7 +163,7 @@ function buildWater() {
     fxLFn: AIR.fxLFn, fxLFf: AIR.fxLFf, fxLFw: AIR.fxLFw, fxLFk: AIR.fxLFk,
     uL: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -1e4, 0)) }, uLC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) }, uLn: { value: 0 },
   });
-  MIRROR.lake = { cx: CX, cz: CZ, r: R0 * 1.25 + 20 };
+  MIRROR.lake = { cx: CX, cz: CZ, r: R0, out: R0 * 1.25 + 20 };
   const NL = lowGfx || q === 'medium' ? 4 : 8;
   Wmat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, fog: true, depthWrite: true, side: THREE.FrontSide, ...(OLD ? {} : { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }),   // the usual blending, and in the alpha: this is a mirror (LOOKS.MIRROR)
