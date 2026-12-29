@@ -79,9 +79,9 @@ app.whenReady().then(async () => {
     for (let i = 0; i < +process.env.RESIZE; i++) { await js(`__game.fixPR(${i & 1 ? 1.5 : 1});0`); await sleep(130); } await sleep(500); win.webContents.off('paint', on);
     console.log('RESIZE', JSON.stringify({ pictures: n, dark, darkAfterError: after, darkest: +low.toFixed(1), errors: errs.length - e0 })); app.quit(); return; }
   if (process.env.EVAL_FILE) {   // one script, or several with commas between them
-    for (const f of process.env.EVAL_FILE.split(',')) { if (/^sleep:/.test(f)) { await sleep(+f.slice(6) * 1000); continue; } if (/^shot:/.test(f)) { await shot(f.slice(5)); continue; }   // sleep:70 waits, shot:name saves a picture: for what goes on over a reload
+    let views = false; for (const f of process.env.EVAL_FILE.split(',')) { if (f === 'views') { views = true; continue; } if (/^sleep:/.test(f)) { await sleep(+f.slice(6) * 1000); continue; } if (/^shot:/.test(f)) { await shot(f.slice(5)); continue; }   // sleep:70 waits, shot:name saves a picture: for what goes on over a reload; views: go on with the pictures afterwards
       const r = await js(fs.readFileSync(path.join(__dirname, f), 'utf8')); console.log('RESULT', f, typeof r === 'string' ? r : JSON.stringify(r, null, 1)); console.log('GPU MEMORY after', f, mem()); }
-    done(); return; }
+    if (!views) { done(); return; } }
   const prep = (s, time) => `(()=>{if(!document.querySelector('#modal').hidden)document.querySelector('#mbtn').click();const g=__game,S=g.state;g.clearAir();S.landed=true;if(S.quest===0)S.quest=1;g.setWanted&&g.setWanted(0);${s.setup || ''};S.time=${time};S.nextStorm=S.time+50;S.nextRain=S.time+50;S.dust=0;S.dustTarget=0;S.rain=0;S.rainTarget=0;g.cam(${s.cam || '0,.25,9'});return 'ok'})()`;
   if (batch === 'ui') {
     const s = VIEWS.find(v => v.name === 'camp-home');
