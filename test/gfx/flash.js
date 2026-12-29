@@ -60,7 +60,7 @@
     'the Man burn': [MAN, () => { S.manBurnt = S.manFell = false; g.setBurns(S.time - .01, NO); }, 9],
     'the gas can burn': [MAN, () => { g.NB._dbg.light(); }, 9],
     'the Man falls': [MAN, () => { S.manFell = false; g.setBurns(S.time - .415, NO); }],
-    'fireworks': [{ 80: out_(80, -.3), 150: out_(150, -.16), 300: out_(300, -.1) }, () => { for (let k = 0; k < 60; k++) setTimeout(() => g.burst((k * 37 % 120) - 60, 60 + k * 17 % 60, -30 + k * 23 % 50, C[k % 6]), k * 90); }],
+    'fireworks': [{ 80: out_(80, -.3), 150: out_(150, -.16), 240: out_(240, -.12) }, () => { for (let k = 0; k < 60; k++) setTimeout(() => g.burst((k * 37 % 120) - 60, 60 + k * 17 % 60, -30 + k * 23 % 50, C[k % 6]), k * 90); }],
     'Crude Awakening': [{ 60: crude(60), 140: crude(140), 330: crude(330) }, () => { g.CR._dbg.erupt(); }],
   };
   let ok = true, size = [0, 0];
@@ -69,8 +69,8 @@
     for (const k in E) { if (ONLY && !ONLY.some(q => k.toLowerCase().includes(q.toLowerCase()))) continue;
       for (const d of Object.keys(E[k][0])) { const name = `${mode} / ${k} / ${d} m`; g.setBurns(NO, NO); g.NB._dbg.fd.burn = null; quiet(); E[k][0][d](); await sl(2600); quiet(); E[k][0][d](); await sl(300);
         let R; try { R = await record(E[k][2] || SEC, E[k][1]); } catch (e) { out[name] = 'NOT PLAYED: ' + (e.stack || e); ok = false; continue; }
-        const t = R.map(r => r[0]), a = worst(R, t, W, H), b = worst(R, t, 6, 4), c = worst(R, t, 2, 2), pass = Math.max(a.most, b.most, c.most) <= LIMIT[mode]; ok = ok && pass;
-        const line = o => `${o.most} (${o.kind}, ${o.turns} swings in all, range ${o.range.toFixed(2)})`; out[name] = { pass, flashesInASecond: { picture: line(a), quarter: line(b), window: line(c) }, pictures: R.length };
+        const t = R.map(r => r[0]), a = worst(R, t, W, H), b = worst(R, t, 6, 4), c = worst(R, t, 2, 2), blind = c.range < .03, pass = !blind && Math.max(a.most, b.most, c.most) <= LIMIT[mode]; ok = ok && pass;
+        const line = o => `${o.most} (${o.kind}, ${o.turns} swings in all, range ${o.range.toFixed(2)})`; out[name] = { pass, flashesInASecond: { picture: line(a), quarter: line(b), window: line(c) }, pictures: R.length }; if (blind) { out[name].blind = 'nothing moved in the picture: something stands in the way'; continue; }
         if (!pass) { const w = [a, b, c].find(o => o.most > LIMIT[mode]); out[name].worst = { tiles: [w.x, w.y], kind: w.kind, from: +(w.when - t[0]).toFixed(2), curve: R.map((r, i) => i % 2 ? '' : Math.round(w.v[i] * 100)).filter(q => q !== '').join(' ') };
           if (KEEP) out[name].seen = w.all.filter(q => q >= w.when && q < w.when + 1).flatMap(q => { const i = t.indexOf(q); return [i - 1, i].map(i => [+(t[Math.max(0, i)] - t[0]).toFixed(3), png(R[Math.max(0, i)][2], gl.drawingBufferWidth, gl.drawingBufferHeight)]); }); } } }
   }
