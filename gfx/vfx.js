@@ -154,7 +154,7 @@ void main() {
   vec3 lit = uLit + uGlow * back, dark = uDark + uGlow * back * .5;
   if ( iC.w > .5 ) { lit = iC.rgb * uTint.x; dark = iC.rgb * uTint.y; }
   if ( fxLFk.x > 0. ) { vec2 nu = ( p.xz - fxLFw.xy ) * fxLFw.z; if ( max( abs( nu.x ), abs( nu.y ) ) < .48 ) { vec3 L = texture2D( fxLFn, nu + .5 ).rgb * fxLFk.x; L /= 1. + max( L.r, max( L.g, L.b ) ); lit += L * ( iC.w > .5 ? iC.rgb * .8 : vec3( .50 ) ); dark += L * ( iC.w > .5 ? iC.rgb * .4 : vec3( .22 ) ); } }
-  vL = vec4( lit, iS.z * smoothstep( 0., .07, k ) * ( 1. - k ) * ( 1. - k * .35 ) ); vD = vec4( dark, k ); vA = vec4( clamp( s * .30, .06, 1.4 ), smoothstep( .5, 2.2, - mvPosition.z ), 0., 0. );
+  vL = vec4( lit, iS.z * smoothstep( 0., .07, k ) * ( 1. - k ) * ( 1. - k * .35 ) ); vD = vec4( dark, k ); vA = vec4( clamp( s * .30, .06, 1.4 ), smoothstep( .5, 2.2 + s * .5, - mvPosition.z ), 0., 0. );
   #include <fog_vertex>
 }`;
 const PUFF_FS = `

@@ -1,5 +1,6 @@
 // Flash safety (docs/graphics/PLAN.md, G38). Run: BATCH=nightA EVAL_FILE=flash.js ONLY=stadenco-bus test/gfx/run.sh
 // Part of it: QUERY='?flash=Crude,club&modes=full' (names of events by their beginning, or 1 for all; modes full, reduced)
+// keep=1: with every failure the pictures at the turning points of the worst window, as data URLs (to see WHAT flashed).
 // Plays the brightest moments at night from three distances each, reads EVERY picture back and counts flashes. While a moment is recorded the
 // game lives on a clock of this test: each picture is exactly 1/60 s after the one before, however long the Mac needs for it, so nothing is
 // missed between two pictures and a slow or busy Mac gives the same answer.
@@ -11,7 +12,7 @@
 // Allowed: 2, or 1 with "Reduce flashing". (The law of this game is 3 a second. The test asks for one less, because no two runs are the same.)
 (async () => {
   const g = __game, S = g.state, sl = ms => new Promise(r => setTimeout(r, ms)), gl = g.renderer.getContext(), out = {}, LIN = new Float32Array(256); for (let i = 0; i < 256; i++) LIN[i] = Math.pow(i / 255, 2.2);
-  const ask = new URLSearchParams(location.search), ONLY = (ask.get('flash') || '1') === '1' ? null : ask.get('flash').split(','), MODES = (ask.get('modes') || 'full,reduced').split(','), LIMIT = { full: 2, reduced: 1 }, SEC = 6, STEP = 1000 / 60;
+  const ask = new URLSearchParams(location.search), ONLY = (ask.get('flash') || '1') === '1' ? null : ask.get('flash').split(','), MODES = (ask.get('modes') || 'full,reduced').split(','), KEEP = ask.get('keep') === '1', LIMIT = { full: 2, reduced: 1 }, SEC = 6, STEP = 1000 / 60;
   const W = 12, H = 8, n = W * H;
 
   // ---------------------------------------------------------------- the clock
@@ -34,7 +35,7 @@
       held += STEP; for (let i = 0; i < timers.length; i++) if (timers[i].at <= held) { const q = timers.splice(i--, 1)[0]; try { q.f(...q.a); } catch (e) { console.error(e); } }
       const go = queue; queue = []; for (const f of go) f(held);
       const fr = g.renderer.info.render.frame; if (fr === last) { if (++idle > 200) throw new Error('the game draws no pictures'); await breathe(); continue; } last = fr; idle = 0;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); rows.push([held / 1000, look(w, h, px)]); await breathe(); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); rows.push([held / 1000, look(w, h, px), KEEP && px.slice()]); await breathe(); }
     } finally { shift = held - real.now(); held = null; const go = queue; queue = []; for (const f of go) window.requestAnimationFrame(f); for (const q of timers.splice(0)) real.time(q.f, Math.max(0, q.at - now()), ...q.a); } return rows; };
   const sleepReal = ms => new Promise(r => real.time(r, ms));
 
@@ -42,7 +43,8 @@
   // turning points at least `low` apart; two of them in opposite directions make one flash. sat: only a turn with saturated red on one side of it counts
   const count = (t, v, low, sat) => { let dir = 0, ext = v[0], at = 0, lo = v[0], hi = v[0]; const turns = [], ok = (i, j) => sat ? Math.max(sat[i] / Math.max(v[i], 1e-6), sat[j] / Math.max(v[j], 1e-6)) >= .5 : Math.min(v[i], v[j]) < .8;
     for (let i = 1; i < v.length; i++) { if (v[i] < lo) lo = v[i]; if (v[i] > hi) hi = v[i]; const d = v[i] - ext; if (dir > 0 ? d > 0 : dir < 0 ? d < 0 : false) { ext = v[i]; at = i; } else if (Math.abs(d) >= low) { if (ok(i, at)) turns.push(t[i]); dir = Math.sign(d); ext = v[i]; at = i; } }
-    let most = 0, when = 0; for (let i = 0; i < turns.length; i++) { let k = 0; while (i + k < turns.length && turns[i + k] - turns[i] < 1) k++; if (k >> 1 > most) { most = k >> 1; when = turns[i]; } } return { most, turns: turns.length, range: hi - lo, when }; };
+    let most = 0, when = 0; for (let i = 0; i < turns.length; i++) { let k = 0; while (i + k < turns.length && turns[i + k] - turns[i] < 1) k++; if (k >> 1 > most) { most = k >> 1; when = turns[i]; } } return { most, turns: turns.length, range: hi - lo, when, all: turns }; };
+  const png = (px, w, h) => { const c = document.createElement('canvas'), x = c.getContext('2d'), im = new ImageData(w, h); c.width = w; c.height = h; for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; x.putImageData(im, 0, 0); return c.toDataURL('image/png'); };
   const area = (T, x0, y0, w, h) => { let s = 0; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) s += T[y * W + x]; return s / w / h; };
   const worst = (R, t, w, h) => { let b = null; for (let y = 0; y + h <= H; y++) for (let x = 0; x + w <= W; x++) for (const kind of ['light', 'red']) { const v = R.map(r => area(kind === 'light' ? r[1].L : r[1].R, x, y, w, h)), c = count(t, v, kind === 'light' ? .1 : .0625, kind === 'red' && R.map(r => area(r[1].Q, x, y, w, h))); if (!b || c.most > b.most || (c.most === b.most && c.turns > b.turns)) b = Object.assign(c, { kind, x, y, v }); } return b; };
 
@@ -69,7 +71,8 @@
         let R; try { R = await record(E[k][2] || SEC, E[k][1]); } catch (e) { out[name] = 'NOT PLAYED: ' + (e.stack || e); ok = false; continue; }
         const t = R.map(r => r[0]), a = worst(R, t, W, H), b = worst(R, t, 6, 4), c = worst(R, t, 2, 2), pass = Math.max(a.most, b.most, c.most) <= LIMIT[mode]; ok = ok && pass;
         const line = o => `${o.most} (${o.kind}, ${o.turns} swings in all, range ${o.range.toFixed(2)})`; out[name] = { pass, flashesInASecond: { picture: line(a), quarter: line(b), window: line(c) }, pictures: R.length };
-        if (!pass) { const w = [a, b, c].find(o => o.most > LIMIT[mode]); out[name].worst = { tiles: [w.x, w.y], kind: w.kind, from: +(w.when - t[0]).toFixed(2), curve: R.map((r, i) => i % 2 ? '' : Math.round(w.v[i] * 100)).filter(q => q !== '').join(' ') }; } } }
+        if (!pass) { const w = [a, b, c].find(o => o.most > LIMIT[mode]); out[name].worst = { tiles: [w.x, w.y], kind: w.kind, from: +(w.when - t[0]).toFixed(2), curve: R.map((r, i) => i % 2 ? '' : Math.round(w.v[i] * 100)).filter(q => q !== '').join(' ') };
+          if (KEEP) out[name].seen = w.all.filter(q => q >= w.when && q < w.when + 1).flatMap(q => { const i = t.indexOf(q); return [i - 1, i].map(i => [+(t[Math.max(0, i)] - t[0]).toFixed(3), png(R[Math.max(0, i)][2], gl.drawingBufferWidth, gl.drawingBufferHeight)]); }); } } }
   }
   g.setBurns(NO, NO); performance.now = now; out.size = size; out.PASS = ok; return out;
 })()
