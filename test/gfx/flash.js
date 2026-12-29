@@ -1,6 +1,6 @@
 // Flash safety (docs/graphics/PLAN.md, G38). Run: BATCH=nightA EVAL_FILE=flash.js ONLY=stadenco-bus test/gfx/run.sh
 // Part of it: QUERY='?flash=Crude,club&modes=full' (names of events by their beginning, or 1 for all; modes full, reduced)
-// keep=1: with every failure the pictures at the turning points of the worst window, as data URLs (to see WHAT flashed).
+// runs=3: every case three times (no two runs are the same). keep=1: with every failure the pictures at the turning points of the worst window, as data URLs (to see WHAT flashed).
 // Plays the brightest moments at night from three distances each, reads EVERY picture back and counts flashes. While a moment is recorded the
 // game lives on a clock of this test: each picture is exactly 1/60 s after the one before, however long the Mac needs for it, so nothing is
 // missed between two pictures and a slow or busy Mac gives the same answer.
@@ -12,7 +12,7 @@
 // Allowed: 2, or 1 with "Reduce flashing". (The law of this game is 3 a second. The test asks for one less, because no two runs are the same.)
 (async () => {
   const g = __game, S = g.state, sl = ms => new Promise(r => setTimeout(r, ms)), gl = g.renderer.getContext(), out = {}, LIN = new Float32Array(256); for (let i = 0; i < 256; i++) LIN[i] = Math.pow(i / 255, 2.2);
-  const ask = new URLSearchParams(location.search), ONLY = (ask.get('flash') || '1') === '1' ? null : ask.get('flash').split(','), MODES = (ask.get('modes') || 'full,reduced').split(','), KEEP = ask.get('keep') === '1', LIMIT = { full: 2, reduced: 1 }, SEC = 6, STEP = 1000 / 60;
+  const ask = new URLSearchParams(location.search), ONLY = (ask.get('flash') || '1') === '1' ? null : ask.get('flash').split(','), MODES = (ask.get('modes') || 'full,reduced').split(','), KEEP = ask.get('keep') === '1', RUNS = +ask.get('runs') || 1, LIMIT = { full: 2, reduced: 1 }, SEC = 6, STEP = 1000 / 60;
   const W = 12, H = 8, n = W * H;
 
   // ---------------------------------------------------------------- the clock
@@ -67,7 +67,7 @@
   for (const mode of MODES) {
     g.settings.flash = mode; g.applySettings(); g.fixPR(.25); size = [gl.drawingBufferWidth, gl.drawingBufferHeight];
     for (const k in E) { if (ONLY && !ONLY.some(q => k.toLowerCase().includes(q.toLowerCase()))) continue;
-      for (const d of Object.keys(E[k][0])) { const name = `${mode} / ${k} / ${d} m`; g.setBurns(NO, NO); g.NB._dbg.fd.burn = null; quiet(); E[k][0][d](); await sl(2600); quiet(); E[k][0][d](); await sl(300);
+      for (const d of Object.keys(E[k][0])) for (let run = 1; run <= RUNS; run++) { const name = `${mode} / ${k} / ${d} m${RUNS > 1 ? ' / ' + run : ''}`; g.setBurns(NO, NO); g.NB._dbg.fd.burn = null; quiet(); E[k][0][d](); await sl(2600); quiet(); E[k][0][d](); await sl(300);
         let R; try { R = await record(E[k][2] || SEC, E[k][1]); } catch (e) { out[name] = 'NOT PLAYED: ' + (e.stack || e); ok = false; continue; }
         const t = R.map(r => r[0]), a = worst(R, t, W, H), b = worst(R, t, 6, 4), c = worst(R, t, 2, 2), blind = c.range < .03, pass = !blind && Math.max(a.most, b.most, c.most) <= LIMIT[mode]; ok = ok && pass;
         const line = o => `${o.most} (${o.kind}, ${o.turns} swings in all, range ${o.range.toFixed(2)})`; out[name] = { pass, flashesInASecond: { picture: line(a), quarter: line(b), window: line(c) }, pictures: R.length }; if (blind) { out[name].blind = 'nothing moved in the picture: something stands in the way'; continue; }
