@@ -9,9 +9,9 @@
 // the Man, and DJ Stadenco drops the beat. Progress lives in state.story.bus (0 not yet, 1 boarded, 2 done), so the save
 // format does not change. Everything here uses Math.random, never the seeded rnd(), so the rest of the world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as VFX from './gfx/vfx.js?v=6';
-import { OLD as VFX_OLD } from './gfx/look.js?v=6';
-import * as K from './artkit.js?v=6';
+import * as VFX from './gfx/vfx.js?v=7';
+import { OLD as VFX_OLD } from './gfx/look.js?v=7';
+import * as K from './artkit.js?v=7';
 
 let X = null, bus = null, dj = null, park = null;
 const TAU = Math.PI * 2;

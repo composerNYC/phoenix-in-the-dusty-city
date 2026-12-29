@@ -8,10 +8,10 @@
 // Hooks in game.js: initCrude(ctx) at boot, update(dt) each frame, prompt() for the controls bar, places() for the GPS.
 // Uses Math.random only, so the seeded world stays identical.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { lamp } from './gfx/lamps.js?v=5';
-import { OLD, SAFE } from './gfx/look.js?v=6';
-import { Shape, frame, on } from './gfx/shapes.js?v=3';
-import { M_, lantern } from './gfx/campkit.js?v=3';
+import { lamp } from './gfx/lamps.js?v=6';
+import { OLD, SAFE } from './gfx/look.js?v=7';
+import { Shape, frame, on } from './gfx/shapes.js?v=4';
+import { M_, lantern } from './gfx/campkit.js?v=4';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 let X = null;

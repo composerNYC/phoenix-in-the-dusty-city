@@ -9,14 +9,14 @@
 // The old city is not touched: this module has its own random numbers, and game.js only asks it about places past 620 m.
 // game.js calls build(ctx) in buildWorld, update(dt) every frame, lod() before drawing, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as MID from './playa.js?v=7';
-import * as LAN from './gfx/lanterns.js?v=2';
-import { soft } from './gfx/air.js?v=5';
-import { thinning } from './gfx/thin.js?v=5';
-import * as KIT from './gfx/campkit.js?v=3';
-import * as FIRE from './gfx/fire.js?v=3';
-import * as BT from './gfx/batch.js?v=6';
-import { edge as lakeEdge } from './lake.js?v=6';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
+import * as MID from './playa.js?v=8';
+import * as LAN from './gfx/lanterns.js?v=3';
+import { soft } from './gfx/air.js?v=6';
+import { thinning } from './gfx/thin.js?v=6';
+import * as KIT from './gfx/campkit.js?v=4';
+import * as FIRE from './gfx/fire.js?v=4';
+import * as BT from './gfx/batch.js?v=7';
+import { edge as lakeEdge } from './lake.js?v=7';   // Oasis Lake (lake.js): no tents, lamps or props on the lake and its beach   // the places between the Temple and the first ring
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -393,7 +393,7 @@ function buildTiles() {
 const flames = [];   // small living flames for the burn barrels nearest to the camera
 let lx = 1e9, ly = 0, lz = 0, fairy = null; const FAIRY = 1600;
 export function lod(force) {
-  if (!X) return; if (groups.length) farPass(); const cp = X.camera.position; LAN.see(cp); const moved = (cp.x - lx) ** 2 + (cp.y - ly) ** 2 + (cp.z - lz) ** 2; if (!force && moved < 6) return;
+  if (!X) return; if (groups.length) farPass(); const cp = X.camera.position; LAN.see(cp, X.state.dust); const moved = (cp.x - lx) ** 2 + (cp.y - ly) ** 2 + (cp.z - lz) ** 2; if (!force && moved < 6) return;
   lx = cp.x; ly = cp.y; lz = cp.z; const V = X.VIEW / 200, near = 88 * V, fog = X.scene.fog.far * 1.15 + 120;
   for (const k of kits) { k.shell.n = 0; if (k.interior) k.interior.n = 0; }
   for (const f of flames) { f.on = 0; f.q = 1e9; }

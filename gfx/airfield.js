@@ -2,8 +2,8 @@
 // a round control tower round the windsock pole, a striped barrel roof over the hangar shade, and a layer of low clouds for the jump.
 // Only looks: the poles and posts that stop Phoenix are the ones game.js places. game.js: plane(), dress(), deck().
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as LF from './lightfield.js?v=5';
-import { rng, tube, turn, slabs, merge, painted } from './placekit.js?v=3';
+import * as LF from './lightfield.js?v=6';
+import { rng, tube, turn, slabs, merge, painted } from './placekit.js?v=4';
 
 const RED = 0xff5a4a, CREAM = 0xfff0d6, TEAL = 0x28b8c4, GOLD = 0xffc23c, PLUM = 0x4a2a6a, GLASS = 0x7fd8f4, TAU = Math.PI * 2;
 let PM = null, geoP = null;

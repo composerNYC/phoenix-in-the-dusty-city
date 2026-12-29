@@ -2,11 +2,11 @@
 // bigcity.js owns the machinery (plazas, chests, rides, the map); this file only says what stands there. Local +Z looks at the Man.
 // The missions need some of this ground: see KEEP before moving or adding anything.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as FIRE from './gfx/fire.js?v=3';
-import { OLD } from './gfx/look.js?v=6';
-import { Shape } from './gfx/shapes.js?v=3';
-import { M_ } from './gfx/campkit.js?v=3';
-import * as LF from './gfx/lightfield.js?v=5';
+import * as FIRE from './gfx/fire.js?v=4';
+import { OLD } from './gfx/look.js?v=7';
+import { Shape } from './gfx/shapes.js?v=4';
+import { M_ } from './gfx/campkit.js?v=4';
+import * as LF from './gfx/lightfield.js?v=6';
 const TAU = Math.PI * 2;
 
 export const DEF = [

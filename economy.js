@@ -3,11 +3,11 @@
 //   onBlast(hit) from onWeaponHit, addTargets() from weaponTargets, update(dt), hud(), renderShop()/shopAction(),
 //   wrapGun(gun,id) from gunFor, onEnterHide(h), onPhoto(), onGoal(e), and the job hooks (ownsJob/startJob/updateJob/...).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { FOOT as STAD_FOOT } from './stadium.js?v=15';   // same tag as game.js: one module instance, one FOOT
-import * as CLUBS from './clubs.js?v=10';                 // same tags as game.js: these only tell deliverCar where a door is
-import * as SHOPS from './shops.js?v=8';
-import * as MN from './mansion.js?v=7';
-import * as IC from './gfx/icons.js?v=5';               // the shop's pictures
+import { FOOT as STAD_FOOT } from './stadium.js?v=16';   // same tag as game.js: one module instance, one FOOT
+import * as CLUBS from './clubs.js?v=11';                 // same tags as game.js: these only tell deliverCar where a door is
+import * as SHOPS from './shops.js?v=9';
+import * as MN from './mansion.js?v=8';
+import * as IC from './gfx/icons.js?v=6';               // the shop's pictures
 // a blaster in its own colour, drawn after its build
 const GUN_PIC = { gunLong: /^(voidkey|starry|glitter|lily|cubist|hose|prism|wave)$/, gunBig: /^(pow|clock|firework|subwoofer|foam|hammock|lantern|devil)$/, gunMany: /^(dots|confetti|crown|crane|silly)$/ };
 export const carPic = id => IC.has(id) ? `<i class="eco-pic">${IC.html(id)}</i>` : '';

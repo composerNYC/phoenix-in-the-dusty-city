@@ -13,7 +13,7 @@
 //   weather({rain, sand})                              streaks of rain with splashes, sand that races by
 //   beam(kind)                                         a material for a line of light: hot core, soft body, dust drifting through it
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { AIR, E, q } from './look.js?v=6';
+import { AIR, E, q } from './look.js?v=7';
 
 const AT = 1024, PAD = 3;
 let X = null, root = null, off = false, ready = false, cv = null, cx = null, tex = null, dirty = false, shelfX = PAD, shelfY = PAD, shelfH = 0;
@@ -250,12 +250,13 @@ export function confetti(x, y, z, vx, vy, vz, life, c, floor = 0) { if (papers) 
 
 // ---------------------------------------------------------------- rain, splashes and blown sand: no lists at all, a box of streaks that goes with the camera
 const FALL_VS = `
-attribute vec4 iA; uniform vec3 uBox, uOff, uGo; uniform vec4 uHow; varying vec2 vU; varying float vK;   // uHow: length in seconds, width, strength, how low they stay (0: anywhere)
+attribute vec4 iA; uniform vec3 uBox, uOff, uGo; uniform vec4 uHow, uRoofA; uniform vec2 uRoofB; varying vec2 vU; varying float vK;   // uRoofA, uRoofB: see roof(); uHow: length in seconds, width, strength, how low they stay (0: anywhere)
 #include <common>
 #include <fog_pars_vertex>
 void main() {
   if ( iA.w > uHow.z * 1.05 ) { gl_Position = vec4( 2., 2., 2., 1. ); return; }
   vec3 sp = uGo * ( .8 + .4 * iA.w ), p = mod( iA.xyz * uBox + uOff, uBox ) - uBox * .5, e = abs( p ) / uBox * 2.; p += cameraPosition; if ( uHow.w > 0. ) p.y = pow( iA.y, 2.2 ) * uHow.w + .04;
+  { vec2 q = p.xz - uRoofA.xy; q = abs( vec2( q.x * uRoofA.z - q.y * uRoofA.w, q.x * uRoofA.w + q.y * uRoofA.z ) ); if ( q.x < uRoofB.x && q.y < uRoofB.y ) { gl_Position = vec4( 2., 2., 2., 1. ); return; } }
   vec3 a = p, b = p + sp * uHow.x; float up = min( a.y, b.y ); vec3 m = mix( a, b, uv.y ), side = normalize( cross( b - a, cameraPosition - m ) + 1e-5 ); float dist = distance( m, cameraPosition );
   m += side * position.x * max( uHow.y, dist * .0011 ); vec4 mvPosition = viewMatrix * vec4( m, 1. ); gl_Position = projectionMatrix * mvPosition;
   vU = vec2( position.x * 2., uv.y ); vK = ( 1. - smoothstep( .7, 1., max( e.x, e.z ) ) ) * smoothstep( 1.6, 6., dist ) * step( .0, up ) * uHow.z;
@@ -268,11 +269,13 @@ void main() { float a = ( 1. - vU.x * vU.x ) * smoothstep( 0., .35, vU.y ) * ( 1
   #include <fog_fragment>
   gl_FragColor.a = a; }`;
 const DROP_VS = `
-attribute vec4 iA; uniform float uT; uniform vec2 uCam; uniform float uK; varying vec3 vU; varying float vK;
+attribute vec4 iA; uniform float uT; uniform vec2 uCam, uRoofB; uniform vec4 uRoofA; uniform float uK; varying vec3 vU; varying float vK;
 void main() {
   float t = uT / ( .34 + iA.z * .22 ) + iA.w * 9., c = floor( t ), k = fract( t ); vec2 h = fract( sin( vec2( c * 12.9 + iA.x * 78.2, c * 39.3 + iA.y * 41.7 ) ) * 43758.5453 ); vec2 box = vec2( 34. ); vec2 g = mod( h * box * 7. - uCam, box ) - box * .5; float d = length( g );
   if ( iA.w > uK || d > 17. ) { gl_Position = vec4( 2., 2., 2., 1. ); return; }
-  vec3 p = vec3( uCam.x + g.x, .035, uCam.y + g.y ); float up = step( .55, iA.w * 1.7 / max( uK, .01 ) - floor( iA.w * 1.7 / max( uK, .01 ) ) );   // half of them a ring on the ground, half a drop that hops up
+  vec3 p = vec3( uCam.x + g.x, .035, uCam.y + g.y );
+  { vec2 q = p.xz - uRoofA.xy; q = abs( vec2( q.x * uRoofA.z - q.y * uRoofA.w, q.x * uRoofA.w + q.y * uRoofA.z ) ); if ( q.x < uRoofB.x && q.y < uRoofB.y ) { gl_Position = vec4( 2., 2., 2., 1. ); return; } }
+  float up = step( .55, iA.w * 1.7 / max( uK, .01 ) - floor( iA.w * 1.7 / max( uK, .01 ) ) );   // half of them a ring on the ground, half a drop that hops up
   if ( up < .5 ) p.xz += position.xy * mix( .05, .46, k ); else { vec3 r = vec3( viewMatrix[ 0 ].x, viewMatrix[ 1 ].x, viewMatrix[ 2 ].x ); float w = .055 * ( 1. - k * .5 ); p += r * ( position.x * w + ( iA.x - .5 ) * .5 * k ) + vec3( 0., position.y * w + .04 + .9 * k * ( 1. - k ) * ( .5 + iA.y ), 0. ); }
   vU = vec3( position.xy * 2., up ); vK = ( 1. - k ) * ( 1. - smoothstep( 11., 17., d ) ); gl_Position = projectionMatrix * viewMatrix * vec4( p, 1. );
 }`;
@@ -281,6 +284,9 @@ let rainM = null, dropM = null, sandM = null, rainK = 0, sandK = 0;
 function streaks(name, n, vs, fs, uniforms) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(QUAD, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = rnd(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = FAR; g.instanceCount = n; const m = shaded(name, g, vs, fs, uniforms, { side: THREE.DoubleSide }); m.renderOrder = 4; m.userData.most = n; return m; }
 const V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), V4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 export function weather(o) { rainK = o.rain; sandK = o.sand; }
+// a room with walls and an open door: nothing falls inside it, and through the door you see the rain. x, z: its middle, c, s: its turn, hw, hd: half its size (0: no room)
+const ROOF_A = V4(0, 0, 1, 0), ROOF_B = { value: new THREE.Vector2() };
+export function roof(x = 0, z = 0, c = 1, s = 0, hw = 0, hd = 0) { ROOF_A.value.set(x, z, c, s); ROOF_B.value.set(hw, hd); }
 const wrap = (v, b) => ((v % b) + b) % b;
 const SHARE = [.22, .45, .8, 1], on = (m, k) => { m.visible = k > .02; m.geometry.instanceCount = Math.round(m.userData.most * SHARE[q().level]); return m.visible; };
 const go = m => { const c = X.camera.position, T = CLOCK.value, u = m.material.uniforms, g = u.uGo.value, b = u.uBox.value; u.uOff.value.set(wrap(g.x * T - c.x, b.x), wrap(g.y * T - c.y, b.y), wrap(g.z * T - c.z, b.z)); };
@@ -334,9 +340,9 @@ function start() {
   puffs = new Pool('puffs', 700, ['iP', 'iV', 'iS', 'iC'], PUFF_VS, PUFF_FS, { map: { value: puffPicture() }, uKey: key, uLit: V3(), uDark: V3(), uGlow: V3(), uTint: tint }, { order: 1 });
   sparks = new Pool('sparks', 4200, ['iP', 'iV', 'iC'], SPARK_VS, SPARK_FS, { uPx: { value: .001 } }, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide, order: 4 });
   papers = new Pool('confetti', 1600, ['iP', 'iV', 'iC'], PAPER_VS, PAPER_FS, { uKey: key, uTint: { value: new THREE.Vector2(1, .66) } }, { side: THREE.DoubleSide, transparent: false, depthWrite: true });
-  rainM = streaks('rain', 1500, FALL_VS, FALL_FS, { uBox: V3(34, 22, 34), uOff: V3(), uGo: V3(-4.2, -23, -1.2), uHow: V4(.045, .008, 0, 0), uCol: V4(1, 1, 1, 1) });
-  sandM = streaks('blown sand', 900, FALL_VS, FALL_FS, { uBox: V3(40, 40, 40), uOff: V3(), uGo: V3(19, .3, 6.5), uHow: V4(.06, .022, 0, 5), uCol: V4(1, 1, 1, 1) });
-  dropM = streaks('splashes', 420, DROP_VS, DROP_FS, { uCam: { value: new THREE.Vector2() }, uK: { value: 0 }, uCol: V4(1, 1, 1, 1) });
+  rainM = streaks('rain', 1500, FALL_VS, FALL_FS, { uBox: V3(34, 22, 34), uOff: V3(), uGo: V3(-4.2, -23, -1.2), uHow: V4(.045, .008, 0, 0), uCol: V4(1, 1, 1, 1), uRoofA: ROOF_A, uRoofB: ROOF_B });
+  sandM = streaks('blown sand', 900, FALL_VS, FALL_FS, { uBox: V3(40, 40, 40), uOff: V3(), uGo: V3(19, .3, 6.5), uHow: V4(.06, .022, 0, 5), uCol: V4(1, 1, 1, 1), uRoofA: ROOF_A, uRoofB: ROOF_B });
+  dropM = streaks('splashes', 420, DROP_VS, DROP_FS, { uCam: { value: new THREE.Vector2() }, uK: { value: 0 }, uCol: V4(1, 1, 1, 1), uRoofA: ROOF_A, uRoofB: ROOF_B });
 }
 export function tick(dt) {
   if (!X) return; if (!puffs) start(); CLOCK.value += dt > 1 ? dt : Math.min(dt, .1);   // a big step (the opening uses one) clears the sky

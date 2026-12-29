@@ -10,11 +10,11 @@
 // carWall(v, dt) for every other vehicle; flycar.js gets deepWater(p).
 // The ride protocol is the same as fort.js: P.ride = { big:true, update(dt,inp), prompt(), exit() }. Math.random only.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { SAFE, AIR, OLD } from './gfx/look.js?v=6';
-import * as LF from './gfx/lightfield.js?v=5';
-import * as VFX from './gfx/vfx.js?v=6';
-import { bump } from './gfx/bumps.js?v=2';
-import { tube, turn, puff, merge, lantern, rng, BALL } from './gfx/placekit.js?v=3';
+import { SAFE, AIR, OLD } from './gfx/look.js?v=7';
+import * as LF from './gfx/lightfield.js?v=6';
+import * as VFX from './gfx/vfx.js?v=7';
+import { bump } from './gfx/bumps.js?v=3';
+import { tube, turn, puff, merge, lantern, rng, BALL } from './gfx/placekit.js?v=4';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
 const TAU = Math.PI * 2, PI = Math.PI;

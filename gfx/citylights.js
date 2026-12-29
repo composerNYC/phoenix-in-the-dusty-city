@@ -3,9 +3,9 @@
 //   init(ctx)            once, when the whole world stands and its shapes are still in memory
 //   update(...)          once per frame, before the picture
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import * as LF from './lightfield.js?v=5';
-import { OLD, E } from './look.js?v=6';
-import { all as LAMPS } from './lamps.js?v=5';
+import * as LF from './lightfield.js?v=6';
+import { OLD, E } from './look.js?v=7';
+import { all as LAMPS } from './lamps.js?v=6';
 
 let X = null; const _c = new THREE.Color(), WARM = new THREE.Color('#FFB35A');
 // a list of bulbs (x, y, z ...), (r, g, b ...): one pool for every `step` neighbours on the same string

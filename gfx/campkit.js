@@ -8,9 +8,9 @@
 // sizes themselves (they differ from thing to thing) or from a counter of its own.
 // Small parts (ropes, pegs, lanterns, cushions, scallops) sit in a group of their own, userData.lod = 'small': no shadow, gone past 150 m.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { OLD, U, q } from './look.js?v=6';
-import { Shape, rng, hash, frame, on, archPts, TAU } from './shapes.js?v=3';
-import * as CAR from './carkit.js?v=3';
+import { OLD, U, q } from './look.js?v=7';
+import { Shape, rng, hash, frame, on, archPts, TAU } from './shapes.js?v=4';
+import * as CAR from './carkit.js?v=4';
 
 let H = null;
 export function init(h) { H = h; CAR.init(h); }   // {mat, neon}: the game's own cached materials, so everything lands in the same few batches
