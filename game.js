@@ -5415,6 +5415,7 @@ function askFps(){fpsMon.pending=false;settings.fpsAsked=true;saveSettings();
 let frameErrs=0;
 function frame(now){try{frameStep(now);}catch(e){console.error(e);if(++frameErrs<=3&&state.started)try{toast('Oops, something glitched. The game keeps going.');}catch(_){}requestAnimationFrame(frame);}}
 function frameStep(now){
+  if(CTX.lost()){last=now;requestAnimationFrame(frame);return;} // nothing moves while there is no picture
   if(now-last<1000/fpsCap()-3){requestAnimationFrame(frame);return;}
   const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);watchFps(now-last);last=now;
   if(state.started&&!state.paused&&CIN.big()){CIN.tick(dt);requestAnimationFrame(frame);return;}
@@ -5437,7 +5438,6 @@ function veil(){
   const p=P.pos;if(LOOKS.OLD||!p||!state.started||P.hidden||P.dead>0||scoped()||CIN.active()||MOON.away()){BT.hole(null,null,false);return false;}
   const a=_vlA.copy(camera.position),b=_vlB.set(p.x,p.y+1.15,p.z),L=a.distanceTo(b);let hit=false;
   if(L<60&&(a.y<20||b.y<16)){const n=Math.min(48,Math.ceil(L/.45)),home=tentAt(p.x,p.z,0);let was=null;
-  if(CTX.lost()){last=now;requestAnimationFrame(frame);return;} // nothing moves while there is no picture
     for(let i=0;i<=n&&!hit;i++){const t=i/n,x=lerp(a.x,b.x,t),y=lerp(a.y,b.y,t),z=lerp(a.z,b.z,t),over=[];
       for(const r of gridAt(ROOFS,x,z)){const h=roofHeight(r,x,z);if(h>0)over.push(r,y>h);}
       if(was)for(let k=0;k<over.length;k+=2){const j=was.indexOf(over[k]);if(j>=0&&was[j+1]!==over[k+1])hit=true;else if(j<0&&!/rect|cone/.test(over[k].t)&&!over[k+1])hit=true;}
@@ -5524,6 +5524,7 @@ async function warmCard(){
 function primeRenderer(){return{getRenderTarget:()=>renderer.getRenderTarget(),setRenderTarget:t=>renderer.setRenderTarget(t),
   render(root,cam){const l=[];root.traverse(o=>{if(o.isMesh&&o.layers.isEnabled(6))l.push(o);});BT.absorb(l);let n=0;for(const o of l)if(o.geometry._gone)o.layers.disable(6);else n++;if(n)renderer.render(root,cam);}};}
 async function boot(data){
+  LOOKS.applyQuality(settings.gfx); // before anything is built: tents, camps and soft edges ask for the level as they are made
   const LS=window.__loading||{set(){return Promise.resolve();},finish(){return Promise.resolve();},fail(){}};
   BT.init({renderer,scene,fxUniforms,uni:FU.uni,low:settings.gfx==='low'});if(BT.multi())FU.bypass(true);/* gfx/batch.js draws the loose parts in one call each frame: merging props as well only costs memory and hitches */VFX.init({root:BT.root,camera,glowMap,fxUniforms,height:()=>renderer.domElement.height});if(FIRE)FIRE.start({root:BT.root});
   WALK.init({scene,camera,sun,cull:CULL,changes:()=>umwN,umw(c){if(c.updateMatrixWorld!==_nativeUMW)c.updateMatrixWorld(false);else fastUMW(c,false);},umwAll:()=>fastUMW(scene,false),mover:o=>o.userData&&o.userData.char?2:vehicles.some(v=>v.g===o)?1:0});
@@ -5546,7 +5547,6 @@ async function boot(data){
   try{await absorbCity(f=>LS.set(.83+.03*f));}catch(e){console.warn('batches',e);}
   try{await IN.prewarm(Object.assign(inCtx(),{warm:warmCard}),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
   try{await BC.prebuild(primeRenderer(),f=>LS.set(.99,'Raising the far city'));}catch(e){console.warn('far city',e);}BT.loaded(); // the city's tiles go to the graphics card now, not mid-ride (bigcity.js)
-  LOOKS.applyQuality(settings.gfx); // before anything is built: tents, camps and soft edges ask for the level as they are made
   initAudio();
   // browsers keep the sound off until you press something; the Windows app does not
   if(!introSeen())$('#loader').classList.add('gentle'); // first launch: whoever wants softer lights has not been asked yet

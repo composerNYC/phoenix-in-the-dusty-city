@@ -270,6 +270,7 @@ export function init(ctx) {
 }
 // before the first picture: take these shapes now, and let their JavaScript copies go
 export function absorb(list) { for (const o of list) { if (!o.isMesh || !o.geometry || o.geometry._gone) continue; const b = o._b || bind(o); if (b.no || b.e || b.many || o.material.transparent) continue; const once = own(o.geometry.attributes.position, 'onUploadCallback'); if (!once) continue; b.e = shapeOf(b.g, b.L.kind, b.L.flat, b.L.tex, o.material.alphaTest > 0 || flipped(o)); } }
+export function sendNow() { send(); }   // what absorb() has gathered goes to the card now
 export function low(v) { ATLAS.scale(v ? 2 : 1); }   // Low keeps its pictures at half size
 export function start() { ready = loading = true; }
 export function loaded() { loading = false; }   // the loading screen is about to go: from here on a little at a time
@@ -282,5 +283,4 @@ export function begin(scene) {
 export function reset() { for (const p of pages) for (const s in p.mesh) { p.mesh[s].main.n = 0; p.mesh[s].shade.n = 0; } }
 export function bypass(v) { off = v; }
 export const multi = () => !!gl && !!gl.getExtension('WEBGL_multi_draw');   // hundreds of things in one call: every Mac and every current browser
-export const stats = () => ({ pages: pages.length, shapes: S.geos, verts: S.verts, drawn: S.lastMain, shadows: S.lastShadow, pictures: ATLAS.stats() });
-export function sendNow() { send(); }   // what absorb() has gathered goes to the card now
+export const stats = () => ({ pages: pages.length, shapes: S.geos, verts: S.verts, rested: S.rested, drawn: S.lastMain, shadows: S.lastShadow, pictures: ATLAS.stats() });
