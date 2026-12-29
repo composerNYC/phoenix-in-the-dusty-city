@@ -149,7 +149,7 @@ varying vec2 vUvA, vQ; varying vec4 vS; varying vec2 vDn, vKy;   // vS: how thic
 #include <fog_pars_vertex>
 void main() {
   float p = fract( uT / uTurn + iA.x ), cyc = floor( uT / uTurn + iA.x ), a = fract( sin( ( iA.x * 91. + cyc ) * 12.9898 ) * 43758.5453 ) * 6.2832, up = ( 1. - pow( 1. - p, 1.45 ) ) * uAt.w * 17.;
-  float on = smoothstep( iA.y * .8, iA.y * .8 + .25, uPow ), s = uAt.w * mix( 1.5, 5.6, pow( p, .75 ) ) * iA.z;
+  float on = smoothstep( iA.y * .8, iA.y * .8 + .25, uPow ), s = uAt.w * mix( 2.0, 5.6, pow( p, .75 ) ) * iA.z;
   vec3 c = vec3( uAt.x + cos( a ) * uAt.w * ( .35 + p * .8 ), uAt.y + up, uAt.z + sin( a ) * uAt.w * ( .35 + p * .8 ) ); c.xz += uWind * ( up + up * up * .0042 );
   float r = iA.w + ( iA.x - .5 ) * p * 2.2, C = cos( r ), S = sin( r ); vec2 q = position.xy * s; vec4 mvPosition = viewMatrix * vec4( c, 1. ); mvPosition.xy += vec2( C * q.x - S * q.y, S * q.x + C * q.y ); gl_Position = projectionMatrix * mvPosition;
   vQ = position.xy * 2.; float id = floor( iA.x * 3.99 ); vUvA = ( uv + vec2( mod( id, 2. ), floor( id / 2. ) ) ) * .5;
