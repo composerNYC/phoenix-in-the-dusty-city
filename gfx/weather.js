@@ -46,7 +46,7 @@ const FFS = `uniform sampler2D uNoise; uniform float uT, uK; uniform vec3 uLit, 
 vec4 heaps( vec2 p ) { vec2 g = floor( p ), f = p - g; float top = 0., all = 0.; vec2 n = vec2( 0. );
   for ( int j = 1; j >= -1; j-- ) for ( int i = -1; i <= 1; i++ ) { vec2 o = vec2( float( i ), float( j ) ), q = g + o, r = fract( sin( vec2( dot( q, vec2( 127.1, 311.7 ) ), dot( q, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ), c = f - o - .5 - .20 * sin( r * 6.2832 + uT * .35 ); float R = .70 + .22 * r.x, H = 1. - dot( c, c ) / ( R * R ), s = smoothstep( .0, .16, H ); n = mix( n, c / R, s ); top = mix( top, max( H, 0. ), s ); all = max( all, H ); }   // row by row from the top down, so every lump covers the one behind it with a round edge
   return vec4( n, top, all ); }
-void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 5. ); vec4 A = heaps( p / 62. + vP.w * 7.3 ), B = heaps( p / 24. + A.xy * .35 + 3.1 ); float h = A.z * .68 + B.z * .34; vec2 n = A.xy * .78 + B.xy * .30;
+void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 5. ); vec4 A = heaps( p / 62. + vP.w * 7.3 ), B = heaps( p / 26. + vP.w * 3.9 + 3.1 ); float h = A.z * .68 + B.z * .34; vec2 n = A.xy * .78 + B.xy * .30;
   float edge = vP.z + ( .55 - A.w * .68 - B.w * .34 ) * .40, a = ( 1. - smoothstep( .80, .86, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
   float k = clamp( .56 + dot( n, uL ) * .34 + n.y * .30 + ( vP.z - .45 ) * .45, 0., 1. ); k = smoothstep( .08, .92, k );
   if ( a < .04 ) discard;   // it writes depth, so the low clouds stay behind it
