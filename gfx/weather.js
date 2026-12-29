@@ -43,12 +43,12 @@ const FFS = `uniform sampler2D uNoise; uniform float uT, uK; uniform vec3 uLit, 
 #include <common>
 #include <fog_pars_fragment>
 // heaps piled up like the clouds of a picture book: each is a round lump, the lower ones stand in front. -> which way it faces, how high it is
-vec3 heaps( vec2 p ) { vec2 g = floor( p ), f = p - g; float best = -9., top = 0.; vec2 n = vec2( 0. );
-  for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) { vec2 o = vec2( float( i ), float( j ) ), q = g + o, r = fract( sin( vec2( dot( q, vec2( 127.1, 311.7 ) ), dot( q, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ), c = f - o - .5 - .26 * sin( r * 6.2832 + uT * .35 ); float R = .74 + .26 * r.x, H = 1. - dot( c, c ) / ( R * R ), w = H - ( o.y + r.y * .4 ) * .22; if ( w > best ) { best = w; top = H; n = c / R; } }
+vec3 heaps( vec2 p ) { vec2 g = floor( p ), f = p - g; float top = 0.; vec2 n = vec2( 0. );
+  for ( int j = 1; j >= -1; j-- ) for ( int i = -1; i <= 1; i++ ) { vec2 o = vec2( float( i ), float( j ) ), q = g + o, r = fract( sin( vec2( dot( q, vec2( 127.1, 311.7 ) ), dot( q, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ), c = f - o - .5 - .20 * sin( r * 6.2832 + uT * .35 ); float R = .70 + .22 * r.x, H = 1. - dot( c, c ) / ( R * R ), s = smoothstep( .0, .16, H ); n = mix( n, c / R, s ); top = mix( top, max( H, 0. ), s ); }   // row by row from the top down, so every lump covers the one behind it with a round edge
   return vec3( n, max( top, 0. ) ); }
-void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 5. ); vec3 A = heaps( p / 62. + vP.w * 7.3 ), B = heaps( p / 24. + A.xy * .35 + 3.1 ); float h = A.z * .68 + B.z * .34; vec2 n = A.xy * .72 + B.xy * .42;
+void main() { vec2 p = vec2( vP.x + vP.w * 91., vP.y * 1.05 - uT * 5. ); vec3 A = heaps( p / 62. + vP.w * 7.3 ), B = heaps( p / 24. + A.xy * .35 + 3.1 ); float h = A.z * .68 + B.z * .34; vec2 n = A.xy * .78 + B.xy * .30;
   float edge = vP.z + ( .55 - h ) * .34, a = ( 1. - smoothstep( .80, .86, edge ) ) * ( 1. - smoothstep( .72, 1., abs( vW.x ) ) );
-  float k = clamp( .50 + dot( n, uL ) * .52 + ( vP.z - .45 ) * .55, 0., 1. ); k = smoothstep( .10, .90, k );
+  float k = clamp( .56 + dot( n, uL ) * .34 + n.y * .30 + ( vP.z - .45 ) * .45, 0., 1. ); k = smoothstep( .08, .92, k );
   if ( a < .04 ) discard;   // it writes depth, so the low clouds stay behind it
   vec3 c = mix( uMid, uLit, k ); float foot = 1. - smoothstep( .02, .50, vP.z + ( h - .55 ) * .16 ); c = mix( c, uDark, foot * .72 );   // the dark band underneath
   c = mix( c, uMid, ( 1. - smoothstep( .0, .045, vP.z ) ) * .5 ); gl_FragColor = vec4( c, 1. );
@@ -89,7 +89,8 @@ void main() { float t = uv.y, a = uv.x * 6.28318, in_ = position.z, r = mix( .55
 const DFS = `uniform sampler2D uNoise; uniform float uT, uOp; uniform vec3 uLit, uDark; uniform float uSide; varying vec3 vP; varying float vK;
 #include <common>
 #include <fog_pars_fragment>
-void main() { float spin = uT * ( .75 - .35 * vP.y ); vec2 p = vec2( vP.x * .25 * 1. - spin * .25, vP.y * .42 - uT * .07 + vP.x * .25 ); p.x = fract( vP.x - spin ) ; float s = abs( p.x * 2. - 1. );
+void main() { float spin = uT * .62 - vP.y * ( 1.1 + .25 * sin( uT * .4 ) );   // a fixed twist. (A top that turns slower than the foot winds up for ever: after some minutes it was all thin stripes)
+  vec2 p = vec2( vP.x * .25 * 1. - spin * .25, vP.y * .42 - uT * .07 + vP.x * .25 ); p.x = fract( vP.x - spin ) ; float s = abs( p.x * 2. - 1. );
   float n = texture2D( uNoise, vec2( s * .16, vP.y * .50 - uT * .09 + s * .10 ) ).r * .65 + texture2D( uNoise, vec2( s * .30 + .4, vP.y * 1.1 - uT * .16 ) ).g * .35;
   float a = smoothstep( .30 + vP.y * .16, .62 + vP.y * .12, n ) * vK * uOp; if ( a < .005 ) discard; float k = smoothstep( -.35, .55, vP.z * uSide + ( n - .5 ) * 1.6 );
   gl_FragColor = vec4( mix( uDark, uLit, k ), 1. );
