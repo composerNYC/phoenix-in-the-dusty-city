@@ -183,7 +183,8 @@ function matFor(m, coarse) {
 // far (coarse stand-ins only): how near one is ever looked at, in metres. Parts that would be less than a pixel or two there are left
 // out, as the renderer leaves them out one by one, and the rest is thinned to what can be seen from there (gfx/thin.js)
 const OLD_LOOK = /[?&]look=old/.test(location.search);
-function* flattening(group, coarse, keep, far) {
+// far2: a second, coarser copy (p.g2) for beyond that distance
+function* flattening(group, coarse, keep, far, far2) {
   const by = new Map(), list = [];
   if (Array.isArray(group)) for (const o of group) list.push([o, o.matrixWorld]); else { group.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(); group.traverseVisible(o => { if (o.isMesh) list.push([o, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)]); }); }
   for (const [o, rel] of list) {
@@ -215,8 +216,9 @@ function* flattening(group, coarse, keep, far) {
   for (const b of by.values()) {
     let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(cat(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(cat(b.nor), 3));
     if (b.map) g.setAttribute('uv', new THREE.BufferAttribute(cat(b.uv), 2)); if (b.u) g.setAttribute('color', new THREE.BufferAttribute(cat(b.col), 3));
-    if (far && !OLD_LOOK && !b.map && b.n > 60) { b.pos = b.nor = b.col = null; g = yield* thinning(g, far / 1300); }
-    out.push({ m: b.m, g, neon: X.neonMats.includes(b.m), glow: !!(b.m.userData && b.m.userData.glow), tris: b.n / 3 });
+    let g2 = null; if (far && !OLD_LOOK && !b.map && b.n > 60) { b.pos = b.nor = b.col = null; const full = g; g = yield* thinning(full, far / 1300); if (far2 > far * 1.5) { g2 = yield* thinning(full, far2 / 1300); if (g2.index.count > g.index.count * .8) g2 = null; } }
+    else if (far2 && !OLD_LOOK && b.map && b.n > 600) { g2 = yield* thinning(g, far2 / 1300); if (g2.index.count > b.n * .8) g2 = null; }   // painted parts keep every corner near by, not out there
+    out.push({ m: b.m, g, g2, neon: X.neonMats.includes(b.m), glow: !!(b.m.userData && b.m.userData.glow), tris: b.n / 3 });
   }
   return out;
 }
@@ -569,12 +571,13 @@ export async function prebuild(renderer, tick) {
   prep.total = Math.round(performance.now() - T0);
 }
 // A stand-in is made a slice at a time (STAND_MS a frame); the full model stays until it is ready.
-let job = null; const STAND_MS = 1.2;
+let job = null; const STAND_MS = 1.2, FAR2 = 320;   // FAR2: past it a stand-in is drawn from its second, coarser copy; what that leaves out is less than a pixel there
 function standInStep() {
   const e = job.e, t0 = performance.now(); let r;
   if (!e.g.parent) { job = null; return; }
   while (!(r = job.it.next()).done) if (r.value === 'tex' || performance.now() - t0 > STAND_MS) return;
-  e.px = new THREE.Group(); for (const p of r.value) { p.g.computeBoundingSphere(); drop(p.g); const o = new THREE.Mesh(p.g, p.m); o.matrixAutoUpdate = false; e.px.add(o); }
+  e.px = new THREE.Group(); e.two = null; e.isFar = false; const put = (g, m) => { g.computeBoundingSphere(); drop(g); const o = new THREE.Mesh(g, m); o.matrixAutoUpdate = false; e.px.add(o); return o; };
+  for (const p of r.value) { const o = put(p.g, p.m); if (p.g2) { const q = put(p.g2, p.m); q.visible = false; (e.two || (e.two = [])).push([o, q]); } }
   job = null;
 }
 function farPass() {
@@ -584,9 +587,10 @@ function farPass() {
     const e = groups[gi = (gi + 1) % groups.length], g = e.g; if (!g.parent) continue;
     if (!g.visible) { if (!e.v && !e.rest) { if (!e.off) e.off = performance.now(); else if (performance.now() - e.off > 60000) { e.rest = true; e.n = 0; BT.rest(g); } } continue; } e.off = 0;
     const d = Math.hypot(g.position.x - cp.x, g.position.y - cp.y, g.position.z - cp.z), edge = e.st ? -8 : 8;   // 16 m of slack, so nothing flickers at the limit
-    const w = e.v && e.v.driven ? 0 : d > e.hide * V + edge ? 2 : d > e.near + edge && !e.bike ? 1 : 0; if (w === e.st) { if (w && !e.v && !e.rest && performance.now() - e.t > 60000) { e.rest = true; e.n = 0; BT.rest(g); } if (!w) e.rest = false; continue; }   // a minute out of sight: its shapes leave the graphics card (batch.js)
+    const w = e.v && e.v.driven ? 0 : d > e.hide * V + edge ? 2 : d > e.near + edge && !e.bike ? 1 : 0; if (e.two && w === 1) { const far = d > FAR2 + (e.isFar ? -8 : 8); if (far !== e.isFar) { e.isFar = far; for (const [a, b] of e.two) { a.visible = !far; b.visible = far; } } }
+    if (w === e.st) { if (w && !e.v && !e.rest && performance.now() - e.t > 60000) { e.rest = true; e.n = 0; BT.rest(g); } if (!w) e.rest = false; continue; }   // a minute out of sight: its shapes leave the graphics card (batch.js)
     if (!e.list) { e.list = []; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o._fused) e.list.push(o); }); }
-    if (w === 1 && !e.px) { if (!job) job = { e, it: flattening(g, 2, !e.v, e.near - e.r) }; continue; }
+    if (w === 1 && !e.px) { if (!job) job = { e, it: flattening(g, 2, !e.v, e.near - e.r, FAR2) }; continue; }
     if (!w && e.rest && d > e.near * .55 && !BT.fetch(g) && ++e.n < 200) continue;   // coming back: the stand-in stays until they are there again
     e.st = w; e.rest = false; e.t = performance.now(); g._far = w > 0; for (const o of e.list) o.layers.set(w ? 1 : 0); if (e.px) { if (w === 1) g.add(e.px); else g.remove(e.px); }
   }
