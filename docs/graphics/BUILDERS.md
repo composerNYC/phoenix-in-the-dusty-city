@@ -42,3 +42,5 @@ Read `docs/graphics/PLAN.md` sections 2, 4 (rules + your items), 5, 6.2 and appe
 - **Models leave the graphics card** when nobody has seen them for a minute (`BT.rest(root)`) and come back a millisecond a frame while their stand-in is still up (`BT.fetch(root)` is true when all is there). A model with a stand-in in `bigcity.js` or an art car gets this for free.
 - **A closed room** says where its front is: `room.front = [half width, half depth, height, half width of the opening, its height]`. Then nothing is drawn that the walls hide (`ROOM` in `game.js`). Only for rooms with solid walls, a roof and one opening in the +z wall.
 - **Matrices.** A mesh that `compactProp` made has `matrixAutoUpdate = false`: move its group, not the mesh. A rider on an art car (`makeRider`) is carried as one piece until `model._pose = true` says the pose is new.
+
+- `test/gfx/names.sh` finds names that are used but never defined, which `check.sh` cannot see. Run it after every merge.
