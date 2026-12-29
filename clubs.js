@@ -89,7 +89,7 @@ export function build(ctx) {
   DEFS.concat(X.extra || []).forEach((d, i) => X.withRng(5150 + i * 77, () => {   // extra: the clubs of the Giant City, with their own pos and rot
     const pos = d.pos || X.clockPos(d.hour, 467), rot = d.pos ? d.rot : Math.atan2(-pos.x, -pos.z);
     const c = Object.assign({}, d, { club: true, far: !!d.pos && !d.near, pos, rot, c: Math.cos(rot), s: Math.sin(rot), hours: [0, 24], on: true, dancers: [], regulars: [], build: 0, flash: 0 });
-    c.room = { owner: c, club: true, name: c.name, x: pos.x, z: pos.z, c: c.c, s: c.s, R: 19, wallH: H, peak: H,
+    c.room = { owner: c, club: true, front: [HW, HD, H, DOOR, DOOR_H], name: c.name, x: pos.x, z: pos.z, c: c.c, s: c.s, R: 19, wallH: H, peak: H,
       inside: (lx, lz, m) => Math.abs(lx) < HW - m && Math.abs(lz) < HD - m, roofAt: () => H - .1 };
     shell(c); hero(c); furnish(c); show(c); people(c);
     c.drop = k => { c.want = (window.__reduceFlash === true ? .25 : 1) * (.35 + .45 * k); confetti(c, k); };   // the drop swells in over a quarter of a second

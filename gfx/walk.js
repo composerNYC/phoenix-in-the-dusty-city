@@ -13,7 +13,8 @@ let X = null, base = 0, tail = null, frame = 0, off = false, fresh = false, kids
 // the thing whose parts are being updated right now: game.js fastUMW() sets `out` when a part has moved out of its sphere
 export const cur = { root: null, x: 0, y: 0, z: 0, r2: 0, out: false };
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), _d = new THREE.Vector3(), _t = new THREE.Vector3();
-// ctx: { scene, camera, sun, umw(o): update a subtree's matrices, changes(): how many matrices have changed so far, cull: {px, sh}, mover(o): 2 a person, 1 a vehicle, 0 neither }
+// room: { on, hides(x, y, z, r), off(thing, x, y, z, r) }: Phoenix is indoors, and walls stand in front of this sphere (game.js, ROOM)
+// ctx: { scene, camera, sun, room, umw(o): update a subtree's matrices, changes(): how many matrices have changed so far, cull: {px, sh}, mover(o): 2 a person, 1 a vehicle, 0 neither }
 export function init(ctx) {
   X = ctx; const P = THREE.Object3D.prototype;
   // the scene's own list, also while the short one is in its place: a thing added or taken away during a draw must not get lost with it
@@ -70,7 +71,7 @@ function measure(c, w) {
 }
 // once per frame, before drawing: matrices, and the two lists
 export function step() {
-  frame++; kids = X.scene.children; if (off) { X.umwAll(); fresh = false; return; }
+  frame++; const RM = X.room; kids = X.scene.children; if (off) { X.umwAll(); fresh = false; return; }
   const cam = X.camera, cp = cam.position, PX = X.cull.px, SH = X.cull.sh; cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const pl = _f.planes;
   const tp = X.sun.target.position; _d.copy(X.sun.position).sub(tp).normalize(); const box = X.sun.shadow.camera.right * 1.45 + 3;
   let nm = 0, ns = 0, nv = 0, nf = 0, room = 24, parts = 1500; const n = kids.length;   // measuring is spread out: at most 24 things a frame
@@ -89,12 +90,12 @@ export function step() {
     if (w.r < 0 || w.keep) {
       const e = c.matrixWorld.elements, ex = cp.x - e[12], ey = cp.y - e[13], ez = cp.z - e[14], d = Math.sqrt(ex * ex + ey * ey + ez * ez);
       if (w.keep && w.no <= frame && parts > 0 && c.children.length && (!w.leaf || stale(w.leaf, w, i, ex, ey, ez))) parts -= leaves(c, w, d, e[12], e[13], e[14]);
-      if (w.keep && w.leaf) { nm = spill(w.leaf.always, main, nm, false); const R = w.reach * 1.2; let on = true, all = true; for (let k = 0; k < 6; k++) { const p = pl[k], q = p.normal, a = q.x * e[12] + q.y * e[13] + q.z * e[14] + p.constant; if (a < -R) { on = false; break; } if (a < R) all = false; } if (on) { nm = spill(w.leaf.main, main, nm, false); if (all) nf = spill(w.leaf.fast, fast, nf, false); else nm = spill(w.leaf.fast, main, nm, false); } ns = spill(w.leaf.shade, shade, ns, true); } else main[nm++] = shade[ns++] = c;
+      if (w.keep && w.leaf) { nm = spill(w.leaf.always, main, nm, false); const R = w.reach * 1.2; let on = true, all = true; for (let k = 0; k < 6; k++) { const p = pl[k], q = p.normal, a = q.x * e[12] + q.y * e[13] + q.z * e[14] + p.constant; if (a < -R) { on = false; break; } if (a < R) all = false; } if (on && RM.on && RM.hides(e[12], e[13], e[14], R)) on = false; if (on) { nm = spill(w.leaf.main, main, nm, false); if (all) nf = spill(w.leaf.fast, fast, nf, false); else nm = spill(w.leaf.fast, main, nm, false); } ns = spill(w.leaf.shade, shade, ns, true); } else main[nm++] = shade[ns++] = c;
       if (w.keep && look) { if (w.still > 12) w.next = frame + 2 + (i & 1); else if (d - w.reach > 70) w.next = frame + (d - w.reach > 180 ? 4 : 2); } continue;
     }
     const r = w.r, dx = x - cp.x, dy = y - cp.y, dz = z - cp.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), near = d - r;
     if (w.no <= frame && parts > 0 && c.children.length && (w.leaf ? stale(w.leaf, w, i, -dx, -dy, -dz) : r >= d * PX)) parts -= leaves(c, w, d, x, y, z); const F = w.leaf;
-    let on = r >= d * PX, all = true; if (on) for (let k = 0; k < 6; k++) { const p = pl[k], q = p.normal, a = q.x * x + q.y * y + q.z * z + p.constant; if (a < -r) { on = false; break; } if (a < r) all = false; } if (on) { if (F) { nm = spill(F.main, main, nm, false); if (all) nf = spill(F.fast, fast, nf, false); else nm = spill(F.fast, main, nm, false); if (F.always.length) nm = spill(F.always, main, nm, false); } else if (plain(c)) fast[nf++] = c; else main[nm++] = c; if (!look && !w.on && (w.mover || w.dyn)) { nv++; X.umw(c); w.next = frame + 1; } } w.on = on;   // just came into view: its parts are up to two frames old
+    let on = r >= d * PX, all = true; if (on) for (let k = 0; k < 6; k++) { const p = pl[k], q = p.normal, a = q.x * x + q.y * y + q.z * z + p.constant; if (a < -r) { on = false; break; } if (a < r) all = false; } if (on && RM.on && RM.off(c, x, y, z, r)) on = false; if (on) { if (F) { nm = spill(F.main, main, nm, false); if (all) nf = spill(F.fast, fast, nf, false); else nm = spill(F.fast, main, nm, false); if (F.always.length) nm = spill(F.always, main, nm, false); } else if (plain(c)) fast[nf++] = c; else main[nm++] = c; if (!look && !w.on && (w.mover || w.dyn)) { nv++; X.umw(c); w.next = frame + 1; } } w.on = on;   // just came into view: its parts are up to two frames old
     if (r >= d * SH) { const a = x - tp.x, b = y - tp.y, e = z - tp.z, h = a * _d.x + b * _d.y + e * _d.z; if (Math.sqrt(Math.max(0, a * a + b * b + e * e - h * h)) < box + r) { if (F) ns = spill(F.shade, shade, ns, true); else shade[ns++] = c; } }
     if (look && (near > 25 || r > 20 && !w.mover && !w.dyn)) { if (w.mover || w.dyn) { if (!on || w.quiet > 12) w.next = frame + (!on && near > 90 ? 6 : 3); else if (w.mover === 2 ? near > 45 : near > (w.mover ? 120 : 70)) w.next = frame + (!w.mover && near > 180 ? 3 : 2); } else if (w.still > 12) w.next = frame + (near > 150 ? 6 : 3) * (w.still > 60 && near > 40 ? 2 : 1) + (i & 1); }
   }

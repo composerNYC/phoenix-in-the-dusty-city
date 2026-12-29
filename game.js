@@ -52,6 +52,8 @@ import * as SKYW from './gfx/weather.js?v=2';
 import * as HUD from './gfx/hud.js?v=4';
 import * as MENU from './gfx/menu.js?v=4';
 import * as CROWD from './gfx/crowd.js?v=3';
+import * as CTX from './gfx/context.js?v=1';
+import * as SHARE from './gfx/share.js?v=1';
 const OLD_PEOPLE=!/[?&]people=new\b/.test(location.search); // the owner's choice (12-27): everyone is the short figure with the big head, Phoenix too; ?people=new shows the tall ones
 let PEOPLE=null,PHX=null; // gfx/people.js and gfx/phoenix.js: the tall people. Loaded (loadAssets) only when they are asked for; without them nothing of theirs runs
 installFX();
@@ -121,6 +123,8 @@ HTMLCanvasElement.prototype.getContext=function(t,o){return canvasCtx.call(this,
 const canvas=$('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+// the graphics card can drop everything it holds: save, say so, load again (gfx/context.js)
+CTX.init({renderer,canvas,save:()=>saveGame(),quiet(){if(document.pointerLockElement)document.exitPointerLock();if(audio.ctx)audio.ctx.suspend();},lighter(){const L=['low','medium','high','ultra'],i=L.indexOf(settings.gfx);return i<1?null:()=>{settings.gfx=L[i-1];saveSettings();};}});
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=LOOKS.OLD?THREE.ACESFilmicToneMapping:THREE.NeutralToneMapping; // the painted look: a colour from the script arrives on screen as it was chosen
@@ -197,7 +201,7 @@ function sunMap(L){const s=L&&L.shadow;if(LOOKS.OLD||!s)return;
   if(!s.map){const w=Math.min(renderer.capabilities.maxTextureSize,s.mapSize.x),d=new THREE.DepthTexture(w,w,THREE.UnsignedIntType);d.compareFunction=THREE.LessEqualCompare;d.minFilter=d.magFilter=THREE.LinearFilter;
     s.map=new THREE.WebGLRenderTarget(w,w,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:d});s.map.texture.name=L.name+'.shadowMap';s.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;}   // drawn now, even in a frame that would have skipped its shadows: until then there is no picture on the card to read
   FX.fxShMap.value=s.map.depthTexture;}
-{const sm=renderer.shadowMap,r0=sm.render.bind(sm);sm.render=function(a,b,c){sunMap(a[0]);CULL.shadow=true;if(b===scene){if(FARSH.pending&&FARSH.light)WALK.restore();else if(CULL.main)WALK.use('shade',c);}try{
+{const sm=renderer.shadowMap,r1=sm.render.bind(sm),r0=(a,b,c)=>CTX.watch(()=>r1(a,b,c));sm.render=function(a,b,c){sunMap(a[0]);CULL.shadow=true;if(b===scene){if(FARSH.pending&&FARSH.light)WALK.restore();else if(CULL.main)WALK.use('shade',c);}try{
   if(FARSH.pending&&b===scene&&FARSH.light){FARSH.pending=false;const L=FARSH.light;r0(a.concat([L]),b,c);if(L.shadow.map){const U=FARSH.U;U.uFarSh.value=L.shadow.map.texture;U.uFarM.value.copy(L.shadow.matrix);U.uFarTx.value=1/L.shadow.mapSize.x;}}
   else r0(a,b,c);}finally{CULL.shadow=false;if(b===scene)WALK.restore();}};
   THREE.Frustum.prototype.intersectsObject=function(o){if(o._fuse&&o._fuse.on)return false; // its fused copy is showing (fuse.js)
@@ -209,7 +213,36 @@ function sunMap(L){const s=L&&L.shadow;if(LOOKS.OLD||!s)return;
     const r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
     if(o.isMesh&&o.parent){const p=camera.position,dx=x-p.x,dy=y-p.y,dz=z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(CULL.shadow?r<CULL.shMin||r<d*CULL.sh||d>30&&(o.isSkinnedMesh||o.parent.isBone):r<d*CULL.px)return false;} // people farther than 30 m have only their soft blob shadow
     const pl=this.planes;for(let i=0;i<6;i++){const n=pl[i].normal;if(n.x*x+n.y*y+n.z*z+pl[i].constant<-r)return false;}
+    if(ROOM.on&&CULL.main&&!CULL.shadow&&ROOM.off(o,x,y,z,r))return false;
     return CULL.main&&o.isMesh?BT.push(o,CULL.shadow):true;};}
+
+// Inside a shop or a club (solid walls and a roof) only what stands in the room, or shows through its front, is worth drawing: the whole
+// city used to be drawn behind the walls. The room says where its opening is (room.front: half width, half depth, height of the room, half width and
+// height of the opening in the +z wall). Everything is asked with its sphere: is it off the pyramid from the camera through the opening?
+// (a big still piece of the city with its box: its sphere would reach round every corner).
+// The Stone Stadium is the other way round: open to the sky, with a solid 8.6 m back wall on each side (stadium.js). From inside the bowl
+// a thing is hidden when all of it is in the shadow of one of them, as if the camera were a lamp. The corners are open, and everything
+// that looks over the wall stays.
+const BOWL={T:[],w:[[-30.8,33,30.8,33],[-30.8,-33,30.8,-33],[46,-16.8,46,16.8],[-46,-16.8,-46,16.8]],h:8.5,
+  look(p){const T=this.T;T.length=0;if(p.y>7||p.y<0)return false;const q=stadLocal(p.x,p.z);if(Math.abs(q.x)>45||Math.abs(q.z)>32)return false;
+    for(const w of this.w){const A=stadWorld(w[0],w[1]),B=stadWorld(w[2],w[3]),ax=A.x-p.x,az=A.z-p.z,bx=B.x-p.x,bz=B.z-p.z,tx=bx-ax,tz=bz-az,up=this.h-p.y,N=[];
+      const add=(x,y,z,c,k)=>{const l=Math.hypot(x,y,z)*k;N.push(x/l,y/l,z/l,c/l);};   // a point is on the hidden side when n.d-c>=0, d measured from the camera
+      {const k=-tz*ax+tx*az;add(-tz,0,tx,k,Math.sign(k));}{const k=-az*bx+ax*bz;add(-az,0,ax,0,Math.sign(k));add(-bz,0,bx,0,-Math.sign(k));}
+      {const x=-up*tz,y=tz*ax-tx*az,z=up*tx;add(x,y,z,0,y>0?-1:1);}   // through the top edge, pointing down
+      T.push(N);}
+    return true;},
+  hides(p,x,y,z,r){const dx=x-p.x,dy=y-p.y,dz=z-p.z;r+=.3;for(const N of this.T){let k=0;while(k<16&&N[k]*dx+N[k+1]*dy+N[k+2]*dz-N[k+3]>=r)k+=4;if(k===16)return true;}return false;},
+  boxHides(p,x0,x1,y0,y1,z0,z1){for(const N of this.T){let k=0;while(k<16&&N[k]*((N[k]>0?x0:x1)-p.x)+N[k+1]*((N[k+1]>0?y0:y1)-p.y)+N[k+2]*((N[k+2]>0?z0:z1)-p.z)-N[k+3]>=.3)k+=4;if(k===16)return true;}return false;}};
+const ROOM={on:false,bowl:false,T:null,F:null,N:[[0,0,1],[0,0,0],[0,0,0],[0,0,0]],x:0,y:0,z:0,front:0,
+  look(){this.on=this.bowl=false;if(LOOKS.OLD)return;const T=TENTS.cur,F=T&&T.front,p=camera.position;if(!F){this.on=this.bowl=BOWL.look(p);return;}const q=tentLocal(T,p.x,p.z),a=F[1]-q.z,N=this.N;if(Math.abs(q.x)>F[0]||q.z<-F[1]||a<.6||p.y>F[2]||p.y<0)return;
+    this.on=true;this.T=T;this.F=F;this.x=p.x;this.y=p.y;this.z=p.z;this.front=a;
+    const set=(n,x,y,z)=>{const l=Math.hypot(x,y,z);x/=l;z/=l;n[0]=x*T.c+z*T.s;n[1]=y/l;n[2]=z*T.c-x*T.s;};   // from the room's own directions to the world's
+    set(N[0],0,0,1);set(N[1],a,0,q.x+F[3]);set(N[2],-a,0,F[3]-q.x);set(N[3],0,-a,F[4]-p.y);},
+  hides(x,y,z,r){if(this.bowl)return BOWL.hides(camera.position,x,y,z,r);const T=this.T,F=this.F,N=this.N,ex=x-T.x,ez=z-T.z;r+=.5;if(Math.abs(ex*T.c-ez*T.s)<F[0]+r&&Math.abs(ex*T.s+ez*T.c)<F[1]+r&&y<F[2]+r)return false;   // it is in the room, or part of its walls
+    const dx=x-this.x,dy=y-this.y,dz=z-this.z;for(let i=0;i<4;i++){const n=N[i];if(n[0]*dx+n[1]*dy+n[2]*dz-(i?0:this.front)<-r)return true;}return false;},
+  off(o,x,y,z,r){const b=r>12&&o.isMesh&&o.geometry.boundingBox,e=o.matrixWorld.elements;return b&&e[0]===1&&e[5]===1&&e[10]===1?this.boxHides(b,e[12],e[13],e[14]):this.hides(x,y,z,r);},
+  boxHides(b,ox,oy,oz){const T=this.T,F=this.F,N=this.N,lo=b.min,hi=b.max,x0=lo.x+ox,x1=hi.x+ox,z0=lo.z+oz,z1=hi.z+oz;if(this.bowl)return BOWL.boxHides(camera.position,x0,x1,lo.y+oy,hi.y+oy,z0,z1);const gx=T.x-Math.max(x0,Math.min(x1,T.x)),gz=T.z-Math.max(z0,Math.min(z1,T.z)),R=Math.hypot(F[0],F[1])+1;if(gx*gx+gz*gz<R*R)return false;
+    for(let i=0;i<4;i++){const n=N[i];if(n[0]*((n[0]>0?x1:x0)-this.x)+n[1]*((n[1]>0?hi.y:lo.y)+oy-this.y)+n[2]*((n[2]>0?z1:z0)-this.z)-(i?0:this.front)<-.5)return true;}return false;}};
 
 // ================= materials =================
 const matCache={};
@@ -370,9 +403,23 @@ function fastUMW(o,force){
     const W=WALK.cur;if(W.root){const e=o.matrixWorld.elements;if(o===W.root){W.x=e[12];W.y=e[13];W.z=e[14];}else if((e[12]-W.x)**2+(e[13]-W.y)**2+(e[14]-W.z)**2>W.r2)W.out=true;}}
   const ch=o.children;
   for(let i=0,n=ch.length;i<n;i++){const c=ch[i];
-    if(!c.visible){if(force)c.matrixWorldNeedsUpdate=true;continue;}
+    if(!c.visible||c._hollow&&!c.children.length){if(force)c.matrixWorldNeedsUpdate=true;continue;}   // hollow: compactProp took everything out of it, so it carries nothing
+    if(c._ride&&riding(c,force))continue;
     if(c.matrixWorldAutoUpdate===true||force===true){if(c.updateMatrixWorld!==_nativeUMW)c.updateMatrixWorld(force);else fastUMW(c,force);}}
 }
+// The crew of an art car: 32 bones each, and all of them move when the car does, though the pose changes only when their animation
+// takes a step (updateArtCars says so with _pose). In between, a rider is carried along as one piece: each part that is drawn keeps
+// its place in the body, and the skin stays as it was sent (a skin is stored relative to where the body was when the pose was made).
+function riding(m,force){
+  if(m._pose){m._pose=false;m.matrixWorldNeedsUpdate=true;fastUMW(m,true);_rideM.copy(m.matrixWorld).invert();for(const [o,rel] of m._ride)rel.multiplyMatrices(_rideM,o.matrixWorld);m._skin=true;return true;}
+  if(force||m.matrixWorldNeedsUpdate){m.matrixWorld.multiplyMatrices(m.parent.matrixWorld,m.matrix);m.matrixWorldNeedsUpdate=false;for(const [o,rel] of m._ride)o.matrixWorld.multiplyMatrices(m.matrixWorld,rel);umwN++;}
+  return true;
+}
+const _rideM=new THREE.Matrix4();
+function makeRider(p){const m=p.model,L=[];m._pose=true;
+  m.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints||o.isLine)L.push([o,new THREE.Matrix4()]);
+    if(o.isSkinnedMesh&&!o.skeleton._rider){const k=o.skeleton,up=k.update;k._rider=true;k.update=function(){if(m._skin===false&&this.boneTexture)return;up.call(this);m._skin=m._skins>1;};}});
+  m._skins=new Set(L.filter(q=>q[0].isSkinnedMesh).map(q=>q[0].skeleton)).size;m._ride=L;m.updateMatrixWorld=function(f){m._pose=true;_nativeUMW.call(this,f);};}   // somebody works out the whole car (a stand-in is made of it): start over from the pose
 scene.matrixWorldAutoUpdate=false;
 // distance culling for baked tiles, a slice of the list per frame
 let bakeCursor=0;
@@ -1199,8 +1246,8 @@ function spotBad(x,z,r){
   _sp.set(x,0,z);collide(_sp,r);return Math.hypot(_sp.x-x,_sp.z-z)>.5;
 }
 function freeSpot(x,z,r){if(!spotBad(x,z,r))return[x,z];for(let t=0;t<48;t++){const a=Math.random()*TAU,d=2+t*.5,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;if(!spotBad(nx,nz,r))return[nx,nz];}return[x,z];}
-function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%RADIO_N,nextPoof:R(4,12),modUpdate:a.update||null,lod};
-  for(const d of a.dancers){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
+function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;z=q.z;}let a=buildArtCar(type);try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',type,e);}let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',type,e);}SHARE.share(a.g);a.g.position.set(x,0,z);scene.add(a.g);const v={kind:'art',name:ART_NAMES[type],g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat,deck:a.deck,crew:[],target:null,wait:0,spot:a.spot,poofers:a.poofers,anims:a.anims,lasers:a.lasers,station:artCars.length%RADIO_N,nextPoof:R(4,12),modUpdate:a.update||null,lod};
+  for(const d of a.dancers){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);if(!LOOKS.OLD)makeRider(p);}
   vehicles.push(v);artCars.push(v);return v;}
 function buildRangerTruck(){
   const g=carModel('truck',{color:0xf4f0e6,seed:3});if(!g.userData.paint)
@@ -2925,7 +2972,8 @@ function buildDali(){
     const shim={g:b.g,update:b.update?(dt,t,ctx)=>{for(const pp of spots)b.update(dt,t,{night:ctx.night,speed:ctx.speed,playerPos:pp});if(b.setRinging){b.setRinging(true);b.update(dt,t,{night:1,speed:0,playerPos:gp});b.setRinging(false);}}:null};
     compactProp(shim,keep);
     if(b.update){const snapT=performance.now()*.001;b.update(0,snapT,dreamCtx(0));}
-  }catch(e){console.warn('dali compact',e);}}
+  }catch(e){console.warn('dali compact',e);}
+    SHARE.share(b.g);}
 }
 function dreamCtx(speed){return {night,playerPos:P.pos,speed};}
 const _dv=new THREE.Vector3();
@@ -3338,6 +3386,7 @@ function airUpdate(dt,inp){
 // ================= prop compaction: merge a prop's static meshes by material =================
 // Moving parts are found by running the prop's update a few times and seeing which nodes change.
 const _cm=new THREE.Matrix4();
+const still=o=>{o.matrixAutoUpdate=false;o.matrixWorldNeedsUpdate=true;return o;}; // a merged part sits exactly where its parent is, for good: only its place in the world is worked out (fastUMW), and only when the parent moves
 // anchors: nodes the game moves itself (an art car's anims); they stay, and their unmoving parts merge into them
 function compactProp(b,keep,anchors){
   const g=b.g;keep=keep||[];const kept=new Set(keep.filter(Boolean)),moving=new Set((anchors||[]).filter(Boolean));
@@ -3368,8 +3417,9 @@ function compactProp(b,keep,anchors){
     if(bk.victims.length<2&&bk.m===bk.victims[0].material)continue; // nothing to gain
     const mg=mergeGeometries(bk.geos,false);if(!mg)continue; // keep the originals if they can't be merged
     for(const o of bk.victims)o.parent.remove(o);
-    const mesh=new THREE.Mesh(mg,bk.m);mesh.castShadow=bk.cast;mesh.receiveShadow=true;bk.anc.add(mesh);
+    const mesh=still(new THREE.Mesh(mg,bk.m));mesh.castShadow=bk.cast;mesh.receiveShadow=true;bk.anc.add(mesh);SHARE.share(mesh); // forty of the same booth keep one shape
   }
+  g.traverse(o=>{if(o!==g&&!o.children.length&&(o.isGroup||o.type==='Object3D')&&!o.isLight)o._hollow=true;});
   return b;
 }
 // ================= air motes: sunlit dust drifting around the camera =================
@@ -4391,10 +4441,10 @@ function artCarFarLOD(a){
     else{mm=m;key='m'+m.uuid;if(m.vertexColors&&src.attributes.color)geo.setAttribute('color',src.attributes.color.clone());if(src.attributes.lit)geo.setAttribute('lit',src.attributes.lit.clone());if(src.attributes.uv)geo.setAttribute('uv',src.attributes.uv.clone());else geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));}
     if(!buckets.has(key))buckets.set(key,{mm,geos:[]});buckets.get(key).geos.push(geo);});
   const far=new THREE.Group();far.name='far';far.visible=false;
-  for(const b of buckets.values()){let mg=mergeGeometries(b.geos,false);if(!mg)continue;if(!LOOKS.OLD&&!b.mm.map&&!b.mm.emissiveMap)mg=thin(mg,.1);const mesh=new THREE.Mesh(mg,b.mm);mesh.castShadow=false;mesh.receiveShadow=true;far.add(mesh);}
+  for(const b of buckets.values()){let mg=mergeGeometries(b.geos,false);if(!mg)continue;if(!LOOKS.OLD&&!b.mm.map&&!b.mm.emissiveMap)mg=thin(mg,.1);const mesh=still(new THREE.Mesh(mg,b.mm));mesh.castShadow=false;mesh.receiveShadow=true;far.add(mesh);}
   g.add(far);
   // shadow stand-in: the far model, switched on only while the shadow map is drawn (see shadowProxies)
-  const sh=new THREE.Group();sh.name='shadowProxy';sh.visible=false;for(const m of far.children){const c=new THREE.Mesh(m.geometry,m.material);c.castShadow=true;c.receiveShadow=false;sh.add(c);}
+  const sh=new THREE.Group();sh.name='shadowProxy';sh.visible=false;for(const m of far.children){const c=still(new THREE.Mesh(m.geometry,m.material));c.castShadow=true;c.receiveShadow=false;sh.add(c);}
   near.traverse(o=>{if(o.isMesh)o.castShadow=false;});g.add(sh);shadowProxies.push(sh);
   return{near,far,sh};
 }
@@ -4402,9 +4452,10 @@ function addModuleArtCar(def,x,z){
   let a;try{a=def.build();}catch(e){console.warn('art car',def.type,e);return null;}
   try{a=compactProp(a,artCarKeep(a),artCarAnchors(a));}catch(e){console.warn('art car compact',def.type,e);}
   let lod=null;try{lod=artCarFarLOD(a);}catch(e){console.warn('art car far LOD',def.type,e);}
+  SHARE.share(a.g); // its twin has the same shapes: one copy of them
   a.g.position.set(x,0,z);scene.add(a.g);
   const v={kind:'art',name:def.name,g:a.g,pos:a.g.position,heading:R(0,TAU),speed:0,max:8,boostMax:30,acc:6,turn:1,r:5,seat:a.seat||[0,a.deck||2,3],deck:a.deck||2,crew:[],target:null,wait:0,spot:a.spot||null,poofers:a.poofers||null,anims:a.anims||[],lasers:a.lasers||null,station:artCars.length%RADIO_N,nextPoof:R(4,12),modUpdate:a.update||null,artist:def.artist,lod};
-  for(const d of (a.dancers||[])){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);}
+  for(const d of (a.dancers||[])){const p=makeCharacter({});p.g.position.set(d[0],d[1],d[2]);p.g.rotation.y=R(0,TAU);a.g.add(p.g);v.crew.push(p);if(!LOOKS.OLD)makeRider(p);}
   vehicles.push(v);artCars.push(v);return v;
 }
 function buildArtistCars(){
@@ -4893,12 +4944,16 @@ let artN=0,cinT=0,cinPos=null;
 function updateArtCars(dt0){
   const f=focusPos()||spawnPt;let turn=artN++;
   for(const v of artCars){
-    // cars more than 160 m away drive every second frame, with the time of both; crews more than 50 m away move every second frame
+    // cars more than 160 m away drive every second frame, with the time of both; crews more than 50 m away move every second frame, more than 100 m every third
     const dc=d2(v.pos,f),odd=turn++&1;let dt=dt0;if(dc>160&&!v.driven){if(odd){v._dt=(v._dt||0)+dt0;continue;}}if(v._dt){dt=Math.min(.1,dt+v._dt);v._dt=0;}const near=dc<160;v.g.visible=dc<VIEW*2.6||v.driven;
-    if(v.lod){const fr=dc>160&&!v.driven;if(v.lod.far.visible!==fr){v.lod.far.visible=fr;v.lod.near.visible=!fr;}}
+    if(v.lod){let fr=dc>160&&!v.driven;const L=v.lod;
+      // coming back, the simple model stays up until the graphics card has the full one; a minute after it left, the card may let the full one go
+      if(fr){if((L.away=(L.away||0)+dt)>60&&!L.rest){L.rest=true;BT.rest(L.near);}}else{L.away=0;L.rest=false;if(L.far.visible&&dc>60&&!v.driven&&!BT.fetch(L.near))fr=true;}
+      if(v.lod.far.visible!==fr){v.lod.far.visible=fr;v.lod.near.visible=!fr;}}
     if(v.lod)v.lod.sh.userData.want=dc<90||!!v.driven; // only nearby art cars cast shadows, from the simple model
     else{const sh=dc<75||!!v.driven;if(v._sh!==sh){v._sh=sh;v.g.traverse(o=>{if(o.isMesh)o.castShadow=sh;});}}
-    for(const c of v.crew){c.g.visible=dc<190;if(near){if(odd&&dc>50)c._dt=(c._dt||0)+dt;else{animPerson(c,night>.35||v.party?'dance':'idle',dt+(c._dt||0),0);c._dt=0;}}}
+    const w=v.g._w,away=dc>30&&w&&!w.keep&&w.r>=0&&!w.on; // the car is not in the picture: its crew holds still until it is
+    for(const c of v.crew){c.g.visible=dc<190;if(near){if(away||dc>50&&(dc>100?(turn+artN)%3:odd))c._dt=(c._dt||0)+dt;else{animPerson(c,night>.35||v.party?'dance':'idle',dt+(c._dt||0),0);c._dt=0;c.model._pose=true;}}}
     if(near){const t=performance.now()*.001;for(const a of v.anims){if(a.k==='spin')a.o.rotation.y+=dt*1.6;else if(a.k==='wag')a.o.rotation.y=Math.sin(t*3+v.pos.x)*.4;else if(a.k==='shell')a.o.rotation.x=Math.sin(t*1.2)*.08;else if(a.k==='wiggle'){a.o.rotation.x=a.bx+Math.sin(t*2.2+a.ph)*.18;a.o.rotation.z=a.bz+Math.cos(t*1.7+a.ph)*.18;}}}
     if(v.lasers)updateLasers(v.lasers,performance.now()*.001,near&&(night>.45||v.forceLasers>0)&&state.dust<.5);
     if(v.modUpdate&&near)v.modUpdate(dt,performance.now()*.001,{night,speed:Math.abs(v.speed)});
@@ -5423,6 +5478,7 @@ function askFps(){fpsMon.pending=false;settings.fpsAsked=true;saveSettings();
 let frameErrs=0;
 function frame(now){try{frameStep(now);}catch(e){console.error(e);if(++frameErrs<=3&&state.started)try{toast('Oops, something glitched. The game keeps going.');}catch(_){}requestAnimationFrame(frame);}}
 function frameStep(now){
+  if(CTX.lost()){last=now;requestAnimationFrame(frame);return;} // nothing moves while there is no picture
   if(now-last<1000/fpsCap()-3){requestAnimationFrame(frame);return;}
   const dt=Math.min(.05,(now-last)/1000);if(state.started)adapt(now-last);watchFps(now-last);last=now;
   if(state.started&&!state.paused&&CIN.big()){CIN.tick(dt);requestAnimationFrame(frame);return;}
@@ -5462,14 +5518,14 @@ function indoors(){const t=performance.now();homeIn+=((!LOOKS.OLD&&P.pos&&inHome
 // is exact; only the shadow of something that moves is a sixtieth of a second old. A jump to another place redraws at once.
 const SHD={x:1e9,z:0};
 function shadowTurn(){const m=renderer.shadowMap,p=P.pos,far=Math.abs(p.x-SHD.x)+Math.abs(p.z-SHD.z)>4;m.autoUpdate=MOON.away()||far||!sun.shadow.map||settings.gfx==='ultra'||FARSH.pending||(drawN&1)===1;if(m.autoUpdate){SHD.x=p.x;SHD.z=p.z;}}
-function draw(dt){WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,veil());if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:null});MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
+function draw(dt){if(CTX.lost())return;WALK.restore();BT.begin(scene);drawN++;shadowTurn();LOOKS.occlude(camera,P.pos,1.15,veil());if(MOON.away()){FX.fxDust.value.set(0,0);LOOKS.elsewhere();if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:null});MOON.draw(dt);return;} // on the way to the Moon, or on it: only the Moon's own scenes are drawn (and no playa dust there; envUpdate puts it back)
   if(!OLD_PEOPLE)PEOPLE.update(state.paused?0:dt,camera,{night,focus:P.pos||null});
   if(GD){drawTimed(dt);return;}
   // building fused props and far stand-ins a slice at a time: they take turns, so their costs never land in the same frame
-  FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();napTime();LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}
+  ROOM.look();FU.update(camera,drawN&1);WALK.step();updateBakedLOD(false);if(!(drawN&1))BC.lod();crowdCull();updateBlobs();napTime();LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());if(scene.environment)BC.warm(renderer,composer.renderTarget1);try{composer.render(dt);}finally{WALK.done();}}
 // ?gfxdebug: how long each piece of per-frame work takes (test/gfx/owners.js reads __gfxT)
 function drawTimed(dt){const T=window.__gfxT||(window.__gfxT={n:0}),m=(k,f)=>{const a=performance.now();f();T[k]=(T[k]||0)+performance.now()-a;};T.n++;
-  m('fuse',()=>FU.update(camera,drawN&1));m('matrices',()=>WALK.step());m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>{if(!(drawN&1))BC.lod();});m('crowdCull',crowdCull);m('blobs',()=>{updateBlobs();napTime();});m('lights',()=>{LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());});if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>{try{composer.render(dt);}finally{WALK.done();}});}
+  m('fuse',()=>FU.update(camera,drawN&1));m('matrices',()=>{ROOM.look();WALK.step();});m('bakedLOD',()=>updateBakedLOD(false));m('farCityLOD',()=>{if(!(drawN&1))BC.lod();});m('crowdCull',crowdCull);m('blobs',()=>{updateBlobs();napTime();});m('lights',()=>{LOOKS.inside(TENTS.light);shareLamps(P.pos,camera);CL.update(renderer,camera,indoors());});if(scene.environment)m('warm',()=>BC.warm(renderer,composer.renderTarget1));m('render',()=>{try{composer.render(dt);}finally{WALK.done();}});}
 // ================= the Moon (moon.js): the saucer at the Landing Site flies Phoenix there, a rocket flies Phoenix home =================
 let moonC=null,UFO_SITE=null;
 function moonCtx(){if(moonC)return moonC;
@@ -5513,13 +5569,28 @@ function playIntro(){MENU.end();$('#start').hidden=true;initAudio();IN.play(inCt
 $('#goIntro').addEventListener('click',e=>{e.currentTarget.blur();if(ready&&!state.started&&!IN.S.on)playIntro();});
 // The baked city goes into the batches (gfx/batch.js) behind the loading screen. bigcity.js then "primes" its meshes by drawing
 // them once into nothing; the ones the batches already hold skip that.
-function absorbCity(){BT.start();const l=[];scene.traverse(o=>{if(o.isMesh)l.push(o);});BT.absorb(l);}
+// A slice at a time: everything the card gets for the first time used to arrive in one go, together with all the shaders.
+async function absorbCity(tick){SHARE.done();BT.start();const l=[];scene.traverse(o=>{if(o.isMesh)l.push(o);});let t=performance.now();
+  for(let i=0;i<l.length;i+=60){BT.absorb(l.slice(i,i+60));if(performance.now()-t>40){BT.sendNow();await tick(i/l.length);t=performance.now();}}BT.sendNow();}
+// Before the first picture (intro.js, prewarm; the light is set by then): the shaders first, side by side, until the card has them all; then the
+// shadows alone, with one of every sort of thing that casts one, so that their shaders are linked here too and not in the middle of the first picture.
+async function warmCard(){
+  if(!scene.environment||CTX.lost())return;const gl=renderer.getContext(),beat=()=>new Promise(r=>setTimeout(r,30));
+  BC.warm(renderer,composer.renderTarget1);gl.flush();for(const t=performance.now();performance.now()-t<20000&&renderer.info.programs.some(p=>!p.isReady());)await beat();
+  if(!sun.castShadow)return;const kinds=new Map(),was=[],up=camera.clone(),rt1=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType}),old=renderer.getRenderTarget(),K=renderer.shadowMap;
+  scene.traverseVisible(o=>{if(!o.isMesh||!o.castShadow||!o.geometry||o.geometry._gone||o._batch||!o.material||Array.isArray(o.material)||o.renderOrder<0)return;const a=o.geometry.attributes,m=o.material,k=[o.isSkinnedMesh,o.isInstancedMesh,!!o.instanceColor,!!o.morphTargetInfluences,o.customDepthMaterial&&o.customDepthMaterial.uuid,m.alphaTest>0&&!!m.map,!!m.alphaMap,m.side,!!a.color].join();if(!kinds.has(k))kinds.set(k,o);});
+  up.near=.1;up.far=.2;up.updateProjectionMatrix();up.position.y+=400;up.rotation.set(Math.PI/2,0,0);up.updateMatrixWorld();
+  for(const o of kinds.values()){was.push([o,o.frustumCulled]);o.frustumCulled=false;}
+  try{K.autoUpdate=true;fastUMW(scene,false);renderer.setRenderTarget(rt1);renderer.render(scene,up);}catch(e){console.warn('warm shadows',e);}finally{renderer.setRenderTarget(old);for(const [o,f] of was)o.frustumCulled=f;rt1.dispose();}
+  gl.flush();await beat();
+}
 function primeRenderer(){return{getRenderTarget:()=>renderer.getRenderTarget(),setRenderTarget:t=>renderer.setRenderTarget(t),
   render(root,cam){const l=[];root.traverse(o=>{if(o.isMesh&&o.layers.isEnabled(6))l.push(o);});BT.absorb(l);let n=0;for(const o of l)if(o.geometry._gone)o.layers.disable(6);else n++;if(n)renderer.render(root,cam);}};}
 async function boot(data){
+  LOOKS.applyQuality(settings.gfx); // before anything is built: tents, camps and soft edges ask for the level as they are made
   const LS=window.__loading||{set(){return Promise.resolve();},finish(){return Promise.resolve();},fail(){}};
   BT.init({renderer,scene,fxUniforms,uni:FU.uni,low:settings.gfx==='low'});if(BT.multi())FU.bypass(true);/* gfx/batch.js draws the loose parts in one call each frame: merging props as well only costs memory and hitches */VFX.init({root:BT.root,camera,glowMap,fxUniforms,height:()=>renderer.domElement.height});if(FIRE)FIRE.start({root:BT.root});
-  WALK.init({scene,camera,sun,cull:CULL,changes:()=>umwN,umw(c){if(c.updateMatrixWorld!==_nativeUMW)c.updateMatrixWorld(false);else fastUMW(c,false);},umwAll:()=>fastUMW(scene,false),mover:o=>o.userData&&o.userData.char?2:vehicles.some(v=>v.g===o)?1:0});
+  WALK.init({scene,camera,sun,cull:CULL,room:ROOM,changes:()=>umwN,umw(c){if(c.updateMatrixWorld!==_nativeUMW)c.updateMatrixWorld(false);else fastUMW(c,false);},umwAll:()=>fastUMW(scene,false),mover:o=>o.userData&&o.userData.char?2:vehicles.some(v=>v.g===o)?1:0});
   try{
     await Promise.all([loadAssets(p=>{LS.set(.1+p*.3,'Unpacking the costumes');}),loadDali(),loadMasters(),loadProps(),loadWeapons(),loadTents()]);
     await LS.set(.42,'Drawing the streets');await buildWorld((p,what)=>LS.set(.42+p*.4,what));await LS.set(.82,'Opening the shops');
@@ -5530,14 +5601,14 @@ async function boot(data){
     MENU.init({world:inCtx,play,scene});
     HUD.init({state,P,settings,saveSettings,applySettings,touch,night:()=>night,frames:()=>frameNo});applySettings();pendingSave=loadSave(true);
     const go=$('#go');go.textContent=pendingSave?'Continue the week':'Enter the playa';$('#go2').hidden=!pendingSave;
-    window.__game={FIRE,SKYW,LOOKS,burst,poof,emitPuff,get manFire(){return manFire;},get templeFire(){return templeFire;},HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,CROWD,cH,setCrowdMode,get crowdVerts(){return CROWD.on?JSON.stringify(CROWD.stats()):crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
+    window.__game={CTX,SHARE,ROOM,FIRE,SKYW,LOOKS,burst,poof,emitPuff,get manFire(){return manFire;},get templeFire(){return templeFire;},HUD,MENU,fpsMon,composer,FARSH,loadMs:performance.now(),fpsCap,settings,B2B,busWant,get busN(){return busN;},cBus,cMode,GFX:{MOUNT,grade,FARSH,get blobs(){return blobs;},get clouds(){return cloudMesh;},scene},MOON,MN,moonTrip,CIN,NB,CR,SB,FT,WN,fixPR(v){window.__fixedPR=true;pr=v;renderer.setPixelRatio(v);composer.setPixelRatio(v);resize();},IN,BC,FC,FR,applySave,loadSave,saveGame,interact,updateQuest,CLUBS,SHOPS,EC,DJ,soundCamps,get HOME_TENT(){return HOME_TENT;},SLEEP,inHomeTent,sleepBlock,trySleep,wakeTime,rangerChat,rangerStrike,jailed,JAIL,goToJail,get P(){return P;},fallLanded,fallHearts,STADIUM,stadWorld,stadLocal,inStadium,QUESTS,obstacles,compactProp,aimPoint,weaponTargets,startDrop,clearAir,drop,RG,W,mouse,giveWeapon,equip,ammoOf,addAmmo,ensureAmmo,startReload,holster,setWanted,enterHide,leaveHide,armed,pads,TENTS,tentAt,WALKIN,get WP(){return WP;},get PR(){return PR;},CAMP,CENTER,MAN,TEMPLE,exitVehicle,scene,get night(){return night;},LZ,FL,skyFlares,get MB(){return MB;},get TB(){return TB;},setBurns(m,t){MB=m;TB=t;},masters,admire,nearPiece,cX,cZ,crowdBurnGather,airport,ambientSky,toggleFly,boardPlane,jumpOut,dali,step(n,dt){for(let i=0;i<n;i++){update(dt||1/60);updateCamera(dt||1/60,false);}},keys,obstaclesNear,settings,applySettings,CROWD,cH,setCrowdMode,get crowdVerts(){return CROWD.on?JSON.stringify(CROWD.stats()):crowdMeshes.map(m=>m.geometry.attributes.position.count+'x'+m.count).join(' ');},parkPos,ramps,vehicles,groundHeight,state,P,startGame,startJob,enterVehicle,addKarma,poof,artCars,lamps,GIVERS,openPhone,openPause,renderer,camera,get player(){return player;},cyclists,skyBow,cam(y,p,d){camYaw=y;camPitch=p;camDist=d;lastLook=performance.now()+1e6;}};
     window.__game.mk=makeCharacter;window.__game.playClip=play;window.__game.EG=EG;window.__game.FU=FU;window.__game.BT=BT;window.__game.VFX=VFX;window.__game.WALK=WALK;window.__game.LOOKS=LOOKS;Object.assign(window.__game,{LOOK,SC,toggleLook,scoped,handleKey,setArmDist(d){armDist=d;}});window.__game.TRIP=TRIP;window.__game.FTS=FTS;window.__game.LK=LK;window.__game.HB=HB;window.__game.FIND=FIND;window.__game.GPS=GPS;window.__game.findCarNum=n=>{FIND.buf=String(n);findCar();};
   }catch(err){
     console.error(err);LS.fail('Could not load the game. Press Ctrl+R to try again.');return;
   }
   // build the shaders and draw every shot of the opening once, while the loading screen still covers it
-  try{absorbCity();}catch(e){console.warn('batches',e);}
-  try{await IN.prewarm(inCtx(),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
+  try{await absorbCity(f=>LS.set(.83+.03*f));}catch(e){console.warn('batches',e);}
+  try{await IN.prewarm(Object.assign(inCtx(),{warm:warmCard}),(i,n)=>LS.set(.86+.13*i/n,i?'Rehearsing the sunset':'Mixing the paint'));}catch(e){console.warn('intro prewarm',e);}
   try{await BC.prebuild(primeRenderer(),f=>LS.set(.99,'Raising the far city'));}catch(e){console.warn('far city',e);}BT.loaded(); // the city's tiles go to the graphics card now, not mid-ride (bigcity.js)
   initAudio();
   // browsers keep the sound off until you press something; the Windows app does not

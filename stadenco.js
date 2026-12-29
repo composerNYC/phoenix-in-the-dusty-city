@@ -336,6 +336,7 @@ const L_ = LEN / 2;
 // ================= effects (b2b.js fires these; the mission's drop too) =================
 let parts = null;   // CO2 and confetti: one Points cloud each, in world space
 function initParts() {
+  if (!VFX_OLD) return;   // ?look=old only: the new look has VFX.puff and VFX.confetti
   const mk = (n, size, map, blend) => {
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));

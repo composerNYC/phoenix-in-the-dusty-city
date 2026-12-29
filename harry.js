@@ -72,6 +72,12 @@ function shell(nu, nv, y0, keep, puff) {
   const N = g.attributes.normal; for (let j = 0; j <= nv; j++) { const q = j * (nu + 1), r = q + nu; n.set(N.getX(q) + N.getX(r), N.getY(q) + N.getY(r), N.getZ(q) + N.getZ(r)).normalize(); N.setXYZ(q, n.x, n.y, n.z); N.setXYZ(r, n.x, n.y, n.z); }
   return g;
 }
+// the same grid with every second line left out, on the same corners (so it wobbles along): what he wears from afar
+function sparse(g, nu, nv) {
+  const on = new Set(g.index.array), idx = [], f = new THREE.BufferGeometry(); for (const k in g.attributes) f.setAttribute(k, g.attributes[k]);
+  for (let j = 0; j < nv; j += 2) for (let i = 0; i < nu; i += 2) { const q = j * (nu + 1) + i, r = q + 2 * (nu + 1); if (on.has(q) + on.has(q + 2) + on.has(r) + on.has(r + 2) > 2) idx.push(q, q + 2, r, q + 2, r + 2, r); }
+  f.setIndex(idx); return f;
+}
 // where his mop grows: a wavy fringe in front, down past the ears at the sides and back
 const hairy = (a, y) => { const f = Math.abs(a) / PI; return y > .885 + .016 * Math.sin(a * 9) - .27 * smooth(.2, .42, f); };
 
@@ -112,11 +118,15 @@ function build() {
   const curls = []; for (let i = 0; i < 230; i++) { const y = .05 + Math.random() ** 1.35 * .52, a = R(-PI, PI); if (y > .46 && Math.abs(a) < .75) continue; curls.push(curl(a, y, pick([0, 0, 1, 2, 2]), R(.2, .4))); }
   const hairM = add(mergeGeometries(curls), M.hair, null, body);
   // the mop: a dark cap with hundreds of little ringlets on it
-  add(shell(84, 64, 0, hairy, .07), M.hair, null, body);
-  const ring = [], n = new THREE.Vector3(), p = new THREE.Vector3(), qt = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+  const capM = add(shell(84, 64, 0, hairy, .07), M.hair, null, body);
+  const ring = [], mid = [], afar = [], n = new THREE.Vector3(), p = new THREE.Vector3(), qt = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
   for (let i = 0; i < 4000 && ring.length < 620; i++) { const a = R(-PI, PI), y = R(.6, .995); if (!hairy(a, y - .008)) continue; skin(a, y, p); skinN(a, Math.min(y, .985), n);
-    const t = new THREE.TorusGeometry(R(.08, .15), R(.026, .04), 4, 8); qt.setFromUnitVectors(Z, n); t.rotateX(R(-.9, .9)); t.rotateY(R(-.9, .9)); t.applyQuaternion(qt); t.translate(p.x + n.x * .12, p.y + n.y * .12, p.z + n.z * .12); ring.push(t); }
-  add(mergeGeometries(ring), M.hair, null, body);
+    const r0 = R(.08, .15), r1 = R(.026, .04); qt.setFromUnitVectors(Z, n); const ax = R(-.9, .9), ay = R(-.9, .9);
+    const put = (L, t) => { t.rotateX(ax); t.rotateY(ay); t.applyQuaternion(qt); t.translate(p.x + n.x * .12, p.y + n.y * .12, p.z + n.z * .12); L.push(t); };
+    put(ring, new THREE.TorusGeometry(r0, r1, 4, 8)); put(mid, new THREE.TorusGeometry(r0, r1 * 1.05, 3, 6)); if (ring.length % 3 === 0) put(afar, new THREE.TorusGeometry(r0 * 1.35, r1 * 1.7, 3, 4)); }
+  const ringM = add(mergeGeometries(ring), M.hair, null, body);
+  // [mesh, up close, from 45 m, from 110 m]: forty thousand of his triangles were hair, also when he was twenty pixels tall
+  const lod = [[skinM, skinM.geometry, skinM.geometry, sparse(skinM.geometry, 84, 64)], [capM, capM.geometry, capM.geometry, sparse(capM.geometry, 84, 64)], [ringM, ringM.geometry, mergeGeometries(mid), mergeGeometries(afar)]];
   // eyes: big, white and a little too close together
   const ball = new THREE.SphereGeometry(1, 24, 16), eyes = [], pupils = [];
   for (const s of [-1, 1]) {
@@ -143,7 +153,13 @@ function build() {
   // dizzy stars
   const stars = new THREE.Group(); stars.position.y = H + .7; stars.visible = false; body.add(stars);
   const sm = new THREE.MeshBasicMaterial({ color: 0xffd23f }); for (let i = 0; i < 6; i++) { const q = new THREE.Mesh(new THREE.OctahedronGeometry(.2), sm); q.position.set(Math.sin(i / 6 * TAU) * 1.5, 0, Math.cos(i / 6 * TAU) * 1.5); stars.add(q); }
-  return { g, body, face, M, eyes, pupils, brows, legs, stars, soft: [soften(skinM), soften(hairM)] };
+  return { g, body, face, M, lod, level: 0, hairM, eyes, pupils, brows, legs, stars, soft: [soften(skinM), soften(hairM)] };
+}
+
+// less of him from afar (the body hairs are thinner than half a pixel past 110 m); 5 m of slack, so nothing flickers at the limit
+function detail(d) {
+  const n = d > 110 - (B.level > 1 ? 5 : 0) ? 2 : d > 45 - (B.level > 0 ? 5 : 0) ? 1 : 0; if (n === B.level) return; B.level = n;
+  for (const l of B.lod) l[0].geometry = l[n + 1]; B.hairM.visible = n < 2;
 }
 
 // ======================================================================= the wobble
@@ -225,6 +241,7 @@ export function update(dt) {
   if (knock.t > 0) { knock.t -= dt; if (onFoot()) { P.pos.x += knock.x * dt; P.pos.z += knock.z * dt; X.collide(P.pos, .45); } }
   const f = X.focusPos(), far = Math.hypot(f.x - p.x, f.z - p.z); B.g.visible = far < 700;
   if (!B.g.visible) { if (A.st !== 'patrol') { go('patrol'); A.hp = HP; } hush(); return; }
+  detail(X.camera ? X.camera.position.distanceTo(p) : far);
   dt = Math.min(dt, .1); clock += dt; A.t += dt; A.cool -= dt; A.sayT -= dt; A.flash = Math.max(0, A.flash - dt * 5);
   if (P.ride || P.vehicle || P.sky) A.grace = 6; else A.grace -= dt;                                        // just got off a ride or landed: a head start
   if (bubble && (bubbleT -= dt) <= 0) hush();

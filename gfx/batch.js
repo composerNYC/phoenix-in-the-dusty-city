@@ -19,7 +19,7 @@ const PAGE_V = 900000, PAGE_I = 1600000, MAX_PAGES = 28, FULL_HOUSE = 18;   // 3
 let R = null, gl = null, X = null, off = false, frame = 0, ready = false, loading = false;
 export const root = new THREE.Group(); root.name = 'batches'; root.matrixAutoUpdate = false;
 export const pages = [], own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const S = { main: 0, shadow: 0, verts: 0, geos: 0, addMs: 0 };
+const S = { main: 0, shadow: 0, verts: 0, geos: 0, addMs: 0, fetchMs: 0, rested: 0 };
 
 // ---------------------------------------------------------------- the shader
 // No "flat" varyings here or in any shader of this game: on a Mac each draw call with one makes the driver rewrite its index list on
@@ -147,7 +147,7 @@ function store(g, kind, flat, uv) {
   if (flat && kind !== 4) for (let i = 0; i + 2 < n; i += 3) { _a.fromArray(pos, i * 3); _b.fromArray(pos, i * 3 + 3).sub(_a); _c.fromArray(pos, i * 3 + 6).sub(_a); _b.cross(_c).normalize(); nor[i] = nor[i + 1] = nor[i + 2] = N10(_b.x, _b.y, _b.z); }
   else if (N.array instanceof Int16Array && N.itemSize === 4 && N.normalized) for (let i = 0, a = N.array; i < n; i++) nor[i] = N10(a[i * 4] / 32767, a[i * 4 + 1] / 32767, a[i * 4 + 2] / 32767);
   else for (let i = 0; i < n; i++) { const j = at(i), x = N.getX(j), y = N.getY(j), z = N.getZ(j), l = 1 / (Math.hypot(x, y, z) || 1); nor[i] = N10(x * l, y * l, z * l); }
-  const col = new Uint8Array(n * 4).fill(255), em = new Uint8Array(n * 4).fill(255); let k;
+  const col = new Uint8Array(n * 4).fill(255), em = new Uint8Array(n * 4).fill(255); let k, gain = 1;
   if (kind === 4) { const c = A.fCol.array, e = A.fEm.array; k = A.fK.array; for (let i = 0; i < n * 4; i++) { col[i] = Q8(c[i] / 65535); em[i] = Q8(e[i] / 65535); } }
   else if (kind === 5) {   // glowing trim follows the neon, the lamp light baked into the paint follows the night; family 8 is painted by hand
     k = new Uint16Array(n * 4); const C = A.color, F = A.uv, B = A.lit;
@@ -158,7 +158,9 @@ function store(g, kind, flat, uv) {
   }
   else {
     k = new Uint16Array(n * 4); const one = 65535 / K_MAX + .5 | 0; for (let i = 0; i < n; i++) k[i * 4] = one;
-    const C = kind && A.color; if (C) for (let i = 0; i < n; i++) { const j = at(i); col[i * 4] = Q8(C.getX(j)); col[i * 4 + 1] = Q8(C.getY(j)); col[i * 4 + 2] = Q8(C.getZ(j)); }
+    const C = kind && A.color; if (C) {   // paint lighter than 1 (the pale edges of the Man and the Temple) does not fit in 8 bits: the shape carries its brightest, each drawn row multiplies by it
+      for (let i = 0; i < n; i++) { const j = at(i); gain = Math.max(gain, C.getX(j), C.getY(j), C.getZ(j)); }
+      for (let i = 0; i < n; i++) { const j = at(i); col[i * 4] = Q8(C.getX(j) / gain); col[i * 4 + 1] = Q8(C.getY(j) / gain); col[i * 4 + 2] = Q8(C.getZ(j) / gain); } }
     const E = kind === 2 ? C : kind === 3 ? A.emis : null; if (E) for (let i = 0; i < n; i++) { const j = at(i), r = E.getX(j), gg = E.getY(j), b = E.getZ(j), top = Math.max(1, r, gg, b); em[i * 4] = Q8(r / top); em[i * 4 + 1] = Q8(gg / top); em[i * 4 + 2] = Q8(b / top); k[i * 4] = U(top / K_MAX); }
   }
   if (A.fam && kind < 4) for (let i = 0; i < n; i++) k[i * 4 + 3] = U(A.fam.getX(at(i)) / 255);   // material family per corner (G12)
@@ -167,7 +169,7 @@ function store(g, kind, flat, uv) {
   put('position', s.v * 12, pos); put('normal', s.v * 4, nor); put('aCol', s.v * 4, col); put('aEm', s.v * 4, em); put('aK', s.v * 8, k);
   if (uv) { const V = A.uv, uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const j = at(i); uv[i * 2] = V.getX(j); uv[i * 2 + 1] = V.getY(j); } put('uv', s.v * 8, uv); }
   put('index', s.i * 4, idx); upN += n * 40; if (upN > 6e6) send(); S.verts += n; S.geos++;
-  return { p: s.p, v: s.v, nv: n, i: s.i, ni, dead: false };
+  return { p: s.p, v: s.v, nv: n, i: s.i, ni, gain, dead: false };
 }
 // Uploads. Writing straight into a page the graphics card is still drawing from makes the driver copy the whole 36 MB page first
 // (measured: 57 GB of dead copies). So everything new goes into one small buffer, and the card copies it into the pages itself.
@@ -188,20 +190,40 @@ function send() {
 const taken = new Set(); let swept = -1e9;
 function sweep() { if (frame - swept < 120) return false; swept = frame; const age = pages.length < MAX_PAGES ? 1800 : 600; let n = 0; for (const r of taken) if (!r.g._gone && frame - r.used > age) { n++; gone({ target: r.g }); } return n > 0; }
 // one record per shape, with up to one copy per kind. _bt.no = this shape changes all the time, leave it alone
-function shapeOf(g, kind, flat, tex, hold) {
+function shapeOf(g, kind, flat, tex, hold, far) {
   const uv = !!tex; let G = g._bt; if (!G) { G = g._bt = { k: {}, no: false, ver: vers(g) }; g.addEventListener('dispose', gone); }
   if (G.no) return null; const key = kind * 4 + (flat ? 1 : 0) + (uv ? 2 : 0), e = G.k[key]; if (e) return e;
   const once = g.attributes.position.onUploadCallback && own(g.attributes.position, 'onUploadCallback');   // numbers that go away once uploaded (baked tiles, fused props): take them now
-  if (!once && !loading && S.addMs > 1.2) return null;   // a few a frame; behind the loading screen, all of them
+  if (!once && !loading && (far ? S.fetchMs > 1 : S.addMs > 1.2)) return null;   // a few a frame; behind the loading screen, all of them
   if (G.wait > frame) return undefined;
-  const t = performance.now(), r = store(g, kind, flat, uv); S.addMs += performance.now() - t; if (!r) { if (r === 0) { G.wait = frame + 300; return undefined; } G.no = true; return null; }
-  G.k[key] = r; r.g = g; r.used = frame; taken.add(r);
+  const t = performance.now(), r = store(g, kind, flat, uv); S[far ? 'fetchMs' : 'addMs'] += performance.now() - t; if (!r) { if (r === 0) { G.wait = frame + 300; return undefined; } G.no = true; return null; }
+  G.k[key] = r; r.g = g; r.used = frame; taken.add(r); if (G.three) { G.three = false; twice.push(g); }
   if (once && !KEEP && !hold && !g.userData.keep && (!tex || ATLAS.can(tex, true))) release(g); return r;
+}
+// A shape that had to wait was drawn by three.js meanwhile, which keeps a copy on the card of its own. That one can go as soon as the page has it.
+const twice = [];
+function dropTwice() { for (const g of twice) { const G = g._bt; if (!G || G.no || g._gone) continue; G.own = true; g.dispose(); G.own = false; } twice.length = 0; }
+// A model that is about to be seen (bigcity.js, game.js: its far stand-in is still up). Takes its shapes and pictures in, about a millisecond a frame
+// for all such models together. true: everything is here, show it.
+export function fetch(root) {
+  if (off || !ready) return true; let ok = true;
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry || o.geometry._gone || !ok && S.fetchMs > 1 && !loading) return; const m = o.material; let b = o._b; if (!b || b.m !== m || b.g !== o.geometry || b.many === undefined && b.v !== m.version) b = bind(o); if (b.no) return;
+    for (const q of b.many || [b]) { if (q.m.transparent) continue; let e = q.e; if (!e || e.dead) e = q.e = shapeOf(q.g, q.L.kind, q.L.flat, q.L.tex, true, true); if (e) e.used = frame; else if (e === null && !(q.g._bt && q.g._bt.no)) ok = false; if (q.L.tex && !loading && ATLAS.layer(q.L.tex) === null) ok = false; }
+  });
+  return ok;
+}
+// A model that has been far away for a minute: whatever only it was using leaves the card. The numbers stay in memory, and fetch() brings them back.
+export function rest(root) {
+  if (!ready) return 0; let n = 0;
+  root.traverse(o => { const g = o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry, G = g && g._bt; if (!G || G.no || g._gone || !g.attributes.position.array.length || own(g.attributes.position, 'onUploadCallback')) return;
+    let e = null; for (const k in G.k) { e = G.k[k]; if (frame - e.used < 600) return; } if (e) { n += e.nv; g.dispose(); } });
+  S.rested += n; return n;
 }
 const vers = g => { const A = g.attributes; return (A.position.version || 0) + (A.normal && A.normal.version || 0) * 1e3 + (A.color && A.color.version || 0) * 1e6; };
 // the arrays are on the graphics card now; keep only the bounds
 function release(g) { if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array) a.array = new a.array.constructor(0); g._gone = true; }
-function gone(ev) { const G = ev.target._bt; if (!G) return; for (const k in G.k) { const e = G.k[k]; if (!e) continue; e.dead = true; taken.delete(e); give(e.p.fv, e.v, e.nv); give(e.p.fi, e.i, e.ni); S.verts -= e.nv; S.geos--; } ev.target._bt = null; ev.target.removeEventListener('dispose', gone); }
+function gone(ev) { const G = ev.target._bt; if (!G || G.own) return; for (const k in G.k) { const e = G.k[k]; if (!e) continue; e.dead = true; taken.delete(e); give(e.p.fv, e.v, e.nv); give(e.p.fi, e.i, e.ni); S.verts -= e.nv; S.geos--; } ev.target._bt = null; ev.target.removeEventListener('dispose', gone); }
 
 // ---------------------------------------------------------------- can this material be written as a row?
 const MAPS = ['normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'lightMap', 'bumpMap', 'displacementMap', 'envMap', 'specularMap', 'gradientMap'];
@@ -244,7 +266,7 @@ function take1(o, shadow) {
 function part(o, m, b, shadow, test) {
   if (b.no || m.transparent) return true; const L = b.L; if (L.map !== m.map) { o._b = undefined; b.no = b.many !== undefined; return true; }
   if (shadow && m.alphaTest > 0) return true;   // a cut-out casts its own cut-out shadow
-  let e = b.e; if (!e || e.dead) { e = b.e = shapeOf(b.g, L.kind, L.flat, L.tex, m.alphaTest > 0 || b.at !== undefined || flipped(o)); if (!e) { if (e === undefined) { b.why = 'no room'; return true; } if (b.g._bt && b.g._bt.no) { b.no = true; b.why = 'odd shape'; return true; } b.why = 'waiting'; b.ready = false; return !L.tex || ++b.wait > 60; } b.why = ''; }
+  let e = b.e; if (!e || e.dead) { e = b.e = shapeOf(b.g, L.kind, L.flat, L.tex, m.alphaTest > 0 || b.at !== undefined || flipped(o)); if (!e) { if (e === undefined) { b.why = 'no room'; return true; } if (b.g._bt && b.g._bt.no) { b.no = true; b.why = 'odd shape'; return true; } b.why = 'waiting'; b.ready = false; if (!L.tex || ++b.wait > 60) { b.g._bt.three = true; return true; } return false; } b.why = ''; }
   if (!b.g._gone && b.g._bt.ver !== vers(b.g)) { const g = b.g; gone({ target: g }); g._bt = { k: {}, no: true }; b.e = null; b.no = true; b.why = 'shape changes'; return true; }
   let cls = -1, lay = 0, T = null; if (L.tex && !shadow) { T = L.tex; b.ready = false; if (loading) return false; const q = ATLAS.layer(T); if (!q) { if (q === false) { if (b.g._gone && ATLAS.can(T, true)) return false; b.no = true; b.why = 'picture'; return true; } return ++b.wait > 60 && !b.g._gone; } /* its picture is packed within a frame or two; drawing it the old way meanwhile would upload it twice */ b.wait = 0; cls = q.c; lay = q.l; }
   const w = o.matrixWorld.elements; if (w[0] * (w[5] * w[10] - w[6] * w[9]) - w[4] * (w[1] * w[10] - w[2] * w[9]) + w[8] * (w[1] * w[6] - w[2] * w[5]) <= 0) { b.why = 'mirrored'; return true; }
@@ -253,7 +275,7 @@ function part(o, m, b, shadow, test) {
   Q.starts[n] = (e.i + (b.at || 0)) * 4; Q.counts[n] = b.count || e.ni; const d = Q.data; let k = n * ROW; Q.n = n + 1;
   d[k] = w[0]; d[k + 1] = w[1]; d[k + 2] = w[2]; d[k + 3] = 0; d[k + 4] = w[4]; d[k + 5] = w[5]; d[k + 6] = w[6]; d[k + 7] = 0; d[k + 8] = w[8]; d[k + 9] = w[9]; d[k + 10] = w[10]; d[k + 11] = 0; d[k + 12] = w[12]; d[k + 13] = w[13]; d[k + 14] = w[14]; d[k + 15] = 1;
   if (shadow) return false;
-  k += 16; const c = m.color; d[k] = c.r; d[k + 1] = c.g; d[k + 2] = c.b;
+  k += 16; const c = m.color; const G = e.gain; d[k] = c.r * G; d[k + 1] = c.g * G; d[k + 2] = c.b * G;
   if (L.unlit) { d[k + 3] = 1; d[k + 4] = d[k + 5] = d[k + 6] = d[k + 7] = 0; }
   else { const E = m.emissive, i = m.emissiveIntensity; d[k + 3] = m.roughness; d[k + 4] = E.r * i; d[k + 5] = E.g * i; d[k + 6] = E.b * i; d[k + 7] = m.metalness; if (L.kind >= 4) { d[k + 4] = d[k + 5] = d[k + 6] = 1; d[k + 3] = d[k + 7] = 1; } }
   d[k + 8] = (o.receiveShadow ? 1 : 0) + (L.tex && m.map ? 2 : 0) + (L.em ? 4 : 0) + (T && T.wrapS !== THREE.RepeatWrapping ? 8 : 0) + (L.unlit ? 16 : 0) + L.fam * 32; d[k + 9] = cls; d[k + 10] = lay; d[k + 11] = m.alphaTest > 0 ? m.alphaTest : -1;
@@ -270,16 +292,17 @@ export function init(ctx) {
 }
 // before the first picture: take these shapes now, and let their JavaScript copies go
 export function absorb(list) { for (const o of list) { if (!o.isMesh || !o.geometry || o.geometry._gone) continue; const b = o._b || bind(o); if (b.no || b.e || b.many || o.material.transparent) continue; const once = own(o.geometry.attributes.position, 'onUploadCallback'); if (!once) continue; b.e = shapeOf(b.g, b.L.kind, b.L.flat, b.L.tex, o.material.alphaTest > 0 || flipped(o)); } }
+export function sendNow() { send(); }   // what absorb() has gathered goes to the card now
 export function low(v) { ATLAS.scale(v ? 2 : 1); }   // Low keeps its pictures at half size
 export function start() { ready = loading = true; }
 export function loaded() { loading = false; }   // the loading screen is about to go: from here on a little at a time
 // once per frame, before the scene is drawn
 export function begin(scene) {
-  frame++; R && R.getDrawingBufferSize(view.value); S.addMs = 0; S.lastMain = S.main; S.lastShadow = S.shadow; S.main = S.shadow = 0; if (!ready) return;
+  frame++; R && R.getDrawingBufferSize(view.value); S.addMs = S.fetchMs = 0; if (twice.length) dropTwice(); S.lastMain = S.main; S.lastShadow = S.shadow; S.main = S.shadow = 0; if (!ready) return;
   ATLAS.flush(ATLAS.pending() > 30 ? 2.5 : 1.5); const c = scene.children; if (c[c.length - 1] !== root) { const i = c.indexOf(root); if (i >= 0) c.splice(i, 1); c.push(root); root.parent = scene; }
 }
 // at the start of every draw of the scene (a second camera, a picture for a screen): the lists are for this draw only
 export function reset() { for (const p of pages) for (const s in p.mesh) { p.mesh[s].main.n = 0; p.mesh[s].shade.n = 0; } }
 export function bypass(v) { off = v; }
 export const multi = () => !!gl && !!gl.getExtension('WEBGL_multi_draw');   // hundreds of things in one call: every Mac and every current browser
-export const stats = () => ({ pages: pages.length, shapes: S.geos, verts: S.verts, drawn: S.lastMain, shadows: S.lastShadow, pictures: ATLAS.stats() });
+export const stats = () => ({ pages: pages.length, shapes: S.geos, verts: S.verts, rested: S.rested, drawn: S.lastMain, shadows: S.lastShadow, pictures: ATLAS.stats() });

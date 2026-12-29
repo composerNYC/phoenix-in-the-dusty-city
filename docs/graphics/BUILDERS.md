@@ -35,3 +35,10 @@ Read `docs/graphics/PLAN.md` sections 2, 4 (rules + your items), 5, 6.2 and appe
 - **Several builders work at once,** each in its own worktree and branch, sharing one test lock. In `game.js` and `index.html` change only the lines you need and do not reformat.
 - **Power:** heavy test runs only when `pmset -g batt` says AC Power or the battery is above 35%. Timings count only on AC with `probe` about 16.4. Commit after every step that works.
 - **Pictures:** before and after with the same names, day and night, in your own OUT folder. Look at them yourself and fix what looks weak before you report.
+
+## The engine since 2026-12-28 (fix-engine)
+- **Test harness.** One start per run; `TWICE=1` starts again. `BOOT=low|medium|ultra` builds the city at that level (`GFX=` only switches it later). `EVAL_FILE=a.js,sleep:70,shot:name,views` runs scripts in order, waits, saves a picture and goes on with the `ONLY` views. It prints `CONTEXT` (was the graphics context lost), `FAILED SHADERS with the context alive` and the totals: a failed shader after a lost context is not a shader bug. `census.js` says what a view is made of, `riders.js` checks the crews of the art cars.
+- **Twins share shapes** (`gfx/share.js`): after `compactProp`, call `SHARE.share(root)` on a model that is built more than once. Never change the numbers of a shared shape afterwards.
+- **Models leave the graphics card** when nobody has seen them for a minute (`BT.rest(root)`) and come back a millisecond a frame while their stand-in is still up (`BT.fetch(root)` is true when all is there). A model with a stand-in in `bigcity.js` or an art car gets this for free.
+- **A closed room** says where its front is: `room.front = [half width, half depth, height, half width of the opening, its height]`. Then nothing is drawn that the walls hide (`ROOM` in `game.js`). Only for rooms with solid walls, a roof and one opening in the +z wall.
+- **Matrices.** A mesh that `compactProp` made has `matrixAutoUpdate = false`: move its group, not the mesh. A rider on an art car (`makeRider`) is carried as one piece until `model._pose = true` says the pose is new.

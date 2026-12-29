@@ -9,6 +9,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 
 import { OLD } from './gfx/look.js?v=5';
 import * as LF from './gfx/lightfield.js?v=4';
+import { share } from './gfx/share.js?v=1';
 import { slabs, turn, lantern, merge } from './gfx/placekit.js?v=2';
 
 const T = .3, DOOR = 1.5, DOOR_H = 3, FRONT_R = 245;   // wall, half door width, door height, the front wall's distance from the Man
@@ -94,7 +95,7 @@ export function build(ctx) {
     shell(s); (s.theme === 'blaster' ? blasterRoom : foodRoom)(s);
     for (const g of [s.big, s.small]) { g.position.copy(s.pos); g.rotation.y = s.rot; root.add(g); }
     const door = s.hd + T;
-    s.room = { shop: s, name: s.name, x: s.pos.x, z: s.pos.z, c: s.c, s: s.s, R: Math.hypot(s.hw, s.hd), wallH: s.H, peak: s.H + T + .6,
+    s.room = { shop: s, front: [s.hw, s.hd, s.H, s.hw, 3.1], name: s.name, x: s.pos.x, z: s.pos.z, c: s.c, s: s.s, R: Math.hypot(s.hw, s.hd), wallH: s.H, peak: s.H + T + .6,
       inside: (x, z, m) => Math.abs(x) < s.hw - m && Math.abs(z) < s.hd - m,
       // the camera may trail Phoenix out through the open door (low, under the awning), and stays out of the tall props
       cam: (x, z, m) => Math.abs(x) < DOOR - .3 && z > 0 && z < door + 8 || Math.abs(x) < s.hw - m && Math.abs(z) < s.hd - m && !s.blocks.some(b => (b[0] - x) ** 2 + (b[1] - z) ** 2 < (b[2] + .3) ** 2),
@@ -215,7 +216,7 @@ function blasterRoom(s) {
     g.add(M(G.cyl, dark, .52, .14, .52, x, .07, z), M(G.cyl, steel, .36, .9, .36, x, .55, z), M(G.cyl, dark, .48, .08, .48, x, 1.02, z)); torus(g, .49, .03, neon(col, 1), x, 1.04, z, Math.PI / 2); torus(g, .53, .025, neon(col, .7), x, .05, z, Math.PI / 2);
     if (!row) g.add(M(G.cyl, neon(col, .35), .85, .04, .85, -hw + .06, 1.95, z).rotateZ(Math.PI / 2));   // a round of color on the wall behind it
     const piv = new THREE.Group(); piv.position.set(x, 1.65, z); s.dyn.add(piv);
-    try { const gun = WP.buildGun(w.id); fit(gun.g, 1.15); piv.add(gun.g); X.compactProp({ g: piv }); } catch (err) { console.warn('shop blaster', w.id, err); }
+    try { const gun = WP.buildGun(w.id); fit(gun.g, 1.15); piv.add(gun.g); X.compactProp({ g: piv }); share(piv); } catch (err) { console.warn('shop blaster', w.id, err); }
     s.anim.push((t, dt) => { piv.rotation.y = t * .7 + i; piv.position.y = 1.65 + Math.sin(t * 1.6 + i) * .06; });
     // a price tag that knows whether the blaster is yours
     const cv = document.createElement('canvas'); cv.width = 320; cv.height = 128; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
@@ -286,7 +287,7 @@ function header(s, txt, x, y, z, ry, col, w) {
 // scale a model so its longest side is `size`, centered on its parent
 const _b = new THREE.Box3(), _v = new THREE.Vector3();
 function fit(g, size) { g.position.set(0, 0, 0); g.scale.setScalar(1); g.updateMatrixWorld(true); _b.setFromObject(g); _b.getSize(_v); const k = size / Math.max(_v.x, _v.y, _v.z, .01); _b.getCenter(_v); g.scale.setScalar(k); g.position.copy(_v).multiplyScalar(-k); }
-function roofStand(s, y) { const { M, G, mat, neon } = X, h = y - s.H - T; s.big.add(M(G.cyl, mat(0x3a3238, { roughness: .6 }), .14, h, .14, 0, s.H + T + h / 2, -.6)); torus(s.big, .75, .06, neon(s.neon[2], 1), 0, y, -.6, Math.PI / 2); if (s.roofSpin) { X.scene.add(s.roofSpin); s.roofSpin.position.copy(toWorld(s, 0, s.roofSpin.position.y, -.6)); s.roofY = s.roofSpin.position.y; } }
+function roofStand(s, y) { const { M, G, mat, neon } = X, h = y - s.H - T; s.big.add(M(G.cyl, mat(0x3a3238, { roughness: .6 }), .14, h, .14, 0, s.H + T + h / 2, -.6)); torus(s.big, .75, .06, neon(s.neon[2], 1), 0, y, -.6, Math.PI / 2); if (s.roofSpin) { share(s.roofSpin); X.scene.add(s.roofSpin); s.roofSpin.position.copy(toWorld(s, 0, s.roofSpin.position.y, -.6)); s.roofY = s.roofSpin.position.y; } }
 
 // ================= the food places =================
 function foodRoom(s) {
