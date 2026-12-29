@@ -10,6 +10,7 @@ import { SAFE, OLD as CONF_OLD } from './gfx/look.js?v=5';
 import * as VFX from './gfx/vfx.js?v=5';
 import { soft } from './gfx/air.js?v=4';
 import * as LF from './gfx/lightfield.js?v=4';
+import { bump } from './gfx/bumps.js?v=1';
 import { tube, turn, pleats, puff, slabs, lantern, BALL, DOME } from './gfx/placekit.js?v=2';
 
 const HW = 12, HD = 15, H = 7, T = .3, DOOR = 2.1, DOOR_H = 3.5;   // half width, half depth, height, wall, half door width, door height
@@ -198,7 +199,7 @@ function hero(c) {
   const { M, G: GG, mat, neon } = X, g = new THREE.Group(); G = GG; g.userData.lod = 'big'; const f = HD + T, gold = mat(c.style ? 0xe2a83c : 0x6a6a86, { roughness: .3, metalness: .6 });
   (HEROES[HERO[c.name]] || HEROES[c.style ? 'ball' : 'jelly'])(c, g, M, mat, neon);
   // round corner towers with a lit cap, and bulbs round the sign
-  for (const s of [-1, 1]) { g.add(M(turn([[1.15, 0], [1.15, .5], [.85, .7], [.8, H - .5], [1.05, H - .1], [1.05, H + .6], [.6, H + .9]], 14), mat(c.wall || (c.style ? 0x8a2a3e : 0x4a4668), { roughness: .8 }), 1, 1, 1, s * (HW + .25), 0, f - .1), M(DOME, lantern(c.colors[s < 0 ? 0 : 1], 1.8), .95, 1.05, .95, s * (HW + .25), H + .75, f - .1)); }
+  for (const s of [-1, 1]) { g.add(M(turn([[1.15, 0], [1.15, .5], [.85, .7], [.8, H - .5], [1.05, H - .1], [1.05, H + .6], [.6, H + .9]], 14), mat(c.wall || (c.style ? 0x8a2a3e : 0x4a4668), { roughness: .8 }), 1, 1, 1, s * (HW + .25), 0, f - .1), M(DOME, lantern(c.colors[s < 0 ? 0 : 1], 1.8), .95, 1.05, .95, s * (HW + .25), H + .75, f - .1)); const w = toWorld(c, s * (HW + .25), 0, f - .1); bump(w.x, w.z, 1.15, H); }
   const bulb = neon(c.style ? 0xffd98a : c.colors[0], 1.1); for (let i = 0; i < 18; i++) { const x = -5.1 + i * .6; for (const y of [4.42, 6.28]) g.add(M(BALL, bulb, .1, .1, .1, x, y, f + .66)); }
   if (c.style) {   // velvet swags along the roof line and a striped barrel canopy over the door
     const vel = mat(c.wall || 0xb01c40, { roughness: .8, side: 2 }); for (const s of [-1, 1]) for (const x of [6.7, 10]) g.add(M(pleats(3.1, 2.1, 6, .13, 1.25), vel, 1, 1, 1, s * x, H + .1, f + .5), M(BALL, gold, .2, .28, .2, s * (x + 1.55), H - .1, f + .55));
@@ -225,6 +226,7 @@ export function dressStage(g, d, X2) {
     for (let i = 0; i < 6; i++) { const q = i * .13, m = M(G2.box, blk, 1.9, .62, 1.1, s * 6.2, 7.1 - i * .64, 1.35 - i * i * .045); m.rotation.x = q; g.add(m); const n = M(G2.box, neon([a, b, e][i % 3], .6), 1.5, .06, .05, s * 6.2, 7.1 - i * .64 - .05, 1.93 - i * i * .045); n.rotation.x = q; g.add(n); }
     speaker(s * 6.2, 1.62, .86, .92, s < 0 ? a : e); speaker(s * 6.2, 3.42, .82, .7, b);
     g.add(M(turn([[.55, 0], [.5, .3], [.28, .5], [.26, 7.6], [.55, 7.9], [.3, 8.3], [0, 8.5]], 10), rim, 1, 1, 1, s * 7.35, 0, 1.2), M(BALL, lantern(s < 0 ? a : e, 2.4), .5, .5, .5, s * 7.35, 8.75, 1.2));
+    const h = Math.atan2(-d.pos.x, -d.pos.z), k = Math.cos(h), q = Math.sin(h); for (const [x, z, r] of [[7.35, 1.2, .5], [7, -5.5, .3]]) bump(d.pos.x + s * x * k + z * q, d.pos.z - s * x * q + z * k, r, 8);   // the posts of the roof
   }
   g.add(M(pleats(13.6, 1.5, 15, .1, .001), lantern(d.station === 3 ? 0xc22450 : d.station === 2 ? 0x7a3fae : 0x3a3f9e, .9, { side: 2 }), 1, 1, 1, 0, 7.75, 1.55), M(G2.box, neon(a, 1.1), 14, .1, .08, 0, .98, .06), M(G2.box, neon(e, .8), 14, .07, .07, 0, .3, .06));
   for (let i = 0; i < 5; i++) { const x = -4.8 + i * 2.4; g.add(M(turn([[.2, 0], [.34, .15], [.36, .7], [.22, .9]], 10).clone().rotateX(Math.PI * .72), blk, 1, 1, 1, x, 7.2, .9), M(BALL, neon([a, b, e][i % 3], 1.2), .26, .26, .12, x, 6.62, 1.3)); }
@@ -318,8 +320,8 @@ void main(){vec2 p=vL.xz;vec3 V=vL-vC;float far=length(V);V/=far;
   // the mirror
   vec2 rp=vec2(sin(p.x*3.1+p.y*1.7),cos(p.y*2.7-p.x*1.3))*.010+(vec2(h(floor(p*46.)),h(floor(p*46.)+7.))-.5)*.022;vec3 r=normalize(vec3(V.x+rp.x,-V.y,V.z+rp.y)),m=vec3(0.);
   if(r.z<0.){float t=(-14.94-p.y)/r.z;vec2 a=vec2(p.x+r.x*t,r.y*t),u=(a-vec2(0.,3.9))/vec2(12.6,4.6)+.5;if(abs(a.x)<12.&&a.y<7.){if(max(abs(u.x-.5),abs(u.y-.5))<.5)m=pic(u);else m=wash(a.x,a.y);}}
-  {float s=r.x<0.?-1.:1.,t=(s*11.94-p.x)/r.x,y=r.y*t,z=p.y+r.z*t;if(y<7.&&abs(z)<15.){m+=wash(z,y);float d=abs(z-(-5.+4.4*floor((z+5.)/4.4+.5)));m+=pal(floor((z+5.)/4.4+.5)/3.)*exp(-pow(y-4.6,2.)*9.)*smoothstep(1.9,1.2,d)*.9;}}
-  {float t=5.3/r.y;vec2 a=p+r.xz*t;float d=length(a-vec2(0.,${FLOOR.z.toFixed(1)}));${st ? 'm+=vec3(1.1,1.,.95)*smoothstep(1.1,.7,d);' : 'for(int i=0;i<3;i++)m+=pal(float(i)/3.)*exp(-pow((d-(4.4-1.4*float(i)))*3.2,2.))*(.5+.8*uP);'}}
+  {float s=r.x<0.?-1.:1.,t=(s*11.94-p.x)/r.x,y=r.y*t,z=p.y+r.z*t;if(y<7.&&abs(z)<15.){m+=wash(z,y);float d=abs(z-(-5.+4.4*floor((z+5.)/4.4+.5)));m+=pal(floor((z+5.)/4.4+.5)/3.)*exp(-(y-4.6)*(y-4.6)*9.)*(1.-smoothstep(1.2,1.9,d))*.9;}}
+  {float t=5.3/r.y;vec2 a=p+r.xz*t;float d=length(a-vec2(0.,${FLOOR.z.toFixed(1)}));${st ? 'm+=vec3(1.1,1.,.95)*(1.-smoothstep(.7,1.1,d));' : 'for(int i=0;i<3;i++){float rw=(d-(4.4-1.4*float(i)))*3.2;m+=pal(float(i)/3.)*exp(-rw*rw)*(.5+.8*uP);}'}}
   float f=1.-max(-V.y,0.);f=.10+.62*f*f*f;c+=min(m,vec3(1.6))*f*mix(.75,1.,seam);
   gl_FragColor=vec4(c,1.);}`;
 const WALL_FS = PIC.map(q => HEAD + q + 'void main(){vec2 e=abs(vUv-.5)*vec2(12.6,4.6);float r=length(max(e-vec2(5.8,1.8),0.));vec3 c=pic(vUv);gl_FragColor=vec4(mix(c,c0*1.4,smoothstep(.36,.42,r)),1.);if(r>.5)discard;}');
@@ -363,7 +365,7 @@ function show(c) {
     // three neon rings over the floor that rise and tilt with the music
     c.rings = [4.6, 3.2, 1.8].map((r, i) => { const m = new THREE.MeshBasicMaterial({ color: cols[i].clone(), fog: false }); const t = new THREE.Mesh(new THREE.TorusGeometry(r, .07, 6, 6), m); t.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(t); h.position.set(0, 5.4 - i * .2, FLOOR.z); g.add(h); return { h, m, i }; });
   }
-  c.conf = points(g, CONF, .22); c.conf.pts.visible = false; c.conf.v = new Float32Array(CONF * 3); c.conf.t = 0;
+  if (CONF_OLD) { c.conf = points(g, CONF, .22); c.conf.pts.visible = false; c.conf.v = new Float32Array(CONF * 3); c.conf.t = 0; }
 }
 function points(g, n, size) {
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -418,7 +420,7 @@ export function update(dt) {
         D.pos[i * 3] = dx * t; D.pos[i * 3 + 1] = by + y * t; D.pos[i * 3 + 2] = bz + dz * t; }
       D.geo.attributes.position.needsUpdate = true; D.geo.attributes.color.needsUpdate = true; D.pts.material.opacity = .55 + .35 * pulse;
     }
-    const F = c.conf; if (F.t > 0) { F.t -= dt; for (let i = 0; i < CONF; i++) { const k = i * 3; if (F.pos[k + 1] < .1) continue; F.pos[k] += (F.v[k] + Math.sin(F.t * 4 + i) * .7) * dt; F.pos[k + 1] = Math.max(.09, F.pos[k + 1] + F.v[k + 1] * dt); F.pos[k + 2] += F.v[k + 2] * dt; } F.geo.attributes.position.needsUpdate = true; F.pts.material.opacity = clamp(F.t, 0, 1); if (F.t <= 0) F.pts.visible = false; }
+    const F = c.conf; if (F && F.t > 0) { F.t -= dt; for (let i = 0; i < CONF; i++) { const k = i * 3; if (F.pos[k + 1] < .1) continue; F.pos[k] += (F.v[k] + Math.sin(F.t * 4 + i) * .7) * dt; F.pos[k + 1] = Math.max(.09, F.pos[k + 1] + F.v[k + 1] * dt); F.pos[k + 2] += F.v[k + 2] * dt; } F.geo.attributes.position.needsUpdate = true; F.pts.material.opacity = clamp(F.t, 0, 1); if (F.t <= 0) F.pts.visible = false; }
     // people
     if (!decks) X.animPerson(c.dj, 'dance', dt * .9, 0); for (const s of c.staff) X.animPerson(s, 'idle', dt, 0);
     c.regulars.forEach((r, i) => {

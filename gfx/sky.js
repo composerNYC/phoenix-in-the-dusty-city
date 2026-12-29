@@ -35,7 +35,7 @@ void main(){
   // the moon: a pale disc with soft seas, and a ring of haze
   float am = acos( clamp( dot( d, mn ), -1., 1. ) );
   if ( moonVis > 0. && am < .6 ) {
-    c += vec3( .42, .52, .95 ) * ( exp( - am * 9. ) * .15 + exp( - am * 30. ) * .22 + exp( - pow( ( am - .155 ) / .02, 2. ) ) * .032 ) * moonVis;
+    c += vec3( .42, .52, .95 ) * ( exp( - am * 9. ) * .15 + exp( - am * 30. ) * .22 + exp( - ( am - .155 ) * ( am - .155 ) * 2500. ) * .032 ) * moonVis;
     float disc = 1. - smoothstep( .0318, .0345, am ); if ( disc > 0. ) c = mix( c, vec3( .93, .95, 1. ) * ( 1.18 - .42 * smoothstep( .42, .62, fbm( d * 46. + 4. ) ) ), disc * moonVis );
   }
   if ( uNight > .01 ) {

@@ -251,7 +251,7 @@ function palace(root) {
   const { w, h, y, z } = SCR, gold = 0xffc23c, solid = [], glowing = [], top = y + h / 2 + .6; parts.night = [];
   const mesh = (list, m, sh) => { const o = new THREE.Mesh(bits(list), m); o.castShadow = !!sh; o.receiveShadow = true; root.add(o); if (m.userData.night) parts.night.push(m.userData.night); return o; };
   // the shell: seven rounded rays, alternating, with a star in front
-  for (let i = -4; i <= 4; i++) { const a = i / 4 * 1.28, L = 6.4 - Math.abs(i) * .55; (i % 2 ? glowing : glowing).push([slabs([[-.55, 0], [-1.05, L * .72], [-.8, L * .92], [0, L], [.8, L * .92], [1.05, L * .72], [.55, 0]], .7, .2), 0, top - .4, z + .55 + Math.abs(i) * .04, 1, 1, 1, 0, 0, -a, [0xffc23c, 0xff5a7a, 0xffe6b0, 0x35c4c0][Math.abs(i) % 4]]); }
+  for (let i = -4; i <= 4; i++) { const a = i / 4 * 1.28, L = 6.4 - Math.abs(i) * .55; glowing.push([slabs([[-.55, 0], [-1.05, L * .72], [-.8, L * .92], [0, L], [.8, L * .92], [1.05, L * .72], [.55, 0]], .7, .2), 0, top - .4, z + .55 + Math.abs(i) * .04, 1, 1, 1, 0, 0, -a, [0xffc23c, 0xff5a7a, 0xffe6b0, 0x35c4c0][Math.abs(i) % 4]]); }
   const star = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? .85 : 1.9; star.push([+(Math.cos(a) * r).toFixed(3), +(Math.sin(a) * r).toFixed(3)]); } glowing.push([slabs(star, .7, .2), 0, top + 1.3, z - .15, 1, 1, 1, 0, 0, 0, 0xfff0b0]);
   solid.push([new THREE.CapsuleGeometry(.5, w + 3, 4, 10), 0, top + .1, z - .05, 1, 1, 1, 0, 0, Math.PI / 2, gold]);
   for (const s of [-1, 1]) { const x = s * (w / 2 + 3.9), zz = z + .4;
@@ -261,8 +261,9 @@ function palace(root) {
   mesh(solid, painted(0, .1), true); mesh(glowing, painted(.02, .75), true);
   const pel = new THREE.Mesh(pleats(w + 1.4, 1.7, 20, .13, 0), X.mat(0xc81e44, { roughness: .8, side: THREE.DoubleSide })); pel.position.set(0, top - .3, z - .35); root.add(pel);
   // lanterns down the aisle
-  const post = [], lan = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const x = s * 2.35, zz = -13.6 + i * 7; post.push([tube([[x, 0, zz], [x, 2.5, zz], [x - s * .12, 2.95, zz], [x - s * .5, 3.05, zz], [x - s * .72, 2.85, zz]], .055, 14, 6), 0, 0, 0, 1, 1, 1, 0, 0, 0, 0x5a2a4a], [turn([[.3, 0], [.22, .12], [.08, .2]], 10), x, 0, zz, 1, 1, 1, 0, 0, 0, gold]); const c = [0xffb04a, 0xff7a6a, 0xffd86a][i % 3]; lan.push([turn([[0, -.36], [.2, -.34], [.36, -.12], [.36, .12], [.2, .34], [0, .36]], 12), x - s * .72, 2.42, zz, 1, 1, 1, 0, 0, 0, c]); const p = W3(x, 0, zz); LF.add(p.x, p.z, c, 5.5, .85); }
-  mesh(post, painted(0, .05)); mesh(lan, painted(.2, 1.0));
+  const paper = turn(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI; return [+(Math.sin(a) * .4 * (i % 2 ? 1 : .95)).toFixed(3), +(-Math.cos(a) * .38).toFixed(3)]; }), 20), rib = new THREE.TorusGeometry(1, .035, 5, 20).rotateX(Math.PI / 2);   // round, with paper ribs
+  const post = [], lan = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const x = s * 2.35, zz = -13.6 + i * 7; post.push([tube([[x, 0, zz], [x, 2.5, zz], [x - s * .12, 2.95, zz], [x - s * .5, 3.05, zz], [x - s * .72, 2.85, zz]], .055, 14, 6), 0, 0, 0, 1, 1, 1, 0, 0, 0, 0x5a2a4a], [turn([[.3, 0], [.22, .12], [.08, .2]], 10), x, 0, zz, 1, 1, 1, 0, 0, 0, gold]); const c = [0xffb04a, 0xff7a6a, 0xffd86a][i % 3]; lan.push([paper, x - s * .72, 2.42, zz, 1, 1, 1, 0, 0, 0, c]); for (const y of [-.24, -.09, .09, .24]) { const r = .4 * Math.sqrt(1 - (y / .38) ** 2); lan.push([rib, x - s * .72, 2.42 + y, zz, r, 1, r, 0, 0, 0, [0xc85a1e, 0xc03a3a, 0xc8861e][i % 3]]); } for (const y of [-.38, .38]) post.push([new THREE.CylinderGeometry(.13, .13, .09, 10), x - s * .72, 2.42 + y, zz, 1, 1, 1, 0, 0, 0, gold]); const p = W3(x, 0, zz); LF.add(p.x, p.z, c, 5.5, .85); }
+  mesh(post, painted(0, .05)); mesh(lan, painted(.12, .8));
   for (const [x, zz, r, k] of [[0, 30, 15, .9], [-10, 24, 12, .55], [10, 24, 12, .55]]) { const p = W3(x, 0, zz); LF.add(p.x, p.z, 0x9ac4ff, r, k); }
   for (const s of [-1, 1]) for (const zz of [-12, 6, 22]) { const p = W3(s * 21, 0, zz); LF.add(p.x, p.z, zz === 6 ? 0xff7ab0 : 0xffa24a, 12, .8); }
 }
@@ -271,7 +272,7 @@ function hazeBeam(lx, ly, lz) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { opacity: { value: 0 }, t: { value: 0 }, L: { value: new THREE.Vector3(lx, ly, lz) }, D: { value: new THREE.Vector3(0, SCR.y, SCR.z) } },
     vertexShader: 'varying vec3 vP,vW,vN;void main(){vP=position;vN=normalMatrix*normal;vec4 w=modelViewMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*w;}',
     fragmentShader: `uniform float opacity,t;uniform vec3 L,D;varying vec3 vP,vW,vN;float h(vec2 p){return fract(sin(dot(p,vec2(12.7,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){float u=clamp((vP.z-L.z)/(D.z-L.z),0.,1.);float d=.55*n(vP.xz*.35+vec2(t*.12,-t*.2)+vP.y*.4)+.45*n(vP.xy*.9+vec2(-t*.18,t*.07)+vP.z*.5);float k=mix(1.5,.42,pow(u,.5))*(.45+.9*d);k*=smoothstep(.4,5.,-vW.z)*smoothstep(1.,.55,u*.9)*pow(abs(dot(normalize(vN),normalize(vW))),1.6)*1.7;gl_FragColor=vec4(vec3(.80,.88,1.)*k*opacity,1.);}` });
+      void main(){float u=clamp((vP.z-L.z)/(D.z-L.z),0.,1.);float d=.55*n(vP.xz*.35+vec2(t*.12,-t*.2)+vP.y*.4)+.45*n(vP.xy*.9+vec2(-t*.18,t*.07)+vP.z*.5);float k=mix(1.5,.42,pow(u,.5))*(.45+.9*d);k*=smoothstep(.4,5.,-vW.z)*(1.-smoothstep(.55,1.,u*.9))*pow(abs(dot(normalize(vN),normalize(vW))),1.6)*1.7;gl_FragColor=vec4(vec3(.80,.88,1.)*k*opacity,1.);}` });
   Object.defineProperty(m, 'opacity', { get() { return m.uniforms.opacity.value; }, set(v) { if (m.uniforms) m.uniforms.opacity.value = v; } }); return m;
 }
 

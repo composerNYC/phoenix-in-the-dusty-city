@@ -10,6 +10,7 @@
 // game.js calls build(ctx) in buildWorld, update(dt) every frame, lod() before drawing, and the small helpers below.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
 import * as MID from './playa.js?v=6';
+import * as LAN from './gfx/lanterns.js?v=1';
 import { soft } from './gfx/air.js?v=4';
 import { thinning } from './gfx/thin.js?v=4';
 import * as KIT from './gfx/campkit.js?v=2';
@@ -387,7 +388,7 @@ function buildTiles() {
 // ================= drawing: who is near enough for the real model =================
 let lx = 1e9, ly = 0, lz = 0, fairy = null; const FAIRY = 1600;
 export function lod(force) {
-  if (!X) return; if (groups.length) farPass(); const cp = X.camera.position, moved = (cp.x - lx) ** 2 + (cp.y - ly) ** 2 + (cp.z - lz) ** 2; if (!force && moved < 6) return;
+  if (!X) return; if (groups.length) farPass(); const cp = X.camera.position; LAN.see(cp); const moved = (cp.x - lx) ** 2 + (cp.y - ly) ** 2 + (cp.z - lz) ** 2; if (!force && moved < 6) return;
   lx = cp.x; ly = cp.y; lz = cp.z; const V = X.VIEW / 200, near = 88 * V, fog = X.scene.fog.far * 1.15 + 120;
   for (const k of kits) { k.shell.n = 0; if (k.interior) k.interior.n = 0; }
   let nf = 0; const room = (34 * V + 10) ** 2;
@@ -624,7 +625,7 @@ export function campsNear(list, x, z) { const o = outside(x, z); return list.fil
 export function build(ctx) {
   X = ctx; ({ G, M, mat, neon, R, pick } = X);
   X.withRng(20000, () => {
-    coarseMats(); makeKits(); plan(); buildTiles(); drawTents();
+    coarseMats(); makeKits(); plan(); buildTiles(); drawTents(); LAN.build(X.scene, nTents, i => { const f = kits[iKit[i]].far || {}; return [iX[i], f.rings ? f.rings[f.rings.length - 1][1] : f.p || f.h || 2.4, iZ[i]]; });
     const geo = new THREE.BufferGeometry(); fairy = { p: new Float32Array(FAIRY * 3), c: new Float32Array(FAIRY * 3), geo }; geo.setAttribute('position', new THREE.BufferAttribute(fairy.p, 3)); geo.setAttribute('color', new THREE.BufferAttribute(fairy.c, 3)); geo.setDrawRange(0, 0);
     const pts = fairy.pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: .17, map: X.glowMap, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); pts.frustumCulled = false; X.scene.add(pts);
     for (const p of PLACES) { if (p.mid) continue; const f = LAND[p.id]; if (f) f(p); ring(p); }

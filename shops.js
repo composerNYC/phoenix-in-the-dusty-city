@@ -177,7 +177,7 @@ function facade(s, f, W, sy, signH) {
   const edge = u => { const a = Math.abs(u), k = Math.cos(Math.min(1, a / .72) * Math.PI) * .5 + .5; return y0 + .55 + (top - y0 + .1) * Math.pow(k, .62) + .32 * Math.abs(Math.sin(u * Math.PI * 4)) * (1 - k); };
   for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; pts.push([+(u * hw).toFixed(3), +edge(u).toFixed(3)]); } pts.push([hw, y0]);
   add(slabs(pts.slice().reverse(), .34, .1), lantern(s.a, .3), 0, 0, f - .42);
-  const bulbs = []; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; bulbs.push([G.sph.type ? new THREE.SphereGeometry(.13, 8, 6) : G.sph, u * (hw - .1), edge(u) + .06, 0]); } add(merge(bulbs), neon(0xffd890, 1), 0, 0, f - .24);
+  const bulbs = []; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; bulbs.push([new THREE.SphereGeometry(.13, 8, 6), u * (hw - .1), edge(u) + .06, 0]); } add(merge(bulbs), neon(0xffd890, 1), 0, 0, f - .24);
   for (const k of [-1, 1]) { const x = k * (s.hw + .1), z = f - .35;
     add(turn([[.62, 0], [.62, .15], [.5, .3], [.5, 1.5], [.72, 1.7], [.72, 1.85]], 14), mat(s.trim, { roughness: .6 }), x, H + .25, z);
     add(turn([[.62, 0], [.92, .5], [.9, .95], [.5, 1.5], [.16, 1.95], [.07, 2.5], [0, 2.55]], 12), lantern(k < 0 ? s.a : s.b, .55), x, H + 2.05, z); add(new THREE.SphereGeometry(.17, 10, 8), neon(s.neon[1], 1), x, H + 4.65, z); }

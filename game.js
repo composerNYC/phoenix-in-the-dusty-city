@@ -23,6 +23,7 @@ import * as BT from './gfx/batch.js?v=5';
 import * as VFX from './gfx/vfx.js?v=5';
 import * as WALK from './gfx/walk.js?v=4';
 import * as LOOKS from './gfx/look.js?v=5';
+import { BUMPS } from './gfx/bumps.js?v=1';
 import * as CL from './gfx/citylights.js?v=4';
 import { lamp, init as initLamps, update as shareLamps } from './gfx/lamps.js?v=4';
 import { thin } from './gfx/thin.js?v=4';
@@ -651,7 +652,7 @@ function tent(){const g=new THREE.Group();const c=pick(FABRIC);const n=kit('tent
 function dome(r){const g=new THREE.Group();r=r||R(3.5,6);const n=kit('dome',{r});if(n)g.add(...n);else{g.add(M(G.hemi,domeMat,r,r,r));const e=new THREE.LineSegments(G.hemiEdges,strutMat);e.scale.set(r*1.005,r*1.005,r*1.005);g.add(e);}return{g,obs:[[0,0,r*.92]],roofs:[{t:'dome',r:r+.05}]};}
 function shade(w,d){const g=new THREE.Group();w=w||R(6,10);d=d||R(5,8);const n=kit('shade',{w,d});if(n)g.add(...n);else{const pm=mat(0x8c9095,{metalness:.8,roughness:.4});for(const sx of[-1,1])for(const sz of[-1,1])g.add(M(G.cyl,pm,.07,2.7,.07,sx*w/2,1.35,sz*d/2));const top=M(new THREE.PlaneGeometry(1,1,6,6),aluMat,w+.6,d+.6,1,0,2.7,0);top.rotation.x=-Math.PI/2;const p=top.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,-(1-4*x*x)*(1-4*y*y)*.06);}top.geometry.computeVertexNormals();g.add(top);}return{g,obs:[[w/2,d/2,.3],[-w/2,d/2,.3],[w/2,-d/2,.3],[-w/2,-d/2,.3]],roofs:[{t:'rect',hw:w/2+.3,hd:d/2+.3,y:2.7}]};}
 function parkedCar(){const f=pick(['delivery','delivery','van','suv','sedan','truck']);const n=kit('car',{type:f,length:CAR_LEN[f]}),g=n?n[0]:carModel(f);return{g,obs:[[0,-CAR_LEN[f]*.28,1.4],[0,CAR_LEN[f]*.28,1.4]]};}
-function flag(){const g=new THREE.Group();const h=R(5,8),c1=pick(COSTUME),c2=pick(NEONS),n=kit('flag',{h,color:c1,light:c2});if(n)g.add(...n);else{g.add(M(G.cyl,mat(0x77787a,{metalness:.7,roughness:.4}),.05,h,.05,0,h/2,0));const fl=M(new THREE.PlaneGeometry(1.4,.9,4,1),mat(c1,{side:THREE.DoubleSide}),1,1,1,.72,h-.55,0);g.add(fl,M(G.sph,neon(c2),.16,.16,.16,0,h+.1,0));}return{g,obs:[]};}
+function flag(){const g=new THREE.Group();const h=R(5,8),c1=pick(COSTUME),c2=pick(NEONS),n=kit('flag',{h,color:c1===0x2a2a30?0xff5f9e:c1===0x6b4f3a?0xffb52e:c1,light:c2});/* a black or a brown flag reads as a hole in the sky; the dice stay as they fell */if(n)g.add(...n);else{g.add(M(G.cyl,mat(0x77787a,{metalness:.7,roughness:.4}),.05,h,.05,0,h/2,0));const fl=M(new THREE.PlaneGeometry(1.4,.9,4,1),mat(c1,{side:THREE.DoubleSide}),1,1,1,.72,h-.55,0);g.add(fl,M(G.sph,neon(c2),.16,.16,.16,0,h+.1,0));}return{g,obs:[]};}
 function maskPost(){const g=new THREE.Group();const h=R(3,4.6);g.add(M(G.cyl,mat(0x5b4632),.07,h,.07,0,h/2,0));const n=rnd()<.4?2:1;for(let k=0;k<n;k++){const sz=R(1.1,1.6);const mk=new THREE.Mesh(new THREE.PlaneGeometry(sz,sz*1.1),maskMaterial(Math.floor(rnd()*MASK_N)));mk.position.set(0,h-k*1.5+.1,.09);mk.rotation.z=R(-.15,.15);g.add(mk);const back=mk.clone();back.rotation.y=Math.PI;back.position.z=-.09;g.add(back);}return{g,obs:[[0,0,.25]]};}
 function potty(){const g=new THREE.Group();g.add(...kit('potty',{})||[M(G.box,mat(0x2c6fd1,{roughness:.5}),1.3,2.3,1.3,0,1.15,0),M(G.box,mat(0xf2f2f2,{roughness:.5}),1.4,.12,1.4,0,2.36,0)]);return{g,obs:[[0,0,.9]]};}
 function lampPost(dyn){const g=new THREE.Group();const n=kit('lampPost',{dyn:!!dyn});if(n){g.add(...n);return{g,obs:[[0,0,.3]]};}const w=mat(0x5b4632);g.add(M(G.cyl,w,.07,3.4,.07,0,1.7,0),M(G.box,w,.9,.07,.07,.4,3.35,0));if(!dyn)g.add(M(G.box,neon(0xffb35a),.22,.32,.22,.8,3.05,0));return{g,obs:[[0,0,.3]]};}
@@ -918,7 +919,7 @@ function crackTextures(N,cells){
 }
 
 // ================= world state (filled in by buildWorld) =================
-let man,manWood,manNeon,temple,templeWood,bulbs,stars,mountMat,beacon,dustPts,dustGeo,dustPos,mapCanvas,crowd;
+let man,manWood,manNeon,temple,templeWood,templeNeon,bulbs,stars,mountMat,beacon,dustPts,dustGeo,dustPos,mapCanvas,crowd;
 const portals=[];const vehicles=[],artCars=[],npcs=[],cyclists=[],pickups=[],crowdPeople=[],cars=[],artSpots=[];
 let beacon2;
 let manFire,templeFire,fireworks,player,ranger,rangerDriver;
@@ -1072,8 +1073,13 @@ function buildCamp(){
 let HOME_TENT=null; // the mansion's room (mansion.js)
 
 function lmCtx(){return{THREE,scene,M,G,mat,neon,unifiedMat,WOOD,TAU,CLOCK:clockPos,TEMPLE,CENTER,CAMP,shadowAll};}
+// his feet stop Phoenix up on the deck while he stands; once he has fallen, what lies on the ground does
+const manFeet=[{x:-4,z:0,r:1.6},{x:4,z:0,r:1.6}],manLog=[];
+function manLies(on){if(on===manLog.length>0)return;for(const o of manFeet)if(on)o.top=.001;else delete o.top;
+  if(on){for(const [s,x,r] of[[1.5,-4.2,1.5],[1.5,4.2,1.5],[4.5,-3.6,1.2],[4.5,3.6,1.2],[7.5,-3,1.2],[7.5,3,1.2],[10.5,-2.4,1.3],[10.5,2.4,1.3],[13.5,-1.6,1.4],[13.5,1.6,1.4],[16.5,0,2.2],[19.5,0,2.4],[22.5,0,2.6],[25,0,2.4],[27.5,0,2],[30.5,0,2.2],[33,0,2.4],[36,0,2],[30.5,4.6,1.1],[33.3,6.4,1.1],[36,8,1.4],[30.5,-4.6,1.1],[33.3,-6.4,1.1],[36,-8,1.4]]){const d=18+s,o={x:(d+x)*Math.SQRT1_2,z:(x-d)*Math.SQRT1_2,r,top:4};manLog.push(o);ogAdd(o);}}
+  else{for(const o of manLog)for(const l of OG.values()){const i=l.indexOf(o);if(i>=0)l.splice(i,1);}manLog.length=0;}}
 function buildMan(){
-  {const r=GX.LM&&GX.LM.man&&GX.LM.man(lmCtx());if(r){man=r.g;man.userData.fig=r.fig;manWood=r.wood;manNeon=r.neon;shadowAll(man);scene.add(man);obstacles.push({x:0,z:0,r:13,ramp:true},{x:-2.8,z:0,r:.9},{x:2.8,z:0,r:.9});return;}}   // seam: {g, fig (turns and falls), wood, neon}
+  {const r=GX.LM&&GX.LM.man&&GX.LM.man(lmCtx());if(r){man=r.g;man.userData.fig=r.fig;manWood=r.wood;manNeon=r.neon;shadowAll(man);scene.add(man);obstacles.push({x:0,z:0,r:13,ramp:true},manFeet[0],manFeet[1]);return;}}   // seam: {g, fig (turns and falls), wood, neon}
   manWood=new THREE.MeshStandardMaterial({color:WOOD,roughness:.8});manNeon=neon(0x46f1ff);
   man=new THREE.Group();
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.62,1,1,4),manWood);base.scale.set(17,10,17);base.position.y=5;base.rotation.y=Math.PI/4;man.add(base);
@@ -1087,17 +1093,17 @@ function buildMan(){
 function buildTemple(){
   const lm=GX.LM&&GX.LM.temple&&GX.LM.temple(lmCtx());   // seam: {g, wood}
   templeWood=lm?lm.wood:new THREE.MeshStandardMaterial({color:0xd8b37a,roughness:.75});const w=templeWood;
-  temple=new THREE.Group();temple.add(M(G.box,w,30,.8,30,0,.4,0));
+  temple=lm?lm.g:new THREE.Group();if(!lm)temple.add(M(G.box,w,30,.8,30,0,.4,0));
   const tobs=[];
-  for(let i=0;i<12;i++){const a=i/12*TAU;const x=Math.cos(a)*13,z=Math.sin(a)*13;temple.add(M(G.box,w,.9,9,.9,x,4.9,z));tobs.push([x,z,.8]);
+  for(let i=0;i<12;i++){const a=i/12*TAU;const x=Math.cos(a)*13,z=Math.sin(a)*13;tobs.push([x,z,.8]);if(lm)continue;temple.add(M(G.box,w,.9,9,.9,x,4.9,z));
     const arch=new THREE.Mesh(new THREE.TorusGeometry(3.3,.18,6,20,Math.PI),w);arch.position.set(Math.cos(a+TAU/24)*12.6,6.2,Math.sin(a+TAU/24)*12.6);arch.rotation.y=-(a+TAU/24)+Math.PI/2;temple.add(arch);}
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(13,.45,6,36),w);ring.rotation.x=Math.PI/2;ring.position.y=9.4;temple.add(ring);
+  if(!lm){const ring=new THREE.Mesh(new THREE.TorusGeometry(13,.45,6,36),w);ring.rotation.x=Math.PI/2;ring.position.y=9.4;temple.add(ring);
   let y=.8,s=10;for(let i=0;i<4;i++){const h=4.5-i*.6;temple.add(M(G.box,w,s,h,s,0,y+h/2,0));const roof=M(G.cone4,w,s*.95,2.6,s*.95,0,y+h+1.3,0);roof.rotation.y=Math.PI/4;temple.add(roof);for(let k=0;k<8;k++){const a=k/8*TAU;temple.add(M(G.box,w,.25,h*.9,.25,Math.cos(a)*s*.56,y+h/2,Math.sin(a)*s*.56));}y+=h+2.4;s*=.72;}
-  temple.add(M(G.cone6,w,.8,10,.8,0,y+5,0),M(G.sph,neon(0xffb35a),.7,.7,.7,0,y+10.5,0));
-  if(lm)temple=lm.g;temple.position.copy(TEMPLE);
+  temple.add(M(G.cone6,w,.8,10,.8,0,y+5,0),M(G.sph,neon(0xffb35a),.7,.7,.7,0,y+10.5,0));}
+  temple.position.copy(TEMPLE);
   for(const o of tobs)obstacles.push({x:TEMPLE.x+o[0],z:TEMPLE.z+o[1],r:o[2]});
   obstacles.push({x:TEMPLE.x,z:TEMPLE.z,r:7});
-  shadowAll(temple);scene.add(temple);
+  shadowAll(temple);scene.add(temple);templeNeon=lm&&lm.neon;
 }
 
 // ================= vehicles =================
@@ -1199,7 +1205,7 @@ function addArt(type,x,z){{const q=artSpawnSpot(new THREE.Vector3(x,0,z));x=q.x;
 function buildRangerTruck(){
   const g=carModel('truck',{color:0xf4f0e6,seed:3});if(!g.userData.paint)
   g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(0xf4f0e6);}});
-  const lb=new THREE.Mesh(G.box,new THREE.MeshStandardMaterial({color:0x553300,emissive:0xffa21a,emissiveIntensity:3}));lb.scale.set(1.5,.18,.3);lb.position.set(0,2.35,.2);g.add(lb);g.userData.lb=lb;
+  const lb=new THREE.Mesh(G.box,new THREE.MeshStandardMaterial({color:0x553300,emissive:0xffa21a,emissiveIntensity:3}));lb.scale.set(1.5,.18,.3);lb.position.set(0,g.userData.paint?2.25:2.35,.2);g.add(lb);g.userData.lb=lb;
   return g;
 }
 function buildVehicles(){
@@ -2091,7 +2097,7 @@ function ftCtx(){const c=sbCtx();Object.defineProperties(c,Object.getOwnProperty
 // what friday.js may touch
 // the story rebuilds the Man (S35) and the Temple (S36), and lights them when Phoenix does
 function rebuild(which){
-if(which==='man'){MB=Infinity;state.manBurnt=state.manFell=false;manWood.color.setHex(WOOD);const fig=man.userData.fig;fig.rotation.x=0;fig.position.set(0,10,0);}
+if(which==='man'){MB=Infinity;state.manBurnt=state.manFell=false;manWood.color.setHex(WOOD);const fig=man.userData.fig;fig.rotation.x=0;if(!LOOKS.OLD){fig.rotation.y=0;manLies(false);}fig.position.set(0,10,0);}
 else{TB=Infinity;state.templeBurnt=false;templeWood.color.setHex(0xd8b37a);temple.scale.y=1;}
 }
 function setBurn(which,t){if(which==='man'){MB=t;state.manBurnt=state.manFell=false;}else{TB=t;state.templeBurnt=false;}}
@@ -2428,10 +2434,11 @@ function updateChatter(dt){
 // ================= obstacle grid (fast collision) =================
 const OG=new Map(),OGS=10;let ogReady=false;
 const ogKey=(ix,iz)=>(ix+500)*1000+(iz+500);
+function ogAdd(o){const m=o.r+5;const x0=Math.floor((o.x-m)/OGS),x1=Math.floor((o.x+m)/OGS),z0=Math.floor((o.z-m)/OGS),z1=Math.floor((o.z+m)/OGS);
+  for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){const k=ogKey(ix,iz);let l=OG.get(k);if(!l){l=[];OG.set(k,l);}l.push(o);}}
 function buildObstacleGrid(){
   OG.clear();
-  for(const o of obstacles){const m=o.r+5;const x0=Math.floor((o.x-m)/OGS),x1=Math.floor((o.x+m)/OGS),z0=Math.floor((o.z-m)/OGS),z1=Math.floor((o.z+m)/OGS);
-    for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){const k=ogKey(ix,iz);let l=OG.get(k);if(!l){l=[];OG.set(k,l);}l.push(o);}}
+  for(const o of obstacles)ogAdd(o);for(const o of BUMPS)ogAdd(o);
   ogReady=true;BC.resetCells();
 }
 function obstaclesNear(x,z){const ix=Math.floor(x/OGS),iz=Math.floor(z/OGS),k=ogKey(ix,iz),l=OG.get(k)||EMPTY;return BC.outside(x,z)?BC.cell(ix,iz,k,l):l;}
@@ -3070,8 +3077,8 @@ function buildPlane(){
 const airport={};
 function buildAirport(){
   const h=4.8;const a=h/12*TAU;const dir=new THREE.Vector3(Math.sin(a),0,-Math.cos(a));
-  const c=document.createElement('canvas');c.width=64;c.height=512;const x=c.getContext('2d');x.fillStyle='#7d776c';x.fillRect(0,0,64,512);x.fillStyle='#f2efe8';for(let y=10;y<512;y+=48)x.fillRect(29,y,6,26);x.fillRect(3,0,4,512);x.fillRect(57,0,4,512);
-  const tex=LOOKS.OLD?new THREE.CanvasTexture(c):AF.runwayTex();tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  const oldRunway=()=>{const c=document.createElement('canvas');c.width=64;c.height=512;const x=c.getContext('2d');x.fillStyle='#7d776c';x.fillRect(0,0,64,512);x.fillStyle='#f2efe8';for(let y=10;y<512;y+=48)x.fillRect(29,y,6,26);x.fillRect(3,0,4,512);x.fillRect(57,0,4,512);return new THREE.CanvasTexture(c);};
+  const tex=LOOKS.OLD?oldRunway():AF.runwayTex();tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
   const run=new THREE.Mesh(new THREE.PlaneGeometry(22,190),new THREE.MeshStandardMaterial({map:tex,roughness:.9}));run.rotation.x=-Math.PI/2;run.rotation.z=-a;
   const mid=dir.clone().multiplyScalar(560);run.position.set(mid.x,.04,mid.z);run.receiveShadow=true;scene.add(run);
   airport.dir=dir;airport.heading=Math.atan2(dir.x,dir.z);airport.park=dir.clone().multiplyScalar(478);
@@ -3079,7 +3086,7 @@ function buildAirport(){
   const amb=buildPlane();amb.g.visible=false;amb.g.rotation.order='YXZ';scene.add(amb.g);ambientSky.plane=amb;
   // windsock, hangar shade and sign
   const side=new THREE.Vector3(dir.z,0,-dir.x);const ws=airport.park.clone().addScaledVector(side,16);
-  const wg=new THREE.Group();wg.add(M(G.cyl,mat(0x9a9ea3,{metalness:.7}),.07,6,.07,0,3,0));const sock=M(G.cone6,mat(0xff6b35,{roughness:.8}),.45,2.4,.45,0,5.6,1.2);sock.rotation.x=Math.PI/2;if(LOOKS.OLD)wg.add(sock);place({g:wg,obs:[[0,0,.3]]},ws.x,ws.z,R(0,TAU));
+  const wg=new THREE.Group();wg.add(M(G.cyl,mat(0x9a9ea3,{metalness:.7}),.07,6,.07,0,3,0));const sock=M(G.cone6,mat(0xff6b35,{roughness:.8}),.45,2.4,.45,0,5.6,1.2);sock.rotation.x=Math.PI/2;if(LOOKS.OLD)wg.add(sock);place({g:wg,obs:[[0,0,LOOKS.OLD?.3:1.05]]},ws.x,ws.z,R(0,TAU));
   const hp=airport.park.clone().addScaledVector(side,-22);const hs=shade(14,10);place(hs,hp.x,hp.z,airport.heading);
   const signTex=(()=>{const c2=document.createElement('canvas');c2.width=512;c2.height=128;const g2=c2.getContext('2d');g2.fillStyle='#14202c';g2.fillRect(0,0,512,128);g2.strokeStyle='#46f1ff';g2.lineWidth=8;g2.strokeRect(6,6,500,116);g2.fillStyle='#eaf6ff';g2.font='800 46px Rubik, system-ui, sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText('PLAYA AIRPORT',256,50);g2.font='600 26px Rubik, system-ui, sans-serif';g2.fillText('jump plane · skydives all day',256,94);const t=new THREE.CanvasTexture(c2);t.colorSpace=THREE.SRGBColorSpace;return t;})();
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));const sp=airport.park.clone().addScaledVector(dir,-14).addScaledVector(side,-8);sign.position.set(sp.x,3.6,sp.z);sign.rotation.y=airport.heading+Math.PI;scene.add(sign);
@@ -3390,7 +3397,8 @@ const drop={active:null,plane:null,leaving:null};
 const _dd=new THREE.Vector3(),_plV=new THREE.Vector3();
 function dropPlaneModel(){
   if(drop.plane)return drop.plane;let pl;
-  if(PR&&PR.buildArtPlane){const b=PR.buildArtPlane();shadowAll(b.g);pl={g:b.g,door:b.door||null,update:b.update||(()=>{})};}
+  if(!LOOKS.OLD)pl=AF.birdPlane({glow:{add(){}},neon,wave:(t,h)=>LOOKS.SAFE.wave(t,h)});   // Phoenix's own bird, in the toy look (gfx/airfield.js)
+  else if(PR&&PR.buildArtPlane){const b=PR.buildArtPlane();shadowAll(b.g);pl={g:b.g,door:b.door||null,update:b.update||(()=>{})};}
   else{const b=buildPlane();b.g.scale.setScalar(1.7);pl={g:b.g,door:null,update:dt=>{b.prop.rotation.z+=dt*40;}};}
   pl.g.rotation.order='YXZ';pl.g.visible=false;scene.add(pl.g);drop.plane=pl;return pl;
 }
@@ -4179,10 +4187,11 @@ function makeSwatLook(){
 }
 function buildSwatVan(){
   const g=carModel('delivery',{color:0x2a303a,seed:2});if(!g.userData.paint)g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(0x2a303a);}});
-  const bx=new THREE.Box3().setFromObject(g),w=bx.max.x,h=bx.max.y,len=bx.max.z-bx.min.z;
-  for(const s of [-1,1]){const p=swatSign(2.6,.82);p.position.set(s*(w+.02),h*.62,-len*.16);p.rotation.y=s*Math.PI/2;g.add(p);}
-  const back=swatSign(1.6,.5);back.position.set(0,h*.68,bx.min.z-.02);back.rotation.y=Math.PI;g.add(back);
-  const lb=[0xff2a2a,0x2a6bff].map((col,i)=>{const m=M(G.box,new THREE.MeshStandardMaterial({color:0x111111,emissive:col,emissiveIntensity:3}),.7,.2,.32,i?.4:-.4,h+.1,len*.12);g.add(m);return m;});
+  // the van from the kit has a step, a ladder and a box on its roof: its signs and lights go on the body itself (half as wide as 2.4 m, roof at 2.98 m, back at -3.59 m), below the windows
+  const kv=!!g.userData.paint,bx=new THREE.Box3().setFromObject(g),w=kv?1.225:bx.max.x,h=kv?2.98:bx.max.y,len=bx.max.z-bx.min.z;
+  for(const s of [-1,1]){const p=kv?swatSign(2.1,.66):swatSign(2.6,.82);p.position.set(s*(w+.02),kv?1.06:h*.62,kv?-.76:-len*.16);p.rotation.y=s*Math.PI/2;g.add(p);}
+  const back=kv?swatSign(1.36,.43):swatSign(1.6,.5);back.position.set(0,kv?1.28:h*.68,kv?-3.61:bx.min.z-.02);back.rotation.y=Math.PI;g.add(back);
+  const lb=[0xff2a2a,0x2a6bff].map((col,i)=>{const m=M(G.box,new THREE.MeshStandardMaterial({color:0x111111,emissive:col,emissiveIntensity:3}),.7,.2,.32,i?.4:-.4,h+.1,kv?1.95:len*.12);g.add(m);return m;});
   return {g,lb,len};
 }
 function swatVanSpot(S,f,lo,hi){const p=rangerSpawnPoint(lo,hi);collide(p,2.2);S.pos.set(p.x,0,p.z);S.heading=Math.atan2(f.x-p.x,f.z-p.z);S.speed=0;S.t=0;S.best=1e9;S.stuck=0;}
@@ -5122,7 +5131,7 @@ function updateBurns(dt){
   manFire.intensity=Math.max(manFire.intensity,NB.fire()); // Phoenix's gas-can burn (nightburn.js)
   if(t>=MB&&!state.manBurnt){state.manBurnt=true;toast('The Man is burning.');}
   if(t>=MB&&t<MB+.4&&d2(f,MAN)<170)state.sawMan=true;
-  if(t>=MB){const k=clamp((t-MB)/.45,0,1);manWood.color.setHex(WOOD).lerp(tmpC.setHex(0x1a120c),k);manNeon.emissiveIntensity*=1-k;const c=clamp((t-MB-.3)/.18,0,1);const fig=man.userData.fig;fig.rotation.x=c*1.35;fig.position.y=10-c*8;fig.position.z=c*6;}
+  if(t>=MB){const k=clamp((t-MB)/.45,0,1);manWood.color.setHex(WOOD).lerp(tmpC.setHex(0x1a120c),k);manNeon.emissiveIntensity*=1-k;const c=clamp((t-MB-.3)/.18,0,1);const fig=man.userData.fig;if(LOOKS.OLD){fig.rotation.x=c*1.35;fig.position.y=10-c*8;fig.position.z=c*6;}else{const e=c*c;fig.rotation.order='YXZ';fig.rotation.y=e*Math.PI*.75;const s=clamp((t-MB-.48)/.07,0,1),q=s*s*(3-2*s);fig.rotation.x=e*1.79-q*.219;fig.position.set(e*7.4+q*5.33,10-e*.8-q*7.3,-e*7.4-q*5.33);manLies(s>=1);}}   // he topples over the 1:30 corner of the deck, between two ramps, where nothing stands, until his head hits the playa, then slides off and lies flat, clear of the deck
   manFire.update(dt);
   if(manSmoke){manSmoke.intensity=manFire.intensity;manSmoke.update(dt);}
   // the moment the Man falls: a ring of fireworks and the crowd roars
@@ -5133,7 +5142,7 @@ function updateBurns(dt){
   templeFire.intensity=t<TB?0:t<TB+.3?(t-TB)/.3:t<TB+1.6?1:Math.max(.1,lerp(1,.1,(t-TB-1.6)/2));
   if(t>=TB&&!state.templeBurnt){state.templeBurnt=true;toast('The Temple is burning. The crowd is silent.');}
   if(t>=TB&&t<TB+.4&&d2(f,TEMPLE)<160)state.sawTemple=true;
-  if(t>=TB){const k=clamp((t-TB)/.6,0,1);templeWood.color.setHex(0xd8b37a).lerp(tmpC.setHex(0x1a120c),k);const c=clamp((t-TB-.9)/.3,0,1);temple.scale.y=1-c*.85;}
+  if(t>=TB){const k=clamp((t-TB)/.6,0,1);templeWood.color.setHex(0xd8b37a).lerp(tmpC.setHex(0x1a120c),k);const c=clamp((t-TB-.9)/.3,0,1);temple.scale.y=1-c*.85;if(templeNeon)templeNeon.emissiveIntensity*=1-k;}
   templeFire.update(dt);
   if(templeSmoke){templeSmoke.intensity=templeFire.intensity*.8;templeSmoke.update(dt);}
 }

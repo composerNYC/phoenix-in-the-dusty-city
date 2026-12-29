@@ -259,7 +259,7 @@ function moonGround() {
         float cr=.10+.17*h.y*h.y;vec2 o=fract(q)-.5-(h-.5)*(.96-2.6*cr);float d=length(o)/cr,l=dot(o/cr,vec2(-.74,.67)),fa=1.-smoothstep(60.,190.,mD);
         float bowl=1.-smoothstep(.62,.98,d),lip=smoothstep(.70,1.,d)*(1.-smoothstep(1.,1.28,d));
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(1.04,.98,1.),vec3(.50,.42,.82),smoothstep(-.6,.8,l)),bowl*.8*fa);diffuseColor.rgb*=1.+lip*fa*(.22+.30*l);}}
-      {vec2 q=vMx*5.,ci=floor(q);float h=fract(sin(dot(mod(ci,811.),vec2(12.98,78.23)))*4375.5),w=fract(h*91.7+dot(normalize(vViewPosition),vec3(3.1,2.3,1.7)));mSpark=step(.965,h)*smoothstep(.38,.0,length(fract(q)-.5))*smoothstep(.55,1.,w)*(1.-smoothstep(10.,38.,mD));}`)
+      {vec2 q=vMx*5.,ci=floor(q);float h=fract(sin(dot(mod(ci,811.),vec2(12.98,78.23)))*4375.5),w=fract(h*91.7+dot(normalize(vViewPosition),vec3(3.1,2.3,1.7)));mSpark=step(.965,h)*(1.-smoothstep(0.,.38,length(fract(q)-.5)))*smoothstep(.55,1.,w)*(1.-smoothstep(10.,38.,mD));}`)
       .replace('#include <opaque_fragment>', `// a storybook edge: slopes turned away from the eye catch a rose and blue light, the horizon melts into it
       float mR=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=mix(vec3(.10,.07,.26),vec3(.62,.30,.52),smoothstep(30.,420.,mD))*mR*.45;outgoingLight+=mSpark*vec3(1.5,1.2,1.9);
       #include <opaque_fragment>`);
@@ -309,7 +309,7 @@ function* buildBill(parent) {
   const neonG = glow(0x9dff3a, 2.2), fr = new THREE.Group(); fr.position.y = 13.5 + H / 2; g.add(fr);
   for (const [w2, h2, x, y] of [[W + 1, .22, 0, H / 2 + .4], [W + 1, .22, 0, -H / 2 - .4]]) add(fr, new THREE.BoxGeometry(w2, h2, .22), neonG, x, y, 2.1);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 140, (c, w, h) => { c.fillStyle = '#05140a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9dff3a'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#d8ff9a'; c.font = '900 78px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#9dff3a'; c.shadowBlur = 24; c.fillText('IN PHOENIX WE TRUST', w / 2, h / 2 + 4); }), side: THREE.DoubleSide, fog: false }));
-  sign.position.set(0, 11.6, 0); g.add(sign);
+  sign.position.set(0, 10, 0); g.add(sign);   // under the gold bar of the frame, not across it
   // the gold: a plump frame with curled corners round the note, a phoenix with open wings on top, ball feet under the towers
   const cy = 13.5 + H / 2, hw = W / 2 + 1.3, hh = H / 2 + 1.3, bits = [];
   for (const [x, y, l, z] of [[0, hh, hw * 2, 0], [0, -hh, hw * 2, 0], [-hw, 0, hh * 2, 1], [hw, 0, hh * 2, 1]]) bits.push([new THREE.CapsuleGeometry(.62, l, 4, 10), x, y, 0, 1, 1, 1, 0, 0, z ? 0 : Math.PI / 2]);
